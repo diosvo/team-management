@@ -82,13 +82,4 @@ test.describe('As a player', () => {
     expect(numbers).toHaveLength(10);
     expect(numbers).toEqual(sortBy(numbers, [Number]));
   });
-
-  test('hides who has a verified email', async ({ page }) => {
-    await openList(page, '/roster', SEED.captain.name);
-
-    await expect(row(page, SEED.captain.name)).toBeVisible();
-    await expect(
-      page.getByRole('columnheader', { name: 'Verified' }),
-    ).toHaveCount(0);
-  });
 });

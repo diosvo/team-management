@@ -10,7 +10,7 @@ export default async function Loading() {
       iconActions={[t('guide.title')]}
       actions={[t('addMembers.trigger')]}
       stats={4}
-      columns={10}
+      columns={11}
     />
   );
 }

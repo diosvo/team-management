@@ -10,7 +10,7 @@ export default async function Loading() {
       title={t('title')}
       actions={[t('jerseyOrder.trigger')]}
       toolbar={{ filters: true }}
-      columns={8}
+      columns={6}
     />
   );
 }

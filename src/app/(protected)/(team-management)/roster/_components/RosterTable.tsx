@@ -3,8 +3,8 @@
 import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Badge, Icon, Text, VisuallyHidden } from '@chakra-ui/react';
-import { ShieldAlert, ShieldCheck, SwatchBook } from 'lucide-react';
+import { Badge, Text } from '@chakra-ui/react';
+import { SwatchBook } from 'lucide-react';
 
 import { visibleEmail } from '@/utils/email';
 import { UserRole } from '@/utils/enum';
@@ -28,10 +28,8 @@ export default function RosterTable({ users }: { users: Array<RosterUser> }) {
   const t = useTranslations('roster.table');
   const tCommon = useTranslations('common');
   const tEnums = useTranslations('enums');
-  const { can, isGuest } = usePermissions();
+  const { isGuest } = usePermissions();
   const [{ q, page, state, role }, setSearchParams] = useRosterFilters();
-
-  const canManage = can('roster', 'edit');
 
   const predicate = useMemo(
     () =>
@@ -44,21 +42,6 @@ export default function RosterTable({ users }: { users: Array<RosterUser> }) {
   const { currentData, totalCount } = useTableState(users, predicate, page);
 
   const columns: Array<Column<RosterUser>> = [
-    ...(canManage
-      ? [
-          {
-            header: <VisuallyHidden>{t('verified')}</VisuallyHidden>,
-            align: 'center',
-            headerProps: { width: '1px', title: t('verified') },
-            cell: (user: RosterUser) =>
-              user.emailVerified ? (
-                <Icon as={ShieldCheck} size="sm" color="green.500" />
-              ) : (
-                <Icon as={ShieldAlert} size="sm" color="orange.500" />
-              ),
-          } satisfies Column<RosterUser>,
-        ]
-      : []),
     {
       header: t('jerseyNumber'),
       cell: (user) => user.player?.jersey_number ?? '-',

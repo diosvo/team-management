@@ -46,7 +46,6 @@ const user = (overrides: Partial<RosterUser>): RosterUser => ({
   id: 'user-1',
   name: 'Thu',
   email: 'thu@example.com',
-  emailVerified: true,
   role: UserRole.PLAYER,
   state: UserState.ACTIVE,
   player: {

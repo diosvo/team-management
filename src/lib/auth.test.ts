@@ -6,6 +6,7 @@ import ResetPassword from '@/app/(auth)/_components/ResetPassword';
 import Welcome from '@/app/(auth)/_components/Welcome';
 import { isPasswordSet } from '@/db/account';
 import { isCaptain } from '@/db/player';
+import { updateUser } from '@/db/user';
 
 vi.mock('better-auth/minimal', () => ({
   // Return the config so we can introspect and exercise its callbacks.
@@ -52,6 +53,8 @@ vi.mock('@/db/account', () => ({
 }));
 
 vi.mock('@/db/player', () => ({ isCaptain: vi.fn() }));
+
+vi.mock('@/db/user', () => ({ updateUser: vi.fn() }));
 
 vi.mock('@/lib/resend', () => ({ sendEmail: vi.fn() }));
 
@@ -114,6 +117,7 @@ interface AuthConfig {
       user: { id: string; email: string };
       url: string;
     }) => Promise<void>;
+    onPasswordReset: (input: { user: { id: string } }) => Promise<void>;
   };
 }
 
@@ -192,6 +196,29 @@ describe('auth config', () => {
         subject: 'Welcome to Saigon Rovers',
         html: '<p>welcome</p>',
       });
+    });
+  });
+
+  describe('onPasswordReset', () => {
+    test('marks the email as verified', async () => {
+      await config.emailAndPassword.onPasswordReset({ user: { id: 'user-1' } });
+
+      expect(updateUser).toHaveBeenCalledWith('user-1', {
+        emailVerified: true,
+      });
+    });
+
+    test('keeps the new password when marking fails', async () => {
+      const error = new Error('db down');
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.mocked(updateUser).mockRejectedValueOnce(error);
+
+      await expect(
+        config.emailAndPassword.onPasswordReset({ user: { id: 'user-1' } }),
+      ).resolves.toBeUndefined();
+
+      expect(log).toHaveBeenCalledWith(expect.any(String), error);
+      log.mockRestore();
     });
   });
 

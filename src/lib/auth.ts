@@ -18,6 +18,7 @@ import ResetPassword from '@/app/(auth)/_components/ResetPassword';
 import Welcome from '@/app/(auth)/_components/Welcome';
 import { isPasswordSet, updateLastSignIn } from '@/db/account';
 import { isCaptain } from '@/db/player';
+import { updateUser } from '@/db/user';
 import db from '@/drizzle';
 import {
   AccountTable,
@@ -73,6 +74,15 @@ const options = {
         : { subject: 'Welcome to Saigon Rovers', html: Welcome({ name, url }) };
 
       await sendEmail({ to: email, ...message });
+    },
+    // The link only reaches their inbox, so using it verifies the email
+    onPasswordReset: async ({ user }) => {
+      try {
+        await updateUser(user.id, { emailVerified: true });
+      } catch (error) {
+        // The new password is already saved
+        console.error('[auth] could not mark the email as verified', error);
+      }
     },
   },
   // `input: false`: clients can't set these fields through public endpoints; only server code can write them.
