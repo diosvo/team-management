@@ -12,7 +12,6 @@ export default async function AttendanceLoading() {
       actions={[t('markAttendance')]}
       stats={2}
       toolbar={{ date: tPresets('today'), filters: true }}
-      columns={6}
     />
   );
 }

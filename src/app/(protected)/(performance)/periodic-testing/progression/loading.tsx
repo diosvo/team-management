@@ -11,7 +11,6 @@ export default async function Loading() {
       actions={[t('results')]}
       stats={6}
       toolbar={{ filters: true, action: 'Push-Up (reps)' }}
-      columns={8}
     />
   );
 }

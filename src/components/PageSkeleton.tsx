@@ -86,15 +86,8 @@ export function StatsSkeleton({ count }: { count: number }) {
   );
 }
 
-const cells = (columns: number, Cell: typeof Table.Cell) =>
-  Array.from({ length: columns }, (_, index) => (
-    <Cell key={index}>
-      <Skeleton height={5} />
-    </Cell>
-  ));
-
-/** A `DataTable` page of `rows` rows, followed by its pagination. */
-export function TableSkeleton({ columns = 5, rows = 5 }) {
+/** A `DataTable` page of `rows` rows, one bar each, followed by its pagination. */
+export function TableSkeleton({ rows = 5 }) {
   const t = useTranslations('components.pagination');
 
   return (
@@ -102,11 +95,19 @@ export function TableSkeleton({ columns = 5, rows = 5 }) {
       <Table.ScrollArea>
         <Table.Root borderWidth={1} size={{ base: 'sm', md: 'md' }}>
           <Table.Header>
-            <Table.Row>{cells(columns, Table.ColumnHeader)}</Table.Row>
+            <Table.Row>
+              <Table.ColumnHeader>
+                <Skeleton height={5} />
+              </Table.ColumnHeader>
+            </Table.Row>
           </Table.Header>
           <Table.Body>
             {Array.from({ length: rows }, (_, index) => (
-              <Table.Row key={index}>{cells(columns, Table.Cell)}</Table.Row>
+              <Table.Row key={index}>
+                <Table.Cell>
+                  <Skeleton height={5} />
+                </Table.Cell>
+              </Table.Row>
             ))}
           </Table.Body>
         </Table.Root>
@@ -135,8 +136,6 @@ type ListPageSkeletonProps = TitleSkeletonProps &
     stats: number;
     /** The toolbar's controls, as `FiltersSkeleton` takes them. */
     toolbar: React.ComponentProps<typeof FiltersSkeleton>;
-    /** Number of table columns. */
-    columns: number;
   }>;
 
 /** Loading state for a list page: header, stats, toolbar, then a table. */
@@ -146,7 +145,6 @@ export default function ListPageSkeleton({
   iconActions,
   stats = 0,
   toolbar,
-  columns,
 }: ListPageSkeletonProps) {
   return (
     <>
@@ -157,7 +155,7 @@ export default function ListPageSkeleton({
       />
       {stats > 0 && <StatsSkeleton count={stats} />}
       <FiltersSkeleton {...toolbar} />
-      <TableSkeleton columns={columns} />
+      <TableSkeleton />
     </>
   );
 }

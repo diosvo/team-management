@@ -13,7 +13,6 @@ export default async function Loading() {
       actions={[tCommon('add')]}
       stats={3}
       toolbar={{ date: tDatePicker('allTime'), filters: true }}
-      columns={9}
     />
   );
 }

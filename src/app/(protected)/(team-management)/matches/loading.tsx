@@ -13,7 +13,6 @@ export default async function Loading() {
       actions={[tCommon('add')]}
       stats={5}
       toolbar={{ date: tPresets('this_year'), filters: true }}
-      columns={8}
     />
   );
 }

@@ -6,11 +6,5 @@ export default async function Loading() {
   const t = await getTranslations('teams');
   const tCommon = await getTranslations('common');
 
-  return (
-    <ListPageSkeleton
-      title={t('title')}
-      actions={[tCommon('add')]}
-      columns={5}
-    />
-  );
+  return <ListPageSkeleton title={t('title')} actions={[tCommon('add')]} />;
 }

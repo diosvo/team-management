@@ -13,11 +13,11 @@ export default function Loading() {
         title={t('schedules.title')}
         actions={[t('schedules.newSchedule')]}
       />
-      <TableSkeleton columns={6} rows={2} />
+      <TableSkeleton rows={2} />
 
       {/* ReportHistory pages by 10. */}
       <PageTitle title={t('history.title')} />
-      <TableSkeleton columns={7} rows={10} />
+      <TableSkeleton rows={10} />
     </>
   );
 }

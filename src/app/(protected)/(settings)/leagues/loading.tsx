@@ -11,7 +11,6 @@ export default async function Loading() {
       title={t('title')}
       actions={[tCommon('add')]}
       toolbar={{ filters: true }}
-      columns={7}
     />
   );
 }
