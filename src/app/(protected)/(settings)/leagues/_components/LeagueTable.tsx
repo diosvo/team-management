@@ -9,7 +9,7 @@ import { CircuitBoard } from 'lucide-react';
 
 import { ACHIEVEMENT_STYLE } from '@/utils/constants/achievement';
 import { formatDate } from '@/utils/datetime';
-import { type AchievementType, LeagueStatus } from '@/utils/enum';
+import type { AchievementType } from '@/utils/enum';
 import { buildPredicate } from '@/utils/filters';
 import { getColor } from '@/utils/helper';
 
@@ -25,6 +25,7 @@ import usePermissions from '@/hooks/use-permissions';
 import useTableState from '@/hooks/use-table-state';
 import { enumLabel } from '@/i18n/enums';
 
+import { RemoveLeagues } from './RemoveLeagues';
 import { UpsertLeague } from './UpsertLeague';
 
 type LeagueWithPlayerCount = League & {
@@ -59,6 +60,23 @@ export default function LeagueTable({
     isPending,
     removeSelected,
   } = useTableState(leagues, predicate, page);
+
+  /** Asks first when a selected league has players. */
+  const onDelete = () => {
+    const withPlayers = items.filter(
+      ({ league_id, player_count }) =>
+        player_count > 0 && selection.includes(league_id),
+    );
+    const onConfirm = () => removeSelected(removeLeague, 'league');
+
+    if (withPlayers.length === 0) return onConfirm();
+
+    RemoveLeagues.open('remove-leagues', {
+      count: selection.length,
+      leagues: withPlayers,
+      onConfirm,
+    });
+  };
 
   const columns: Array<Column<LeagueWithPlayerCount>> = [
     {
@@ -136,13 +154,12 @@ export default function LeagueTable({
           items,
           selection,
           setSelection,
-          // Only Upcoming leagues can be selected
-          isSelectable: (item) => item.status === LeagueStatus.UPCOMING,
           disabled: isPending,
-          onDelete: () => removeSelected(removeLeague, 'league'),
+          onDelete,
         }}
       />
       <UpsertLeague.Viewport />
+      <RemoveLeagues.Viewport />
     </>
   );
 }

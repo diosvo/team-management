@@ -39,14 +39,14 @@ description: Competitions the club enters, each with its own player roster and a
     - **+ Add** and row click open the same dialog.
     - Fields: name, start and end date, description, player picker.
     - League and roster are saved in one `upsertLeague` call.
-    - `ongoing` / `ended` leagues are read-only: disabled fields, no picker,
-      players cannot be removed, no Save.
+    - Leagues stay editable after they start.
 
   </Step>
   <Step>
     ### Delete
 
-    - Only `upcoming` rows are selectable (`isSelectable`).
+    - A league with matches can't be deleted.
+    - A league with players asks first (`RemoveLeagues`), naming how many it has.
     - `removeLeague` runs per id; a summary toast reports the outcome.
 
   </Step>
@@ -58,11 +58,10 @@ description: Competitions the club enters, each with its own player roster and a
   `selectLeagueById` use `deriveDateStatus`:
   - `upcoming` while `start_date` is in the future.
   - `ended` once `end_date` is past; otherwise `ongoing`.
-- **Read-only after kick-off, on both sides.**
-  - Client: the dialog and row selection disable ongoing and ended leagues.
-  - Server: `upsertLeague` (update) and `removeLeague` re-derive the status,
-    else “Only upcoming leagues can be changed”.
-- **Validation** (`UpsertLeagueSchema`): name 3–64 characters, unique (DB);
+- **Matches are protected.** Deleting a league cascades to its matches, so
+  `removeLeague` refuses a league that has any.
+- **Validation** (`UpsertLeagueSchema`): name 3–64 characters, unique (DB),
+  styled letters (𝐕𝐓𝐋) saved as plain ones;
   `end_date` after `start_date`; description ≤ 128 characters.
 - **Roster sync** in `upsertLeague`:
   - Enters the caller's team in `league_team` (`onConflictDoNothing`); roster
@@ -139,9 +138,8 @@ Server actions in `src/actions/league.ts`, gated by `withResource('leagues')`.
     Future start shows `upcoming`, then `ongoing` between the dates, then
     `ended`, with no write.
   </Accordion>
-  <Accordion title="An ongoing league is read-only">
-    Readonly badge, disabled fields, no Save; clicking a selected player keeps
-    them in the roster.
+  <Accordion title="A played league can't be deleted">
+    The toast says the league has matches; the league and its results stay.
   </Accordion>
   <Accordion title="Roster errors are reported per player">
     Other changes apply; the error toast names the player that failed.

@@ -3,6 +3,12 @@
     "description": "Quản lý và xem thông tin các giải đấu.",
     "title": "Giải đấu"
   },
+  "remove": {
+    "league": "{name}: {count, plural, other {# cầu thủ}}",
+    "players": "{count, plural, other {Giải đấu đã có cầu thủ:}}",
+    "title": "{count, plural, other {Xóa # giải đấu?}}",
+    "warning": "Danh sách cầu thủ của giải cũng sẽ bị xóa. Không thể hoàn tác."
+  },
   "status": "Trạng thái",
   "table": {
     "achievement": "Thành tích",
@@ -25,7 +31,6 @@
     "endDate": "Ngày kết thúc",
     "name": "Tên",
     "namePlaceholder": "Giải bóng rổ",
-    "readonly": "Chỉ xem",
     "saved": "Đã lưu thông tin giải đấu.",
     "saving": "Đang lưu...",
     "savingToast": "Đang lưu thông tin giải đấu...",

@@ -10,6 +10,7 @@ import {
   LeagueTeamRosterTable,
   LeagueTeamTable,
 } from '@/drizzle/schema/league';
+import { MatchTable } from '@/drizzle/schema/match';
 import type { UpsertLeagueSchemaValues } from '@/schemas/league';
 
 export async function selectLeagues() {
@@ -78,6 +79,15 @@ export async function selectLeagueById(league_id: string) {
     ...league,
     status: deriveDateStatus(league.start_date, league.end_date),
   };
+}
+
+/** Whether the league has matches; deleting it would delete them too. */
+export async function isMatchRecorded(league_id: string): Promise<boolean> {
+  const match = await db.query.MatchTable.findFirst({
+    columns: { match_id: true },
+    where: eq(MatchTable.league_id, league_id),
+  });
+  return match != null;
 }
 
 export async function insertLeague(league: InsertLeague) {

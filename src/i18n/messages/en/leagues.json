@@ -3,6 +3,12 @@
     "description": "Manage and view leagues information.",
     "title": "Leagues"
   },
+  "remove": {
+    "league": "{name}: {count, plural, one {# player} other {# players}}",
+    "players": "{count, plural, one {This league already has players:} other {These leagues already have players:}}",
+    "title": "{count, plural, one {Delete this league?} other {Delete # leagues?}}",
+    "warning": "Their player lists will be deleted too. This can't be undone."
+  },
   "status": "Status",
   "table": {
     "achievement": "Achievement",
@@ -25,7 +31,6 @@
     "endDate": "End Date",
     "name": "Name",
     "namePlaceholder": "Basketball League",
-    "readonly": "Readonly",
     "saved": "League information saved successfully.",
     "saving": "Saving...",
     "savingToast": "Saving league information...",

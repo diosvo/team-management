@@ -9,6 +9,7 @@ import {
   LeagueTeamRosterTable,
   LeagueTeamTable,
 } from '@/drizzle/schema/league';
+import { MatchTable } from '@/drizzle/schema/match';
 import type { UpsertLeagueSchemaValues } from '@/schemas/league';
 import {
   mockDeleteFailure,
@@ -30,6 +31,7 @@ import {
   insertLeague,
   insertLeagueRosterPlayer,
   insertLeagueTeam,
+  isMatchRecorded,
   selectLeagueById,
   selectLeagues,
   selectPlayersInLeague,
@@ -45,6 +47,9 @@ vi.mock('@/drizzle', () => ({
       },
       LeagueTeamRosterTable: {
         findMany: vi.fn(),
+      },
+      MatchTable: {
+        findFirst: vi.fn(),
       },
     },
     insert: vi.fn(() => ({
@@ -76,6 +81,25 @@ vi.mock('@/drizzle/schema/league', () => ({
     league_id: 'league_id',
   },
 }));
+
+vi.mock('@/drizzle/schema/match', () => ({
+  MatchTable: { league_id: 'match_league_id' },
+}));
+
+describe('isMatchRecorded', () => {
+  test.each([
+    ['has a match', { match_id: 'match-1' }, true],
+    ['has no match', undefined, false],
+  ])('tells when the league %s', async (_, match, expected) => {
+    vi.mocked(db.query.MatchTable.findFirst).mockResolvedValue(match as never);
+
+    expect(await isMatchRecorded(MOCK_LEAGUE.league_id)).toBe(expected);
+    expect(db.query.MatchTable.findFirst).toHaveBeenCalledWith({
+      columns: { match_id: true },
+      where: eq(MatchTable.league_id, MOCK_LEAGUE.league_id),
+    });
+  });
+});
 
 describe('selectLeagues', () => {
   beforeEach(() => {
