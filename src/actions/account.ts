@@ -297,7 +297,7 @@ export const updateAccount = accounts(
   },
 );
 
-/** Emails a fresh "Create a new password" link: a re-invite or a reset. */
+/** Emails a fresh password link: a re-invite or a reset. */
 export const sendPasswordLink = accounts(
   ['edit'],
   async function sendLink(user, user_id: string) {

@@ -29,15 +29,18 @@ describe('ResetPassword', () => {
   test('includes the call-to-action button text', () => {
     const result = ResetPassword(mockProps);
 
-    expect(result).toContain('Create new password');
+    expect(result).toContain('Reset password');
   });
 
-  test('includes the instruction text', () => {
+  test('says what to do when the reset was not requested', () => {
     const result = ResetPassword(mockProps);
 
-    expect(result).toContain(
-      'Click the button below to create a new password. If you did not request this, you can ignore this email.',
-    );
+    expect(result).toContain('Reset your password');
+    expect(result).toContain("If it wasn't you, ignore this email");
+  });
+
+  test('does not welcome an existing member', () => {
+    expect(ResetPassword(mockProps)).not.toMatch(/welcome|been added/i);
   });
 
   test('includes the link expiry notice', () => {

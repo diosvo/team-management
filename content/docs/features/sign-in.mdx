@@ -76,8 +76,8 @@ description: The three public pages for signing in, requesting a reset link and 
   or password is edited.
 - **Network failure** on login shows "Unable to reach the server. Please try
   again."
-- **Signed-in users can't reset.** `/new-password` is an auth route, so a
-  reset link opened while signed in lands on `/dashboard`.
+- **Signed-in users can reset too.** `/new-password` is a public route, so an
+  emailed link opens whoever is signed in.
 
 ## Data
 
@@ -114,7 +114,7 @@ Better Auth client calls (`src/lib/auth-client.ts`), served by
     'authClient.requestPasswordReset': {
       type: '/request-password-reset',
       description:
-        'Emails the "Create a new password" link via Resend (ResetPassword template).',
+        'Emails a password link via Resend: ResetPassword, or Welcome when the member has no password yet.',
       required: true,
     },
     'authClient.resetPassword': {

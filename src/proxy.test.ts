@@ -128,11 +128,14 @@ describe('proxy middleware', () => {
       expect(redirectPath(response)).toBeNull();
     });
 
-    test('lets /forgot-password render', async () => {
-      const response = await proxy(buildRequest('/forgot-password'));
+    test.each(['/forgot-password', '/new-password'])(
+      'lets %s render',
+      async (path) => {
+        const response = await proxy(buildRequest(path));
 
-      expect(redirectPath(response)).toBeNull();
-    });
+        expect(redirectPath(response)).toBeNull();
+      },
+    );
   });
 
   describe('authenticated (session_token present)', () => {
@@ -146,6 +149,12 @@ describe('proxy middleware', () => {
       expect(redirectPath(response)).toBe(DEFAULT_LOGIN_REDIRECT);
       // Fast path: never validates the cache.
       expect(mockGetCookieCache).not.toHaveBeenCalled();
+    });
+
+    test('lets the emailed password link open (/new-password)', async () => {
+      const response = await proxy(buildRequest('/new-password?token=abc'));
+
+      expect(redirectPath(response)).toBeNull();
     });
 
     test('redirects the root (/) to the dashboard', async () => {

@@ -13,7 +13,7 @@ test('links to the sent emails in Resend', async ({ page }) => {
   ).toHaveAttribute('href', 'https://resend.com/emails');
 });
 
-for (const name of ['Reset password', 'Analytics Report']) {
+for (const name of ['Welcome', 'Reset password', 'Analytics Report']) {
   test(`previews the "${name}" email`, async ({ page }) => {
     await openPage(page, '/emails');
 

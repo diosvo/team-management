@@ -22,11 +22,11 @@ describe('AnalyticsReport', () => {
   test('links to the download URL when provided', () => {
     const html = AnalyticsReport({
       period: PERIOD,
-      downloadUrl: 'https://sgr-portal.vercel.app/api/reports/download?id=1',
+      downloadUrl: 'https://saigon-rovers.com/api/reports/download?id=1',
     });
 
     expect(html).toContain(
-      '<a href="https://sgr-portal.vercel.app/api/reports/download?id=1">Open or download the report</a> (sign-in required).',
+      '<a href="https://saigon-rovers.com/api/reports/download?id=1">Open or download the report</a> (sign-in required).',
     );
   });
 

@@ -79,8 +79,8 @@ description: Ba trang ai cũng mở được, để đăng nhập, xin link đ�
   sửa email hoặc mật khẩu.
 - **Mất mạng** khi đăng nhập sẽ hiện "Unable to reach the server. Please try
   again."
-- **Đang đăng nhập thì không đặt lại mật khẩu được.** `/new-password` là auth
-  route, nên mở link đặt lại khi đang đăng nhập sẽ đưa bạn về `/dashboard`.
+- **Đang đăng nhập vẫn đặt lại mật khẩu được.** `/new-password` là public
+  route, nên link trong email luôn mở được, dù ai đang đăng nhập.
 
 ## Dữ liệu
 
@@ -117,7 +117,7 @@ Các lệnh gọi client Better Auth (`src/lib/auth-client.ts`), do
     'authClient.requestPasswordReset': {
       type: '/request-password-reset',
       description:
-        'Gửi email chứa link "Create a new password" qua Resend (template ResetPassword).',
+        'Gửi email chứa link đặt mật khẩu qua Resend: ResetPassword, hoặc Welcome khi thành viên chưa có mật khẩu.',
       required: true,
     },
     'authClient.resetPassword': {
