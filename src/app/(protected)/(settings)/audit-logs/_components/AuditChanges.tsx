@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button, Span, Table, Text, Wrap } from '@chakra-ui/react';
 
@@ -61,6 +61,20 @@ function Words({ text, other, color, highlight }: WordsProps) {
   );
 }
 
+/** The full field name, wrapping after each underscore. */
+function FieldName({ name }: { name: string }) {
+  return name.split('_').map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 && (
+        <>
+          _<wbr />
+        </>
+      )}
+      {part}
+    </Fragment>
+  ));
+}
+
 type ChangesDialogProps = {
   open: boolean;
   changes: Changes;
@@ -98,7 +112,7 @@ function ChangesDialog({
       <Dialog.Body paddingBottom={6}>
         <Table.Root size="sm" tableLayout="fixed">
           <Table.ColumnGroup>
-            <Table.Column width="25%" />
+            <Table.Column width={{ base: '35%', md: '25%' }} />
             <Table.Column />
             <Table.Column />
           </Table.ColumnGroup>
@@ -119,7 +133,9 @@ function ChangesDialog({
                   verticalAlign="top"
                   bg={name === field ? 'bg.muted' : undefined}
                 >
-                  <Table.Cell title={name}>{name}</Table.Cell>
+                  <Table.Cell title={name}>
+                    <FieldName name={name} />
+                  </Table.Cell>
                   <Table.Cell>
                     <Words
                       text={before}
@@ -178,7 +194,6 @@ export default function AuditChanges({
             key={name}
             size="2xs"
             variant="subtle"
-            title={name}
             onClick={() => show(name)}
           >
             {name}
