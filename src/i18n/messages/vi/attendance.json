@@ -35,8 +35,6 @@
   },
   "stats": {
     "absent": "Vắng",
-    "late": "Đi muộn",
-    "onTime": "Đúng giờ",
     "presentRate": "Tỉ lệ có mặt"
   },
   "submitLeaveRequest": "Gửi đơn xin nghỉ",

@@ -10,7 +10,7 @@ export default async function AttendanceLoading() {
     <ListPageSkeleton
       title={t('title')}
       actions={[t('markAttendance')]}
-      stats={4}
+      stats={2}
       toolbar={{ date: tPresets('today'), filters: true }}
       columns={6}
     />

@@ -119,8 +119,6 @@ describe('selectAttendances', () => {
 
     expect(result).toEqual({
       stats: {
-        on_time_count: 0,
-        late_count: 0,
         absent_count: 0,
         present_rate: 0,
       },
@@ -146,8 +144,6 @@ describe('selectAttendances', () => {
 
       expect(result).toEqual({
         stats: {
-          on_time_count: 0,
-          late_count: 0,
           absent_count: 0,
           present_rate: 0,
         },

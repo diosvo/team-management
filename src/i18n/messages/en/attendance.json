@@ -35,8 +35,6 @@
   },
   "stats": {
     "absent": "Absent",
-    "late": "Late Entry",
-    "onTime": "On Time",
     "presentRate": "Present Rate"
   },
   "submitLeaveRequest": "Submit Leave Request",

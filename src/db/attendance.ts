@@ -38,22 +38,16 @@ export async function selectAttendances(
 
     // Calculate statistics
     const total_records = records.length;
-    const on_time_count = records.filter(
-      ({ status }) => status === AttendanceStatus.ON_TIME,
+    const absent_count = records.filter(
+      ({ status }) => status === AttendanceStatus.ABSENT,
     ).length;
-    const late_count = records.filter(
-      ({ status }) => status === AttendanceStatus.LATE,
-    ).length;
-    const absent_count = total_records - on_time_count - late_count;
     const present_rate = total_records
-      ? ((on_time_count + late_count) / total_records) * 100
+      ? ((total_records - absent_count) / total_records) * 100
       : 0;
 
     return {
       data: records,
       stats: {
-        on_time_count,
-        late_count,
         absent_count,
         present_rate: parseFloat(present_rate.toFixed(2)),
       },
@@ -62,8 +56,6 @@ export async function selectAttendances(
     return {
       data: [],
       stats: {
-        on_time_count: 0,
-        late_count: 0,
         absent_count: 0,
         present_rate: 0,
       },

@@ -71,8 +71,6 @@ export const MOCK_ATTENDANCE_BY_DATE: Array<AttendanceWithPlayer> = [
 
 export const MOCK_ATTENDANCE_STATS: AttendanceStats = {
   absent_count: 1,
-  late_count: 1,
-  on_time_count: 1,
   present_rate: 66.67,
 };
 
