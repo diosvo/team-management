@@ -16,14 +16,21 @@ type LocationSelectionProps<TFieldValues extends FieldValues = FieldValues> = {
   isDisabled?: boolean;
 };
 
+type LocationLinkProps = Omit<AppLinkProps, 'href'> & {
+  name: Nullish<string>;
+  /** What Google Maps searches for; defaults to the name */
+  address?: string;
+};
+
 export function LocationLink({
   name,
+  address,
   children,
   ...props
-}: { name: Nullish<string> } & Omit<AppLinkProps, 'href'>) {
+}: LocationLinkProps) {
   const t = useTranslations('components.locationLink');
   if (!name) return t('unknown');
-  const href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`;
+  const href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address || name)}`;
 
   return (
     <AppLink href={href} external {...props}>

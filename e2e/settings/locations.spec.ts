@@ -41,7 +41,10 @@ test('links a court to Google Maps', async ({ page }) => {
 
   await expect(
     page.getByRole('link', { name: 'Sân Hoa Viên' }),
-  ).toHaveAttribute('href', /google\.com\/maps\/search\/.*Hoa%20Vi%C3%AAn/);
+  ).toHaveAttribute(
+    'href',
+    /google\.com\/maps\/search\/.*02%20L%C3%AA%20%C4%90%E1%BA%A1i%20H%C3%A0nh/,
+  );
 });
 
 test('searches by address', async ({ page }) => {

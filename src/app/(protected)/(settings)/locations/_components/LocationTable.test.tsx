@@ -77,12 +77,12 @@ describe('LocationTable', () => {
     });
   });
 
-  test('links each name out to the location', () => {
+  test('links each name to its address on Google Maps', () => {
     setup({ locations: [MOCK_LOCATION] });
 
     expect(screen.getByRole('link')).toHaveAttribute(
       'href',
-      expect.stringContaining(encodeURIComponent(MOCK_LOCATION.name)),
+      expect.stringContaining(encodeURIComponent(MOCK_LOCATION.address)),
     );
   });
 
