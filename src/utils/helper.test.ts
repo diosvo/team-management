@@ -9,14 +9,12 @@ import {
   MatchStatus,
   SessionStatus,
   SessionType,
-  TestTypeUnit,
   UserState,
 } from './enum';
 import {
   colorRank,
   deriveDateStatus,
   getColor,
-  isLowerBetter,
   matchResult,
   plainTextLength,
 } from './helper';
@@ -100,13 +98,6 @@ describe('matchResult', () => {
     [1, 1, MatchResult.DRAW],
   ])('%d - %d is a %s', (home, away, expected) => {
     expect(matchResult(home, away)).toBe(expected);
-  });
-});
-
-describe('isLowerBetter', () => {
-  test('only timed tests improve downwards', () => {
-    expect(isLowerBetter(TestTypeUnit.SECONDS)).toBe(true);
-    expect(isLowerBetter(TestTypeUnit.METERS)).toBe(false);
   });
 });
 

@@ -16,7 +16,6 @@ import {
   ReportStatus,
   SessionStatus,
   SessionType,
-  TestTypeUnit,
   UserState,
 } from './enum';
 
@@ -95,11 +94,6 @@ export function getColor(value: Nullish<string>): ColorPalette {
   if (value === ALL.value) return 'blue';
   if (isNil(value)) return 'gray';
   return COLOR_LOOKUP.get(value) ?? 'black';
-}
-
-/** Whether lower is better: timed tests (seconds). */
-export function isLowerBetter(unit: string): boolean {
-  return unit === TestTypeUnit.SECONDS;
 }
 
 export function colorRank(rate: number): ColorPalette {
