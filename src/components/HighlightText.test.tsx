@@ -19,6 +19,18 @@ describe('HighlightText', () => {
     expect(container.textContent).toBe('Say hello to the world');
   });
 
+  test('keeps the pieces in one element for flex parents', () => {
+    renderWithUI(
+      <div data-testid="parent">
+        <HighlightText query="an">Sân Hoa Viên</HighlightText>
+      </div>,
+    );
+
+    const parent = screen.getByTestId('parent');
+    expect(parent.childNodes).toHaveLength(1);
+    expect(parent).toHaveTextContent('Sân Hoa Viên');
+  });
+
   test('wraps the matching substring in a mark element', () => {
     const { container } = setup('hello', 'Say hello to the world');
 
@@ -31,6 +43,20 @@ describe('HighlightText', () => {
     const { container } = setup('HELLO', 'Say hello to the world');
 
     expect(container.querySelector('mark')).toHaveTextContent('hello');
+  });
+
+  test.each([
+    ['binh', 'CLB Bình Thạnh', 'Bình'],
+    ['dong da', 'Đống Đa', 'Đống Đa'],
+    ['bình', 'Binh Thanh', 'Binh'],
+    // Decomposed accents, as macOS types file names
+    ['binh', 'Bình'.normalize('NFD'), 'Bình'],
+    // `ß` folds into two letters: falls back to the exact query
+    ['straße', 'Straße', 'Straße'],
+  ])('ignores accents: %s in %s', (query, text, marked) => {
+    const { container } = setup(query, text);
+
+    expect(container.querySelector('mark')).toHaveTextContent(marked);
   });
 
   test('highlights the first occurrence when the query appears multiple times', () => {

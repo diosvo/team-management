@@ -92,6 +92,17 @@ describe('buildPredicate', () => {
     expect(result.map((r) => r.name)).toEqual(['Alice']);
   });
 
+  test.each(['binh', 'BÌNH', 'bình thạnh', 'binh thanh'])(
+    'searches without minding accents (%s)',
+    (query) => {
+      const teams = [{ name: 'Bình Thạnh' }, { name: 'Bonus' }];
+
+      expect(
+        teams.filter(buildPredicate({ search: { query, fields: ['name'] } })),
+      ).toEqual([{ name: 'Bình Thạnh' }]);
+    },
+  );
+
   test('ignores blank/whitespace query', () => {
     expect(
       rows.filter(

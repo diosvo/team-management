@@ -1,5 +1,7 @@
 import type { DateRange } from '@/types/common';
 
+import { normalize } from './formatter';
+
 const sameValue = (a: unknown, b: unknown): boolean => {
   if (Array.isArray(a) && Array.isArray(b)) {
     if (a.length !== b.length) return false;
@@ -26,7 +28,7 @@ const read = <T>(item: T, field: FieldAccessor<T>): unknown =>
 
 type PredicateConfig<T> = Partial<{
   /**
-   * Case-insensitive search; passes when any field includes the query.
+   * Case- and accent-insensitive search; passes when any field includes the query.
    * - A key, or an accessor like `(item) => item.location?.name`.
    */
   search: { query: string; fields: Array<FieldAccessor<T>> };
@@ -36,9 +38,15 @@ type PredicateConfig<T> = Partial<{
   within: { field: FieldAccessor<T>; range: DateRange };
 }>;
 
+/** Whether an ISO day falls in the inclusive window; an unset window takes all. */
+const isWithin = (value: unknown, { from, to }: DateRange): boolean => {
+  if (!from || !to) return true;
+  return typeof value === 'string' && value >= from && value <= to;
+};
+
 /**
  * Filters items by config:
- * - `search`: case-insensitive OR
+ * - `search`: case- and accent-insensitive OR
  * - `match`: AND-ed `includes` by property
  */
 export function buildPredicate<T>({
@@ -46,35 +54,27 @@ export function buildPredicate<T>({
   match,
   within,
 }: PredicateConfig<T>) {
-  const query = search?.query.trim().toLowerCase() ?? '';
+  const query = normalize(search?.query ?? '');
   const matchEntries = Object.entries(match ?? {}) as Array<
     [keyof T, ReadonlyArray<unknown>]
   >;
 
-  return (item: T): boolean => {
-    if (query) {
-      const matched = search!.fields.some((field) => {
-        const value = read(item, field);
-        return typeof value === 'string' && value.toLowerCase().includes(query);
-      });
-      if (!matched) return false;
-    }
-
-    if (within?.range.from && within.range.to) {
-      const value = read(item, within.field);
-      if (
-        typeof value !== 'string' ||
-        value < within.range.from ||
-        value > within.range.to
-      )
-        return false;
-    }
-
-    return matchEntries.every(
+  const matchesQuery = (item: T) =>
+    !query ||
+    search!.fields.some((field) => {
+      const value = read(item, field);
+      return typeof value === 'string' && normalize(value).includes(query);
+    });
+  const matchesWindow = (item: T) =>
+    !within || isWithin(read(item, within.field), within.range);
+  const matchesSelections = (item: T) =>
+    matchEntries.every(
       ([key, selected]) =>
         selected.length === 0 || selected.includes(item[key]),
     );
-  };
+
+  return (item: T): boolean =>
+    matchesQuery(item) && matchesWindow(item) && matchesSelections(item);
 }
 
 export function paginateData<T>(

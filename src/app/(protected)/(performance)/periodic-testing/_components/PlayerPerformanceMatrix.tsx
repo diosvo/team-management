@@ -1,9 +1,11 @@
 'use client';
 
-import { memo, useCallback, useMemo, useState, useTransition } from 'react';
+import { memo, useMemo, useState, useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Editable, Table, Text } from '@chakra-ui/react';
 import { FileUser } from 'lucide-react';
+
+import { buildPredicate } from '@/utils/filters';
 
 import { usePeriodicTestingFilters } from '@/lib/nuqs';
 
@@ -137,9 +139,11 @@ function PlayerPerformanceMatrix({ result }: { result: TestResult }) {
   const { can } = usePermissions();
   const editable = can('periodic-testing', 'edit');
 
-  const predicate = useCallback(
-    (player: PlayerTestResult) =>
-      player.player_name.toLowerCase().includes(q.toLowerCase()),
+  const predicate = useMemo(
+    () =>
+      buildPredicate<PlayerTestResult>({
+        search: { query: q, fields: ['player_name'] },
+      }),
     [q],
   );
   const { currentData, totalCount } = useTableState(
