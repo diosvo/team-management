@@ -51,10 +51,10 @@ export const PAGES: Array<SitePage> = [
     path: '/reports',
     title: 'Reports',
     nav: 'Reports',
-    roles: MEMBERS,
+    roles: ['admin'],
     actions: [
-      { name: 'New Schedule', roles: ['admin', 'captain'] },
-      { name: 'Run now', roles: ['admin', 'captain'] },
+      { name: 'New Schedule', roles: ['admin'] },
+      { name: 'Run now', roles: ['admin'] },
     ],
   },
   {

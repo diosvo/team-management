@@ -69,8 +69,8 @@ Các trường hợp chuyển hướng:
 
 - **Không có cookie phiên đăng nhập** (`getSessionCookie`, tiền tố `sgr`) khi
   vào route cần đăng nhập → `/login`.
-- **Đã có cookie mà vào** `/`, `/login`, `/forgot-password`, `/new-password` →
-  `/dashboard`.
+- **Đã có cookie mà vào** `/`, `/login`, `/forgot-password` → `/dashboard`.
+  `/new-password` luôn mở được: link trong email có thể dành cho tài khoản khác.
 - **Có cookie nhưng `getCookieCache` rỗng** (cache 1 giờ đã hết hạn, hoặc được
   ghi trước khi đổi cách mã hoá) → `/login`, đồng thời xoá cookie phiên để
   `/login` không chuyển ngược lại.

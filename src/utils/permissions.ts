@@ -12,7 +12,6 @@ export const ROLE_CONFIG: Record<UserRole, RoleConfig> = {
   [UserRole.COACH]: {
     achievements: ['view', 'create', 'edit'],
     dashboard: ['view'],
-    reports: ['view'],
     'team-rule': ['view', 'edit'],
     // Not `create`: the jersey order stays with admins and captains
     roster: ['view', 'edit'],
@@ -31,7 +30,6 @@ export const ROLE_CONFIG: Record<UserRole, RoleConfig> = {
   [UserRole.PLAYER]: {
     achievements: ['view'],
     dashboard: ['view'],
-    reports: ['view'],
     'team-rule': ['view'],
     roster: ['view'],
     training: ['view'],
@@ -64,8 +62,6 @@ export const CAPTAIN_PERMISSIONS: RoleConfig = {
   matches: ['create', 'edit'],
   registration: ['create', 'edit'],
   'periodic-testing': [...ALL_ACTIONS],
-  // Captains manage report schedules (create/edit/disable) alongside admins.
-  reports: [...ALL_ACTIONS],
 };
 
 export type Ability = {

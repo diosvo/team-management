@@ -38,10 +38,9 @@ description: Báo cáo thống kê theo lịch hằng tháng, hằng năm, gửi
 
 <PermissionMatrix resource="reports" />
 
-- Admin (`SUPER_ADMIN`) và đội trưởng làm được mọi thao tác; huấn luyện viên
-  (`COACH`) và cầu thủ (`PLAYER`) chỉ xem.
-- Khách (`GUEST`) không có quyền `view`, nên khi mở `/reports` bạn sẽ được
-  chuyển tới `/forbidden`.
+- Chỉ admin (`SUPER_ADMIN`) có quyền truy cập, với mọi thao tác.
+- Những người khác, kể cả đội trưởng, không có quyền `view`: sidebar không hiện
+  mục này, và khi mở `/reports` bạn sẽ được chuyển tới `/forbidden`.
 
 <Callout type="info" title="Không phải endpoint nào cũng kiểm tra resource">
 
@@ -264,13 +263,6 @@ Route handler:
 
     - Đã có báo cáo tháng: hộp thoại chỉ cho chọn báo cáo năm.
     - Đã có cả hai: nút **New Schedule** bị khóa.
-
-  </Accordion>
-  <Accordion title="HLV và cầu thủ không đổi được lịch">
-
-    - Huấn luyện viên hoặc cầu thủ vẫn thấy cả hai bảng.
-    - Không có **New Schedule** hay **Run now**; công tắc bị khóa; bấm vào dòng
-      không mở hộp thoại.
 
   </Accordion>
   <Accordion title="Báo cáo hết hạn thì không tải được">
