@@ -3,7 +3,6 @@ import { expect, type Page, test } from '@playwright/test';
 import {
   applyFilters,
   chooseRadio,
-  closeDialog,
   combobox,
   dataRows,
   deleteRow,
@@ -39,7 +38,7 @@ async function scheduleMatch(page: Page, day: string) {
   await pickOption(combobox(form, 'Select locations'), VENUE);
   await submit(form, 'Add');
   await expectToast(page, 'Added match successfully');
-  await closeDialog(form);
+  await expect(form).toBeHidden();
 }
 
 test('shows the stats and the list', async ({ page }) => {

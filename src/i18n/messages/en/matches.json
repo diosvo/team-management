@@ -93,6 +93,7 @@
     "lastUpdated": "Last updated on {date}",
     "leagueMatch": "League Match",
     "ourScore": "Our Score",
+    "outsideRange": "This match is outside the dates you're viewing. Change the Time filter to see it.",
     "saving": "Saving match information...",
     "savingButton": "Saving...",
     "theirScore": "Their Score",

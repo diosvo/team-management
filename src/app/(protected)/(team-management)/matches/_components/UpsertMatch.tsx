@@ -28,6 +28,7 @@ import { formatDatetime } from '@/utils/datetime';
 import { MatchStatus } from '@/utils/enum';
 import { getColor } from '@/utils/helper';
 
+import { useMatchFilters } from '@/lib/nuqs';
 import { getDefaults } from '@/lib/zod';
 
 import { getLeagues } from '@/actions/league';
@@ -57,13 +58,13 @@ export const UpsertMatch = createOverlay(({ action, item, ...rest }) => {
   const te = useTranslations('enums');
   const tv = useTranslations('validation');
   const statusOptions = useSelection(MATCH_STATUS_SELECTION, 'matchStatus');
+  const [{ from, to }] = useMatchFilters();
   const [isPending, startTransition] = useTransition();
   const [isLeague, setIsLeague] = useState<boolean>(!!item.league_id);
 
   const {
     control,
     watch,
-    reset,
     setValue,
     register,
     handleSubmit,
@@ -90,13 +91,16 @@ export const UpsertMatch = createOverlay(({ action, item, ...rest }) => {
         ...data,
         league_id: isLeague ? data.league_id : null,
       });
+      // ISO days compare as text; the list only shows `from` to `to`.
+      const isUnlisted = success && (data.date < from || data.date > to);
       toaster.update(id, {
         type: success ? 'success' : 'error',
         title,
+        description: isUnlisted ? t('outsideRange') : undefined,
       });
 
-      if (success) reset();
       if (action === 'Update') UpsertMatch.close('update-match');
+      else if (success) UpsertMatch.close('add-match');
     });
   };
 
