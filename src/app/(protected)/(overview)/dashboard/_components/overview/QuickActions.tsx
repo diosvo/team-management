@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Flex, SimpleGrid, Skeleton, VStack } from '@chakra-ui/react';
+import { HStack, SimpleGrid, Skeleton } from '@chakra-ui/react';
 import {
   CalendarRange,
   ClipboardCheck,
@@ -34,30 +34,27 @@ import usePermissions from '@/hooks/use-permissions';
 import { useSessionContext } from '@/providers/session';
 
 const actionItemStyles = {
-  padding: 4,
-  borderWidth: 1,
-  borderRadius: 'md',
-  textAlign: 'center',
-  focusVisibleRing: 'outside',
+  minHeight: 11,
+  paddingInline: 3,
+  paddingBlock: 2.5,
+  backgroundColor: 'bg.panel',
+  textAlign: 'start',
+  textStyle: 'secondary',
+  fontWeight: 'medium',
+  focusVisibleRing: 'inside',
   _hover: {
     cursor: 'pointer',
-    backgroundColor: 'gray.100',
-    borderColor: 'gray.300',
-    transition: 'background-color 0.2s, border-color 0.2s',
+    backgroundColor: 'bg.subtle',
+    transition: 'background-color 0.2s',
   },
 } as const;
+
+const ICON_PROPS = { size: 18 } as const;
 
 export default function QuickActions() {
   const t = useTranslations('dashboard.quickActions');
   const { user } = useSessionContext();
   const { isAdmin, isPlayer } = usePermissions();
-
-  const title = (
-    <Flex gap={2}>
-      <Zap fill="yellow" />
-      {t('title')}
-    </Flex>
-  );
 
   const Actions = [
     {
@@ -81,35 +78,55 @@ export default function QuickActions() {
   ];
 
   return (
-    <Card title={title} description={t('description')}>
-      <SimpleGrid minChildWidth="8rem" gap={4}>
+    <Card
+      height="full"
+      title={
+        <HStack>
+          <Zap fill="yellow" />
+          {t('title')}
+        </HStack>
+      }
+    >
+      <SimpleGrid
+        columns={2}
+        flex={1}
+        gridAutoRows="minmax(2.75rem, 1fr)"
+        // 1px dividers: the background shows through
+        gap="calc({spacing.1} / 4)"
+        backgroundColor="border"
+        borderWidth={1}
+        borderRadius="md"
+        overflow="hidden"
+        // An odd last tile takes the full row
+        css={{ '& > :last-child:nth-child(odd)': { gridColumn: 'span 2' } }}
+      >
         {Actions.filter(({ enabled }) => enabled).map(
           ({ title, icon: Icon, href }) => (
-            <VStack key={title} {...actionItemStyles} asChild>
+            <HStack key={title} {...actionItemStyles} asChild>
               <Link href={href}>
-                <Icon size={18} strokeWidth={1.5} />
+                <Icon {...ICON_PROPS} />
                 {title}
               </Link>
-            </VStack>
+            </HStack>
           ),
         )}
         {isPlayer && (
           <SubmitLeaveRequest
             trigger={
-              <VStack as="button" {...actionItemStyles}>
-                <DoorOpen size={18} strokeWidth={1.5} />
+              <HStack as="button" {...actionItemStyles}>
+                <DoorOpen {...ICON_PROPS} />
                 {t('submitLeave')}
-              </VStack>
+              </HStack>
             }
           />
         )}
         {isAdmin && (
           <BulkAttendanceManager
             trigger={
-              <VStack as="button" {...actionItemStyles}>
-                <ClipboardCheck size={18} strokeWidth={1.5} />
+              <HStack as="button" {...actionItemStyles}>
+                <ClipboardCheck {...ICON_PROPS} />
                 {t('markAttendance')}
-              </VStack>
+              </HStack>
             }
           />
         )}

@@ -12,6 +12,7 @@ import {
 } from 'nuqs/server';
 
 import {
+  DASHBOARD_TABS,
   PERFORMANCE_TABS,
   PROFILE_SECTIONS,
   SELECTABLE_ASSET_CATEGORIES,
@@ -162,6 +163,7 @@ const attendanceFilters = { params: attendanceSearchParams, window: thisDay };
 const dashboardSearchParams = {
   ...commonParams,
   ...dateRangeParams,
+  tab: parseAsStringEnum([...DASHBOARD_TABS]).withDefault('overview'),
 };
 const dashboardFilters = { params: dashboardSearchParams, window: thisYear };
 

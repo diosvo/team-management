@@ -5,7 +5,6 @@
     "title": "Lý do vắng mặt phổ biến",
     "unknown": "Không rõ"
   },
-  "analytics": "Phân tích",
   "attendanceRanking": {
     "description": "Những ngôi sao chuyên cần và đồng đội cần thêm chút động lực",
     "empty": "Chưa có dữ liệu điểm danh cầu thủ",
@@ -15,34 +14,54 @@
     "title": "Xếp hạng chuyên cần"
   },
   "attendanceTrend": {
+    "absences": "Vắng mặt",
     "attended": "{attended}/{total} có mặt",
+    "belowTarget": "Dưới mục tiêu",
     "description": "Tỉ lệ có mặt chung của đội",
     "empty": "Chưa có dữ liệu điểm danh",
+    "rate": "Tỉ lệ có mặt",
+    "summary": "Mỗi buổi: <attendance>{rate}% có mặt</attendance>, <absent>{absences} lượt vắng</absent>",
     "target": "Mục tiêu ({rate}%)",
-    "title": "Xu hướng tỉ lệ điểm danh"
+    "title": "Điểm danh và vắng mặt"
+  },
+  "comingUp": {
+    "emptyDescription": "Các buổi tập và trận đấu sắp tới sẽ hiện ở đây.",
+    "emptyTitle": "Chưa có gì",
+    "fullSchedule": "Xem toàn bộ lịch",
+    "title": "Sắp diễn ra",
+    "today": "Hôm nay",
+    "versus": "gặp <team>{name}</team>"
   },
   "matchesRate": {
-    "description": "Phong độ ở trận giải đấu và trận giao hữu",
+    "description": "Trận giải đấu và trận giao hữu",
+    "draw": "{count} hòa",
     "empty": "Chưa có dữ liệu trận đấu",
+    "lose": "{count} thua",
     "title": "Thành tích trận đấu",
-    "viewMatches": "Xem trận đấu"
+    "viewMatches": "Xem trận đấu",
+    "win": "{count} thắng"
   },
   "metadata": {
     "description": "Tổng quan",
     "title": "Tổng quan"
   },
-  "overview": {
-    "achievements": "Thành tích",
-    "achievementsUnit": "vô địch, MVP, ...",
-    "activePlayers": "Cầu thủ đang hoạt động",
-    "daysRemaining": "ngày nữa",
-    "description": "{duration} cùng nhau chơi bóng",
-    "nextGame": "Trận tiếp theo",
-    "title": "Tổng quan",
+  "nextMatch": {
+    "emptyDescription": "Hãy tập trung tập luyện và sẵn sàng cho trận đấu tiếp theo!",
+    "emptyTitle": "Chưa có gì",
+    "inDays": "{count, plural, =0 {Hôm nay} =1 {Ngày mai} other {Còn # ngày}}",
+    "title": "Trận tiếp theo",
+    "unknownTeam": "Chưa rõ đội",
+    "versus": "gặp {team}",
+    "viewMatches": "Xem trận đấu"
+  },
+  "periodSummary": {
+    "absenceRate": "Tỉ lệ vắng mặt",
+    "noData": "—",
+    "title": "Tóm tắt giai đoạn",
+    "vsPrevious": "so với {rate}% giai đoạn trước",
     "winRate": "Tỉ lệ thắng"
   },
   "quickActions": {
-    "description": "Lối tắt cho các việc thường làm",
     "markAttendance": "Điểm danh",
     "matchResults": "Kết quả trận đấu",
     "myStats": "Thống kê của tôi",
@@ -50,18 +69,20 @@
     "title": "Thao tác nhanh",
     "viewSchedule": "Xem lịch"
   },
-  "upcomingMatches": {
-    "description": "3 trận đấu tiếp theo",
-    "emptyDescription": "Hãy tập trung tập luyện và sẵn sàng cho trận đấu tiếp theo!",
-    "emptyTitle": "Chưa có gì",
-    "title": "Trận sắp tới",
-    "today": "Hôm nay"
+  "tabs": {
+    "overview": "Tổng quan",
+    "analytics": "Phân tích"
   },
-  "upcomingSessions": {
-    "description": "3 buổi tập tiếp theo",
-    "emptyDescription": "Lịch tập mới sẽ sớm được cập nhật.",
-    "emptyTitle": "Chưa có gì",
-    "title": "Buổi tập sắp tới",
-    "today": "Hôm nay"
+  "teamSummary": {
+    "achievements": "Thành tích",
+    "achievementsUnit": "vô địch, MVP, ...",
+    "activePlayers": "Cầu thủ đang hoạt động",
+    "daysRemaining": "{count, plural, =0 {hôm nay} other {ngày nữa}}",
+    "nextGame": "Trận tiếp theo",
+    "noGame": "—",
+    "onLeave": "{count} tạm nghỉ",
+    "thisYear": "năm nay",
+    "title": "Tóm tắt đội",
+    "winRate": "Tỉ lệ thắng"
   }
 }

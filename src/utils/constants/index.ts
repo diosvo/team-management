@@ -4,6 +4,7 @@ export * from './app';
 export * from './asset';
 export * from './attendance';
 export * from './audit';
+export * from './dashboard';
 export * from './document';
 export * from './feedback';
 export * from './interval';

@@ -21,6 +21,7 @@ import {
   resetFilters,
   row,
   search,
+  seedRange,
   submit,
   uniqueDay,
 } from '../setup/helpers';
@@ -62,7 +63,7 @@ test('shows the stats and the list', async ({ page }) => {
 });
 
 test('filters by type and status', async ({ page }) => {
-  await openPage(page, '/matches');
+  await openPage(page, `/matches?${seedRange()}`);
 
   await applyFilters(page, ['Friendly', 'Completed']);
   await expect(page).toHaveURL(/match_type=friendly/);
@@ -73,7 +74,7 @@ test('filters by type and status', async ({ page }) => {
 });
 
 test('searches by opponent', async ({ page }) => {
-  await openPage(page, '/matches');
+  await openPage(page, `/matches?${seedRange()}`);
 
   await search(page, 'Phú Nhuận');
 
@@ -136,7 +137,7 @@ test('deletes a match', async ({ page }) => {
 });
 
 test('leads from a played match to its box score', async ({ page }) => {
-  await openPage(page, '/matches');
+  await openPage(page, `/matches?${seedRange()}`);
 
   await page.getByRole('link', { name: 'Record box score' }).first().click();
 

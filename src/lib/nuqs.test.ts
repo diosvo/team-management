@@ -307,6 +307,7 @@ describe('Client-Side Filter Hooks', () => {
       expect(useDashboardFilters.defaults).toEqual({
         page: 1,
         q: '',
+        tab: 'overview',
         ...thisYear(),
       });
     });

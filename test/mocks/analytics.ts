@@ -1,10 +1,19 @@
 import type {
   AbsenceReason,
   AttendanceHistoryRecord,
+  MatchesRateRecord,
+  OverviewStats,
+  PeriodSummary,
   PlayerSessionSummary,
   PlayerStats,
+  UpcomingEvent,
+  UpcomingMatch,
 } from '@/types/analytics';
 import type { DateRange } from '@/types/common';
+
+import { MOCK_LEAGUE } from './league';
+import { MOCK_LOCATION, MOCK_LOCATION_2 } from './location';
+import { MOCK_AWAY_TEAM } from './team';
 
 /** Stands in for whatever `?from=&to=` the page was loaded with. */
 export const MOCK_DATE_RANGE: DateRange = {
@@ -173,3 +182,77 @@ export const MOCK_PLAYER_RECORDS_MANY_NEED_ATTENTION: Array<PlayerStats> = [
     attendance_rate: 20,
   },
 ];
+
+/** `date` is dd/MM/yyyy, as the query returns it. */
+export const createAttendanceRecord = (
+  date: string,
+  short_date: string,
+  attended: number,
+  absent: number,
+): AttendanceHistoryRecord => ({
+  date,
+  short_date,
+  day: 'Tuesday',
+  total: attended + absent,
+  on_time: attended,
+  late: 0,
+  absent,
+  attended,
+  present_rate: Math.round((attended / (attended + absent)) * 100),
+});
+
+export const MOCK_OVERVIEW_STATS: OverviewStats = {
+  active_players: 12,
+  on_leave: 1,
+  achievements: 2,
+  next_game: 3,
+  win_rate: 75,
+};
+
+export const MOCK_PERIOD_SUMMARY: PeriodSummary = {
+  absence_rate: { current: 19, previous: 22 },
+  win_rate: { current: 62, previous: 55 },
+};
+
+export const MOCK_MATCHES_RATE: Array<MatchesRateRecord> = [
+  { outcome: 'win', league: 9, friendly: 1 },
+  { outcome: 'draw', league: 0, friendly: 2 },
+  { outcome: 'lose', league: 6, friendly: 0 },
+];
+
+export const MOCK_UPCOMING_MATCH: UpcomingMatch & {
+  away_team: { name: string };
+} = {
+  match_id: 'match-1',
+  date: '2099-12-12',
+  time: '16:00:00',
+  location: { name: MOCK_LOCATION.name },
+  league: { league_id: MOCK_LEAGUE.league_id, name: MOCK_LEAGUE.name },
+  away_team: { name: MOCK_AWAY_TEAM.name },
+};
+
+export const MOCK_SESSION_EVENT: UpcomingEvent = {
+  kind: 'session',
+  id: 'session-1',
+  type: 'training',
+  date: '2099-12-03',
+  time: '20:00',
+  end_time: '21:30',
+  title: null,
+  league: null,
+  location: MOCK_LOCATION.name,
+  absence: null,
+};
+
+export const MOCK_FRIENDLY_EVENT: UpcomingEvent = {
+  kind: 'match',
+  id: 'match-1',
+  type: null,
+  date: '2099-12-20',
+  time: '08:00',
+  end_time: null,
+  title: MOCK_AWAY_TEAM.name,
+  league: null,
+  location: MOCK_LOCATION_2.name,
+  absence: null,
+};

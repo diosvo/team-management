@@ -10,6 +10,7 @@ import {
   pickOption,
   row,
   search,
+  seedRange,
 } from '../setup/helpers';
 import { PAGES } from '../setup/pages';
 
@@ -119,7 +120,7 @@ test('a training date leads to the attendance of that day', async ({
   page,
 }) => {
   const date = main(page).locator('a[href^="/attendance?from="]').first();
-  await openPage(page, '/training');
+  await openPage(page, `/training?${seedRange()}`);
   const day = new URLSearchParams(
     (await date.getAttribute('href'))!.split('?')[1],
   ).get('from');
@@ -130,7 +131,7 @@ test('a training date leads to the attendance of that day', async ({
 });
 
 test('a match opens its league in a new tab', async ({ page, context }) => {
-  await openPage(page, '/matches');
+  await openPage(page, `/matches?${seedRange()}`);
   const league = main(page).locator('a[href^="/leagues?q="]').first();
   const name = (await league.innerText()).trim();
 

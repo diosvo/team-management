@@ -59,11 +59,10 @@ describe('QuickActions', () => {
 
   setupTestLifecycle();
 
-  test('renders the card title and description once mounted', async () => {
+  test('renders the card title once mounted', async () => {
     setup();
 
     expect(await screen.findByText('Quick Actions')).toBeInTheDocument();
-    expect(screen.getByText('Shortcuts to common tasks')).toBeInTheDocument();
   });
 
   test('renders the default actions for any logged-in user', async () => {

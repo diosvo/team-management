@@ -32,7 +32,7 @@ export default function PerformanceHeader({
         <PageTitle
           title={identity.is_own ? t('page.ownTitle') : t('page.title')}
         />
-        <HStack flexWrap="wrap" marginTop={4}>
+        <HStack flexWrap="wrap">
           {identity.jersey_number != null && (
             <Badge variant="surface" borderRadius="full">
               #{identity.jersey_number}

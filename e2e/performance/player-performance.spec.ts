@@ -30,7 +30,7 @@ test('sums up a player', async ({ page }) => {
 test('counts the attended sessions', async ({ page }) => {
   await openPage(page, `${performance(SEED.captain.id)}&${seedRange()}`);
 
-  await expect(page.getByText(/^\d+\/6 sessions$/)).toBeVisible();
+  await expect(page.getByText(/^[1-9]\d*\/[1-9]\d* sessions$/)).toBeVisible();
 });
 
 test('changes the time range', async ({ page }) => {

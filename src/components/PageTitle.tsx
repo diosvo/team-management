@@ -1,24 +1,13 @@
-import { Heading, Image } from '@chakra-ui/react';
+import { Heading, type HeadingProps } from '@chakra-ui/react';
 
-type PageTitleProps = {
+type PageTitleProps = Omit<HeadingProps, 'title' | 'children'> & {
   title: string;
 };
 
-export default function PageTitle({ title }: PageTitleProps) {
+export default function PageTitle({ title, ...rest }: PageTitleProps) {
   return (
-    <Heading
-      position="relative"
-      color="primary"
-      fontStyle="italic"
-      fontWeight="bold"
-      maxWidth="fit-content"
-      size={{ base: 'xl', md: '2xl' }}
-    >
+    <Heading as="h2" size="lg" {...rest}>
       {title}
-      <Image position="absolute" loading="lazy" alt="Squiggle" asChild>
-        {/* Reserve intrinsic size to prevent CLS while scaling to fit. */}
-        <img src="/squiggle.svg" alt="Squiggle" width={580} height={23} />
-      </Image>
     </Heading>
   );
 }

@@ -8,27 +8,31 @@ import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import type { PlayerSessionSummary, PlayerStats } from '@/types/analytics';
 
-const PlayerRank = (
-  player: PlayerStats,
-  index: number,
-  sessions: (count: number) => string,
-) => {
+function PlayerRank({
+  rank,
+  player,
+  sessions,
+}: {
+  rank: number;
+  player: PlayerStats;
+  sessions: string;
+}) {
   return (
-    <HStack key={index}>
-      <Text textStyle="secondary" color="GrayText">
-        {index + 1}.
+    <HStack>
+      <Text textStyle="secondary" color="fg.muted">
+        {rank}.
       </Text>
       <Text textStyle="secondary" minWidth={0} truncate>
         {player.player_name}
       </Text>
       <Text
         textStyle="caption"
-        color="GrayText"
+        color="fg.muted"
         marginLeft="auto"
         marginRight={4}
         flexShrink={0}
       >
-        {sessions(player.attended)}
+        {sessions}
       </Text>
       <Text
         textStyle="secondary"
@@ -39,7 +43,7 @@ const PlayerRank = (
       </Text>
     </HStack>
   );
-};
+}
 
 export default function PlayerAttendanceRanking({
   records,
@@ -47,7 +51,6 @@ export default function PlayerAttendanceRanking({
   records: PlayerSessionSummary;
 }) {
   const t = useTranslations('dashboard.attendanceRanking');
-  const sessions = (count: number) => t('sessions', { count });
 
   const section = [
     {
@@ -72,17 +75,22 @@ export default function PlayerAttendanceRanking({
         section.map(
           ({ title, color, icon: Icon, data }, index) =>
             data.length > 0 && (
-              <VStack key={index} alignItems="stretch" gap={2} marginBottom={4}>
-                <HStack gap={2} color={color}>
+              <VStack key={index} alignItems="stretch" marginBottom={4}>
+                <HStack color={color}>
                   <Icon size={16} />
                   <Span fontSize="sm" fontWeight="medium">
                     {title}
                   </Span>
                 </HStack>
 
-                {data.map((player, index) =>
-                  PlayerRank(player, index, sessions),
-                )}
+                {data.map((player, index) => (
+                  <PlayerRank
+                    key={index}
+                    rank={index + 1}
+                    player={player}
+                    sessions={t('sessions', { count: player.attended })}
+                  />
+                ))}
               </VStack>
             ),
         )

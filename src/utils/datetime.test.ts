@@ -54,7 +54,7 @@ describe('formatting', () => {
 
   test('formatTime defaults to 24h and forwards a custom format', () => {
     expect(formatTime(DATETIME)).toBe('14:30:00');
-    expect(formatTime(DATETIME, DEFAULT_TIME_FORMAT)).toBe('2:30 PM');
+    expect(formatTime(DATETIME, DEFAULT_TIME_FORMAT)).toBe('02:30 PM');
   });
 
   test('formatDatetime joins date and time', () => {

@@ -15,6 +15,7 @@ export default function DashboardFilters() {
   return (
     <DateRangePicker
       label={tCommon('time')}
+      width="max-content"
       min={ESTABLISHED_DATE}
       value={{ from, to }}
       onChange={(range) =>

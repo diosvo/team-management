@@ -26,16 +26,9 @@ describe('PageTitle', () => {
     expect(heading).toHaveClass('chakra-heading');
   });
 
-  test('renders the squiggle image with correct attributes', () => {
-    setup('Dashboard');
+  test('passes style props to the heading', () => {
+    renderWithUI(<PageTitle title="Analytics" data-testid="title" />);
 
-    const [image] = screen.getAllByAltText('Squiggle');
-
-    expect(image).toBeInTheDocument();
-    expect(image).toHaveClass('chakra-image');
-    expect(image).toHaveAttribute('loading', 'lazy');
-    expect(image).toHaveAttribute('src', '/squiggle.svg');
-    expect(image).toHaveAttribute('width', '580');
-    expect(image).toHaveAttribute('height', '23');
+    expect(screen.getByTestId('title')).toHaveTextContent('Analytics');
   });
 });

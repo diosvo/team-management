@@ -3,11 +3,14 @@ import {
   getAttendanceSummary,
   getMatchesRate,
   getMostAbsenceReasons,
+  getPeriodSummary,
 } from '@/actions/analytics';
 import {
   MOCK_ABSENCE_REASONS,
   MOCK_ATTENDANCE_HISTORY,
   MOCK_DATE_RANGE,
+  MOCK_MATCHES_RATE,
+  MOCK_PERIOD_SUMMARY,
   MOCK_PLAYERS_ATTENDANCE_SUMMARY,
 } from '@/test/mocks/analytics';
 import { renderWithUI, screen, setupTestLifecycle } from '@/test/utilities';
@@ -16,6 +19,7 @@ import {
   AbsenceReasonsBreakdownSection,
   AttendanceTrendSection,
   MatchesRateSection,
+  PeriodSummarySection,
   PlayerAttendanceRankingSection,
 } from './AnalyticsSections';
 
@@ -24,26 +28,39 @@ vi.mock('@/actions/analytics', () => ({
   getAttendanceSummary: vi.fn(),
   getMatchesRate: vi.fn(),
   getMostAbsenceReasons: vi.fn(),
+  getPeriodSummary: vi.fn(),
 }));
 
 // Covered by its own tests; capture the props passed through
 const propsSpy = {
+  periodSummary: undefined as unknown,
   matchesRate: undefined as unknown,
   attendanceTrend: undefined as unknown,
   ranking: undefined as unknown,
   absence: undefined as unknown,
 };
 
-vi.mock('./LazyCharts', () => ({
-  MatchesRate: (props: unknown) => {
+vi.mock('./PeriodSummary', () => ({
+  default: (props: unknown) => {
+    propsSpy.periodSummary = props;
+    return <div>PeriodSummary</div>;
+  },
+}));
+
+vi.mock('./MatchesRate', () => ({
+  default: (props: unknown) => {
     propsSpy.matchesRate = props;
     return <div>MatchesRate</div>;
   },
+}));
+vi.mock('./LazyCharts', () => ({
   AttendanceTrend: (props: unknown) => {
     propsSpy.attendanceTrend = props;
     return <div>AttendanceTrend</div>;
   },
-  AbsenceReasonsBreakdown: (props: unknown) => {
+}));
+vi.mock('./AbsenceReasonsBreakdown', () => ({
+  default: (props: unknown) => {
     propsSpy.absence = props;
     return <div>AbsenceReasonsBreakdown</div>;
   },
@@ -58,8 +75,16 @@ vi.mock('./PlayerAttendanceRanking', () => ({
 describe('AnalyticsSections', () => {
   setupTestLifecycle();
 
+  test('PeriodSummarySection fetches by range and passes the summary', async () => {
+    vi.mocked(getPeriodSummary).mockResolvedValue(MOCK_PERIOD_SUMMARY);
+
+    renderWithUI(await PeriodSummarySection({ range: MOCK_DATE_RANGE }));
+
+    expect(getPeriodSummary).toHaveBeenCalledWith(MOCK_DATE_RANGE);
+    expect(propsSpy.periodSummary).toEqual({ summary: MOCK_PERIOD_SUMMARY });
+  });
+
   test('MatchesRateSection fetches by range and passes records', async () => {
-    const MOCK_MATCHES_RATE = [{ outcome: 'win', league: 3, friendly: 2 }];
     vi.mocked(getMatchesRate).mockResolvedValue(MOCK_MATCHES_RATE);
 
     renderWithUI(await MatchesRateSection({ range: MOCK_DATE_RANGE }));

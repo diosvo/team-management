@@ -1,9 +1,14 @@
 import { and } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 
+import { MOCK_DATE_RANGE } from '@/test/mocks/analytics';
 import { MOCK_TEAM } from '@/test/mocks/team';
 
-import { attendanceDate, teamAttendanceIn } from './attendance-utils';
+import {
+  attendanceDate,
+  teamAttendanceIn,
+  teamAttendanceToDate,
+} from './attendance-utils';
 
 // The real SQL builder, not the shared mock
 vi.unmock('drizzle-orm');
@@ -47,5 +52,27 @@ describe('teamAttendanceIn', () => {
 
   test('keeps to the team and the range', () => {
     expect(params).toEqual([MOCK_TEAM.team_id, RANGE.from, RANGE.to]);
+  });
+});
+
+describe('teamAttendanceToDate', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test('stops at today, leaving out leave filed for later', () => {
+    vi.useFakeTimers({ now: new Date('2026-06-15T09:00:00') });
+
+    const { sql, params } = new PgDialect().sqlToQuery(
+      teamAttendanceToDate(MOCK_TEAM.team_id, MOCK_DATE_RANGE)!,
+    );
+
+    expect(sql).toMatch(/"attendance"\."date" <= \$\d+\)$/);
+    expect(params).toEqual([
+      MOCK_TEAM.team_id,
+      MOCK_DATE_RANGE.from,
+      MOCK_DATE_RANGE.to,
+      '2026-06-15',
+    ]);
   });
 });

@@ -1,6 +1,7 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, lte, sql } from 'drizzle-orm';
 
 import type { LOCALE_DATE_FORMAT } from '@/utils/constants';
+import { toIsoDay } from '@/utils/datetime';
 import { AttendanceStatus } from '@/utils/enum';
 
 import { AttendanceTable } from '@/drizzle/schema/attendance';
@@ -59,6 +60,14 @@ export function teamAttendanceIn(team_id: string, range: DateRange) {
   return and(
     eq(attendanceTeam(), team_id),
     withinRange(AttendanceTable.date, range),
+  );
+}
+
+/** Same, up to today: leaves out leave filed for future sessions. */
+export function teamAttendanceToDate(team_id: string, range: DateRange) {
+  return and(
+    teamAttendanceIn(team_id, range),
+    lte(AttendanceTable.date, toIsoDay(new Date())),
   );
 }
 
