@@ -7,6 +7,7 @@ import { removeMatch } from '@/actions/match';
 import usePermissions, {
   type PermissionsResult,
 } from '@/hooks/use-permissions';
+import { MOCK_LEAGUE } from '@/test/mocks/league';
 import { MOCK_MATCH_RESPONSE } from '@/test/mocks/match';
 import { MOCK_OTHER_TEAM } from '@/test/mocks/team';
 import {
@@ -97,6 +98,26 @@ describe('MatchTable', () => {
         expect(screen.getByText(header)).toBeInTheDocument();
       },
     );
+  });
+
+  test('links the league to its search in a new tab', () => {
+    setup({ matches: [LOSS_MATCH] });
+
+    const link = screen.getByRole('link', { name: MOCK_LEAGUE.name });
+    expect(link).toHaveAttribute(
+      'href',
+      `/leagues?q=${encodeURIComponent(MOCK_LEAGUE.name)}`,
+    );
+    expect(link).toHaveAttribute('target', '_blank');
+  });
+
+  test('shows a dash for a match without a league', () => {
+    setup({ matches: [{ ...LOSS_MATCH, league: null }] });
+
+    expect(screen.getByText('-')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: MOCK_LEAGUE.name }),
+    ).not.toBeInTheDocument();
   });
 
   test('renders the score and the result of a match', () => {

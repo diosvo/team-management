@@ -129,6 +129,26 @@ test('a training date leads to the attendance of that day', async ({
   await expect(page).toHaveURL(`/attendance?from=${day}&to=${day}`);
 });
 
+test('a match opens its league in a new tab', async ({ page, context }) => {
+  await openPage(page, '/matches');
+  const league = main(page).locator('a[href^="/leagues?q="]').first();
+  const name = (await league.innerText()).trim();
+
+  const opened = context.waitForEvent('page');
+  await league.click();
+  const leagues = await opened;
+
+  await expect(leagues).toHaveURL(/\/leagues\?q=/);
+  await expect(row(leagues, name)).toBeVisible();
+});
+
+test('an emailed password link opens while signed in', async ({ page }) => {
+  await openPage(page, '/new-password?token=unused');
+
+  await expect(page).toHaveURL('/new-password?token=unused');
+  await expect(page.getByRole('button', { name: 'Submit' })).toBeVisible();
+});
+
 test('an ended league leads to recording its achievement', async ({ page }) => {
   await openList(page, '/leagues', 'Saigon Open');
 

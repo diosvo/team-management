@@ -1,9 +1,8 @@
 'use client';
 
 import { memo, useCallback, useMemo, useState, useTransition } from 'react';
-import NextLink from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { Editable, Link, Table, Text } from '@chakra-ui/react';
+import { Editable, Table, Text } from '@chakra-ui/react';
 import { FileUser } from 'lucide-react';
 
 import { usePeriodicTestingFilters } from '@/lib/nuqs';
@@ -13,6 +12,7 @@ import {
   removeTestResult,
   updateTestResult,
 } from '@/actions/test-result';
+import AppLink from '@/components/AppLink';
 import HighlightText from '@/components/HighlightText';
 import Pagination from '@/components/Pagination';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -194,13 +194,11 @@ function PlayerPerformanceMatrix({ result }: { result: TestResult }) {
               currentData.map(({ player_id, player_name, tests }) => (
                 <Table.Row key={player_id}>
                   <Table.Cell {...stickyColumn}>
-                    <Link asChild>
-                      <NextLink
-                        href={`/periodic-testing/progression/${player_id}`}
-                      >
-                        <HighlightText query={q}>{player_name}</HighlightText>
-                      </NextLink>
-                    </Link>
+                    <AppLink
+                      href={`/periodic-testing/progression/${player_id}`}
+                    >
+                      <HighlightText query={q}>{player_name}</HighlightText>
+                    </AppLink>
                   </Table.Cell>
                   {headers.map(({ name, type_id }) => {
                     const cell = tests[name];

@@ -12,7 +12,7 @@ import { getColor } from '@/utils/helper';
 import { useMatchFilters } from '@/lib/nuqs';
 
 import { removeMatch } from '@/actions/match';
-import { LeagueLink } from '@/components/common/LeagueSelection';
+import AppLink from '@/components/AppLink';
 import { LocationLink } from '@/components/common/LocationSelection';
 import DataTable, { type Column, RowAction } from '@/components/DataTable';
 import HighlightText from '@/components/HighlightText';
@@ -59,7 +59,18 @@ export default function MatchTable({
     },
     {
       header: t('league'),
-      cell: (item) => <LeagueLink name={item.league?.name} />,
+      cell: ({ league }) =>
+        league ? (
+          <AppLink
+            external
+            colorPalette="pink"
+            href={`/leagues?q=${encodeURIComponent(league.name)}`}
+          >
+            {league.name}
+          </AppLink>
+        ) : (
+          '-'
+        ),
     },
     {
       header: tc('status'),

@@ -39,6 +39,7 @@ export const PAGES: Array<SitePage> = [
       { name: 'View Schedule', to: '/training' },
       { name: 'Match Results', to: '/matches' },
       { name: 'View Matches', to: '/matches' },
+      { name: 'Full Schedule', to: '/training' },
       {
         name: 'My Stats',
         to: `/profile/${SEED.player.id}`,

@@ -2,15 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import NextLink from 'next/link';
 import { useTranslations } from 'next-intl';
-import {
-  Button,
-  Heading,
-  Input,
-  Link as ChakraLink,
-  VStack,
-} from '@chakra-ui/react';
+import { Button, Heading, Input, VStack } from '@chakra-ui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import { authErrorMessage } from '@/utils/rate-limit';
@@ -19,6 +12,7 @@ import type { Response } from '@/utils/response';
 import authClient from '@/lib/auth-client';
 import { getDefaults } from '@/lib/zod';
 
+import AppLink from '@/components/AppLink';
 import { Alert } from '@/components/ui/alert';
 import { Field } from '@/components/ui/field';
 import { LOGIN_PATH } from '@/routes';
@@ -120,15 +114,14 @@ export default function ForgotPasswordPage() {
         {t('forgotPassword.submit')}
       </Button>
 
-      <ChakraLink
+      <AppLink
+        href={LOGIN_PATH}
         fontSize="sm"
         textAlign="center"
         fontWeight={500}
-        textDecoration="underline"
-        asChild
       >
-        <NextLink href={LOGIN_PATH}>{t('backToSignIn')}</NextLink>
-      </ChakraLink>
+        {t('backToSignIn')}
+      </AppLink>
     </VStack>
   );
 }
