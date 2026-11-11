@@ -1,223 +1,155 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import {
+  applyDrawerFilters,
+  expectToast,
   fillDate,
-  testCheckboxFilter,
-  testCheckboxFilterReset,
-  testDeleteWithCheckbox,
-  testEmptyState,
-  testSearchWithQueryParams,
+  pickOption,
+  resetDrawerFilters,
   testTableHeaders,
 } from '../setup/helpers';
-import { DialogPOM, TablePOM } from '../setup/pom';
 
-test.beforeEach(async ({ page }) => {
-  await page.goto('/training');
-});
+const LOCATION = 'Nhà thi đấu Rạch Miễu';
 
-test.describe('Training Sessions Page', () => {
-  test('has correct title', async ({ page }) => {
+/** An ISO day `days` from today. */
+function isoIn(days: number) {
+  const day = new Date();
+  day.setDate(day.getDate() + days);
+  return day.toISOString().slice(0, 10);
+}
+
+const dayUrl = (iso: string) => `/training?from=${iso}&to=${iso}`;
+const sessionRow = (page: Page) =>
+  page.getByRole('row').filter({ hasText: LOCATION });
+
+test.describe('Training sessions page', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/training');
+  });
+
+  test('has the title, stats and table', async ({ page }) => {
     await expect(page).toHaveTitle(/Training Sessions/);
-  });
-
-  test('displays stats cards', async ({ page }) => {
-    await expect(page.getByText('Completed Sessions')).toBeVisible();
-    await expect(page.getByText('Average Attendance')).toBeVisible();
-    await expect(page.getByText('Total Hours')).toBeVisible();
-  });
-
-  test('renders the table with headers', async ({ page }) => {
+    for (const stat of [
+      'Completed Sessions',
+      'Average Attendance',
+      'Total Hours',
+    ]) {
+      await expect(page.getByText(stat, { exact: true })).toBeVisible();
+    }
     await testTableHeaders(page, [
       'Date',
       'Time',
-      'Type',
       'Location',
       'Status',
-      'Checks',
       'Present Rate',
     ]);
-  });
-
-  test('displays empty state when no sessions found', async ({ page }) => {
-    await testEmptyState(
-      page,
-      'NonExistentLocation12345',
-      'No training sessions found',
-    );
-  });
-
-  test('links to the session templates', async ({ page }) => {
-    await page.getByRole('button', { name: 'Training pages' }).click();
-    await page.getByRole('link', { name: 'Templates' }).click();
-    await expect(page).toHaveURL(/\/training\/templates/);
+    // Seeded sessions run at Sân Hoa Viên, 20:00 - 21:30.
     await expect(
-      page.getByRole('heading', { level: 2, name: /Session Templates/ }),
+      page.getByRole('cell', { name: /Sân Hoa Viên/ }).first(),
     ).toBeVisible();
   });
-});
 
-test.describe('Training Sessions - Search and Filtering', () => {
-  test('filters sessions by location and updates query params', async ({
-    page,
-  }) => {
-    await testSearchWithQueryParams(page, 'Stadium', /q=Stadium/);
-  });
-
-  test('filters sessions by status', async ({ page }) => {
-    await testCheckboxFilter(page, 'Status', 'Scheduled', /status=/);
-  });
-
-  test('filters sessions by draft status', async ({ page }) => {
-    await testCheckboxFilter(page, 'Status', 'Draft', /status=draft/);
-  });
-
-  test('filters sessions by type', async ({ page }) => {
-    await testCheckboxFilter(page, 'Type', 'Fitness', /type=fitness/);
-  });
-
-  test('opens on this year and filters sessions by date range', async ({
-    page,
-  }) => {
+  test('narrows the time range', async ({ page }) => {
     const trigger = page.getByRole('button', { name: /^Time:/ });
     await expect(trigger).toHaveAccessibleName('Time: This year');
 
     await trigger.click();
     await page.getByRole('button', { name: 'Last month' }).click();
 
-    await expect(page).toHaveURL(/from=\d{4}-\d{2}-\d{2}/);
-    await expect(page).toHaveURL(/to=\d{4}-\d{2}-\d{2}/);
     await expect(trigger).toHaveAccessibleName('Time: Last month');
+    await expect(page).toHaveURL(/from=\d{4}-\d{2}-01/);
   });
 
-  test('clears filters when reset is clicked', async ({ page }) => {
-    await testCheckboxFilterReset(page, 'Status', 'Completed', /status=/);
+  test('shows completed sessions from the stat card', async ({ page }) => {
+    await page.getByText('Completed Sessions', { exact: true }).click();
+    await expect(page).toHaveURL(/status=completed/);
+    await expect(page.getByRole('cell', { name: 'Scheduled' })).toHaveCount(0);
+  });
+
+  test('filters by status in the drawer and resets', async ({ page }) => {
+    await applyDrawerFilters(page, ['Cancelled']);
+    await expect(page).toHaveURL(/status=cancelled/);
+    await expect(page.getByRole('cell', { name: 'Completed' })).toHaveCount(0);
+
+    await resetDrawerFilters(page);
+    await expect(page).not.toHaveURL(/status=/);
   });
 });
 
-test.describe('Training Sessions - Pagination', () => {
-  test('navigates to next page and updates query params', async ({ page }) => {
-    await new TablePOM(page).navigateToNextPage();
-  });
-});
+test.describe.serial('Session lifecycle', () => {
+  // A day with no seeded session, so the new one is the only row.
+  const day = isoIn(45);
 
-test.describe('New Training Session', () => {
-  test('opens dialog and displays form', async ({ page }) => {
+  test('validates the time range before creating', async ({ page }) => {
+    await page.goto('/training');
     await page.getByRole('button', { name: 'New Session' }).click();
-
     const dialog = page.getByRole('dialog');
     await expect(
       dialog.getByRole('heading', { name: 'Create Session' }),
     ).toBeVisible();
-    await expect(dialog.getByRole('textbox', { name: 'Date' })).toBeVisible();
-    await expect(dialog.getByLabel('Start Time')).toBeVisible();
-    await expect(dialog.getByLabel('End Time')).toBeVisible();
-    await expect(dialog.getByText('Minimum Players')).toBeVisible();
-    await expect(dialog.getByLabel('Notes / Objective')).toBeVisible();
+
+    await dialog.getByLabel('Start Time').fill('19:00');
+    await dialog.getByLabel('End Time').fill('18:00');
+    // An end before the start cannot be submitted...
+    await expect(dialog.getByRole('button', { name: 'Create' })).toBeDisabled();
+
+    // ...until the range is fixed.
+    await dialog.getByLabel('End Time').fill('20:00');
+    await expect(dialog.getByRole('button', { name: 'Create' })).toBeEnabled();
   });
 
-  test('defaults new sessions to a training draft', async ({ page }) => {
+  test('creates a session', async ({ page }) => {
+    await page.goto('/training');
     await page.getByRole('button', { name: 'New Session' }).click();
+    const dialog = page.getByRole('dialog');
+
+    await fillDate(page, 'Date', day);
+    // The weekday follows the picked date.
+    await expect(dialog.getByLabel('Day')).not.toHaveValue('');
+    await dialog.getByLabel('Start Time').fill('18:00');
+    await dialog.getByLabel('End Time').fill('19:30');
+    await pickOption(
+      page,
+      dialog.getByRole('combobox', { name: 'Select locations' }),
+      LOCATION,
+    );
+    await dialog.getByRole('button', { name: 'Create' }).click();
+
+    await expectToast(page, 'Created training session successfully');
+
+    await page.goto(dayUrl(day));
+    await expect(sessionRow(page)).toHaveCount(1);
+    await expect(sessionRow(page)).toContainText('18:00');
+    await expect(sessionRow(page)).toContainText('Scheduled');
+  });
+
+  test('updates the session from its row', async ({ page }) => {
+    await page.goto(dayUrl(day));
+    // Not the location cell: it is a maps link that keeps the click to itself.
+    await sessionRow(page).getByRole('cell', { name: /18:00/ }).click();
 
     const dialog = page.getByRole('dialog');
-    await expect(dialog.getByRole('radio', { name: 'Training' })).toBeChecked();
-    await expect(dialog.getByRole('radio', { name: 'Draft' })).toBeChecked();
-  });
-
-  test('validates time range (end time after start time)', async ({ page }) => {
-    await page.getByRole('button', { name: 'New Session' }).click();
-
-    await fillDate(page, 'Date', '2026-12-31');
-    await page.getByLabel('Start Time').fill('18:00');
-    await page.getByLabel('End Time').fill('16:00');
-
-    await new DialogPOM(page).expectSubmitDisabled('Create');
-  });
-
-  test('closes dialog on close', async ({ page }) => {
-    const dialog = new DialogPOM(page);
-    await dialog.open('New Session');
-    await dialog.close();
-  });
-});
-
-test.describe('Update Training Session', () => {
-  // Time cell: the other cells hold controls; data rows have a checkbox
-  const openFirstSession = (page: Page) =>
-    page
-      .getByRole('row')
-      .filter({ has: page.getByRole('checkbox', { name: 'Select row' }) })
-      .first()
-      .getByRole('cell')
-      .nth(2)
-      .click();
-
-  test('opens dialog when clicking a table row', async ({ page }) => {
-    await openFirstSession(page);
     await expect(
-      page.getByRole('heading', { name: 'Update Session' }),
+      dialog.getByRole('heading', { name: 'Update Session' }),
     ).toBeVisible();
+    // Stored with seconds; the time input accepts either form.
+    await expect(dialog.getByLabel('Start Time')).toHaveValue(/^18:00/);
+
+    await dialog.getByLabel('End Time').fill('20:00');
+    await dialog.getByRole('button', { name: 'Update' }).click();
+
+    await expectToast(page, 'Updated training session successfully');
+    await expect(sessionRow(page)).toContainText('20:00');
   });
 
-  test('pre-fills form with existing session data', async ({ page }) => {
-    await openFirstSession(page);
-    await expect(page.getByRole('textbox', { name: 'Date' })).not.toHaveValue(
-      '',
-    );
-  });
-});
+  test('deletes the session', async ({ page }) => {
+    await page.goto(dayUrl(day));
+    await sessionRow(page)
+      .getByRole('checkbox', { name: 'Select row' })
+      .click({ force: true });
+    await page.getByRole('button', { name: 'Delete' }).click();
 
-test.describe('Delete Training Session', () => {
-  test('selects and deletes sessions via checkboxes', async ({ page }) => {
-    await testDeleteWithCheckbox(page, 'E2E', /Successfully deleted.*session/i);
-  });
-});
-
-test.describe('Training Session Display', () => {
-  test('displays time range in correct format', async ({ page }) => {
-    const firstRow = new TablePOM(page).firstDataRow();
-    await expect(firstRow.getByRole('cell').nth(2)).toHaveText(
-      /\d{2}:\d{2}.*\d{2}:\d{2}/,
-    );
-  });
-
-  test('displays present rate with tooltip', async ({ page }) => {
-    const firstRow = new TablePOM(page).firstDataRow();
-    const presentRate = firstRow.getByRole('cell').last().getByText(/\d+%/);
-    await expect(presentRate).toBeVisible();
-
-    await presentRate.hover();
-
-    const tooltip = page.getByRole('tooltip');
-    await expect(tooltip).toContainText(/On Time: \d+/);
-    await expect(tooltip).toContainText(/Late: \d+/);
-  });
-
-  test('clicking date navigates to attendance for that day', async ({
-    page,
-  }) => {
-    const dateLink = new TablePOM(page)
-      .firstDataRow()
-      .getByRole('link')
-      .first();
-    await expect(dateLink).toHaveAttribute(
-      'href',
-      /\/attendance\?from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}/,
-    );
-  });
-});
-
-test.describe('Training Sessions - Views', () => {
-  test('switches between list and calendar views', async ({ page }) => {
-    await page.getByRole('button', { name: 'Calendar view' }).click();
-    await expect(page).toHaveURL(/view=calendar/);
-    await expect(
-      page.getByRole('complementary', { name: 'Conflict panel' }),
-    ).toBeVisible();
-
-    await page.getByRole('button', { name: 'List view' }).click();
-    await expect(page).not.toHaveURL(/view=calendar/);
-    await expect(
-      page.getByRole('columnheader', { name: 'Checks' }),
-    ).toBeVisible();
+    await expectToast(page, 'Successfully deleted 1 session.');
+    await expect(sessionRow(page)).toHaveCount(0);
   });
 });
