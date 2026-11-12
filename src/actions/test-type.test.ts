@@ -20,7 +20,12 @@ import {
 } from '@/test/mocks/periodic-testing';
 import { MOCK_TEAM } from '@/test/mocks/team';
 
-import { getTestTypes, removeTestType, upsertTestType } from './test-type';
+import {
+  canManageTestTypes,
+  getTestTypes,
+  removeTestType,
+  upsertTestType,
+} from './test-type';
 
 vi.mock('./auth', () => ({
   withAuth: mockWithAuth,
@@ -44,6 +49,14 @@ vi.mock('@/actions/cache', () => ({
 describe('permissions', () => {
   test('scopes to the periodic-testing resource', () => {
     expect(mockWithResource).toHaveBeenCalledWith('periodic-testing');
+  });
+
+  test('canManageTestTypes requires the create action', async () => {
+    expect(mockWithResourceAction).toHaveBeenCalledWith(
+      ['create'],
+      expect.objectContaining({ name: 'canManage' }),
+    );
+    await expect(canManageTestTypes()).resolves.toBe(true);
   });
 
   test('upsertTestType requires create and edit actions', () => {

@@ -68,15 +68,13 @@ describe('LeagueTable', () => {
   const setup = ({
     leagues = [endedLeague, upcomingLeague],
     can = () => false,
-    isGuest = false,
     params = {},
   }: Partial<{
     leagues: Array<LeagueRow>;
     can: PermissionsResult['can'];
-    isGuest: boolean;
     params: Record<string, unknown>;
   }> = {}) => {
-    mockUsePermissions.mockReturnValue(createPermissionsMock({ can, isGuest }));
+    mockUsePermissions.mockReturnValue(createPermissionsMock({ can }));
     mockUseQueryStates({ page: 1, q: '', status: [], ...params });
 
     return renderWithUI(<LeagueTable leagues={leagues} />);
@@ -183,8 +181,8 @@ describe('LeagueTable', () => {
   });
 
   describe('row click', () => {
-    test('opens the dialog in update mode', async () => {
-      const { user } = setup();
+    test('opens the dialog in update mode for editors', async () => {
+      const { user } = setup({ can: (_, action) => action === 'edit' });
 
       await user.click(screen.getByText(upcomingLeague.name));
 
@@ -194,8 +192,8 @@ describe('LeagueTable', () => {
       });
     });
 
-    test('does nothing for a guest', async () => {
-      const { user } = setup({ isGuest: true });
+    test('does nothing for viewers', async () => {
+      const { user } = setup();
 
       await user.click(screen.getByText(upcomingLeague.name));
 

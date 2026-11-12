@@ -29,6 +29,7 @@
     "title": "Access Denied"
   },
   "header": {
+    "iconAlt": "Saigon Rovers logo",
     "logoAlt": "Text Logo",
     "openNavigation": "Open navigation",
     "skipToContent": "Skip to content"
@@ -40,6 +41,7 @@
     "accounts": "Accounts",
     "achievements": "Achievements",
     "add-result": "Add Result",
+    "administration": "Administration",
     "assets": "Assets",
     "attendance": "Attendance",
     "dashboard": "Dashboard",
@@ -51,6 +53,7 @@
     "performance": "Performance",
     "periodic-testing": "Periodic Testing",
     "profile": "Profile",
+    "progression": "Progression",
     "registration": "Registration",
     "reports": "Reports",
     "roster": "Roster",
@@ -65,7 +68,7 @@
     "close": "to close",
     "empty": "No pages match “{query}”",
     "exampleTerm": "dios",
-    "hint": "Type a page name to jump there, or start with a page name to search inside it:",
+    "hint": "Search inside a page, e.g.",
     "label": "Search pages",
     "navigate": "to navigate",
     "open": "to open",
@@ -79,12 +82,12 @@
     "collapseMenu": "Collapse menu",
     "expandMenu": "Expand menu",
     "groups": {
+      "club": "Club",
       "overview": "Overview",
-      "performance": "Performance",
-      "resources": "Resources",
-      "settings": "Settings",
-      "team-management": "Team Management"
+      "team": "Team",
+      "training-games": "Training & Games"
     },
-    "mainNav": "Main"
+    "mainNav": "Main",
+    "subpages": "{label} pages"
   }
 }

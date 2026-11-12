@@ -22,8 +22,6 @@
   },
   "header": {
     "addResult": "Add Result",
-    "manageTypes": "Manage Types",
-    "progression": "Progression",
     "title": "Periodic Testing"
   },
   "matrix": {
@@ -101,7 +99,6 @@
     "improving": "Improving",
     "lastTested": "Last Tested",
     "latest": "Latest",
-    "manageTypes": "Manage Types",
     "metadata": {
       "description": "Track how each player develops across periodic tests",
       "title": "Performance Progression"

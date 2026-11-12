@@ -43,6 +43,7 @@ describe('RosterFilters', () => {
         isAdmin: false,
         isCaptain: false,
         ...perms,
+        can: vi.fn(() => !!(perms.isAdmin || perms.isCaptain || perms.isCoach)),
       }),
     );
     mockUseQueryStates(
@@ -71,6 +72,12 @@ describe('RosterFilters', () => {
 
   test('includes the role filter for admins', () => {
     setup({ isAdmin: true });
+
+    expect(filterKeys()).toContain('role');
+  });
+
+  test('includes the role filter for coaches', () => {
+    setup({ isCoach: true });
 
     expect(filterKeys()).toContain('role');
   });

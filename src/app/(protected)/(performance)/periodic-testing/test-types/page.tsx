@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
+import { forbidden } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
-import { getTestTypes } from '@/actions/test-type';
+import { canManageTestTypes, getTestTypes } from '@/actions/test-type';
 
 import TestTypeFilters from './_components/TestTypeFilters';
 import TestTypeHeader from './_components/TestTypeHeader';
@@ -13,6 +14,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function TestTypesPage() {
+  if (!(await canManageTestTypes())) forbidden();
+
   const data = await getTestTypes();
 
   return (

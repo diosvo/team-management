@@ -10,7 +10,7 @@ import {
   Portal,
   useBreakpointValue,
 } from '@chakra-ui/react';
-import { PanelRightOpen } from 'lucide-react';
+import { Menu } from 'lucide-react';
 
 import { useSessionContext } from '@/providers/session';
 
@@ -37,16 +37,19 @@ export default function MobileSidebar() {
   if (!isAuthenticated) return null;
 
   return (
-    <Drawer.Root open={open} onOpenChange={(event) => setOpen(event.open)}>
+    <Drawer.Root
+      placement="start"
+      open={open}
+      onOpenChange={(event) => setOpen(event.open)}
+    >
       <Drawer.Trigger asChild>
         <IconButton
           hideFrom="lg"
           size="sm"
-          variant="outline"
-          borderRadius="full"
+          variant="ghost"
           aria-label={t('openNavigation')}
         >
-          <PanelRightOpen />
+          <Menu />
         </IconButton>
       </Drawer.Trigger>
       <Portal>

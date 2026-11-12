@@ -1,13 +1,16 @@
-import {
-  ClipboardPlus,
-  ListChecks,
-  type LucideIcon,
-  UserRound,
-} from 'lucide-react';
+import { ClipboardPlus, type LucideIcon, UserRound } from 'lucide-react';
 
 import type { Action, Resource } from '@/utils/permissions';
 
-import { SIDEBAR_GROUP, type SidebarGroup } from './utils';
+import {
+  flattenItems,
+  isFolder,
+  itemPath,
+  itemSegment,
+  SIDEBAR_GROUP,
+  type SidebarFolder,
+  type SidebarGroup,
+} from './utils';
 
 export type SearchEntry = {
   /** Stable key, persisted in the recent-pages history */
@@ -20,6 +23,8 @@ export type SearchEntry = {
   namespace: string;
   /** Key under `shell.sidebar.groups`; none means the account pages */
   group?: SidebarGroup['title'];
+  /** Key under `shell.nav` of the folder holding the page; labels it over the group */
+  folder?: SidebarFolder['label'];
   searchable?: boolean;
   /** The path continues with the signed-in user's id (`/profile/{id}`) */
   personal?: boolean;
@@ -27,31 +32,26 @@ export type SearchEntry = {
 
 export const SEARCH_ENTRIES: Array<SearchEntry> = [
   ...SIDEBAR_GROUP.flatMap(({ title, items }) =>
-    items
-      .filter(({ disabled }) => !disabled)
-      .map(({ icon, resource, searchable }) => ({
-        id: resource,
-        path: `/${resource}`,
-        icon,
-        resource,
-        action: 'view' as const,
-        namespace: resource.replace(/-(\w)/g, (_, char: string) =>
-          char.toUpperCase(),
-        ),
-        group: title,
-        searchable,
-      })),
+    items.flatMap((parent) =>
+      flattenItems([parent])
+        .filter(({ disabled }) => !disabled)
+        .map((item) => ({
+          id: itemSegment(item),
+          path: itemPath(item),
+          icon: item.icon,
+          resource: item.resource,
+          action: item.action ?? ('view' as const),
+          namespace:
+            item.namespace ??
+            item.resource.replace(/-(\w)/g, (_, char: string) =>
+              char.toUpperCase(),
+            ),
+          group: title,
+          folder: isFolder(parent) ? parent.label : undefined,
+          searchable: item.searchable,
+        })),
+    ),
   ),
-  {
-    id: 'test-types',
-    path: '/periodic-testing/test-types',
-    icon: ListChecks,
-    resource: 'periodic-testing',
-    action: 'view',
-    namespace: 'periodicTesting.testTypes',
-    group: 'performance',
-    searchable: true,
-  },
   {
     id: 'add-result',
     path: '/periodic-testing/add-result',
@@ -59,7 +59,7 @@ export const SEARCH_ENTRIES: Array<SearchEntry> = [
     resource: 'periodic-testing',
     action: 'create',
     namespace: 'periodicTesting.addResult',
-    group: 'performance',
+    group: 'training-games',
   },
   {
     id: 'profile',

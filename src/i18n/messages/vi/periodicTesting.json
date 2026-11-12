@@ -22,8 +22,6 @@
   },
   "header": {
     "addResult": "Thêm kết quả",
-    "manageTypes": "Quản lý bài kiểm tra",
-    "progression": "Tiến bộ",
     "title": "Kiểm tra định kỳ"
   },
   "matrix": {
@@ -101,7 +99,6 @@
     "improving": "Tiến bộ",
     "lastTested": "Kiểm tra lần cuối",
     "latest": "Gần nhất",
-    "manageTypes": "Quản lý bài kiểm tra",
     "metadata": {
       "description": "Theo dõi sự tiến bộ của từng cầu thủ qua các lần kiểm tra định kỳ",
       "title": "Tiến bộ thành tích"

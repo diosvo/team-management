@@ -2,7 +2,7 @@
 
 import NextImage from 'next/image';
 import { useTranslations } from 'next-intl';
-import { HStack, Image, Stack } from '@chakra-ui/react';
+import { Box, HStack, Image } from '@chakra-ui/react';
 
 import HeaderLogo from '@/assets/images/header-logo.webp';
 
@@ -21,7 +21,7 @@ export default function Header() {
       borderBottom="1px solid"
       borderBottomColor="gray.200"
     >
-      <Image width={{ base: 132, sm: 144, md: 192 }} alt={t('logoAlt')} asChild>
+      <Image hideBelow="lg" width={192} alt={t('logoAlt')} asChild>
         <NextImage
           priority
           quality={100}
@@ -31,14 +31,30 @@ export default function Header() {
         />
       </Image>
 
-      <Stack hideBelow="lg" marginRight="auto" marginLeft={8}>
-        <Breadcrumbs />
-      </Stack>
+      {/* Phones and tablets: icon, menu, then where you are. */}
+      <Image hideFrom="lg" flexShrink={0} alt={t('iconAlt')} asChild>
+        <NextImage
+          priority
+          src="/icon.png"
+          width={32}
+          height={32}
+          alt={t('iconAlt')}
+        />
+      </Image>
+      <MobileSidebar />
 
-      <HStack marginLeft="auto" gap={{ base: 1, md: 3 }}>
+      <Box flex={1} minWidth={0} marginLeft={{ base: 1, lg: 8 }}>
+        <Box hideFrom="lg">
+          <Breadcrumbs compact />
+        </Box>
+        <Box hideBelow="lg">
+          <Breadcrumbs />
+        </Box>
+      </Box>
+
+      <HStack flexShrink={0} gap={{ base: 1, md: 3 }}>
         <GlobalSearch />
         <AccountMenu />
-        <MobileSidebar />
       </HStack>
     </HStack>
   );

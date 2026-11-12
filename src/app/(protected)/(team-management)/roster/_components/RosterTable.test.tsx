@@ -63,6 +63,7 @@ describe('RosterTable', () => {
         isCaptain: false,
         isGuest: false,
         ...perms,
+        can: vi.fn(() => !!(perms.isAdmin || perms.isCaptain || perms.isCoach)),
       }),
     );
     mockUseQueryStates({ page: 1, q: '', role: [], state: [], ...params });
@@ -184,6 +185,25 @@ describe('RosterTable', () => {
     await user.click(firstRow);
 
     expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['coaches', { isCoach: true }],
+    ['captains', { isCaptain: true }],
+  ])('shows the Verified column to %s', (_, perms) => {
+    setup({ perms });
+
+    expect(
+      screen.getByRole('columnheader', { name: 'Verified' }),
+    ).toBeInTheDocument();
+  });
+
+  test('hides the Verified column from other members', () => {
+    setup();
+
+    expect(
+      screen.queryByRole('columnheader', { name: 'Verified' }),
+    ).not.toBeInTheDocument();
   });
 
   test('is read-only: no row selection, even for admins', () => {

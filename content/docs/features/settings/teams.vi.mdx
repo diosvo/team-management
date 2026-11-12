@@ -17,8 +17,7 @@ description: Danh sách đội đối thủ, làm đội sân nhà hoặc sân k
 
 <PermissionMatrix resource="teams" />
 
-- Cầu thủ (`PLAYER`), huấn luyện viên (`COACH`) và admin (`SUPER_ADMIN`) đều
-  được xem.
+- Mọi vai trò đều xem được, kể cả khách (`GUEST`).
 - Chỉ admin được thêm, sửa, tải logo hoặc xóa.
 - Bấm vào dòng chỉ có tác dụng khi `can('teams', 'edit')`; người chỉ xem không
   mở được hộp thoại.
@@ -150,7 +149,7 @@ description: Danh sách đội đối thủ, làm đội sân nhà hoặc sân k
 
 <Accordions>
   <Accordion title="Người chỉ xem không chỉnh sửa được">
-    Cầu thủ hoặc huấn luyện viên thấy mọi đội đối thủ; không có **+ Add**, không
+    Khách, cầu thủ hoặc huấn luyện viên thấy mọi đội đối thủ; không có **+ Add**, không
     có checkbox, bấm vào dòng không có gì xảy ra.
   </Accordion>
   <Accordion title="Không dùng được email trùng">

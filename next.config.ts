@@ -28,6 +28,8 @@ const nextConfig: NextConfig = {
         pathname: '/assets/images/**',
         search: '',
       },
+      // Small header logo on phones and tablets
+      { pathname: '/icon.png', search: '' },
     ],
     formats: ['image/webp', 'image/avif'],
   },

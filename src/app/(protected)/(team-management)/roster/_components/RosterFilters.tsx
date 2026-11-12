@@ -12,7 +12,7 @@ import { useSelection } from '@/i18n/enums';
 import type { FilterDef } from '@/types/filters';
 
 export default function RosterFilters() {
-  const { isAdmin, isCaptain } = usePermissions();
+  const { can } = usePermissions();
   const [values, setSearchParams] = useRosterFilters();
   const t = useTranslations('roster.filters');
   const stateOptions = useSelection(USER_STATE_SELECTION, 'userState');
@@ -32,7 +32,7 @@ export default function RosterFilters() {
 
   const filters = [
     STATE_FILTER,
-    ...(isAdmin || isCaptain ? [ROLE_FILTER] : []),
+    ...(can('roster', 'edit') ? [ROLE_FILTER] : []),
   ];
 
   return (

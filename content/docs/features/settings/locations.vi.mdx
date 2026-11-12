@@ -17,12 +17,9 @@ description: Các sân được chọn khi lên lịch buổi tập hoặc trậ
 
 <PermissionMatrix resource="locations" />
 
-- Huấn luyện viên (`COACH`) được xem; admin (`SUPER_ADMIN`) làm được mọi thao
-  tác.
-- Cầu thủ (`PLAYER`), khách (`GUEST`) và đội trưởng không có quyền `view`; mở
-  trang sẽ được chuyển tới `/forbidden`.
-- Huấn luyện viên vẫn mở được hộp thoại khi bấm vào một dòng, nhưng
-  `upsertLocation` cần cả `create` và `edit`, nên server trả về `forbidden()`.
+- Mọi vai trò đều xem được; admin (`SUPER_ADMIN`) làm được mọi thao tác.
+- Bấm vào dòng chỉ có tác dụng khi `can('locations', 'edit')`; người chỉ xem
+  không mở được hộp thoại.
 
 ## Luồng
 
@@ -109,8 +106,9 @@ Server action trong `src/actions/location.ts`, được kiểm tra quyền bằn
 ## Tiêu chí chấp nhận
 
 <Accordions>
-  <Accordion title="HLV chỉ xem, không chỉnh sửa">
-    Huấn luyện viên thấy mọi sân; không có nút **+ Add**, không có checkbox.
+  <Accordion title="Người chỉ xem không chỉnh sửa được">
+    Mọi vai trò trừ admin thấy mọi sân; không có nút **+ Add**, không có
+    checkbox, bấm vào dòng không có gì xảy ra.
   </Accordion>
   <Accordion title="Sân mới chọn được ngay ở nơi khác">
     Sân vừa thêm hiện ngay trong hộp thoại Buổi tập và Trận đấu, không cần tải

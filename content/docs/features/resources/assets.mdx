@@ -11,16 +11,14 @@ description: The team's equipment inventory, with condition metrics and admin-on
 
 - Inventory of what the club owns: balls, cones, jerseys, …
 - Tracks quantity, condition and the player holding each item.
-- Coaches consult it; admins maintain it from a single dialog.
+- Admins and coaches maintain it from a single dialog.
 
 ## Access
 
 <PermissionMatrix resource="assets" />
 
-- COACH reads; SUPER_ADMIN holds every action.
+- COACH adds and edits; only SUPER_ADMIN deletes.
 - PLAYER, GUEST and captains have no `view`; the proxy redirects to `/forbidden`.
-- A coach can open the row dialog, but `upsertAsset` needs `create` and
-  `edit`, so the server answers `forbidden()`.
 
 ## Flows
 
@@ -130,8 +128,8 @@ Server actions in `src/actions/asset.ts`, gated by `withResource('assets')`.
 ## Acceptance
 
 <Accordions>
-  <Accordion title="A coach sees the list without controls">
-    A COACH sees the metrics and list; no **+ Add**, no selection checkboxes.
+  <Accordion title="A coach edits but cannot delete">
+    A COACH gets **+ Add** and the row dialog, but no selection checkboxes.
   </Accordion>
   <Accordion title="Filters are reflected in the URL">
     “net” + Equipment + Good gives `?q=net&category=equipment&condition=good`.

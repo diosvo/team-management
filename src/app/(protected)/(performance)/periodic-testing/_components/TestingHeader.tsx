@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Button } from '@chakra-ui/react';
-import { Plus, Settings2, TrendingUp } from 'lucide-react';
+import { Plus } from 'lucide-react';
 
 import Authorized from '@/components/Authorized';
 import PageHeader from '@/components/PageHeader';
@@ -11,19 +11,8 @@ export default function TestingHeader() {
 
   return (
     <PageHeader title={t('title')}>
-      <Button variant="outline" colorPalette="blue" asChild>
-        <Link href="/periodic-testing/progression">
-          <TrendingUp size={14} />
-          {t('progression')}
-        </Link>
-      </Button>
+      {/* Progression and Test Types live in the sidebar's Performance group. */}
       <Authorized resource="periodic-testing" action="create">
-        <Button variant="surface" asChild>
-          <Link href="/periodic-testing/test-types">
-            <Settings2 size={14} />
-            {t('manageTypes')}
-          </Link>
-        </Button>
         <Button asChild>
           <Link href="/periodic-testing/add-result">
             <Plus size={14} />

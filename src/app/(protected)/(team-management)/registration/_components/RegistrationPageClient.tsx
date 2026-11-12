@@ -73,8 +73,8 @@ export default function RegistrationPageClient() {
   const [template, setTemplate] = useState<File>();
   const [notes, setNotes] = useState('');
 
-  const { isCaptain, isAdmin } = usePermissions();
-  const isDisabled = !isCaptain && !isAdmin;
+  const { can } = usePermissions();
+  const isDisabled = !can('registration', 'create');
 
   const { items: saved, save, remove, getUniqueName } = useSavedRegistrations();
 

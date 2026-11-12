@@ -180,9 +180,9 @@ describe('GlobalSearch', () => {
 
       expect(screen.getByText('Recent')).toBeInTheDocument();
       expect(options()).toEqual([
-        'RosterView the team rosterTeam Management',
-        'Training SessionsManage and schedule training sessionsTeam Management',
-        'TeamsManage and view opponent teams information.Settings',
+        'RosterView the team rosterTeam',
+        'Training SessionsManage and schedule training sessionsTraining & Games',
+        'TeamsManage and view opponent teams information.Club',
       ]);
     });
 
@@ -190,7 +190,7 @@ describe('GlobalSearch', () => {
       const view = setup({ recent: ['roster'] });
       await open(view);
 
-      expect(options()).toEqual(['RosterView the team rosterTeam Management']);
+      expect(options()).toEqual(['RosterView the team rosterTeam']);
     });
 
     test('opens the first recent page on Enter', async () => {
@@ -221,7 +221,7 @@ describe('GlobalSearch', () => {
       expect(
         screen.getByText(`Search “${exampleTerm}” within…`),
       ).toBeInTheDocument();
-      expect(options()).toEqual(['RosterTeam Management']);
+      expect(options()).toEqual(['RosterTeam']);
 
       await view.user.keyboard('{Enter}');
       expect(mockPush).toHaveBeenCalledWith(`/roster?q=${exampleTerm}`);
@@ -233,20 +233,17 @@ describe('GlobalSearch', () => {
       const view = setup();
       const input = await open(view);
 
-      await view.user.type(input, 'sett');
+      await view.user.type(input, 'admin');
 
       expect(screen.getByText('Pages')).toBeInTheDocument();
-      expect(screen.getByText('Search “sett” within…')).toBeInTheDocument();
+      expect(screen.getByText('Search “admin” within…')).toBeInTheDocument();
       expect(options()).toEqual([
-        'TeamsManage and view opponent teams information.Settings',
-        'LeaguesManage and view leagues information.Settings',
-        'LocationsManage your location settings.Settings',
-        'AccountsInvite members and manage how they sign in.Settings',
-        'TeamsSettings',
-        'LeaguesSettings',
-        'LocationsSettings',
-        'AccountsSettings',
-        'RosterTeam Management',
+        'AccountsInvite members and manage how they sign in.Administration',
+        'AccountsAdministration',
+        'RosterTeam',
+        'AttendanceTeam',
+        'Tournament RegistrationTeam',
+        'Training SessionsTraining & Games',
       ]);
       expect(highlighted()).toBe(options()[0]);
     });
@@ -255,12 +252,12 @@ describe('GlobalSearch', () => {
       const view = setup();
       const input = await open(view);
 
-      await view.user.type(input, 'sett');
+      await view.user.type(input, 'admin');
       await view.user.keyboard('{ArrowDown}');
       expect(highlighted()).toBe(options()[1]);
 
       await view.user.keyboard('{Enter}');
-      expect(mockPush).toHaveBeenCalledWith('/leagues');
+      expect(mockPush).toHaveBeenCalledWith('/accounts?q=admin');
     });
 
     test('searches within a page on click', async () => {
@@ -298,7 +295,9 @@ describe('GlobalSearch', () => {
       const view = setup({ can: () => false });
       const input = await open(view);
 
-      expect(screen.queryByText(/Type a page name/)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Search inside a page/),
+      ).not.toBeInTheDocument();
 
       await view.user.type(input, 'roster');
 
@@ -317,7 +316,7 @@ describe('GlobalSearch', () => {
       await user.type(input, 'doi hinh nguyen');
 
       expect(screen.getByText('Tìm “nguyen” trong…')).toBeInTheDocument();
-      expect(options()).toEqual(['Đội hìnhQuản lý đội']);
+      expect(options()).toEqual(['Đội hìnhĐội']);
 
       await user.keyboard('{Enter}');
       expect(mockPush).toHaveBeenCalledWith('/roster?q=nguyen');

@@ -1,4 +1,4 @@
-import { getTestTypes } from '@/actions/test-type';
+import { canManageTestTypes, getTestTypes } from '@/actions/test-type';
 import {
   MOCK_TEST_TYPE,
   MOCK_TEST_TYPE_2,
@@ -13,6 +13,7 @@ import {
 import TestTypesPage, { generateMetadata } from './page';
 
 vi.mock('@/actions/test-type', () => ({
+  canManageTestTypes: vi.fn(),
   getTestTypes: vi.fn(),
 }));
 
@@ -37,8 +38,10 @@ vi.mock('./_components/TestTypeTable', () => ({
 
 describe('TestTypesPage', () => {
   const mockGetTestTypes = vi.mocked(getTestTypes);
+  const mockCanManage = vi.mocked(canManageTestTypes);
 
   const setup = async (data = [MOCK_TEST_TYPE, MOCK_TEST_TYPE_2]) => {
+    mockCanManage.mockResolvedValue(true);
     mockGetTestTypes.mockResolvedValue(data);
 
     return renderWithUI(await TestTypesPage());
@@ -78,5 +81,13 @@ describe('TestTypesPage', () => {
     await setup([MOCK_TEST_TYPE]);
 
     expect(propsSpy.table).toEqual({ data: [MOCK_TEST_TYPE] });
+  });
+
+  test('forbids players and guests who cannot manage test types', async () => {
+    mockCanManage.mockResolvedValue(false);
+
+    // `forbidden()` is mocked in the test setup to throw.
+    await expect(TestTypesPage()).rejects.toThrow('FORBIDDEN');
+    expect(mockGetTestTypes).not.toHaveBeenCalled();
   });
 });

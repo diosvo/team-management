@@ -29,6 +29,7 @@
     "title": "Không có quyền truy cập"
   },
   "header": {
+    "iconAlt": "Logo Saigon Rovers",
     "logoAlt": "Logo chữ",
     "openNavigation": "Mở menu điều hướng",
     "skipToContent": "Chuyển đến nội dung"
@@ -40,6 +41,7 @@
     "accounts": "Tài khoản",
     "achievements": "Thành tích",
     "add-result": "Thêm kết quả",
+    "administration": "Quản trị",
     "assets": "Tài sản",
     "attendance": "Điểm danh",
     "dashboard": "Tổng quan",
@@ -51,6 +53,7 @@
     "performance": "Phong độ",
     "periodic-testing": "Kiểm tra định kỳ",
     "profile": "Hồ sơ",
+    "progression": "Tiến bộ",
     "registration": "Đăng ký",
     "reports": "Báo cáo",
     "roster": "Đội hình",
@@ -65,7 +68,7 @@
     "close": "để đóng",
     "empty": "Không có trang nào khớp với “{query}”",
     "exampleTerm": "nguyen",
-    "hint": "Nhập tên trang để chuyển đến, hoặc bắt đầu bằng tên trang để tìm trong trang đó:",
+    "hint": "Tìm trong một trang, ví dụ",
     "label": "Tìm trang",
     "navigate": "để di chuyển",
     "open": "để mở",
@@ -79,12 +82,12 @@
     "collapseMenu": "Thu gọn",
     "expandMenu": "Mở rộng",
     "groups": {
+      "club": "Câu lạc bộ",
       "overview": "Tổng quan",
-      "performance": "Phong độ",
-      "resources": "Tài nguyên",
-      "settings": "Cài đặt",
-      "team-management": "Quản lý đội"
+      "team": "Đội",
+      "training-games": "Tập luyện & Thi đấu"
     },
-    "mainNav": "Điều hướng chính"
+    "mainNav": "Điều hướng chính",
+    "subpages": "Các trang {label}"
   }
 }

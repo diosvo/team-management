@@ -10,35 +10,93 @@ import {
   GamepadDirectional,
   KeyRound,
   LayoutDashboard,
+  ListChecks,
   type LucideIcon,
   MailSearch,
   MapPinHouse,
   Medal,
   Package,
   PersonStanding,
+  Settings,
   ShieldCheck,
   Swords,
+  TrendingUp,
   Trophy,
   UsersRound,
 } from 'lucide-react';
 
 import { ESTABLISHED_DATE } from '@/utils/constants';
 import { toLabel } from '@/utils/formatter';
-import type { Resource } from '@/utils/permissions';
+import type { Action, Resource } from '@/utils/permissions';
 
 import type { Locale } from '@/i18n/config';
 
-export type SidebarGroup = {
-  /** Key under `shell.sidebar.groups` */
-  title: keyof Messages['shell']['sidebar']['groups'];
-  items: Array<{
-    icon: LucideIcon;
-    resource: Resource;
-    disabled?: boolean;
-    /** Global search can deep-link into the page list via `?q=`. */
-    searchable?: boolean;
-  }>;
+export type SidebarItem = {
+  icon: LucideIcon;
+  /** Permission resource; also the page path unless `path` is set */
+  resource: Resource;
+  /** A sub-page of the resource, _e.g.,_ `/periodic-testing/progression` */
+  path?: `/${string}`;
+  /** Action required to see the item; defaults to `view` */
+  action?: Action;
+  /** Message namespace with `metadata`; defaults to the camelCased resource */
+  namespace?: string;
+  disabled?: boolean;
+  /** Global search can deep-link into the page list via `?q=`. */
+  searchable?: boolean;
+  /** Sub-pages listed under the item; the sidebar folds them away */
+  children?: Array<SidebarItem>;
 };
+
+/** A parent with no page of its own; its row only folds its sub-pages open. */
+export type SidebarFolder = {
+  icon: LucideIcon;
+  /** Key of the folder's label under `shell.nav` */
+  label: keyof Messages['shell']['nav'];
+  children: Array<SidebarItem>;
+};
+
+export type SidebarGroup = {
+  /** Key under `shell.sidebar.groups`; also labels the pages in search */
+  title: keyof Messages['shell']['sidebar']['groups'];
+  /** Leaves the group without a header, _e.g.,_ the top-level pages */
+  hideTitle?: boolean;
+  items: Array<SidebarItem | SidebarFolder>;
+};
+
+export const isFolder = (
+  item: SidebarItem | SidebarFolder,
+): item is SidebarFolder => 'label' in item;
+
+/** Where a sidebar item links to */
+export const itemPath = ({ resource, path }: SidebarItem) =>
+  path ?? `/${resource}`;
+
+/** Every page in sidebar order: each item, then its sub-pages; folders have none */
+export const flattenItems = (
+  items: Array<SidebarItem | SidebarFolder>,
+): Array<SidebarItem> =>
+  items.flatMap((item) =>
+    isFolder(item) ? item.children : [item, ...(item.children ?? [])],
+  );
+
+/** Last path segment, the key of the item's label under `shell.nav` */
+export const itemSegment = (item: SidebarItem) =>
+  itemPath(item).split('/').pop()!;
+
+/**
+ * The nav path to highlight for a pathname: the longest one it equals or sits
+ * under, so `/periodic-testing/progression/user-1` lights up Progression and
+ * `/periodic-testing/add-result` lights up Periodic Testing.
+ */
+export function activeNavPath(
+  pathname: string,
+  paths: Array<string>,
+): string | undefined {
+  return paths
+    .filter((path) => pathname === path || pathname.startsWith(`${path}/`))
+    .sort((a, b) => b.length - a.length)[0];
+}
 
 export const getYearsActive = (locale: Locale) =>
   formatDistanceToNow(new Date(ESTABLISHED_DATE), {
@@ -64,44 +122,68 @@ export function navLabel(t: NavTranslator, segment: string): string {
 export const SIDEBAR_GROUP: Array<SidebarGroup> = [
   {
     title: 'overview',
+    hideTitle: true,
     items: [
       { icon: LayoutDashboard, resource: 'dashboard' },
-      { icon: Medal, resource: 'achievements' },
       { icon: ChartColumn, resource: 'reports' },
-      { icon: ShieldCheck, resource: 'team-rule' },
     ],
   },
   {
-    title: 'team-management',
+    title: 'team',
     items: [
       { icon: UsersRound, resource: 'roster', searchable: true },
-      { icon: Dumbbell, resource: 'training', searchable: true },
       { icon: BadgeCheck, resource: 'attendance', searchable: true },
       { icon: FileText, resource: 'registration', searchable: true },
-      { icon: GamepadDirectional, resource: 'matches', searchable: true },
+      { icon: ShieldCheck, resource: 'team-rule' },
+      { icon: Medal, resource: 'achievements' },
     ],
   },
   {
-    title: 'performance',
+    title: 'training-games',
     items: [
-      { icon: PersonStanding, resource: 'periodic-testing', searchable: true },
+      { icon: Dumbbell, resource: 'training', searchable: true },
+      { icon: GamepadDirectional, resource: 'matches', searchable: true },
+      {
+        icon: PersonStanding,
+        resource: 'periodic-testing',
+        searchable: true,
+        children: [
+          {
+            icon: TrendingUp,
+            resource: 'periodic-testing',
+            path: '/periodic-testing/progression',
+            namespace: 'periodicTesting.progression',
+            searchable: true,
+          },
+          {
+            icon: ListChecks,
+            resource: 'periodic-testing',
+            path: '/periodic-testing/test-types',
+            action: 'create',
+            namespace: 'periodicTesting.testTypes',
+            searchable: true,
+          },
+        ],
+      },
     ],
   },
   {
-    title: 'resources',
+    title: 'club',
     items: [
       { icon: Package, resource: 'assets', searchable: true },
       { icon: Film, resource: 'documents', searchable: true },
-      { icon: MailSearch, resource: 'emails', searchable: true },
-    ],
-  },
-  {
-    title: 'settings',
-    items: [
       { icon: Swords, resource: 'teams', searchable: true },
       { icon: Trophy, resource: 'leagues', searchable: true },
       { icon: MapPinHouse, resource: 'locations', searchable: true },
-      { icon: KeyRound, resource: 'accounts', searchable: true },
+      // Admin-only pages; the folder hides when none of them is allowed.
+      {
+        icon: Settings,
+        label: 'administration',
+        children: [
+          { icon: MailSearch, resource: 'emails', searchable: true },
+          { icon: KeyRound, resource: 'accounts', searchable: true },
+        ],
+      },
     ],
   },
 ];

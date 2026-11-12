@@ -44,7 +44,7 @@ vi.mock('../_helpers/utils', async (importOriginal) => {
     SIDEBAR_GROUP: [
       ...actual.SIDEBAR_GROUP,
       {
-        title: 'resources',
+        title: 'club',
         items: [{ icon: FileText, resource: 'profile', disabled: true }],
       },
     ],
@@ -91,7 +91,7 @@ describe('Sidebar', () => {
     pathname = '/',
     pending = false,
   }: Partial<{
-    can: (resource: string) => boolean;
+    can: (resource: string, action?: string) => boolean;
     isExpanded: boolean;
     toggle: boolean;
     pathname: string;
@@ -135,20 +135,26 @@ describe('Sidebar', () => {
     test('only shows groups with visible items', () => {
       setup({ can: only('dashboard', 'periodic-testing') });
 
-      expect(screen.getByText('Overview')).toBeInTheDocument();
-      expect(screen.getByText('Performance')).toBeInTheDocument();
-      expect(screen.queryByText('Team Management')).not.toBeInTheDocument();
+      expect(screen.getByText('Training & Games')).toBeInTheDocument();
+      expect(screen.queryByText('Team')).not.toBeInTheDocument();
+    });
+
+    test('leaves the top-level pages without a group header', () => {
+      setup({ can: only('dashboard', 'reports') });
+
+      expect(getLink(/dashboard/i)).toBeInTheDocument();
+      expect(getLink(/reports/i)).toBeInTheDocument();
+      expect(screen.queryByText('Overview')).not.toBeInTheDocument();
     });
 
     test('renders items under their respective groups', () => {
-      setup({ can: only('dashboard', 'roster', 'emails') });
+      setup({ can: only('dashboard', 'roster', 'teams') });
 
-      expect(screen.getByText('Overview')).toBeInTheDocument();
       expect(getLink(/dashboard/i)).toBeInTheDocument();
-      expect(screen.getByText('Team Management')).toBeInTheDocument();
+      expect(screen.getByText('Team')).toBeInTheDocument();
       expect(getLink(/roster/i)).toBeInTheDocument();
-      expect(screen.getByText('Resources')).toBeInTheDocument();
-      expect(getLink(/emails/i)).toBeInTheDocument();
+      expect(screen.getByText('Club')).toBeInTheDocument();
+      expect(getLink(/teams/i)).toBeInTheDocument();
     });
   });
 
@@ -192,20 +198,183 @@ describe('Sidebar', () => {
     });
   });
 
+  describe('sub-pages', () => {
+    const toggleFor = (label: string) =>
+      screen.getByRole('button', { name: `${label} pages` });
+
+    const currentLinks = () =>
+      screen
+        .getAllByRole('link')
+        .filter((link) => link.getAttribute('aria-current') === 'page');
+
+    test('folds sub-pages away until their section is opened', async () => {
+      const { user } = setup({ can: only('periodic-testing') });
+
+      expect(queryLink(/progression/i)).not.toBeInTheDocument();
+      expect(toggleFor('Periodic Testing')).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      );
+
+      await user.click(toggleFor('Periodic Testing'));
+
+      expect(toggleFor('Periodic Testing')).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
+      expect(getLink(/periodic testing/i)).toHaveAttribute(
+        'href',
+        '/periodic-testing',
+      );
+      expect(getLink(/progression/i)).toHaveAttribute(
+        'href',
+        '/periodic-testing/progression',
+      );
+      expect(getLink(/test types/i)).toHaveAttribute(
+        'href',
+        '/periodic-testing/test-types',
+      );
+
+      await user.click(toggleFor('Periodic Testing'));
+
+      expect(queryLink(/progression/i)).not.toBeInTheDocument();
+    });
+
+    test('opens the section of the current sub-page by itself', () => {
+      setup({
+        can: only('periodic-testing'),
+        pathname: '/periodic-testing/progression',
+      });
+
+      expect(toggleFor('Periodic Testing')).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
+      expect(currentLinks()).toEqual([getLink(/progression/i)]);
+      expect(getLink(/periodic testing/i)).not.toHaveAttribute('aria-current');
+    });
+
+    test('hides sub-pages the user cannot open', async () => {
+      const { user } = setup({
+        can: (resource, action) =>
+          resource === 'periodic-testing' && action === 'view',
+      });
+
+      await user.click(toggleFor('Periodic Testing'));
+
+      expect(getLink(/progression/i)).toBeInTheDocument();
+      expect(queryLink(/test types/i)).not.toBeInTheDocument();
+    });
+
+    test('has no toggle on items without sub-pages', () => {
+      setup({ can: only('dashboard') });
+
+      expect(
+        screen.queryByRole('button', { name: /pages$/ }),
+      ).not.toBeInTheDocument();
+    });
+
+    test('hides sub-pages and the toggle on the collapsed rail', () => {
+      setup({
+        can: only('periodic-testing'),
+        pathname: '/periodic-testing/progression',
+        isExpanded: false,
+      });
+
+      expect(queryLink(/progression/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: /pages$/ }),
+      ).not.toBeInTheDocument();
+    });
+
+    test.each([
+      ['/periodic-testing', /periodic testing/i],
+      ['/periodic-testing/add-result', /periodic testing/i],
+      ['/periodic-testing/progression', /progression/i],
+      ['/periodic-testing/progression/user-003', /progression/i],
+      ['/periodic-testing/test-types', /test types/i],
+    ])('marks only the closest item current on %s', (pathname, label) => {
+      setup({ can: only('periodic-testing'), pathname });
+
+      expect(currentLinks()).toEqual([getLink(label)]);
+    });
+
+    describe('Administration folder', () => {
+      const folderRow = () =>
+        screen.getByRole('button', { name: 'Administration' });
+
+      test('is a toggle, not a link, and folds its pages', async () => {
+        const { user } = setup({ can: only('accounts') });
+
+        expect(queryLink(/administration/i)).not.toBeInTheDocument();
+        expect(folderRow()).toHaveAttribute('aria-expanded', 'false');
+        expect(queryLink(/accounts/i)).not.toBeInTheDocument();
+
+        await user.click(folderRow());
+
+        expect(folderRow()).toHaveAttribute('aria-expanded', 'true');
+        expect(getLink(/accounts/i)).toHaveAttribute('href', '/accounts');
+        expect(queryLink(/emails/i)).not.toBeInTheDocument();
+      });
+
+      test('opens by itself on one of its pages', () => {
+        setup({ can: only('emails'), pathname: '/emails' });
+
+        expect(folderRow()).toHaveAttribute('aria-expanded', 'true');
+        expect(currentLinks()).toEqual([getLink(/emails/i)]);
+      });
+
+      test('is hidden when none of its pages are allowed', () => {
+        setup({ can: only('teams', 'leagues', 'locations') });
+
+        expect(getLink(/teams/i)).toHaveAttribute('href', '/teams');
+        expect(getLink(/leagues/i)).toHaveAttribute('href', '/leagues');
+        expect(getLink(/locations/i)).toHaveAttribute('href', '/locations');
+        expect(
+          screen.queryByRole('button', { name: 'Administration' }),
+        ).not.toBeInTheDocument();
+      });
+
+      test('links to its first allowed page on the collapsed rail', () => {
+        setup({
+          can: only('emails', 'accounts'),
+          pathname: '/accounts',
+          isExpanded: false,
+        });
+
+        expect(getLink(/administration/i)).toHaveAttribute('href', '/emails');
+        expect(getLink(/administration/i)).not.toHaveAttribute('aria-current');
+        expect(queryLink(/accounts/i)).not.toBeInTheDocument();
+      });
+    });
+
+    test('keeps the parent lit when its open sub-page is folded away', async () => {
+      const { user } = setup({
+        can: only('periodic-testing'),
+        pathname: '/periodic-testing/progression',
+      });
+
+      await user.click(toggleFor('Periodic Testing'));
+
+      expect(queryLink(/progression/i)).not.toBeInTheDocument();
+      expect(currentLinks()).toEqual([]);
+    });
+  });
+
   describe('expanded / collapsed', () => {
     test('shows group titles and labels when expanded', () => {
-      setup({ can: only('dashboard'), isExpanded: true });
+      setup({ can: only('roster'), isExpanded: true });
 
-      expect(screen.getByText('Overview')).toBeInTheDocument();
-      expect(getLink(/dashboard/i)).toHaveTextContent('Dashboard');
+      expect(screen.getByText('Team')).toBeInTheDocument();
+      expect(getLink(/roster/i)).toHaveTextContent('Roster');
     });
 
     // `Visibility` keeps the label subtree mounted so collapsing does not remount it.
     test('keeps group titles and labels mounted but hidden when collapsed', () => {
-      setup({ can: only('dashboard'), isExpanded: false });
+      setup({ can: only('roster'), isExpanded: false });
 
-      expect(screen.getByText('Overview')).not.toBeVisible();
-      expect(screen.getByText('Dashboard')).not.toBeVisible();
+      expect(screen.getByText('Team')).not.toBeVisible();
+      expect(screen.getByText('Roster')).not.toBeVisible();
     });
 
     test('keeps the link reachable by name when collapsed', async () => {
@@ -219,10 +388,10 @@ describe('Sidebar', () => {
     });
 
     test('shows every group title when multiple groups are visible', () => {
-      setup({ can: only('dashboard', 'roster') });
+      setup({ can: only('roster', 'teams') });
 
-      expect(screen.getByText('Overview')).toBeInTheDocument();
-      expect(screen.getByText('Team Management')).toBeInTheDocument();
+      expect(screen.getByText('Team')).toBeInTheDocument();
+      expect(screen.getByText('Club')).toBeInTheDocument();
     });
   });
 

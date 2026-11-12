@@ -122,11 +122,10 @@ export default function GlobalSearch() {
       onOpenChange={({ open }) => setOpen(open)}
     >
       <IconButton
-        hideFrom="md"
+        hideFrom="lg"
         size="sm"
         variant="ghost"
         borderRadius="full"
-        borderColor="border"
         aria-label={t('label')}
         onClick={() => setOpen(true)}
       >
@@ -134,9 +133,9 @@ export default function GlobalSearch() {
       </IconButton>
       <Button
         size="xs"
-        hideBelow="md"
+        hideBelow="lg"
         variant="surface"
-        width={{ md: 56, xl: 64 }}
+        width={{ lg: 56, xl: 64 }}
         justifyContent="flex-start"
         color="fg.muted"
         fontWeight="normal"
@@ -209,9 +208,11 @@ function SearchPalette({
           {
             title: t(`${entry.namespace}.metadata.title` as never),
             description: t(`${entry.namespace}.metadata.description` as never),
-            groupLabel: entry.group
-              ? t(`shell.sidebar.groups.${entry.group}`)
-              : tSearch('account'),
+            groupLabel: entry.folder
+              ? t(`shell.nav.${entry.folder}`)
+              : entry.group
+                ? t(`shell.sidebar.groups.${entry.group}`)
+                : tSearch('account'),
           },
         ),
       ),
@@ -271,7 +272,7 @@ function SearchPalette({
     >
       <Listbox.Label srOnly>{tSearch('label')}</Listbox.Label>
       <HStack paddingInline={4} borderBottomWidth="1px">
-        <Icon as={Search} color="fg.muted" />
+        <Icon as={Search} boxSize={4} color="fg.muted" />
         <Listbox.Input asChild>
           <Input
             ref={inputRef}
@@ -324,30 +325,28 @@ function SearchPalette({
 
       {!trimmed && example && (
         <HStack
-          gap={3}
           margin={2}
           padding={3}
-          alignItems="flex-start"
           borderRadius="l2"
           backgroundColor="bg.muted"
-          textStyle="sm"
+          textStyle="xs"
           color="fg.muted"
         >
-          <Icon as={Lightbulb} boxSize={4} marginTop={0.5} color="orange.500" />
-          <Stack alignItems="flex-start">
-            <Text>{tSearch('hint')}</Text>
-            <Button
-              size="xs"
-              variant="surface"
-              onClick={() => {
-                setQuery(exampleQuery);
-                inputRef.current?.focus();
-              }}
-            >
-              <TextSearch />
-              {exampleQuery}
-            </Button>
-          </Stack>
+          <Icon as={Lightbulb} boxSize={3.5} color="orange.500" />
+          <Text truncate>{tSearch('hint')}</Text>
+          <Button
+            size="2xs"
+            variant="surface"
+            flexShrink={0}
+            marginLeft="auto"
+            onClick={() => {
+              setQuery(exampleQuery);
+              inputRef.current?.focus();
+            }}
+          >
+            <TextSearch />
+            {exampleQuery}
+          </Button>
         </HStack>
       )}
 
@@ -404,7 +403,7 @@ function SearchResult({
           </Highlight>
         </Listbox.ItemText>
         {isPage && (
-          <Text textStyle="xs" color="fg.muted" truncate>
+          <Text textStyle={{ base: '2xs', lg: 'xs' }} color="fg.muted" truncate>
             {entry.description}
           </Text>
         )}

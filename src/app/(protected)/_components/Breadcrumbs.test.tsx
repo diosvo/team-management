@@ -27,9 +27,9 @@ vi.mock('next/navigation', async (importOriginal) => {
 describe('Breadcrumbs', () => {
   const mockUsePathname = vi.mocked(usePathname);
 
-  const setup = (pathname = '/') => {
+  const setup = (pathname = '/', compact = false) => {
     mockUsePathname.mockReturnValue(pathname);
-    return renderWithUI(<Breadcrumbs />);
+    return renderWithUI(<Breadcrumbs compact={compact} />);
   };
 
   setupTestLifecycle();
@@ -103,5 +103,35 @@ describe('Breadcrumbs', () => {
       '/roster',
     );
     expect(screen.getByText('Details')).toBeInTheDocument();
+  });
+
+  describe('compact', () => {
+    test('shows only the parent and the current page', () => {
+      setup('/periodic-testing/progression/user-003', true);
+
+      expect(screen.queryByText('Periodic Testing')).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: /progression/i }),
+      ).toHaveAttribute('href', '/periodic-testing/progression');
+      expect(screen.getByText('User 003')).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+    });
+
+    test('shows a single segment as the current page', () => {
+      setup('/roster', true);
+
+      expect(screen.getByText('Roster')).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+    });
+
+    test('should be accessible', async () => {
+      const { container } = setup('/periodic-testing/progression', true);
+
+      await expectNoA11yViolations(container);
+    });
   });
 });

@@ -17,13 +17,13 @@ description: A browser-side wizard that turns the active roster into a league re
 
 <PermissionMatrix resource="registration" />
 
-- PLAYER, COACH and SUPER_ADMIN can open it; only SUPER_ADMIN and Captain use it.
-- Every control is disabled when `!isCaptain && !isAdmin`.
+- PLAYER, COACH and SUPER_ADMIN can open it; SUPER_ADMIN, COACH and captains use it.
+- Every control is disabled without `registration:create`.
 - **Picker carries no PII.** `getActivePlayers` returns `PlayerOption` (id,
   name, image, player) to any signed-in member.
 - **Sensitive data is gated.** Date of birth, phone and citizen ID come from
-  `getRegistrationPlayers(ids)`, which requires `registration:create` (SUPER_ADMIN
-  or Captain) and only returns the selected active players of the caller's team.
+  `getRegistrationPlayers(ids)`, which requires `registration:create` (SUPER_ADMIN,
+  COACH or captain) and only returns the selected active players of the caller's team.
 
 ## Flows
 
@@ -206,7 +206,7 @@ Browser helpers under `registration/_helpers`, plus two `withAuth` reads.
 ## Acceptance
 
 <Accordions>
-  <Accordion title="A COACH can look but not export">
+  <Accordion title="A non-captain PLAYER can look but not export">
     Player, league, upload and notes controls are disabled; preview stays empty.
   </Accordion>
   <Accordion title="Numbered fields fill per player">
