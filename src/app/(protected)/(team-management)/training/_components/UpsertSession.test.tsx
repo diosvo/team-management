@@ -162,6 +162,19 @@ describe('UpsertSession', () => {
         }),
       );
     });
+    // What was typed is kept for another try.
+    expect(screen.getByText('Update Session')).toBeInTheDocument();
+  });
+
+  test('shows the reason it was published with a conflict', async () => {
+    await open('Update', {
+      ...EXISTING_SESSION,
+      override_reason: 'Shared court',
+    });
+
+    expect(
+      await screen.findByText('Published with override: Shared court'),
+    ).toBeInTheDocument();
   });
 
   test('creates a new session and resets the form on success', async () => {

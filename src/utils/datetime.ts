@@ -48,6 +48,16 @@ export function formatDay(
   return format(date, dFormat, { locale: dateLocale(locale) });
 }
 
+/**
+ * Name of an ISO weekday (1 = Monday ... 7 = Sunday) in a date-fns weekday
+ * format: `EEEEE` gives "M" / "T2", `EEE` "Mon" / "Thứ 2".
+ */
+export const weekdayName = (
+  isoWeekday: number,
+  dFormat: string,
+  locale?: Locale,
+): string => formatDay(new Date(2024, 0, isoWeekday), dFormat, locale); // 1 Jan 2024 is a Monday
+
 export function formatDate(date: Nullish<Date | string>): string {
   if (!date) return '-';
   return format(date, LOCALE_DATE_FORMAT);

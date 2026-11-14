@@ -25,9 +25,11 @@ import {
   SELECTABLE_PERFORMANCE_BANDS,
   SELECTABLE_PROGRESS_STATUS,
   SELECTABLE_SESSION_STATUS,
+  SELECTABLE_SESSION_TYPES,
   SELECTABLE_TEST_TYPES,
   SELECTABLE_USER_ROLES,
   SELECTABLE_USER_STATES,
+  TRAINING_VIEWS,
 } from '@/utils/constants';
 import { thisDay, thisYear } from '@/utils/datetime';
 import { AccountStatus, ActivityKind, enumValues } from '@/utils/enum';
@@ -203,6 +205,11 @@ const trainingSearchParams = {
   status: parseAsArrayOf(
     parseAsStringEnum([...SELECTABLE_SESSION_STATUS]),
   ).withDefault([]),
+  type: parseAsArrayOf(
+    parseAsStringEnum([...SELECTABLE_SESSION_TYPES]),
+  ).withDefault([]),
+  // The calendar shows the week `from` falls in.
+  view: parseAsStringEnum([...TRAINING_VIEWS]).withDefault('list'),
 };
 const trainingFilters = { params: trainingSearchParams, window: thisYear };
 

@@ -42,7 +42,7 @@ export class TablePOM {
   }
 
   async navigateToNextPage() {
-    const nextButton = this.page.getByRole('button', { name: 'Next' });
+    const nextButton = this.page.getByRole('button', { name: /next page/i });
     if (await nextButton.isEnabled()) {
       await nextButton.click();
       await expect(this.page).toHaveURL(/page=2/);

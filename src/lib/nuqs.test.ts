@@ -276,6 +276,8 @@ describe('Client-Side Filter Hooks', () => {
         q: '',
         ...thisYear(),
         status: [],
+        type: [],
+        view: 'list',
       });
     });
   });

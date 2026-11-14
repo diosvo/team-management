@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, ne } from 'drizzle-orm';
 
 import { AttendanceStatus, SessionStatus } from '@/utils/enum';
 
@@ -11,8 +11,8 @@ import {
 } from '@/drizzle/schema';
 import type { DataWithStats } from '@/types/common';
 import type {
+  TrainingSessionRecord,
   TrainingSessionStats,
-  TrainingSessionWithDetails,
 } from '@/types/training-session';
 
 import { withinRange } from './utils';
@@ -20,7 +20,9 @@ import { withinRange } from './utils';
 export async function selectSessions(
   team_id: string,
   params: TrainingSearchParams,
-): Promise<DataWithStats<TrainingSessionWithDetails, TrainingSessionStats>> {
+  /** Leaves drafts out, for viewers who do not plan the schedule. */
+  { published = false }: { published?: boolean } = {},
+): Promise<DataWithStats<TrainingSessionRecord, TrainingSessionStats>> {
   const { from, to } = params;
 
   try {
@@ -29,8 +31,16 @@ export async function selectSessions(
       withinRange(TrainingSessionTable.date, { from, to }),
     ];
 
+    if (published) {
+      conditions.push(ne(TrainingSessionTable.status, SessionStatus.DRAFT));
+    }
+
     if (params.status.length > 0) {
       conditions.push(inArray(TrainingSessionTable.status, params.status));
+    }
+
+    if (params.type.length > 0) {
+      conditions.push(inArray(TrainingSessionTable.type, params.type));
     }
 
     const result = await db.query.TrainingSessionTable.findMany({
@@ -120,6 +130,18 @@ export async function updateSession(
     .update(TrainingSessionTable)
     .set(values)
     .where(eq(TrainingSessionTable.session_id, session_id))
+    .returning();
+}
+
+export async function updateSessions(
+  session_ids: Array<string>,
+  values: Partial<InsertTrainingSession>,
+) {
+  if (session_ids.length === 0) return [];
+  return db
+    .update(TrainingSessionTable)
+    .set(values)
+    .where(inArray(TrainingSessionTable.session_id, session_ids))
     .returning();
 }
 

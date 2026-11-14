@@ -12,11 +12,17 @@ import {
   Portal,
   SimpleGrid,
   Text,
+  Textarea,
+  VStack,
 } from '@chakra-ui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Save } from 'lucide-react';
 
-import { ESTABLISHED_DATE } from '@/utils/constants';
+import {
+  ESTABLISHED_DATE,
+  SESSION_STATUS_SELECTION,
+  SESSION_TYPE_SELECTION,
+} from '@/utils/constants';
 import { formatDatetime, formatDay } from '@/utils/datetime';
 
 import { getDefaults } from '@/lib/zod';
@@ -24,17 +30,23 @@ import { getDefaults } from '@/lib/zod';
 import { upsertSession } from '@/actions/training-session';
 import LocationSelection from '@/components/common/LocationSelection';
 import { DatePickerField } from '@/components/date-picker/DatePicker';
+import RadioGroupField from '@/components/RadioGroupField';
 import { Field } from '@/components/ui/field';
 import { toaster } from '@/components/ui/toaster';
+import { useSelection } from '@/i18n/enums';
 import {
   UpsertSessionSchema,
   type UpsertSessionSchemaValues,
 } from '@/schemas/training';
 
+import MinPlayersField from './MinPlayersField';
+
 export const UpsertSession = createOverlay(({ action, item, ...rest }) => {
   const t = useTranslations('training.upsertSession');
   const tc = useTranslations('common');
   const locale = useLocale();
+  const typeOptions = useSelection(SESSION_TYPE_SELECTION, 'sessionType');
+  const statusOptions = useSelection(SESSION_STATUS_SELECTION, 'sessionStatus');
   const [isPending, startTransition] = useTransition();
 
   const {
@@ -52,7 +64,7 @@ export const UpsertSession = createOverlay(({ action, item, ...rest }) => {
   const onSubmit = (data: UpsertSessionSchemaValues) => {
     const id = toaster.create({
       type: 'loading',
-      title: t('creating'),
+      title: action === 'Update' ? t('updating') : t('creating'),
     });
 
     startTransition(async () => {
@@ -63,7 +75,8 @@ export const UpsertSession = createOverlay(({ action, item, ...rest }) => {
         title: message,
       });
 
-      if (success) reset();
+      if (!success) return;
+      reset();
       if (action === 'Update') UpsertSession.close('update-session');
     });
   };
@@ -119,7 +132,46 @@ export const UpsertSession = createOverlay(({ action, item, ...rest }) => {
                   <Input type="time" {...register('end_time')} />
                 </Field>
               </SimpleGrid>
-              <LocationSelection control={control} isDisabled={isPending} />
+              <VStack alignItems="stretch" gap={4}>
+                <LocationSelection control={control} isDisabled={isPending} />
+                <RadioGroupField
+                  control={control}
+                  name="type"
+                  legend={tc('type')}
+                  options={typeOptions}
+                  columns={{ base: 2, sm: 4 }}
+                />
+                <RadioGroupField
+                  control={control}
+                  name="status"
+                  legend={tc('status')}
+                  options={statusOptions}
+                  colorPalette="red"
+                  columns={{ base: 2, sm: 3 }}
+                />
+                <MinPlayersField
+                  control={control}
+                  invalid={!!errors.min_players}
+                  errorText={errors.min_players?.message}
+                />
+                <Field
+                  label={t('notes')}
+                  invalid={!!errors.notes}
+                  errorText={errors.notes?.message}
+                >
+                  <Textarea
+                    autoresize
+                    maxLength={256}
+                    placeholder={t('notesPlaceholder')}
+                    {...register('notes')}
+                  />
+                </Field>
+                {item.override_reason && (
+                  <Text textStyle="caption" color="orange.fg">
+                    {t('override', { reason: item.override_reason })}
+                  </Text>
+                )}
+              </VStack>
             </Dialog.Body>
             <Dialog.Footer
               justifyContent="space-between"

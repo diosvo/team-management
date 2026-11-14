@@ -484,6 +484,35 @@ describe('SearchableSelect', () => {
         expect(screen.getByTestId('form-value')).toHaveTextContent('null');
       });
 
+      test('does not block submitting a set value while its item loads', async () => {
+        let resolve!: (items: Array<MockItem>) => void;
+        const action = vi.fn(
+          () => new Promise<Array<MockItem>>((done) => (resolve = done)),
+        );
+        const Form = () => {
+          const { control } = useForm({ defaultValues: { item: ITEM_1.id } });
+          return (
+            <SearchableSelectField
+              {...baseProps}
+              action={action}
+              multiple={false}
+              control={control}
+              name="item"
+              fieldProps={{ required: true }}
+            />
+          );
+        };
+        renderWithUI(withFreshSWR(<Form />));
+
+        const input = screen.getByPlaceholderText('Type to search');
+        expect(input).not.toBeRequired();
+
+        await waitFor(() => expect(action).toHaveBeenCalled());
+        resolve(mockItems);
+        await waitFor(() => expect(input).toHaveValue(ITEM_1.name));
+        expect(input).toBeRequired();
+      });
+
       test('shows field validation error', async () => {
         const ControlledSingleWithError = () => {
           const { control, setError } = useForm<FormValues>({

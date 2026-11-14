@@ -13,12 +13,19 @@ import {
   MatchResult,
   ReportStatus,
   SessionStatus,
+  SessionType,
   TestTypeUnit,
   UserState,
 } from './enum';
 
 const COLOR_MAP: Partial<Record<ColorPalette, Array<string>>> = {
-  blue: [AccountStatus.INVITED, DocumentType.ALBUM, EmailStatus.SENT],
+  blue: [
+    AccountStatus.INVITED,
+    DocumentType.ALBUM,
+    EmailStatus.SENT,
+    SessionType.TRAINING,
+  ],
+  cyan: [SessionType.FITNESS],
   gray: [
     AccountStatus.NO_EMAIL,
     AssetCondition.OBSOLETE,
@@ -56,7 +63,8 @@ const COLOR_MAP: Partial<Record<ColorPalette, Array<string>>> = {
     UserState.TEMPORARILY_ABSENT,
     SessionStatus.SCHEDULED,
   ],
-  purple: [DocumentType.VIDEO],
+  pink: [SessionType.MATCH_PREP],
+  purple: [DocumentType.VIDEO, SessionStatus.DRAFT],
   red: [
     AssetCondition.POOR,
     AttendanceStatus.ABSENT,
@@ -69,6 +77,7 @@ const COLOR_MAP: Partial<Record<ColorPalette, Array<string>>> = {
     SessionStatus.CANCELLED,
     UserState.INACTIVE,
   ],
+  teal: [SessionType.RECOVERY],
 };
 
 const COLOR_LOOKUP = new Map<string, ColorPalette>(

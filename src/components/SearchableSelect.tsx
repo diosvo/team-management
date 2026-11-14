@@ -144,6 +144,7 @@ export function SearchableSelectField<
             multiple={false}
             fieldProps={fieldProps}
             selected={selected ? [selected] : []}
+            isResolving={!!field.value && !selected}
             onSelect={(items) =>
               field.onChange(items[0] ? itemToValue(items[0]) : null)
             }
@@ -202,6 +203,10 @@ type ComboboxBaseProps<T> = Omit<
     onSelect: (items: Array<T>) => void;
     itemToString: (item: T) => string;
     itemToValue: (item: T) => string;
+  }> &
+  Partial<{
+    /** The value is set, but its item (and so its label) is not loaded yet. */
+    isResolving: boolean;
   }>;
 
 function ComboboxBase<T>({
@@ -215,6 +220,7 @@ function ComboboxBase<T>({
   itemToValue,
   maxItems,
   selected,
+  isResolving,
   onSelect,
   rootProps,
   fieldProps,
@@ -281,7 +287,11 @@ function ComboboxBase<T>({
         {...rootProps}
       >
         <Combobox.Control>
-          <Combobox.Input placeholder={t('placeholder')} />
+          <Combobox.Input
+            placeholder={t('placeholder')}
+            // The input is still empty, so the browser would block submitting.
+            {...(isResolving && { required: false })}
+          />
           <Combobox.IndicatorGroup>
             <Combobox.ClearTrigger />
             <Combobox.Trigger />

@@ -36,6 +36,7 @@ describe('revalidate', () => {
       ['roster', '/roster'],
       ['sessions', '/training'],
       ['teams', '/teams'],
+      ['templates', '/training/templates'],
     ] as const)('revalidate %s() correctly', (method, path) => {
       revalidate[method]();
 

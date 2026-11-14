@@ -1,15 +1,18 @@
 ---
 title: Training
-description: The practice schedule, with a per-session present rate derived from attendance records.
+description: The practice schedule, planned from repeating templates, checked for conflicts, published from drafts, with a per-session present rate from attendance.
 ---
 
-<Callout title="Route /training">
+<Callout title="Routes /training · /training/templates">
   Nav group **Team Management** · Resource `training` · Status **Shipped**
 </Callout>
 
 ## Purpose
 
-- The practice schedule: when, where, how long, and how many turned up.
+- The practice schedule: when, where, what kind of session, how long, and how
+  many turned up.
+- Staff plan sessions as drafts, generate them from repeating **templates**, check
+  them for conflicts, then publish them to the team.
 - Present rate per row comes from that session's attendance rows.
 - This page is the summary;
   [Attendance](/docs/features/team-management/attendance) is the detail.
@@ -19,8 +22,12 @@ description: The practice schedule, with a per-session present rate derived from
 <PermissionMatrix resource="training" />
 
 - GUEST has no access.
-- COACH creates and edits; only SUPER_ADMIN deletes.
+- COACH creates, edits, generates and publishes; only SUPER_ADMIN deletes
+  sessions and templates.
 - Captains gain nothing: `CAPTAIN_PERMISSIONS` has no `training` entry.
+- Without `training:edit` (players, captains included), `getSessions` returns
+  published sessions only: no drafts, conflict checks, suggested venues or
+  override reasons. Rows do not open the edit dialog.
 
 ## Flows
 
@@ -28,9 +35,13 @@ description: The practice schedule, with a per-session present rate derived from
   <Step>
     ### Browse
 
-    - Defaults to this month.
-    - `interval` and `status` refetch on the server (`shallow: false`).
-    - Location search `q` and paging filter in the client.
+    - The header toggles **List view** and **Calendar view** (`view`).
+    - The list defaults to this year; `from`/`to`, `status` and `type` refetch
+      on the server (`shallow: false`).
+    - Location search `q` (list and calendar) and paging filter in the client.
+    - The calendar shows one week with its own navigation, so the date range
+      filter is list-only.
+    - Columns: date, time, type, location, status, **Checks**, present rate.
     - Stats:
       - **Completed Sessions**: click to filter by `completed`.
       - **Average Attendance**: records per session.
@@ -40,48 +51,193 @@ description: The practice schedule, with a per-session present rate derived from
   <Step>
     ### Create / edit
 
-    - **New Session** opens `UpsertSession`; clicking a row reopens it pre-filled.
-    - Fields: date, start time, end time, location.
+    - **New Session** opens `UpsertSession`; clicking a row reopens it
+      pre-filled.
+    - Fields: date, start/end time, location, type (training, match prep,
+      fitness, recovery), status, minimum players, notes / objective.
+    - New sessions start as **Draft**. The coach is assigned from the team.
     - `UpsertSessionSchema`: defaults 20:00–22:00; refines `end_time > start_time`.
-    - No status control: new sessions are `scheduled`, edits keep their status.
+
+  </Step>
+  <Step>
+    ### Generate from a template
+
+    - **Training › Templates** in the sidebar opens `/training/templates`.
+    - **Generate** turns a template into draft sessions. Why and how:
+      [Session templates](#session-templates).
+
+  </Step>
+  <Step>
+    ### Check conflicts
+
+    - Every draft or scheduled session is checked against all teams' sessions
+      and matches, plus this team's leave requests. See [Rules](#rules).
+    - The **Checks** column shows a red, yellow or gray badge (or **Clear**);
+      clicking it answers **Why is this conflicting?**
+    - In the calendar, the dot beside a session is its status color (see
+      the key above the week), a red or yellow icon flags a conflict, and the venue
+      opens on Google Maps. Selecting a session opens the conflict panel with its checks and inline fixes: **Use &lt;venue&gt;**
+      (free venues at that time), **Move or edit**, **Publish** /
+      **Publish anyway...** and **Cancel session**.
+    - Dragging a draft or scheduled session to another day moves it; attendance
+      rows move with it.
+
+  </Step>
+  <Step>
+    ### Publish
+
+    - Publishing moves drafts to **Scheduled**: from the panel,
+      **Publish week** in the calendar, or **Publish** on a table selection.
+    - If any selected draft has a blocking check, the dialog asks for an
+      **Override reason**. It is stored on the session and shown in its edit
+      dialog and the panel.
 
   </Step>
   <Step>
     ### Jump to attendance
 
-    The date cell links to `/attendance?date=<date>`, that session's day view.
+    The date cell links to `/attendance?from=<date>&to=<date>`, that session's
+    day view.
 
   </Step>
   <Step>
     ### Delete
 
     - SUPER_ADMIN selects rows and deletes in bulk.
-    - The session's attendance rows cascade.
+    - The session's attendance rows cascade. Deleting a template keeps its
+      sessions and clears their `template_id`.
 
   </Step>
 </Steps>
 
+## Session templates
+
+### Why
+
+- The team trains on the same days, at the same times and venues. Without
+  templates, staff type every session by hand.
+- A template holds that slot once, and fills weeks of schedule in one action.
+- Every date is checked for clashes **before** anything is created.
+- Sessions start as drafts, so players see nothing until staff publish.
+- When the slot changes, one edit can move all upcoming sessions.
+
+### How it works
+
+<Mermaid
+  chart={`
+flowchart TD
+    A["Add template<br/>repeat, days, time, venue"] --> B["Generate<br/>pick weeks ahead"]
+    B --> C["Preview every date<br/>with its checks"]
+    C --> D{"Week already<br/>generated?"}
+    D -->|Yes| E["Skipped"]
+    D -->|No| F["Draft session<br/>linked by template_id"]
+    F --> G["Fix conflicts<br/>move, swap venue, cancel"]
+    G --> H["Publish"]
+    H --> I["Scheduled<br/>players see it"]
+    J["Edit template"] --> K{"Apply to<br/>upcoming?"}
+    K -->|Yes| L["Draft and scheduled<br/>sessions updated"]
+    K -->|No| M["Only future<br/>generations change"]
+`}
+/>
+
+<Steps>
+  <Step>
+    #### Add a template
+
+    - **Add** takes a name, type, **Repeat every** N days or weeks, the days to
+      **Repeat on** (by week only, at least one), start/end time and venue.
+    - **Active** off pauses it: **Generate** is hidden, existing sessions stay.
+
+  </Step>
+  <Step>
+    #### Generate drafts
+
+    - **Generate** asks for the weeks ahead (default 8, max 26) and previews
+      each date with its checks.
+    - **Create N drafts** saves them all. Each copies the template's type,
+      times and venue, needs half the roster (rounded up) as minimum players,
+      and gets the team's head coach.
+    - A blocking check does not stop generation; it has to be resolved, or
+      overridden with a reason, when publishing.
+
+  </Step>
+  <Step>
+    #### Review and publish
+
+    - Drafts appear in the list and calendar for staff only.
+    - Each one is an ordinary session: move, edit or cancel it without touching
+      the template.
+
+  </Step>
+  <Step>
+    #### Change the template later
+
+    - With upcoming draft or scheduled sessions, an edit shows
+      **What changed?** with the fields and dates affected.
+    - **Apply these changes to them** is ticked by default. Unticked, only
+      sessions generated later follow the new values.
+
+  </Step>
+</Steps>
+
+### Good to know
+
+- **Past dates are never created.** Week 1 is the current week.
+- **Each date is generated once.** A week counts as done once it holds as many
+  sessions from the template as it has days, even if one moved to another day
+  or was cancelled. Delete a session to generate its date again.
+- **Every N days or weeks counts from when the template was created**, so
+  generating again never shifts the rhythm.
+- **Applying an edit resets one-off changes.** Each upcoming session takes the
+  template's times, type and venue, and keeps its date. New days or a new
+  rhythm only shape the sessions generated next: **What changed?** says so, so
+  review or delete the old ones. Past sessions never change.
+- **Deleting a template keeps its sessions**; they only lose `template_id`.
+
 ## Rules
 
-- **A coach is required.** `upsertSession` calls `selectTeamHeadCoach` on insert
-  and update.
+- **A coach is required.** `upsertSession` and `createSessionsFromTemplate` call
+  `selectTeamHeadCoach`.
   - No COACH user: fails with "No coach assigned to the team".
   - Picks the first `role = coach` user; `coach.position` is not checked.
+- **Conflict checks** are pure functions in `src/lib/schedule.ts`; the
+  calendar they compare against is loaded by `selectScheduleContext` in
+  `src/db/schedule.ts`. Completed and cancelled sessions are not checked, and
+  back-to-back slots do not conflict.
+
+| Severity | Check                                                                              |
+| -------- | ---------------------------------------------------------------------------------- |
+| Blocking | Overlaps another session of the same team (players and coach double-booked)        |
+| Blocking | The team plays a match at an overlapping time (a match is assumed to last 2 hours) |
+| Blocking | The coach leads another team's session at the same time                            |
+| Blocking | The venue is booked by another session or hosts a match at the same time           |
+| Warning  | Players on leave that day (names listed)                                           |
+| Warning  | Active players minus those on leave is below the session's minimum players         |
+| Warning  | No venue set                                                                       |
+| Info     | Draft, not published yet / week already generated (template preview only)          |
+
+- **Conflict messages** are stored as a code plus values and rendered in the
+  viewer's language by `useConflictMessage`.
+- **Generation never duplicates a week.** A week that already has a session from the
+  template is skipped, and dates before today are never created.
 - **Present rate** = `(on_time + late) / attendances × 100`, one decimal; `0`
   with no records.
 - **`(session_id, date)` is unique** (`training_session_id_date_unique`).
   - Target of `attendance`'s composite FK, so rescheduling moves attendance rows.
-- **Nullable references.** Deleting a coach or location sets `NULL`; deleting
-  the team cascades.
-- **Period bounds** come from `TIME_DURATION[interval]`, evaluated once at
-  module load.
+- **Nullable references.** Deleting a coach, location or template sets `NULL`;
+  deleting the team cascades.
 
 ## Data
 
-<Tabs items={['TrainingSession', 'TrainingSessionWithDetails', 'TrainingSessionStats']}>
+<Tabs items={['TrainingSession', 'SessionTemplate', 'TrainingSessionWithDetails', 'TrainingSessionStats']}>
   <Tab value="TrainingSession">
 
     <AutoTypeTable path="src/drizzle/schema/training.ts" name="TrainingSession" />
+
+  </Tab>
+  <Tab value="SessionTemplate">
+
+    <AutoTypeTable path="src/drizzle/schema/training.ts" name="SessionTemplate" />
 
   </Tab>
   <Tab value="TrainingSessionWithDetails">
@@ -100,14 +256,30 @@ description: The practice schedule, with a per-session present rate derived from
 
 <TypeTable
   type={{
-    interval: {
-      type: 'Interval',
-      description: 'Period filter, applied on the server.',
-      default: 'this_month',
+    from: {
+      type: 'string',
+      description:
+        'ISO day, applied on the server. In the calendar, the week it falls in.',
+      default: 'Start of this year',
+    },
+    to: {
+      type: 'string',
+      description: 'ISO day, applied on the server.',
+      default: 'End of this year',
     },
     status: {
       type: 'Array<SessionStatus>',
       description: 'Status filter, applied on the server. Empty means all.',
+    },
+    type: {
+      type: 'Array<SessionType>',
+      description:
+        'Session type filter, applied on the server. Empty means all.',
+    },
+    view: {
+      type: "'list' | 'calendar'",
+      description: 'Table or week calendar.',
+      default: 'list',
     },
     q: { type: 'string', description: 'Location name search, client-side.' },
     page: { type: 'number', description: 'Current page.', default: '1' },
@@ -116,7 +288,8 @@ description: The practice schedule, with a per-session present rate derived from
 
 ## API
 
-- Server actions in `src/actions/training-session.ts`.
+- Server actions in `src/actions/training-session.ts` and
+  `src/actions/session-template.ts`.
 - Reads use `withAuth`; writes use `withResource('training')`.
 
 <TypeTable
@@ -126,10 +299,10 @@ description: The practice schedule, with a per-session present rate derived from
       required: true,
       description: (
         <ul>
+          <li>Sessions of the caller’s team in the range, newest first.</li>
           <li>
-            Sessions of the caller’s team inside the interval, newest first.
+            Each carries its conflicts and, on a venue clash, free venues.
           </li>
-          <li>Includes per-session analytics and stats.</li>
         </ul>
       ),
     },
@@ -151,10 +324,54 @@ description: The practice schedule, with a per-session present rate derived from
         </ul>
       ),
     },
+    'updateSessionDetails(id, changes)': {
+      type: 'Response',
+      required: true,
+      description:
+        'Moves, re-times, swaps the venue of or cancels a session; reports blocking conflicts left.',
+    },
+    'publishSessions(ids, overrideReason?)': {
+      type: 'Response',
+      required: true,
+      description:
+        'Publishes drafts; a blocking conflict needs a reason, stored as override_reason.',
+    },
     'removeSession(id)': {
       type: 'Response',
       required: true,
       description: 'Deletes a session; attendance rows cascade.',
+    },
+    'getTemplates()': {
+      type: 'Array<SessionTemplateWithDetails>',
+      required: true,
+      description: 'Templates of the caller’s team.',
+    },
+    'upsertTemplate(id, values, { applyToUpcoming })': {
+      type: 'Response',
+      required: true,
+      description:
+        'Creates or updates a template; optionally carries the edit to upcoming sessions.',
+    },
+    'getTemplateImpact(id)': {
+      type: 'Array<Partial<TrainingSession>>',
+      required: true,
+      description: 'Upcoming draft or scheduled sessions an edit would reach.',
+    },
+    'getTemplatePreview(id, weeks)': {
+      type: 'Array<TemplateOccurrence>',
+      required: true,
+      description: 'Dates the template lands on, with their checks.',
+    },
+    'createSessionsFromTemplate(id, weeks)': {
+      type: 'Response',
+      required: true,
+      description:
+        'Creates the previewed dates as drafts, skipping generated weeks.',
+    },
+    'removeTemplate(id)': {
+      type: 'Response',
+      required: true,
+      description: 'Deletes a template; its sessions stay.',
     },
   }}
 />
@@ -163,17 +380,31 @@ description: The practice schedule, with a per-session present rate derived from
 
 <Accordions>
   <Accordion title="Viewers see the schedule without controls">
-    A PLAYER, captain or not, sees table and stats, but no **New Session** or
-    selection checkboxes.
+    A PLAYER, captain or not, sees table, calendar and stats, but no
+    **New Session**, **Generate**, publish or selection controls.
   </Accordion>
   <Accordion title="No coach, no session">
-    With no COACH user, create or edit returns "No coach assigned to the team".
+    With no COACH user, create, edit or generate returns "No coach assigned to
+    the team".
   </Accordion>
   <Accordion title="End time must follow start time">
-    Ending at or before the start is rejected client-side: "End time must be
-    after start time".
+    Ending at or before the start is rejected: "End time must be after start
+    time".
+  </Accordion>
+  <Accordion title="A venue clash is explained and fixable">
+    Another team booked Court A from 19:00 to 21:00; a session at Court A from
+    20:00 shows a blocking "Venue is booked" check and suggests free venues.
+  </Accordion>
+  <Accordion title="Blocking drafts need an override reason">
+    Publishing a draft with a blocking check is refused without a reason; with
+    one it is published and the reason is kept.
+  </Accordion>
+  <Accordion title="Generating twice creates nothing new">
+    Generating 8 weeks from a template twice creates the drafts once;
+    the second run reports nothing new.
   </Accordion>
   <Accordion title="Date links to the day view">
-    Clicking a date opens `/attendance?date=<date>`, not the edit dialog.
+    Clicking a date opens `/attendance?from=<date>&to=<date>`, not the edit
+    dialog.
   </Accordion>
 </Accordions>

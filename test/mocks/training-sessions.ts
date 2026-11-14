@@ -1,6 +1,7 @@
-import { AttendanceStatus, SessionStatus } from '@/utils/enum';
+import { AttendanceStatus, SessionStatus, SessionType } from '@/utils/enum';
 
 import type { InsertTrainingSession, TrainingSession } from '@/drizzle/schema';
+import type { TrainingSessionWithDetails } from '@/types/training-session';
 
 import { MOCK_LOCATION } from './location';
 import { MOCK_TEAM } from './team';
@@ -10,6 +11,7 @@ export const MOCK_TRAINING_SESSION_INPUT: InsertTrainingSession = {
   team_id: MOCK_TEAM.team_id,
   coach_id: MOCK_COACH.id,
   location_id: MOCK_LOCATION.location_id,
+  type: SessionType.TRAINING,
   date: '2026-12-12',
   start_time: '09:00:00',
   end_time: '11:00:00',
@@ -19,6 +21,10 @@ export const MOCK_TRAINING_SESSION_INPUT: InsertTrainingSession = {
 export const MOCK_TRAINING_SESSION: TrainingSession = {
   ...(MOCK_TRAINING_SESSION_INPUT as TrainingSession),
   session_id: 'session-123',
+  template_id: null,
+  min_players: null,
+  notes: null,
+  override_reason: null,
   created_at: new Date('2026-01-01'),
   updated_at: new Date('2026-01-01'),
 };
@@ -95,4 +101,40 @@ export const MOCK_TRAINING_SESSION_RESPONSE = {
     avg_attendance: 2.5,
     total_hours: 4,
   },
+};
+
+/** A validated draft as the training page receives it. */
+export const MOCK_DRAFT_SESSION: TrainingSessionWithDetails = {
+  ...(MOCK_TRAINING_SESSION_RESPONSE.data[1] as Omit<
+    TrainingSessionWithDetails,
+    'conflicts' | 'suggested_venues'
+  >),
+  session_id: 'draft-1',
+  date: '2026-11-04',
+  status: SessionStatus.DRAFT,
+  conflicts: [
+    {
+      code: 'unpublished',
+      severity: 'info',
+    },
+  ],
+  suggested_venues: [],
+};
+
+/** A draft with a venue clash and a free venue to swap in. */
+export const MOCK_BLOCKED_SESSION: TrainingSessionWithDetails = {
+  ...MOCK_DRAFT_SESSION,
+  session_id: 'draft-2',
+  date: '2026-11-05',
+  conflicts: [
+    {
+      code: 'venue_clash',
+      severity: 'blocking',
+      values: { kind: 'session', team: 'U18', time: '10:00-12:00' },
+    },
+    ...MOCK_DRAFT_SESSION.conflicts,
+  ],
+  suggested_venues: [
+    { location_id: 'b3e1f0c2-7d4a-4e5b-9c6d-1a2b3c4d5e6f', name: 'Court B' },
+  ],
 };

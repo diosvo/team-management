@@ -42,14 +42,14 @@ sequenceDiagram
 
 ## 🏷️ Naming
 
-| What                   | Pattern                                                                                                                                         | Example                                                                   |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Entity, table, schema  | Singular, PascalCase                                                                                                                            | `TestType`, `TestTypeTable`, `UpsertTestTypeSchema`                       |
-| File                   | kebab-case; component `.tsx` files PascalCase                                                                                                   | `actions/test-type.ts`, `use-saved-registrations.ts`, `TestTypeTable.tsx` |
-| Action (`src/actions`) | CRUD: `get*`, `upsert*`, `remove*`, `create*`, `update*`; workflows: `submit`, `save`, `send`, `toggle`, `run`, `upload`, `set`; checks: `can*` | `getTestTypes`, `upsertTestType`, `removeTestType`, `submitFeedback`      |
-| Data (`src/db`)        | `select*`, `insert*`, `update*`, `delete*`, `upsert*` (multi-row transaction), `count*`, `is*`                                                  | `selectTestTypes`, `insertTestType`, `isCaptain`                          |
-| Component              | Singular entity/feature + descriptor; forms start with the action verb                                                                          | `TestTypeTable`, `AssetFilters`, `RosterHeader`, `UpsertTestType`         |
-| Route                  | Plural for collections, feature name otherwise                                                                                                  | `/leagues`, `/test-types`; `/attendance`, `/registration`                 |
+| What                   | Pattern                                                                                                                                                    | Example                                                                   |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Entity, table, schema  | Singular, PascalCase                                                                                                                                       | `TestType`, `TestTypeTable`, `UpsertTestTypeSchema`                       |
+| File                   | kebab-case; component `.tsx` files PascalCase                                                                                                              | `actions/test-type.ts`, `use-saved-registrations.ts`, `TestTypeTable.tsx` |
+| Action (`src/actions`) | CRUD: `get*`, `upsert*`, `remove*`, `create*`, `update*`; workflows: `submit`, `save`, `send`, `toggle`, `run`, `upload`, `set`, `publish`; checks: `can*` | `getTestTypes`, `upsertTestType`, `removeTestType`, `submitFeedback`      |
+| Data (`src/db`)        | `select*`, `insert*`, `update*`, `delete*`, `upsert*` (multi-row transaction), `count*`, `is*`                                                             | `selectTestTypes`, `insertTestType`, `isCaptain`                          |
+| Component              | Singular entity/feature + descriptor; forms start with the action verb                                                                                     | `TestTypeTable`, `AssetFilters`, `RosterHeader`, `UpsertTestType`         |
+| Route                  | Plural for collections, feature name otherwise                                                                                                             | `/leagues`, `/test-types`; `/attendance`, `/registration`                 |
 
 - Actions and data functions never share a name, so imports need no `as` alias.
 - `upsert*` takes an empty id for create; `remove*` is the user-facing delete.

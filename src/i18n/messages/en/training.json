@@ -1,14 +1,89 @@
 {
+  "calendar": {
+    "moving": "Moving session...",
+    "nextWeek": "Next week",
+    "noSessions": "No sessions",
+    "previousWeek": "Previous week",
+    "publishWeek": "Publish week ({count})",
+    "statusLegend": "Session statuses",
+    "thisWeek": "This week"
+  },
+  "conflicts": {
+    "anotherTeam": "another team",
+    "clear": "Clear",
+    "code": {
+      "below_threshold": "Only {available, plural, one {# player} other {# players}} available, {needed} needed.",
+      "coach_clash": "Coach is already leading {team} ({time}).",
+      "duplicate": "Already generated for this week: skipped.",
+      "no_venue": "No venue is set yet.",
+      "players_on_leave": "{count, plural, one {# player} other {# players}} on leave: {names}.",
+      "team_match": "The team plays a match at {time} on this day.",
+      "team_overlap": "Overlaps another {type} session ({time}): players and coach would be double-booked.",
+      "unpublished": "Draft: not published to the team yet.",
+      "venue_clash": "{kind, select, match {Venue hosts a match at {time}.} other {Venue is booked by {team} ({time}).}}"
+    },
+    "severity": {
+      "blocking": "Blocking",
+      "info": "Info",
+      "warning": "Warning"
+    },
+    "severityCount": {
+      "blocking": "{count} blocking",
+      "info": "{count} info",
+      "warning": "{count, plural, one {# warning} other {# warnings}}"
+    },
+    "showWhy": "{count, plural, one {# scheduling check} other {# scheduling checks}}: show why",
+    "why": "Why is this conflicting?"
+  },
   "filters": {
-    "time": "Time"
+    "time": "Time",
+    "type": "Type"
   },
   "header": {
+    "calendarView": "Calendar view",
+    "listView": "List view",
     "newSession": "New Session",
     "title": "Training Sessions"
   },
   "metadata": {
     "description": "Manage and schedule training sessions",
     "title": "Training Sessions"
+  },
+  "minPlayers": {
+    "helper": "Warn when fewer players are available. Leave empty for no threshold.",
+    "label": "Minimum Players"
+  },
+  "panel": {
+    "allClear": "All checks pass.",
+    "cancelling": "Cancelling session...",
+    "cancelSession": "Cancel session",
+    "dragHint": "Drag a session to another day to move it.",
+    "freeVenues": "Free venues at this time",
+    "label": "Conflict panel",
+    "moveOrEdit": "Move or edit",
+    "moving": "Moving to {venue}...",
+    "noConflicts": "No conflicts this week.",
+    "noVenue": "No venue",
+    "publish": "Publish",
+    "publishAnyway": "Publish anyway...",
+    "sessionChecks": "Session checks",
+    "sessionDetails": "Session details",
+    "thisWeek": "This week",
+    "useVenue": "Use {venue}",
+    "weekCount": "{count, plural, one {# session} other {# sessions}} this week."
+  },
+  "publish": {
+    "blocked": "{count, plural, one {# session} other {# sessions}} with blocking conflicts",
+    "drafts": "{count, plural, one {# draft session} other {# draft sessions}} will be published to the team.",
+    "noDrafts": "Only draft sessions can be published.",
+    "publish": "Publish",
+    "publishAnyway": "Publish anyway",
+    "publishing": "Publishing...",
+    "reason": "Override reason",
+    "reasonHelper": "Publishing anyway keeps this reason on the session.",
+    "reasonPlaceholder": "e.g. Venue confirmed shared with U18 for this week",
+    "skipped": "{count} already published or closed will be skipped.",
+    "title": "Publish Sessions"
   },
   "stats": {
     "averageAttendance": "Average Attendance",
@@ -19,11 +94,79 @@
     "totalHours": "Total Hours"
   },
   "table": {
+    "checks": "Checks",
     "deletePartial": "Deleted {count} session(s), but some operations failed.",
     "deleteSuccess": "Successfully deleted {count} session(s).",
     "empty": "No training sessions found",
     "location": "Location",
-    "presentRate": "Present Rate"
+    "presentRate": "Present Rate",
+    "publish": "Publish"
+  },
+  "templates": {
+    "generate": {
+      "alreadyGenerated": "{count} already generated",
+      "blocked": "{count} with blocking conflicts",
+      "create": "Create {count, plural, one {# draft} other {# drafts}}",
+      "creating": "Creating...",
+      "generating": "Generating...",
+      "newSessions": "{count, plural, one {# new session} other {# new sessions}}",
+      "noDates": "No dates in this window.",
+      "openCalendar": "Open calendar",
+      "title": "Generate from {name}",
+      "weeksAhead": "Weeks ahead",
+      "weeksHelper": "Sessions are created as drafts: check them, then publish from Training."
+    },
+    "header": {
+      "title": "Session Templates"
+    },
+    "metadata": {
+      "description": "Repeatable weekly sessions to generate the training schedule",
+      "title": "Session Templates"
+    },
+    "table": {
+      "active": "Active",
+      "emptyDescription": "Add a weekly slot like \"Monday team training\", then generate the next weeks from it.",
+      "emptyTitle": "No session templates yet",
+      "every": "{unit, select, day {{count, plural, one {Every day} other {Every # days}}} other {{count, plural, one {Every week} other {Every # weeks}}}}",
+      "generate": "Generate",
+      "name": "Name",
+      "paused": "Paused",
+      "repeats": "Repeats",
+      "schedule": "Schedule",
+      "venue": "Venue",
+      "when": "When"
+    },
+    "upsert": {
+      "active": "Active (can generate sessions)",
+      "addTitle": "Add Template",
+      "apply": "Apply these changes to them",
+      "changed": "You changed: {fields}.",
+      "field": {
+        "end_time": "end time",
+        "location_id": "venue",
+        "start_time": "start time",
+        "type": "type"
+      },
+      "impact": "{count, plural, one {# upcoming session} other {# upcoming sessions}} came from this template: {dates}.",
+      "name": "Name",
+      "namePlaceholder": "e.g. Monday team training",
+      "pastKept": "Past sessions never change.",
+      "repeatEvery": "Repeat every",
+      "repeatOn": "Repeat on",
+      "repeatUnit": "Unit",
+      "rhythmKept": "New days or repeat apply to sessions generated from now on; these keep their dates, so review or delete them in Training.",
+      "saving": "Saving...",
+      "section": {
+        "details": "Details",
+        "schedule": "Schedule"
+      },
+      "unit": {
+        "day": "{count, plural, one {day} other {days}}",
+        "week": "{count, plural, one {week} other {weeks}}"
+      },
+      "updateTitle": "Update Template",
+      "whatChanged": "What changed?"
+    }
   },
   "upsertSession": {
     "createTitle": "Create Session",
@@ -31,8 +174,12 @@
     "day": "Day",
     "endTime": "End Time",
     "lastUpdated": "Last updated on {date}",
+    "notes": "Notes / Objective",
+    "notesPlaceholder": "e.g. Half-court defence, closeouts",
+    "override": "Published with override: {reason}",
     "savingButton": "Saving...",
     "startTime": "Start Time",
-    "updateTitle": "Update Session"
+    "updateTitle": "Update Session",
+    "updating": "Updating training session..."
   }
 }

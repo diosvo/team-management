@@ -2,7 +2,8 @@ import { loadEnvConfig } from '@next/env';
 import { z } from 'zod';
 
 const pwd = process.cwd();
-loadEnvConfig(pwd);
+// Scripts run outside Next.js: without the flag they would read .env.production.
+loadEnvConfig(pwd, process.env.NODE_ENV !== 'production');
 
 // Set a default value to avoid building issues on Vercel
 const envSchema = z.object({

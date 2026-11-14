@@ -300,7 +300,7 @@ export async function testEnterToSubmit(
  */
 export async function fillDate(page: Page, label: string, value: string) {
   const [year, month, day] = value.split('-');
-  const input = page.getByLabel(label);
+  const input = page.getByRole('textbox', { name: label });
   await input.fill(`${day}/${month}/${year}`);
   await input.blur();
 }

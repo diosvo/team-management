@@ -18,6 +18,7 @@
   "nonNegative": "Phải là số dương.",
   "notInFuture": "Không được ở tương lai.",
   "noteTooLarge": "Ghi chú quá dài.",
+  "pickWeekday": "Chọn ít nhất một ngày.",
   "recipientsRequired": "Thêm ít nhất một người nhận.",
   "required": "Vui lòng nhập trường này.",
   "scoreRequiresCompleted": "Chỉ trận đã đấu mới được có tỉ số"

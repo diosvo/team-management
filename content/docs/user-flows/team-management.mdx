@@ -22,7 +22,7 @@ flowchart TD
         LG[Leagues: enrol team, pick players] --> REG
     end
     subgraph CO["Coach"]
-        T[Training: schedule] --> A[Attendance: per session]
+        T[Training: generate from templates, check, publish] --> A[Attendance: per session]
         M[Matches: schedule, then results]
         PT[Periodic Testing]
     end
@@ -57,8 +57,14 @@ sequenceDiagram
     actor Player
     participant App
 
-    Coach->>App: upsertSession (training:create)
-    Note over App: fails without a team head coach<br/>new sessions get coach_id = head coach
+    alt weekly slot
+        Coach->>App: createSessionsFromTemplate (training:create)
+    else one-off
+        Coach->>App: upsertSession (training:create, training:edit)
+    end
+    Note over App: fails without a team head coach<br/>new sessions get coach_id = head coach and start as drafts
+    Coach->>App: publishSessions (training:edit)
+    Note over App: a blocking conflict needs an override reason
     App-->>Player: Session appears in Training
     opt cannot attend
         Player->>App: submitLeave (attendance:create, own player_id only)
@@ -68,6 +74,9 @@ sequenceDiagram
 
 `}
 />
+
+- Templates: why and how in
+  [Session templates](/docs/features/team-management/training#session-templates).
 
 Database constraints:
 

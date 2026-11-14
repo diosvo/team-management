@@ -32,6 +32,7 @@ export const revalidate = {
   },
   roster: () => revalidatePath('/roster'),
   sessions: () => revalidatePath('/training'),
+  templates: () => revalidatePath('/training/templates'),
   teams: () => revalidatePath('/teams'),
   // Layout scope so the progression pages, built from the same results, refresh too.
   testResults: () => revalidatePath('/periodic-testing', 'layout'),

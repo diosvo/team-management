@@ -166,7 +166,14 @@
     "active": "Active",
     "cancelled": "Cancelled",
     "completed": "Completed",
+    "draft": "Draft",
     "scheduled": "Scheduled"
+  },
+  "sessionType": {
+    "fitness": "Fitness",
+    "match_prep": "Match Prep",
+    "recovery": "Recovery",
+    "training": "Training"
   },
   "shortForm": {
     "short": "Short fit",

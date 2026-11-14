@@ -1,12 +1,17 @@
+import { SessionStatus, SessionType, UserRole } from '@/utils/enum';
+
 import type { TrainingSearchParams } from '@/lib/nuqs';
+import { EMPTY_SCHEDULE_CONTEXT } from '@/lib/schedule';
 
 import { revalidate } from '@/actions/cache';
 import { getDbErrorMessage } from '@/db/pg-error';
+import { selectScheduleContext, selectTeamSessionsByIds } from '@/db/schedule';
 import {
   deleteSession,
   insertSession,
   selectSessions,
   updateSession,
+  updateSessions,
 } from '@/db/training-session';
 import { selectTeamHeadCoach } from '@/db/user';
 import type { UpsertSessionSchemaValues } from '@/schemas/training';
@@ -15,6 +20,8 @@ import {
   mockWithAuth,
   mockWithResource,
   mockWithResourceAction,
+  resetMockAuthUser,
+  setMockAuthUser,
 } from '@/test/mocks/auth';
 import { MOCK_TEAM } from '@/test/mocks/team';
 import {
@@ -22,12 +29,14 @@ import {
   MOCK_TRAINING_SESSION_INPUT,
   MOCK_TRAINING_SESSION_RESPONSE,
 } from '@/test/mocks/training-sessions';
-import { MOCK_COACH_WITH_NAME } from '@/test/mocks/user';
+import { MOCK_COACH_WITH_NAME, MOCK_USER } from '@/test/mocks/user';
 
 import {
   getCoach,
   getSessions,
+  publishSessions,
   removeSession,
+  updateSessionDetails,
   upsertSession,
 } from './training-session';
 
@@ -40,7 +49,13 @@ vi.mock('@/db/training-session', () => ({
   selectSessions: vi.fn(),
   insertSession: vi.fn(),
   updateSession: vi.fn(),
+  updateSessions: vi.fn(),
   deleteSession: vi.fn(),
+}));
+
+vi.mock('@/db/schedule', () => ({
+  selectScheduleContext: vi.fn(),
+  selectTeamSessionsByIds: vi.fn(),
 }));
 
 vi.mock('@/db/user', () => ({
@@ -67,6 +82,17 @@ describe('permissions', () => {
     );
   });
 
+  test('publishSessions and updateSessionDetails require edit action', () => {
+    expect(mockWithResourceAction).toHaveBeenCalledWith(
+      ['edit'],
+      expect.objectContaining({ name: 'publish' }),
+    );
+    expect(mockWithResourceAction).toHaveBeenCalledWith(
+      ['edit'],
+      expect.objectContaining({ name: 'patch' }),
+    );
+  });
+
   test('removeSession requires delete action', () => {
     expect(mockWithResourceAction).toHaveBeenCalledWith(
       ['delete'],
@@ -78,6 +104,13 @@ describe('permissions', () => {
 describe('Training Session Actions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(selectScheduleContext).mockResolvedValue(EMPTY_SCHEDULE_CONTEXT);
+    // Planning details are for staff; viewers have their own test below.
+    setMockAuthUser({ ...MOCK_USER, role: UserRole.COACH });
+  });
+
+  afterAll(() => {
+    resetMockAuthUser();
   });
 
   describe('getCoach', () => {
@@ -103,11 +136,13 @@ describe('Training Session Actions', () => {
     const mockParams: TrainingSearchParams = {
       ...MOCK_DATE_RANGE,
       status: [],
+      type: [],
+      view: 'list',
       page: 1,
       q: '',
     };
 
-    test('calls getSessions with params', async () => {
+    test('calls getSessions with params and attaches checks', async () => {
       vi.mocked(selectSessions).mockResolvedValue(
         MOCK_TRAINING_SESSION_RESPONSE,
       );
@@ -118,7 +153,83 @@ describe('Training Session Actions', () => {
         MOCK_TEAM.team_id,
         mockParams,
       );
-      expect(result).toEqual(MOCK_TRAINING_SESSION_RESPONSE);
+      expect(selectScheduleContext).toHaveBeenCalledWith(
+        MOCK_TEAM.team_id,
+        mockParams,
+      );
+      expect(result).toEqual({
+        ...MOCK_TRAINING_SESSION_RESPONSE,
+        data: MOCK_TRAINING_SESSION_RESPONSE.data.map((session) => ({
+          ...session,
+          conflicts: [],
+          suggested_venues: [],
+        })),
+      });
+    });
+
+    test('flags conflicts and suggests free venues on a venue clash', async () => {
+      const draft = {
+        ...MOCK_TRAINING_SESSION_RESPONSE.data[0]!,
+        status: SessionStatus.DRAFT,
+      };
+      vi.mocked(selectSessions).mockResolvedValue({
+        ...MOCK_TRAINING_SESSION_RESPONSE,
+        data: [draft],
+      });
+      vi.mocked(selectScheduleContext).mockResolvedValue({
+        ...EMPTY_SCHEDULE_CONTEXT,
+        roster_size: 10,
+        sessions: [
+          {
+            ...draft,
+            session_id: 'other-team-session',
+            team_id: 'other-team',
+            coach_id: 'other-coach',
+            team: { name: 'U18' },
+          },
+        ],
+        locations: [
+          { location_id: draft.location_id!, name: 'Main' },
+          { location_id: 'free-court', name: 'Free Court' },
+        ],
+      });
+
+      const { data } = await getSessions(mockParams);
+
+      expect(data[0]!.conflicts.map(({ code }) => code)).toEqual([
+        'venue_clash',
+        'unpublished',
+      ]);
+      expect(data[0]!.suggested_venues).toEqual([
+        { location_id: 'free-court', name: 'Free Court' },
+      ]);
+    });
+
+    test('gives viewers published sessions without planning details', async () => {
+      setMockAuthUser({ ...MOCK_USER, role: UserRole.PLAYER });
+      vi.mocked(selectSessions).mockResolvedValue({
+        ...MOCK_TRAINING_SESSION_RESPONSE,
+        data: [
+          {
+            ...MOCK_TRAINING_SESSION_RESPONSE.data[1]!,
+            override_reason: 'Shared court',
+          },
+        ],
+      });
+
+      const { data } = await getSessions(mockParams);
+
+      expect(selectSessions).toHaveBeenCalledWith(
+        MOCK_TEAM.team_id,
+        mockParams,
+        { published: true },
+      );
+      expect(selectScheduleContext).not.toHaveBeenCalled();
+      expect(data[0]).toMatchObject({
+        override_reason: null,
+        conflicts: [],
+        suggested_venues: [],
+      });
     });
 
     test('returns empty response when no sessions exist', async () => {
@@ -152,6 +263,9 @@ describe('Training Session Actions', () => {
       end_time: MOCK_TRAINING_SESSION_INPUT.end_time,
       location_id: MOCK_TRAINING_SESSION_INPUT.location_id,
       status: MOCK_TRAINING_SESSION_INPUT.status!,
+      type: SessionType.TRAINING,
+      min_players: null,
+      notes: null,
     };
 
     test('updates existing session and revalidates cache', async () => {
@@ -258,6 +372,199 @@ describe('Training Session Actions', () => {
         success: false,
         message: pgError,
       });
+    });
+  });
+
+  describe('publishSessions', () => {
+    const draft = {
+      ...MOCK_TRAINING_SESSION,
+      status: SessionStatus.DRAFT,
+    };
+    const clashing = {
+      ...draft,
+      session_id: 'other-team-session',
+      team_id: 'other-team',
+      coach_id: 'other-coach',
+      type: SessionType.TRAINING,
+      status: SessionStatus.SCHEDULED,
+      team: { name: 'U18' },
+    };
+
+    test('publishes clean drafts without an override', async () => {
+      vi.mocked(selectTeamSessionsByIds).mockResolvedValue([
+        draft,
+        { ...MOCK_TRAINING_SESSION, session_id: 'done' },
+      ]);
+
+      const result = await publishSessions([MOCK_SESSION_ID, 'done']);
+
+      expect(updateSessions).toHaveBeenCalledWith([MOCK_SESSION_ID], {
+        status: SessionStatus.SCHEDULED,
+        override_reason: null,
+      });
+      expect(revalidate.sessions).toHaveBeenCalled();
+      expect(result).toEqual({ success: true, message: 'Published 1 session' });
+    });
+
+    test('refuses blocking conflicts without a reason', async () => {
+      vi.mocked(selectTeamSessionsByIds).mockResolvedValue([draft]);
+      vi.mocked(selectScheduleContext).mockResolvedValue({
+        ...EMPTY_SCHEDULE_CONTEXT,
+        sessions: [clashing],
+      });
+
+      const result = await publishSessions([MOCK_SESSION_ID], '  ');
+
+      expect(updateSessions).not.toHaveBeenCalled();
+      expect(result.success).toBe(false);
+      expect(result.message).toMatch(/1 session still has blocking conflicts/);
+    });
+
+    test('publishes anyway and keeps the override reason', async () => {
+      vi.mocked(selectTeamSessionsByIds).mockResolvedValue([draft]);
+      vi.mocked(selectScheduleContext).mockResolvedValue({
+        ...EMPTY_SCHEDULE_CONTEXT,
+        sessions: [clashing],
+      });
+
+      const result = await publishSessions([MOCK_SESSION_ID], 'Shared court');
+
+      expect(updateSessions).toHaveBeenCalledWith([MOCK_SESSION_ID], {
+        status: SessionStatus.SCHEDULED,
+        override_reason: 'Shared court',
+      });
+      expect(result.success).toBe(true);
+    });
+
+    test('reports database errors', async () => {
+      vi.mocked(selectTeamSessionsByIds).mockRejectedValue(new Error('boom'));
+      vi.mocked(getDbErrorMessage).mockReturnValue({
+        message: 'boom',
+        constraint: null,
+      });
+
+      expect(await publishSessions([MOCK_SESSION_ID])).toEqual({
+        success: false,
+        message: 'boom',
+      });
+    });
+
+    test('errors when nothing is a draft', async () => {
+      vi.mocked(selectTeamSessionsByIds).mockResolvedValue([
+        MOCK_TRAINING_SESSION,
+      ]);
+
+      const result = await publishSessions([MOCK_SESSION_ID]);
+
+      expect(result).toEqual({
+        success: false,
+        message: 'No draft sessions to publish',
+      });
+    });
+  });
+
+  describe('updateSessionDetails', () => {
+    test('moves a session and reports it clean', async () => {
+      vi.mocked(selectTeamSessionsByIds).mockResolvedValue([
+        MOCK_TRAINING_SESSION,
+      ]);
+      vi.mocked(updateSession).mockResolvedValue([
+        { ...MOCK_TRAINING_SESSION, date: '2026-12-13' },
+      ]);
+
+      const result = await updateSessionDetails(MOCK_SESSION_ID, {
+        date: '2026-12-13',
+      });
+
+      expect(updateSession).toHaveBeenCalledWith(MOCK_SESSION_ID, {
+        date: '2026-12-13',
+      });
+      expect(revalidate.sessions).toHaveBeenCalled();
+      expect(result).toEqual({ success: true, message: 'Session updated' });
+    });
+
+    test('rejects an end time before the stored start time', async () => {
+      vi.mocked(selectTeamSessionsByIds).mockResolvedValue([
+        MOCK_TRAINING_SESSION,
+      ]);
+
+      const result = await updateSessionDetails(MOCK_SESSION_ID, {
+        end_time: '08:00',
+      });
+
+      expect(updateSession).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        success: false,
+        message: 'End time must be after start time',
+      });
+    });
+
+    test('rejects invalid input before touching the database', async () => {
+      const result = await updateSessionDetails(MOCK_SESSION_ID, {
+        date: 'not-a-date',
+      });
+
+      expect(selectTeamSessionsByIds).not.toHaveBeenCalled();
+      expect(result.success).toBe(false);
+    });
+
+    test('says what is still blocking after the change', async () => {
+      const draft = { ...MOCK_TRAINING_SESSION, status: SessionStatus.DRAFT };
+      vi.mocked(selectTeamSessionsByIds).mockResolvedValue([draft]);
+      // Nothing returned: the checks run on the merged values instead.
+      vi.mocked(updateSession).mockResolvedValue([]);
+      vi.mocked(selectScheduleContext).mockResolvedValue({
+        ...EMPTY_SCHEDULE_CONTEXT,
+        sessions: [
+          {
+            ...draft,
+            session_id: 'same-team',
+            status: SessionStatus.SCHEDULED,
+            team: null,
+          },
+        ],
+      });
+
+      const result = await updateSessionDetails(MOCK_SESSION_ID, {
+        end_time: '12:00',
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.message).toMatch(/1 blocking/);
+    });
+
+    test('translates the schema messages', async () => {
+      const result = await updateSessionDetails(MOCK_SESSION_ID, {
+        start_time: '12:00',
+        end_time: '11:00',
+      });
+
+      expect(result).toEqual({
+        success: false,
+        message: 'End time must be after start time',
+      });
+    });
+
+    test('reports database errors', async () => {
+      vi.mocked(selectTeamSessionsByIds).mockRejectedValue(new Error('boom'));
+      vi.mocked(getDbErrorMessage).mockReturnValue({
+        message: 'boom',
+        constraint: null,
+      });
+
+      expect(
+        await updateSessionDetails(MOCK_SESSION_ID, { date: '2026-12-13' }),
+      ).toEqual({ success: false, message: 'boom' });
+    });
+
+    test('errors when the session is not on the team', async () => {
+      vi.mocked(selectTeamSessionsByIds).mockResolvedValue([]);
+
+      const result = await updateSessionDetails(MOCK_SESSION_ID, {
+        status: SessionStatus.CANCELLED,
+      });
+
+      expect(result).toEqual({ success: false, message: 'Session not found' });
     });
   });
 

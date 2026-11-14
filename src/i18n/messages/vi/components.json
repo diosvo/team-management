@@ -130,6 +130,7 @@
       "match": "{count} trận đấu",
       "session": "{count} buổi tập",
       "team": "{count} đội",
+      "template": "{count} mẫu",
       "testType": "{count} bài kiểm tra",
       "user": "{count} người dùng"
     },

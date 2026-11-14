@@ -6,7 +6,7 @@
 import path from 'node:path';
 
 const ACTION_VERBS =
-  /^(get|upsert|remove|create|update|submit|save|send|toggle|run|upload|set|can)[A-Z]/;
+  /^(get|upsert|remove|create|update|submit|save|send|toggle|run|upload|set|can|publish)[A-Z]/;
 const DB_VERBS = /^(select|insert|update|delete|upsert|count|is)[A-Z]/;
 
 const PASCAL_CASE = /^[A-Z][A-Za-z0-9]*$/;
@@ -117,7 +117,7 @@ const plugin = {
       verbs: ACTION_VERBS,
       onlyAsync: false,
       message:
-        '"{{name}}": actions start with get/upsert/remove/create/update or a workflow verb (submit, save, send, toggle, run, upload, set, can).',
+        '"{{name}}": actions start with get/upsert/remove/create/update or a workflow verb (submit, save, send, toggle, run, upload, set, can, publish).',
     }),
     'db-name': exportPrefix({
       verbs: DB_VERBS,

@@ -1,14 +1,89 @@
 {
+  "calendar": {
+    "moving": "Đang dời buổi tập...",
+    "nextWeek": "Tuần sau",
+    "noSessions": "Không có buổi tập",
+    "previousWeek": "Tuần trước",
+    "publishWeek": "Công bố cả tuần ({count})",
+    "statusLegend": "Trạng thái buổi tập",
+    "thisWeek": "Tuần này"
+  },
+  "conflicts": {
+    "anotherTeam": "đội khác",
+    "clear": "Ổn",
+    "code": {
+      "below_threshold": "Chỉ có {available} cầu thủ, cần {needed}.",
+      "coach_clash": "HLV đang dẫn dắt {team} ({time}).",
+      "duplicate": "Tuần này đã được tạo: bỏ qua.",
+      "no_venue": "Chưa chọn địa điểm.",
+      "players_on_leave": "{count} cầu thủ xin nghỉ: {names}.",
+      "team_match": "Đội có trận đấu lúc {time} trong ngày này.",
+      "team_overlap": "Trùng với một buổi {type} khác ({time}): cầu thủ và HLV sẽ bị trùng lịch.",
+      "unpublished": "Bản nháp: chưa công bố cho đội.",
+      "venue_clash": "{kind, select, match {Địa điểm có trận đấu lúc {time}.} other {Địa điểm đã được {team} đặt ({time}).}}"
+    },
+    "severity": {
+      "blocking": "Chặn",
+      "info": "Thông tin",
+      "warning": "Cảnh báo"
+    },
+    "severityCount": {
+      "blocking": "{count} chặn",
+      "info": "{count} thông tin",
+      "warning": "{count} cảnh báo"
+    },
+    "showWhy": "{count} mục kiểm tra lịch: xem lý do",
+    "why": "Vì sao bị xung đột?"
+  },
   "filters": {
-    "time": "Thời gian"
+    "time": "Thời gian",
+    "type": "Loại"
   },
   "header": {
+    "calendarView": "Dạng lịch",
+    "listView": "Dạng danh sách",
     "newSession": "Thêm buổi tập",
     "title": "Buổi tập"
   },
   "metadata": {
     "description": "Quản lý và lên lịch các buổi tập",
     "title": "Buổi tập"
+  },
+  "minPlayers": {
+    "helper": "Cảnh báo khi không đủ cầu thủ. Để trống nếu không cần ngưỡng.",
+    "label": "Số cầu thủ tối thiểu"
+  },
+  "panel": {
+    "allClear": "Mọi kiểm tra đều ổn.",
+    "cancelling": "Đang hủy buổi tập...",
+    "cancelSession": "Hủy buổi tập",
+    "dragHint": "Kéo buổi tập sang ngày khác để dời lịch.",
+    "freeVenues": "Địa điểm còn trống giờ này",
+    "label": "Bảng xung đột",
+    "moveOrEdit": "Dời hoặc sửa",
+    "moving": "Đang chuyển sang {venue}...",
+    "noConflicts": "Tuần này không có xung đột.",
+    "noVenue": "Chưa có địa điểm",
+    "publish": "Công bố",
+    "publishAnyway": "Vẫn công bố...",
+    "sessionChecks": "Kiểm tra buổi tập",
+    "sessionDetails": "Chi tiết buổi tập",
+    "thisWeek": "Tuần này",
+    "useVenue": "Dùng {venue}",
+    "weekCount": "{count} buổi tập trong tuần."
+  },
+  "publish": {
+    "blocked": "{count} buổi tập có xung đột chặn",
+    "drafts": "{count} buổi tập nháp sẽ được công bố cho đội.",
+    "noDrafts": "Chỉ có thể công bố buổi tập nháp.",
+    "publish": "Công bố",
+    "publishAnyway": "Vẫn công bố",
+    "publishing": "Đang công bố...",
+    "reason": "Lý do bỏ qua",
+    "reasonHelper": "Lý do này được lưu lại trên buổi tập khi vẫn công bố.",
+    "reasonPlaceholder": "VD: Đã xác nhận dùng chung sân với U18 tuần này",
+    "skipped": "Bỏ qua {count} buổi đã công bố hoặc đã đóng.",
+    "title": "Công bố buổi tập"
   },
   "stats": {
     "averageAttendance": "Điểm danh trung bình",
@@ -19,11 +94,79 @@
     "totalHours": "Tổng số giờ"
   },
   "table": {
+    "checks": "Kiểm tra",
     "deletePartial": "Đã xóa {count} buổi tập, nhưng một số thao tác thất bại.",
     "deleteSuccess": "Đã xóa {count} buổi tập.",
     "empty": "Không tìm thấy buổi tập nào",
     "location": "Địa điểm",
-    "presentRate": "Tỉ lệ có mặt"
+    "presentRate": "Tỉ lệ có mặt",
+    "publish": "Công bố"
+  },
+  "templates": {
+    "generate": {
+      "alreadyGenerated": "{count} đã được tạo",
+      "blocked": "{count} có xung đột chặn",
+      "create": "Tạo {count} bản nháp",
+      "creating": "Đang tạo...",
+      "generating": "Đang tạo lịch...",
+      "newSessions": "{count} buổi tập mới",
+      "noDates": "Không có ngày nào trong khoảng này.",
+      "openCalendar": "Mở lịch",
+      "title": "Tạo lịch từ {name}",
+      "weeksAhead": "Số tuần tới",
+      "weeksHelper": "Buổi tập được tạo dưới dạng nháp: kiểm tra rồi công bố ở trang Buổi tập."
+    },
+    "header": {
+      "title": "Mẫu buổi tập"
+    },
+    "metadata": {
+      "description": "Các buổi tập lặp lại hằng tuần để tạo lịch tập",
+      "title": "Mẫu buổi tập"
+    },
+    "table": {
+      "active": "Đang dùng",
+      "emptyDescription": "Thêm một khung giờ hằng tuần như \"Tập đội thứ Hai\", rồi tạo lịch cho các tuần tới.",
+      "emptyTitle": "Chưa có mẫu buổi tập",
+      "every": "{unit, select, day {{count, plural, one {Hằng ngày} other {# ngày một lần}}} other {{count, plural, one {Hằng tuần} other {# tuần một lần}}}}",
+      "generate": "Tạo lịch",
+      "name": "Tên",
+      "paused": "Tạm dừng",
+      "repeats": "Lặp lại",
+      "schedule": "Lịch",
+      "venue": "Địa điểm",
+      "when": "Thời gian"
+    },
+    "upsert": {
+      "active": "Đang dùng (có thể tạo buổi tập)",
+      "addTitle": "Thêm mẫu",
+      "apply": "Áp dụng thay đổi cho các buổi này",
+      "changed": "Bạn đã đổi: {fields}.",
+      "field": {
+        "end_time": "giờ kết thúc",
+        "location_id": "địa điểm",
+        "start_time": "giờ bắt đầu",
+        "type": "loại"
+      },
+      "impact": "{count} buổi tập sắp tới được tạo từ mẫu này: {dates}.",
+      "name": "Tên",
+      "namePlaceholder": "VD: Tập đội thứ Hai",
+      "pastKept": "Các buổi đã qua không bao giờ thay đổi.",
+      "repeatEvery": "Lặp lại mỗi",
+      "repeatOn": "Lặp lại vào",
+      "repeatUnit": "Đơn vị",
+      "rhythmKept": "Thứ hoặc nhịp lặp mới chỉ áp dụng cho các buổi tạo từ giờ; các buổi này giữ nguyên ngày, hãy xem lại hoặc xoá trong Training.",
+      "saving": "Đang lưu...",
+      "section": {
+        "details": "Thông tin",
+        "schedule": "Lịch"
+      },
+      "unit": {
+        "day": "{count, plural, other {ngày}}",
+        "week": "{count, plural, other {tuần}}"
+      },
+      "updateTitle": "Cập nhật mẫu",
+      "whatChanged": "Có gì thay đổi?"
+    }
   },
   "upsertSession": {
     "createTitle": "Tạo buổi tập",
@@ -31,8 +174,12 @@
     "day": "Thứ",
     "endTime": "Giờ kết thúc",
     "lastUpdated": "Cập nhật lần cuối: {date}",
+    "notes": "Ghi chú / Mục tiêu",
+    "notesPlaceholder": "VD: Phòng thủ nửa sân, áp sát người ném",
+    "override": "Đã công bố bất chấp xung đột: {reason}",
     "savingButton": "Đang lưu...",
     "startTime": "Giờ bắt đầu",
-    "updateTitle": "Cập nhật buổi tập"
+    "updateTitle": "Cập nhật buổi tập",
+    "updating": "Đang cập nhật buổi tập..."
   }
 }

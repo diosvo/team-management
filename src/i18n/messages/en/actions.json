@@ -55,8 +55,8 @@
   },
   "league": {
     "added": "Added league successfully",
-    "deleteFailed": "Failed to delete league",
     "deleted": "Deleted league successfully",
+    "deleteFailed": "Failed to delete league",
     "notUpcoming": "Only upcoming leagues can be changed",
     "playerNotOnTeam": "Player (id: {id}) is not on this team",
     "removePlayerFailed": "Failed to remove player (id: {id}) - {message}",
@@ -73,8 +73,8 @@
     "boxScoreInvalid": "Invalid box score. Check the values.",
     "boxScoreNotCompleted": "Only a completed match can have a box score.",
     "boxScoreSaved": "Saved box score for {count, plural, one {# player} other {# players}}",
-    "deleteFailed": "Failed to delete match",
     "deleted": "Deleted match successfully",
+    "deleteFailed": "Failed to delete match",
     "updated": "Updated match successfully"
   },
   "report": {
@@ -96,6 +96,16 @@
   "rule": {
     "added": "Added rule successfully",
     "updated": "Updated rule successfully"
+  },
+  "sessionTemplate": {
+    "created": "Created session template",
+    "deleted": "Session template deleted successfully",
+    "generated": "Created {count, plural, one {# draft session} other {# draft sessions}}",
+    "generatedBlocking": "Created {count, plural, one {# draft session} other {# draft sessions}}, {blocked} with blocking conflicts to resolve",
+    "notFound": "Template not found",
+    "nothingNew": "Nothing new to generate for these weeks",
+    "updated": "Updated session template",
+    "updatedWithSessions": "Updated template and {count, plural, one {# upcoming session} other {# upcoming sessions}}"
   },
   "team": {
     "added": "Added team successfully",
@@ -121,9 +131,15 @@
     "updated": "Test type updated successfully"
   },
   "training": {
+    "blockedNeedReason": "{count, plural, one {# session still has} other {# sessions still have}} blocking conflicts. Resolve them or publish with an override reason.",
     "created": "Created training session successfully",
     "deleted": "Training session deleted successfully",
+    "detailsUpdated": "Session updated",
+    "detailsUpdatedBlocking": "Session updated, {count, plural, one {# blocking conflict} other {# blocking conflicts}} left",
     "noCoach": "No coach assigned to the team",
+    "noDrafts": "No draft sessions to publish",
+    "notFound": "Session not found",
+    "published": "Published {count, plural, one {# session} other {# sessions}}",
     "updated": "Updated training session successfully"
   },
   "upload": {
