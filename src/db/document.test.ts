@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 
 import db from '@/drizzle';
 import { DocumentTable } from '@/drizzle/schema/document';
@@ -21,6 +21,7 @@ import { MOCK_TEAM } from '@/test/mocks/team';
 import {
   deleteDocument,
   insertDocument,
+  isTeamDriveItem,
   selectDocuments,
   updateDocument,
 } from './document';
@@ -30,6 +31,7 @@ vi.mock('@/drizzle', () => ({
     query: {
       DocumentTable: {
         findMany: vi.fn(),
+        findFirst: vi.fn(),
       },
     },
     insert: vi.fn(() => ({
@@ -50,6 +52,7 @@ vi.mock('@/drizzle/schema/document', () => ({
   DocumentTable: {
     document_id: 'document_id',
     team_id: 'team_id',
+    drive_id: 'drive_id',
     title: 'title',
     event_date: 'event_date',
   },
@@ -183,5 +186,33 @@ describe('deleteDocument', () => {
     await expect(
       deleteDocument(MOCK_TEAM.team_id, MOCK_DOCUMENT.document_id),
     ).rejects.toThrow('Delete failed');
+  });
+});
+
+describe('isTeamDriveItem', () => {
+  test('is true when the team links one of the ids', async () => {
+    vi.mocked(db.query.DocumentTable.findFirst).mockResolvedValue({
+      document_id: 'doc-1',
+    } as never);
+
+    expect(await isTeamDriveItem(MOCK_TEAM.team_id, ['a', 'b'])).toBe(true);
+    expect(db.query.DocumentTable.findFirst).toHaveBeenCalledWith({
+      columns: { document_id: true },
+      where: and(
+        eq(DocumentTable.team_id, MOCK_TEAM.team_id),
+        inArray(DocumentTable.drive_id, ['a', 'b']),
+      ),
+    });
+  });
+
+  test('is false when the team links none of them', async () => {
+    vi.mocked(db.query.DocumentTable.findFirst).mockResolvedValue(undefined);
+
+    expect(await isTeamDriveItem(MOCK_TEAM.team_id, ['a'])).toBe(false);
+  });
+
+  test('skips the query for no ids', async () => {
+    expect(await isTeamDriveItem(MOCK_TEAM.team_id, [])).toBe(false);
+    expect(db.query.DocumentTable.findFirst).not.toHaveBeenCalled();
   });
 });

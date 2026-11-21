@@ -74,6 +74,30 @@ export async function listDriveFolder(
   }
 }
 
+/**
+ * @description Ids of the folders a public Drive file sits in, so a video
+ * inside a linked album can be traced back to its document. Empty without an
+ * API key or when Drive refuses.
+ */
+export async function driveParents(file_id: string): Promise<Array<string>> {
+  if (!env.GOOGLE_API_KEY) return [];
+
+  const params = new URLSearchParams({
+    fields: 'parents',
+    key: env.GOOGLE_API_KEY,
+  });
+
+  try {
+    const response = await fetch(`${FILES_ENDPOINT}/${file_id}?${params}`);
+    if (!response.ok) return [];
+
+    const { parents } = (await response.json()) as { parents?: Array<string> };
+    return parents ?? [];
+  } catch {
+    return [];
+  }
+}
+
 /** Response headers worth passing through when streaming a Drive file. */
 const STREAM_HEADERS = [
   'accept-ranges',

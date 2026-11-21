@@ -1,7 +1,7 @@
 import env from '@env';
 import { MediaKind } from '@/utils/enum';
 
-import { listDriveFolder, streamDriveFile } from './drive';
+import { driveParents, listDriveFolder, streamDriveFile } from './drive';
 
 vi.mock('@env', () => ({ default: { GOOGLE_API_KEY: 'api-key' } }));
 
@@ -170,5 +170,51 @@ describe('streamDriveFile', () => {
     fetchMock.mockRejectedValue(new Error('offline'));
 
     expect(await streamDriveFile(FILE_ID, null)).toBeNull();
+  });
+});
+
+describe('driveParents', () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal('fetch', fetchMock);
+    env.GOOGLE_API_KEY = 'api-key';
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test('returns the parent folder ids of the file', async () => {
+    fetchMock.mockResolvedValue(Response.json({ parents: [FOLDER_ID] }));
+
+    expect(await driveParents(FILE_ID)).toEqual([FOLDER_ID]);
+
+    const url = new URL(fetchMock.mock.calls[0]![0] as string);
+    expect(url.pathname).toBe(`/drive/v3/files/${FILE_ID}`);
+    expect(url.searchParams.get('fields')).toBe('parents');
+    expect(url.searchParams.get('key')).toBe('api-key');
+  });
+
+  test('returns no parents when Drive omits them', async () => {
+    fetchMock.mockResolvedValue(Response.json({}));
+
+    expect(await driveParents(FILE_ID)).toEqual([]);
+  });
+
+  test('skips the request without an API key', async () => {
+    env.GOOGLE_API_KEY = '';
+
+    expect(await driveParents(FILE_ID)).toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test('returns no parents when Drive refuses or is unreachable', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 404 }));
+    expect(await driveParents(FILE_ID)).toEqual([]);
+
+    fetchMock.mockRejectedValueOnce(new Error('offline'));
+    expect(await driveParents(FILE_ID)).toEqual([]);
   });
 });
