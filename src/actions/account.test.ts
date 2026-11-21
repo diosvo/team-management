@@ -1,10 +1,12 @@
 import { ESTABLISHED_DATE, NO_EMAIL_DOMAIN } from '@/utils/constants';
 import { CoachPosition, PlayerPosition, UserRole } from '@/utils/enum';
 
+import auth from '@/lib/auth';
 import { sendPasswordSetup } from '@/lib/password-setup';
 
 import { revalidate } from '@/actions/cache';
 import {
+  countRecentAccounts,
   deletePasswordLinks,
   deleteSessions,
   isHistoryRecorded,
@@ -36,6 +38,7 @@ vi.mock('./auth', () => ({
 }));
 
 vi.mock('@/db/account', () => ({
+  countRecentAccounts: vi.fn(),
   deletePasswordLinks: vi.fn(),
   deleteSessions: vi.fn(),
   isHistoryRecorded: vi.fn(),
@@ -127,6 +130,52 @@ describe('Account actions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(selectUserById).mockResolvedValue(MEMBER);
+  });
+
+  describe('createAccount', () => {
+    const VALUES = {
+      name: 'New Player',
+      email: 'new.player@example.com',
+      role: 'player',
+      state: 'active',
+      position: 'point_guard',
+    } as never;
+
+    test('stops once the team hit the limit, before creating anyone', async () => {
+      const { internalAdapter } = await auth.$context;
+      vi.mocked(countRecentAccounts).mockResolvedValue(5);
+
+      const result = await createAccount(VALUES);
+
+      expect(countRecentAccounts).toHaveBeenCalledWith(
+        MOCK_TEAM.team_id,
+        expect.any(Date),
+      );
+      expect(result).toMatchObject({ success: false });
+      expect(internalAdapter.createUser).not.toHaveBeenCalled();
+      expect(sendPasswordSetup).not.toHaveBeenCalled();
+    });
+
+    test('counts the last 10 minutes and invites while under the limit', async () => {
+      const { internalAdapter } = await auth.$context;
+      vi.useFakeTimers({ now: new Date('2026-11-21T10:00:00Z') });
+      vi.mocked(countRecentAccounts).mockResolvedValue(4);
+      vi.mocked(internalAdapter.createUser).mockResolvedValue({
+        id: 'new-user',
+        name: 'New Player',
+      } as never);
+
+      const result = await createAccount(VALUES);
+
+      expect(vi.mocked(countRecentAccounts).mock.calls[0]![1]).toEqual(
+        new Date('2026-11-21T09:50:00Z'),
+      );
+      expect(insertMembership).toHaveBeenCalled();
+      expect(insertPlayer).toHaveBeenCalled();
+      expect(sendPasswordSetup).toHaveBeenCalledWith('new.player@example.com');
+      expect(result).toMatchObject({ success: true });
+      vi.useRealTimers();
+    });
   });
 
   describe('getAccounts', () => {

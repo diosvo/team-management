@@ -10,6 +10,7 @@
     "linkFailed": "Không thể gửi email",
     "linkSent": "Đã gửi liên kết đặt mật khẩu tới {email}",
     "noEmail": "{name} chưa có email. Thêm email để gửi liên kết.",
+    "rateLimited": "Đã thêm quá nhiều thành viên trong {minutes} phút qua. Hãy thử lại sau ít phút.",
     "signedOut": "Đã đăng xuất {name} khỏi mọi thiết bị",
     "signOutFailed": "Không thể đăng xuất",
     "updated": "Đã cập nhật tài khoản",

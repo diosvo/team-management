@@ -10,6 +10,7 @@
     "linkFailed": "Failed to send the email",
     "linkSent": "Sent a password link to {email}",
     "noEmail": "{name} has no email yet. Add one to send a link.",
+    "rateLimited": "Too many members added in the last {minutes} minutes. Try again in a few minutes.",
     "signedOut": "Signed {name} out of every device",
     "signOutFailed": "Failed to sign out",
     "updated": "Updated account successfully",

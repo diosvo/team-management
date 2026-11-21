@@ -1,7 +1,9 @@
 import {
   and,
   asc,
+  count,
   eq,
+  gte,
   isNotNull,
   like,
   max,
@@ -223,4 +225,23 @@ export async function isHistoryRecorded(user_id: string): Promise<boolean> {
     .then(({ rows }) => rows);
 
   return row?.has_history === true;
+}
+
+/**
+ * @description How many members the team added since `since`. Read from the
+ * user table rather than kept in memory, so the limit on `createAccount`
+ * holds across restarts and server instances.
+ */
+export async function countRecentAccounts(
+  team_id: string,
+  since: Date,
+): Promise<number> {
+  const [row] = await db
+    .select({ total: count() })
+    .from(UserTable)
+    .where(
+      and(eq(UserTable.team_id, team_id), gte(UserTable.createdAt, since)),
+    );
+
+  return row?.total ?? 0;
 }

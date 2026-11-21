@@ -13,6 +13,7 @@ import auth from '@/lib/auth';
 import { sendPasswordSetup } from '@/lib/password-setup';
 
 import {
+  countRecentAccounts,
   deletePasswordLinks,
   deleteSessions,
   isHistoryRecorded,
@@ -33,6 +34,9 @@ import { revalidate } from './cache';
 
 const accounts = withResource('accounts');
 
+// when creating new accounts, limit to `max` per `minutes` to prevent abuse
+const CREATE_LIMIT = { max: 5, minutes: 10 };
+
 /** The target member, or 404 when they don't exist or sit on another team. */
 async function findTeamMember({ team_id }: User, user_id: string) {
   const target = await selectUserById(user_id);
@@ -52,18 +56,22 @@ export const getAccounts = accounts(['view'], async function list({ team_id }) {
 export const createAccount = accounts(
   ['create'],
   async function invite({ team_id }, values: AddUserValues) {
-    // TODO: check rate limiting first
     const t = await getTranslations('actions.account');
 
     try {
+      const since = new Date(Date.now() - CREATE_LIMIT.minutes * 60_000);
+      if ((await countRecentAccounts(team_id, since)) >= CREATE_LIMIT.max) {
+        return ResponseFactory.error(
+          t('rateLimited', { minutes: CREATE_LIMIT.minutes }),
+        );
+      }
+
       // `join_date` opens the membership stint rather than sitting on the user
       const { join_date, dob, position, email, ...details } = values;
       const realEmail = email?.trim().toLowerCase() || null;
       const { isPlayer, isCoach } = hasPermissions(details.role);
 
-      // Created without a password: nobody can sign in as the invitee until
-      // they set one from the email. `resetPassword` adds the credential
-      // account on first use.
+      // Create the user in the auth system without a password
       const { internalAdapter } = await auth.$context;
       const created = await internalAdapter.createUser(
         {
@@ -117,12 +125,7 @@ export const createAccount = accounts(
   },
 );
 
-/**
- * Corrects the name or sign-in email. The user id never changes, so every
- * record stays with the member. A new email voids links sent to the old one
- * and, until a password is set, gets a fresh link: that's how a "No email"
- * member is invited.
- */
+// Updates an existing account's details, including name and email.
 export const updateAccount = accounts(
   ['edit'],
   async function update(user, user_id: string, values: UpdateAccountValues) {
@@ -146,6 +149,7 @@ export const updateAccount = accounts(
         email,
         ...(emailChanged && { emailVerified: false }),
       });
+
       if (emailChanged) await deletePasswordLinks(user_id);
 
       revalidate.accounts();
@@ -155,6 +159,7 @@ export const updateAccount = accounts(
       if (isUniqueViolation(error, 'user_email_unique')) {
         return ResponseFactory.error(t('emailTaken'));
       }
+
       const { message } = getDbErrorMessage(error);
       return ResponseFactory.error(message);
     }

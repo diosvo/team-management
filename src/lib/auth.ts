@@ -57,8 +57,7 @@ const options = {
   },
   emailAndPassword: {
     enabled: true,
-    // Members are added from /accounts (internalAdapter.createUser), never by
-    // self-registration, so the public /sign-up/email endpoint stays closed.
+    // Members are only ever added from /accounts
     disableSignUp: true,
     requireEmailVerification: false,
     // Invites use the same link, so the guide on /accounts quotes this value
@@ -76,8 +75,7 @@ const options = {
       });
     },
   },
-  // `input: false`: clients can't set these through /sign-up/email or
-  // /update-user; only server code (internalAdapter, db/user) writes them.
+  // `input: false`: clients can't set these fields through public endpoints; only server code can write them.
   user: {
     additionalFields: {
       state: {
