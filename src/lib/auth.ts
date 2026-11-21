@@ -57,6 +57,9 @@ const options = {
   },
   emailAndPassword: {
     enabled: true,
+    // Members are added from /accounts (internalAdapter.createUser), never by
+    // self-registration, so the public /sign-up/email endpoint stays closed.
+    disableSignUp: true,
     requireEmailVerification: false,
     // Invites use the same link, so the guide on /accounts quotes this value
     resetPasswordTokenExpiresIn: PASSWORD_LINK_TTL,
@@ -73,21 +76,26 @@ const options = {
       });
     },
   },
+  // `input: false`: clients can't set these through /sign-up/email or
+  // /update-user; only server code (internalAdapter, db/user) writes them.
   user: {
     additionalFields: {
       state: {
         type: 'string', // userRoleEnum
         required: true,
         defaultValue: UserState.UNKNOWN,
+        input: false,
       },
       role: {
         type: 'string', // userStateEnum
         required: true,
         defaultValue: UserRole.PLAYER,
+        input: false,
       },
       team_id: {
         type: 'string',
         required: true,
+        input: false,
       },
     },
   },

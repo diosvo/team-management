@@ -61,6 +61,7 @@ const config = auth as unknown as {
   }>;
   emailAndPassword: {
     enabled: boolean;
+    disableSignUp: boolean;
     requireEmailVerification: boolean;
     resetPasswordTokenExpiresIn: number;
     sendResetPassword: (input: {
@@ -90,6 +91,21 @@ describe('auth config', () => {
       PASSWORD_LINK_TTL,
     );
   });
+
+  test('closes public self-registration', () => {
+    // Members are created from /accounts through the internal adapter
+    expect(config.emailAndPassword.disableSignUp).toBe(true);
+  });
+
+  test.each(['role', 'state', 'team_id'])(
+    'never accepts %s from client input',
+    (field) => {
+      // Blocks mass-assignment through /sign-up/email and /update-user
+      expect(config.user.additionalFields[field]).toMatchObject({
+        input: false,
+      });
+    },
+  );
 
   describe('sendResetPassword', () => {
     const URL = 'https://sgr-portal.vercel.app/reset?token=abc';
