@@ -388,7 +388,7 @@ function Album({
  */
 export const DocumentPreview = createOverlay<DocumentPreviewProps>(
   ({ title, link, type, items, ...rest }) => (
-    <Dialog.Root size={{ base: 'sm', md: 'lg' }} placement="center" {...rest}>
+    <Dialog.Root size="lg" placement="center" {...rest}>
       <Portal>
         <Dialog.Backdrop />
         <Dialog.Positioner>

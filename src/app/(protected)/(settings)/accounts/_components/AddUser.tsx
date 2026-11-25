@@ -94,7 +94,6 @@ export default function AddUser({ members }: { members: Array<Account> }) {
 
   return (
     <Dialog.Root
-      size="lg"
       lazyMount
       unmountOnExit
       open={open}

@@ -143,7 +143,7 @@ function JerseyOrderDialog({
   };
 
   return (
-    <Dialog.Root size="sm" lazyMount unmountOnExit>
+    <Dialog.Root lazyMount unmountOnExit>
       <Dialog.Trigger asChild>
         <Button variant="outline">
           <FileSpreadsheet />

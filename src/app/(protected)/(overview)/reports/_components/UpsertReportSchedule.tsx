@@ -176,7 +176,7 @@ export const UpsertReportSchedule = createOverlay<UpsertProps>(
     };
 
     return (
-      <Dialog.Root size={{ base: 'xs', md: 'md' }} {...rest}>
+      <Dialog.Root {...rest}>
         <Portal>
           <Dialog.Backdrop />
           <Dialog.Positioner>

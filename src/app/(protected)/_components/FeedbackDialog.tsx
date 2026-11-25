@@ -93,7 +93,6 @@ export default function FeedbackDialog({
       lazyMount
       unmountOnExit
       open={open}
-      size="lg"
       onOpenChange={({ open }) => onOpenChange(open)}
     >
       <Portal>

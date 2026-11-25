@@ -116,7 +116,7 @@ export const AddTestNote = createOverlay<AddTestNoteProps>(
     };
 
     return (
-      <Dialog.Root size="sm" {...rest}>
+      <Dialog.Root {...rest}>
         <Portal>
           <Dialog.Backdrop />
           <Dialog.Positioner as="form" onSubmit={handleSubmit(onSubmit)}>
