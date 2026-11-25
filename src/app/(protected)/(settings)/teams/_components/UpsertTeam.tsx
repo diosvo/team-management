@@ -3,14 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
-import {
-  Button,
-  createOverlay,
-  Dialog,
-  Input,
-  Portal,
-  VStack,
-} from '@chakra-ui/react';
+import { Button, createOverlay, Input, VStack } from '@chakra-ui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ImageOff, Save } from 'lucide-react';
 import { useSWRConfig } from 'swr';
@@ -21,7 +14,7 @@ import { getDefaults } from '@/lib/zod';
 
 import { uploadLogo, upsertTeam } from '@/actions/team';
 import ImageUploader from '@/components/common/ImageUploader';
-import { CloseButton } from '@/components/ui/close-button';
+import { Dialog } from '@/components/Dialog';
 import { Field } from '@/components/ui/field';
 import { toaster } from '@/components/ui/toaster';
 import { useTeamLogo } from '@/hooks/use-image';
@@ -95,81 +88,70 @@ export const UpsertTeam = createOverlay(({ action, item, ...rest }) => {
   };
 
   return (
-    <Dialog.Root {...rest}>
-      <Portal>
-        <Dialog.Backdrop />
-        <Dialog.Positioner as="form" onSubmit={handleSubmit(onSubmit)}>
-          <Dialog.Content>
-            <Dialog.CloseTrigger asChild>
-              <CloseButton />
-            </Dialog.CloseTrigger>
-            <Dialog.Header>
-              <Dialog.Title>
-                {isUpdate ? t('updateTitle') : t('addTitle')}
-              </Dialog.Title>
-            </Dialog.Header>
-            <Dialog.Body>
-              <VStack alignItems="stretch" gap={4}>
-                {isUpdate && (
-                  <ImageUploader
-                    src={image as string}
-                    fallback={item.name || <ImageOff />}
-                    state={isPending || isLoading ? 'pending' : 'editable'}
-                    onChange={handleFileChange}
-                  />
-                )}
-                <Field
-                  required
-                  label={t('name')}
-                  invalid={!!errors.name}
-                  errorText={errors.name?.message}
-                >
-                  <Input
-                    placeholder={t('namePlaceholder')}
-                    disabled={isPending}
-                    {...register('name')}
-                  />
-                </Field>
-                <Field
-                  label={t('email')}
-                  invalid={!!errors.email}
-                  errorText={errors.email?.message}
-                >
-                  <Input
-                    type="email"
-                    placeholder="contact@gg.com"
-                    disabled={isPending}
-                    {...register('email')}
-                  />
-                </Field>
-                <Field
-                  label={t('establishYear')}
-                  invalid={!!errors.establish_year}
-                  errorText={errors.establish_year?.message}
-                >
-                  <Input
-                    type="number"
-                    min={2000}
-                    max={new Date().getFullYear()}
-                    disabled={isPending}
-                    {...register('establish_year')}
-                  />
-                </Field>
-              </VStack>
-            </Dialog.Body>
-            <Dialog.Footer>
-              <Button
-                type="submit"
-                loadingText={t('saving')}
-                loading={isPending}
-                disabled={!isValid || !isDirty || isPending}
-              >
-                <Save /> {isUpdate ? tCommon('update') : tCommon('add')}
-              </Button>
-            </Dialog.Footer>
-          </Dialog.Content>
-        </Dialog.Positioner>
-      </Portal>
-    </Dialog.Root>
+    <Dialog.Shell
+      {...rest}
+      onSubmit={handleSubmit(onSubmit)}
+      title={isUpdate ? t('updateTitle') : t('addTitle')}
+    >
+      <Dialog.Body>
+        <VStack alignItems="stretch" gap={4}>
+          {isUpdate && (
+            <ImageUploader
+              src={image as string}
+              fallback={item.name || <ImageOff />}
+              state={isPending || isLoading ? 'pending' : 'editable'}
+              onChange={handleFileChange}
+            />
+          )}
+          <Field
+            required
+            label={t('name')}
+            invalid={!!errors.name}
+            errorText={errors.name?.message}
+          >
+            <Input
+              placeholder={t('namePlaceholder')}
+              disabled={isPending}
+              {...register('name')}
+            />
+          </Field>
+          <Field
+            label={t('email')}
+            invalid={!!errors.email}
+            errorText={errors.email?.message}
+          >
+            <Input
+              type="email"
+              placeholder="contact@gg.com"
+              disabled={isPending}
+              {...register('email')}
+            />
+          </Field>
+          <Field
+            label={t('establishYear')}
+            invalid={!!errors.establish_year}
+            errorText={errors.establish_year?.message}
+          >
+            <Input
+              type="number"
+              min={2000}
+              max={new Date().getFullYear()}
+              disabled={isPending}
+              {...register('establish_year')}
+            />
+          </Field>
+        </VStack>
+      </Dialog.Body>
+      <Dialog.Footer>
+        <Button
+          type="submit"
+          loadingText={t('saving')}
+          loading={isPending}
+          disabled={!isValid || !isDirty || isPending}
+        >
+          <Save /> {isUpdate ? tCommon('update') : tCommon('add')}
+        </Button>
+      </Dialog.Footer>
+    </Dialog.Shell>
   );
 });

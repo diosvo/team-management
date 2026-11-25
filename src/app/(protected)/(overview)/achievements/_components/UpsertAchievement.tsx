@@ -7,7 +7,6 @@ import {
   Button,
   createListCollection,
   createOverlay,
-  Dialog,
   Input,
   Portal,
   Select,
@@ -37,8 +36,8 @@ import {
 } from '@/actions/achievement';
 import { getLeagues } from '@/actions/league';
 import { getActivePlayers } from '@/actions/user';
+import { Dialog } from '@/components/Dialog';
 import { SearchableSelectField } from '@/components/SearchableSelect';
-import { CloseButton } from '@/components/ui/close-button';
 import { Field } from '@/components/ui/field';
 import { toaster } from '@/components/ui/toaster';
 import Visibility from '@/components/Visibility';
@@ -139,198 +138,186 @@ export const UpsertAchievement = createOverlay(({ action, item, ...rest }) => {
   };
 
   return (
-    <Dialog.Root {...rest}>
-      <Portal>
-        <Dialog.Backdrop />
-        <Dialog.Positioner as="form" onSubmit={handleSubmit(onSubmit)}>
-          <Dialog.Content>
-            <Dialog.CloseTrigger asChild>
-              <CloseButton />
-            </Dialog.CloseTrigger>
-            <Dialog.Header>
-              <Dialog.Title>
-                {action === 'Update' ? t('updateTitle') : t('addTitle')}
-              </Dialog.Title>
-            </Dialog.Header>
-            <Dialog.Body>
-              <VStack alignItems="stretch" gap={4}>
-                <Controller
-                  name="type"
-                  control={control}
-                  render={({ field }) => (
-                    <Field
-                      required
-                      label={t('type')}
-                      invalid={!!errors.type}
-                      errorText={errors.type?.message}
-                    >
-                      <Select.Root
-                        collection={types}
-                        disabled={isPending}
-                        value={field.value ? [field.value] : []}
-                        onInteractOutside={field.onBlur}
-                        onValueChange={({ value }) => field.onChange(value[0])}
-                      >
-                        <Select.HiddenSelect />
-                        <Select.Control>
-                          <Select.Trigger>
-                            <Select.ValueText placeholder={t('type')} />
-                          </Select.Trigger>
-                          <Select.IndicatorGroup>
-                            <Select.Indicator />
-                          </Select.IndicatorGroup>
-                        </Select.Control>
-                        <Portal>
-                          <Select.Positioner>
-                            <Select.Content>
-                              {types.items.map((option) => (
-                                <Select.Item item={option} key={option.value}>
-                                  {option.label}
-                                  <Select.ItemIndicator />
-                                </Select.Item>
-                              ))}
-                            </Select.Content>
-                          </Select.Positioner>
-                        </Portal>
-                      </Select.Root>
-                    </Field>
-                  )}
-                />
-                <Field
-                  required={isCustom}
-                  label={t('title')}
-                  invalid={!!errors.title}
-                  errorText={errors.title?.message}
-                  helperText={isCustom ? '' : t('titleHelper')}
-                >
-                  <Input
-                    placeholder={isCustom ? t('titlePlaceholder') : typeLabel}
-                    disabled={isPending}
-                    {...register('title')}
-                  />
-                </Field>
-                <SearchableSelectField
-                  multiple={false}
-                  control={control}
-                  name="league_id"
-                  label={ENDED_LEAGUES_KEY}
-                  action={getEndedLeagues}
-                  fieldProps={{
-                    disabled: isPending,
-                    helperText: t('leagueHelper'),
-                  }}
-                  itemToString={({ name }) => name}
-                  itemToValue={({ league_id }) => league_id}
-                />
-                <Controller
-                  name="year"
-                  control={control}
-                  render={({ field }) => (
-                    <Field
-                      required
-                      label={t('year')}
-                      invalid={!!errors.year}
-                      errorText={errors.year?.message}
-                      helperText={league_id ? t('yearHelper') : ''}
-                    >
-                      <Select.Root
-                        collection={years}
-                        disabled={isPending || !!league_id}
-                        value={field.value ? [String(field.value)] : []}
-                        onInteractOutside={field.onBlur}
-                        onValueChange={({ value }) =>
-                          field.onChange(Number(value[0]))
-                        }
-                      >
-                        <Select.HiddenSelect />
-                        <Select.Control>
-                          <Select.Trigger>
-                            <Select.ValueText placeholder={t('year')} />
-                          </Select.Trigger>
-                          <Select.IndicatorGroup>
-                            <Select.Indicator />
-                          </Select.IndicatorGroup>
-                        </Select.Control>
-                        <Portal>
-                          <Select.Positioner>
-                            <Select.Content>
-                              {years.items.map((option) => (
-                                <Select.Item item={option} key={option.value}>
-                                  {option.label}
-                                  <Select.ItemIndicator />
-                                </Select.Item>
-                              ))}
-                            </Select.Content>
-                          </Select.Positioner>
-                        </Portal>
-                      </Select.Root>
-                    </Field>
-                  )}
-                />
-                <Visibility isVisible={isIndividual}>
-                  <SearchableSelectField
-                    multiple={false}
-                    control={control}
-                    name="player_id"
-                    label={CACHE_KEY.PLAYERS}
-                    action={getActivePlayers}
-                    fieldProps={{
-                      required: isIndividual,
-                      disabled: isPending,
-                    }}
-                    itemToString={({ name }) => name}
-                    itemToValue={({ id }) => id}
-                  />
-                  {suggestions.length > 0 && (
-                    <Wrap gap={2} marginTop={2}>
-                      <Span fontSize="xs" color="gray.500" alignSelf="center">
-                        {t('suggested')}
-                      </Span>
-                      {suggestions.map((suggestion) => (
-                        <Button
-                          key={suggestion.player_id}
-                          size="2xs"
-                          variant="outline"
-                          borderRadius="full"
-                          disabled={isPending}
-                          onClick={() =>
-                            setValue('player_id', suggestion.player_id, {
-                              shouldValidate: true,
-                            })
-                          }
-                        >
-                          {suggestion.player_name} &mdash;{' '}
-                          {t('ppg', { points: suggestion.avg_points })}
-                        </Button>
-                      ))}
-                    </Wrap>
-                  )}
-                </Visibility>
-                <Field label={t('description')}>
-                  <Textarea
-                    autoresize
-                    maxLength={256}
-                    placeholder={t('descriptionPlaceholder')}
-                    disabled={isPending}
-                    {...register('description')}
-                  />
-                </Field>
-              </VStack>
-            </Dialog.Body>
-            <Dialog.Footer>
-              <Button
-                type="submit"
-                loadingText={t('savingButton')}
-                loading={isPending}
-                disabled={!isValid}
+    <Dialog.Shell
+      {...rest}
+      onSubmit={handleSubmit(onSubmit)}
+      title={action === 'Update' ? t('updateTitle') : t('addTitle')}
+    >
+      <Dialog.Body>
+        <VStack alignItems="stretch" gap={4}>
+          <Controller
+            name="type"
+            control={control}
+            render={({ field }) => (
+              <Field
+                required
+                label={t('type')}
+                invalid={!!errors.type}
+                errorText={errors.type?.message}
               >
-                <Save />{' '}
-                {action === 'Update' ? tCommon('update') : tCommon('add')}
-              </Button>
-            </Dialog.Footer>
-          </Dialog.Content>
-        </Dialog.Positioner>
-      </Portal>
-    </Dialog.Root>
+                <Select.Root
+                  collection={types}
+                  disabled={isPending}
+                  value={field.value ? [field.value] : []}
+                  onInteractOutside={field.onBlur}
+                  onValueChange={({ value }) => field.onChange(value[0])}
+                >
+                  <Select.HiddenSelect />
+                  <Select.Control>
+                    <Select.Trigger>
+                      <Select.ValueText placeholder={t('type')} />
+                    </Select.Trigger>
+                    <Select.IndicatorGroup>
+                      <Select.Indicator />
+                    </Select.IndicatorGroup>
+                  </Select.Control>
+                  <Portal>
+                    <Select.Positioner>
+                      <Select.Content>
+                        {types.items.map((option) => (
+                          <Select.Item item={option} key={option.value}>
+                            {option.label}
+                            <Select.ItemIndicator />
+                          </Select.Item>
+                        ))}
+                      </Select.Content>
+                    </Select.Positioner>
+                  </Portal>
+                </Select.Root>
+              </Field>
+            )}
+          />
+          <Field
+            required={isCustom}
+            label={t('title')}
+            invalid={!!errors.title}
+            errorText={errors.title?.message}
+            helperText={isCustom ? '' : t('titleHelper')}
+          >
+            <Input
+              placeholder={isCustom ? t('titlePlaceholder') : typeLabel}
+              disabled={isPending}
+              {...register('title')}
+            />
+          </Field>
+          <SearchableSelectField
+            multiple={false}
+            control={control}
+            name="league_id"
+            label={ENDED_LEAGUES_KEY}
+            action={getEndedLeagues}
+            fieldProps={{
+              disabled: isPending,
+              helperText: t('leagueHelper'),
+            }}
+            itemToString={({ name }) => name}
+            itemToValue={({ league_id }) => league_id}
+          />
+          <Controller
+            name="year"
+            control={control}
+            render={({ field }) => (
+              <Field
+                required
+                label={t('year')}
+                invalid={!!errors.year}
+                errorText={errors.year?.message}
+                helperText={league_id ? t('yearHelper') : ''}
+              >
+                <Select.Root
+                  collection={years}
+                  disabled={isPending || !!league_id}
+                  value={field.value ? [String(field.value)] : []}
+                  onInteractOutside={field.onBlur}
+                  onValueChange={({ value }) =>
+                    field.onChange(Number(value[0]))
+                  }
+                >
+                  <Select.HiddenSelect />
+                  <Select.Control>
+                    <Select.Trigger>
+                      <Select.ValueText placeholder={t('year')} />
+                    </Select.Trigger>
+                    <Select.IndicatorGroup>
+                      <Select.Indicator />
+                    </Select.IndicatorGroup>
+                  </Select.Control>
+                  <Portal>
+                    <Select.Positioner>
+                      <Select.Content>
+                        {years.items.map((option) => (
+                          <Select.Item item={option} key={option.value}>
+                            {option.label}
+                            <Select.ItemIndicator />
+                          </Select.Item>
+                        ))}
+                      </Select.Content>
+                    </Select.Positioner>
+                  </Portal>
+                </Select.Root>
+              </Field>
+            )}
+          />
+          <Visibility isVisible={isIndividual}>
+            <SearchableSelectField
+              multiple={false}
+              control={control}
+              name="player_id"
+              label={CACHE_KEY.PLAYERS}
+              action={getActivePlayers}
+              fieldProps={{
+                required: isIndividual,
+                disabled: isPending,
+              }}
+              itemToString={({ name }) => name}
+              itemToValue={({ id }) => id}
+            />
+            {suggestions.length > 0 && (
+              <Wrap gap={2} marginTop={2}>
+                <Span fontSize="xs" color="gray.500" alignSelf="center">
+                  {t('suggested')}
+                </Span>
+                {suggestions.map((suggestion) => (
+                  <Button
+                    key={suggestion.player_id}
+                    size="2xs"
+                    variant="outline"
+                    borderRadius="full"
+                    disabled={isPending}
+                    onClick={() =>
+                      setValue('player_id', suggestion.player_id, {
+                        shouldValidate: true,
+                      })
+                    }
+                  >
+                    {suggestion.player_name} &mdash;{' '}
+                    {t('ppg', { points: suggestion.avg_points })}
+                  </Button>
+                ))}
+              </Wrap>
+            )}
+          </Visibility>
+          <Field label={t('description')}>
+            <Textarea
+              autoresize
+              maxLength={256}
+              placeholder={t('descriptionPlaceholder')}
+              disabled={isPending}
+              {...register('description')}
+            />
+          </Field>
+        </VStack>
+      </Dialog.Body>
+      <Dialog.Footer>
+        <Button
+          type="submit"
+          loadingText={t('savingButton')}
+          loading={isPending}
+          disabled={!isValid}
+        >
+          <Save /> {action === 'Update' ? tCommon('update') : tCommon('add')}
+        </Button>
+      </Dialog.Footer>
+    </Dialog.Shell>
   );
 });

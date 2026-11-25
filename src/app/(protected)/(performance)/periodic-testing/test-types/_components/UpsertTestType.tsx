@@ -3,7 +3,7 @@
 import { useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
-import { Button, createOverlay, Dialog, Input, Portal } from '@chakra-ui/react';
+import { Button, createOverlay, Input } from '@chakra-ui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Save } from 'lucide-react';
 
@@ -15,8 +15,8 @@ import {
 import { getDefaults } from '@/lib/zod';
 
 import { upsertTestType } from '@/actions/test-type';
+import { Dialog } from '@/components/Dialog';
 import RadioGroupField from '@/components/RadioGroupField';
-import { CloseButton } from '@/components/ui/close-button';
 import { Field } from '@/components/ui/field';
 import { toaster } from '@/components/ui/toaster';
 import { useSelection } from '@/i18n/enums';
@@ -82,75 +82,64 @@ export const UpsertTestType = createOverlay(({ action, item, ...rest }) => {
   };
 
   return (
-    <Dialog.Root {...rest}>
-      <Portal>
-        <Dialog.Backdrop />
-        <Dialog.Positioner as="form" onSubmit={handleSubmit(onSubmit)}>
-          <Dialog.Content>
-            <Dialog.CloseTrigger asChild>
-              <CloseButton />
-            </Dialog.CloseTrigger>
-            <Dialog.Header>
-              <Dialog.Title>
-                {isUpdate ? t('updateTitle') : t('addTitle')}
-              </Dialog.Title>
-            </Dialog.Header>
-            <Dialog.Body paddingTop={0}>
-              <Field
-                required
-                label={tCommon('name')}
-                invalid={!!errors.name}
-                errorText={errors.name?.message}
-              >
-                <Input {...register('name')} disabled={isPending} />
-              </Field>
-              <RadioGroupField
-                control={control}
-                name="unit"
-                legend={t('unit')}
-                options={unitOptions}
-                colorPalette="red"
-                columns={{ base: 1, md: 3 }}
-                marginTop={3}
-              />
-              <RadioGroupField
-                control={control}
-                name="direction"
-                legend={t('progress')}
-                options={directionOptions}
-                colorPalette="red"
-                columns={{ base: 1, md: 2 }}
-                marginTop={3}
-              />
-              <Field
-                label={t('target')}
-                helperText={t('targetHelper')}
-                invalid={!!errors.target}
-                errorText={errors.target?.message}
-                marginTop={3}
-              >
-                <Input
-                  type="number"
-                  min={0}
-                  step="any"
-                  {...register('target')}
-                  disabled={isPending}
-                />
-              </Field>
-            </Dialog.Body>
-            <Dialog.Footer>
-              <Button
-                type="submit"
-                loadingText={t('saving')}
-                loading={isPending}
-                disabled={!isValid || isPending}
-              >
-                <Save /> {isUpdate ? tCommon('update') : tCommon('add')}
-              </Button>
-            </Dialog.Footer>
-          </Dialog.Content>
-        </Dialog.Positioner>
-      </Portal>
-    </Dialog.Root>
+    <Dialog.Shell
+      {...rest}
+      onSubmit={handleSubmit(onSubmit)}
+      title={isUpdate ? t('updateTitle') : t('addTitle')}
+    >
+      <Dialog.Body paddingTop={0}>
+        <Field
+          required
+          label={tCommon('name')}
+          invalid={!!errors.name}
+          errorText={errors.name?.message}
+        >
+          <Input {...register('name')} disabled={isPending} />
+        </Field>
+        <RadioGroupField
+          control={control}
+          name="unit"
+          legend={t('unit')}
+          options={unitOptions}
+          colorPalette="red"
+          columns={{ base: 1, md: 3 }}
+          marginTop={3}
+        />
+        <RadioGroupField
+          control={control}
+          name="direction"
+          legend={t('progress')}
+          options={directionOptions}
+          colorPalette="red"
+          columns={{ base: 1, md: 2 }}
+          marginTop={3}
+        />
+        <Field
+          label={t('target')}
+          helperText={t('targetHelper')}
+          invalid={!!errors.target}
+          errorText={errors.target?.message}
+          marginTop={3}
+        >
+          <Input
+            type="number"
+            min={0}
+            step="any"
+            {...register('target')}
+            disabled={isPending}
+          />
+        </Field>
+      </Dialog.Body>
+      <Dialog.Footer>
+        <Button
+          type="submit"
+          loadingText={t('saving')}
+          loading={isPending}
+          disabled={!isValid || isPending}
+        >
+          <Save /> {isUpdate ? tCommon('update') : tCommon('add')}
+        </Button>
+      </Dialog.Footer>
+    </Dialog.Shell>
   );
 });

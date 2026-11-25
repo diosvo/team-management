@@ -9,10 +9,8 @@ import {
   Center,
   chakra,
   createOverlay,
-  Dialog,
   HStack,
   Image,
-  Portal,
   SimpleGrid,
   Skeleton,
   type StackProps,
@@ -32,7 +30,7 @@ import { type DocumentType, DriveKind, MediaKind } from '@/utils/enum';
 
 import type { DriveMedia } from '@/lib/drive';
 
-import { CloseButton } from '@/components/ui/close-button';
+import { Dialog } from '@/components/Dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 
 export type AlbumItems = Nullable<Array<DriveMedia>>;
@@ -388,29 +386,19 @@ function Album({
  */
 export const DocumentPreview = createOverlay<DocumentPreviewProps>(
   ({ title, link, type, items, ...rest }) => (
-    <Dialog.Root size="lg" placement="center" {...rest}>
-      <Portal>
-        <Dialog.Backdrop />
-        <Dialog.Positioner>
-          <Dialog.Content>
-            <Dialog.CloseTrigger asChild>
-              <CloseButton />
-            </Dialog.CloseTrigger>
-            <Dialog.Header>
-              <Dialog.Title lineClamp={1}>{title}</Dialog.Title>
-            </Dialog.Header>
-            <Dialog.Body paddingBottom={6}>
-              {link.kind === DriveKind.FOLDER && items ? (
-                <Album title={title} link={link} items={items} />
-              ) : isPlayable(type) ? (
-                <VideoPlayer id={link.id} title={title} />
-              ) : (
-                <DriveFrame title={title} link={link} />
-              )}
-            </Dialog.Body>
-          </Dialog.Content>
-        </Dialog.Positioner>
-      </Portal>
-    </Dialog.Root>
+    <Dialog.Shell size="lg" placement="center" {...rest}>
+      <Dialog.Header>
+        <Dialog.Title lineClamp={1}>{title}</Dialog.Title>
+      </Dialog.Header>
+      <Dialog.Body paddingBottom={6}>
+        {link.kind === DriveKind.FOLDER && items ? (
+          <Album title={title} link={link} items={items} />
+        ) : isPlayable(type) ? (
+          <VideoPlayer id={link.id} title={title} />
+        ) : (
+          <DriveFrame title={title} link={link} />
+        )}
+      </Dialog.Body>
+    </Dialog.Shell>
   ),
 );

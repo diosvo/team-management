@@ -8,7 +8,6 @@ import {
   Button,
   createListCollection,
   createOverlay,
-  Dialog,
   HStack,
   Input,
   Portal,
@@ -30,8 +29,8 @@ import { getDefaults } from '@/lib/zod';
 
 import { getTemplateImpact, upsertTemplate } from '@/actions/session-template';
 import LocationSelection from '@/components/common/LocationSelection';
+import { Dialog } from '@/components/Dialog';
 import { Checkbox } from '@/components/ui/checkbox';
-import { CloseButton } from '@/components/ui/close-button';
 import { Field } from '@/components/ui/field';
 import {
   NumberInputField,
@@ -123,259 +122,239 @@ export const UpsertTemplate = createOverlay(({ action, item, ...rest }) => {
   };
 
   return (
-    <Dialog.Root
+    <Dialog.Shell
       {...rest}
       scrollBehavior="inside"
       initialFocusEl={() => nameRef.current}
+      title={action === 'Update' ? t('updateTitle') : t('addTitle')}
+      onSubmit={handleSubmit(onSubmit)}
     >
-      <Portal>
-        <Dialog.Backdrop />
-        <Dialog.Positioner as="form" onSubmit={handleSubmit(onSubmit)}>
-          <Dialog.Content>
-            <Dialog.CloseTrigger asChild>
-              <CloseButton />
-            </Dialog.CloseTrigger>
-            <Dialog.Header>
-              <Dialog.Title>
-                {action === 'Update' ? t('updateTitle') : t('addTitle')}
-              </Dialog.Title>
-            </Dialog.Header>
-            <Dialog.Body>
-              <VStack alignItems="stretch" gap={5}>
-                <Section title={t('section.details')}>
-                  {/* One row on every screen: the name takes what the type leaves */}
-                  <HStack alignItems="flex-start">
-                    <Field
-                      required
-                      flex={1}
-                      minWidth={0}
-                      label={t('name')}
-                      invalid={!!errors.name}
-                      errorText={errors.name?.message}
+      <Dialog.Body>
+        <VStack alignItems="stretch" gap={5}>
+          <Section title={t('section.details')}>
+            {/* One row on every screen: the name takes what the type leaves */}
+            <HStack alignItems="flex-start">
+              <Field
+                required
+                flex={1}
+                minWidth={0}
+                label={t('name')}
+                invalid={!!errors.name}
+                errorText={errors.name?.message}
+              >
+                <Input
+                  placeholder={t('namePlaceholder')}
+                  {...nameField}
+                  ref={(el) => {
+                    registerName(el);
+                    nameRef.current = el;
+                  }}
+                />
+              </Field>
+              <Controller
+                name="type"
+                control={control}
+                render={({ field }) => (
+                  <Field
+                    required
+                    flexShrink={0}
+                    width={{ base: '40%', sm: 44 }}
+                    label={tc('type')}
+                  >
+                    <Select.Root
+                      collection={types}
+                      name={field.name}
+                      value={[field.value ?? SessionType.TRAINING]}
+                      onValueChange={({ value }) => field.onChange(value[0])}
+                      onInteractOutside={field.onBlur}
                     >
-                      <Input
-                        placeholder={t('namePlaceholder')}
-                        {...nameField}
-                        ref={(el) => {
-                          registerName(el);
-                          nameRef.current = el;
-                        }}
-                      />
-                    </Field>
-                    <Controller
-                      name="type"
-                      control={control}
-                      render={({ field }) => (
-                        <Field
-                          required
-                          flexShrink={0}
-                          width={{ base: '40%', sm: 44 }}
-                          label={tc('type')}
-                        >
-                          <Select.Root
-                            collection={types}
-                            name={field.name}
-                            value={[field.value ?? SessionType.TRAINING]}
-                            onValueChange={({ value }) =>
-                              field.onChange(value[0])
-                            }
-                            onInteractOutside={field.onBlur}
-                          >
-                            <Select.HiddenSelect />
-                            <Select.Control>
-                              <Select.Trigger>
-                                <Select.ValueText truncate />
-                              </Select.Trigger>
-                              <Select.IndicatorGroup>
-                                <Select.Indicator />
-                              </Select.IndicatorGroup>
-                            </Select.Control>
-                            <Portal>
-                              <Select.Positioner>
-                                <Select.Content>
-                                  {types.items.map((option) => (
-                                    <Select.Item
-                                      item={option}
-                                      key={option.value}
-                                    >
-                                      {option.label}
-                                      <Select.ItemIndicator />
-                                    </Select.Item>
-                                  ))}
-                                </Select.Content>
-                              </Select.Positioner>
-                            </Portal>
-                          </Select.Root>
-                        </Field>
-                      )}
-                    />
-                  </HStack>
-                </Section>
-                <Separator />
-                <Section title={t('section.schedule')}>
-                  {/* Field ids name one control, so the unit select sits beside it */}
-                  <HStack alignItems="flex-end">
-                    <Field
-                      required
-                      width="auto"
-                      label={t('repeatEvery')}
-                      invalid={!!errors.repeat_every}
-                      errorText={errors.repeat_every?.message}
-                    >
-                      <Controller
-                        name="repeat_every"
-                        control={control}
-                        render={({ field }) => (
-                          <NumberInputRoot
-                            width={24}
-                            min={1}
-                            max={MAX_REPEAT_EVERY}
-                            name={field.name}
-                            disabled={field.disabled}
-                            value={String(field.value ?? '')}
-                            onValueChange={({ value }) => field.onChange(value)}
-                          >
-                            <NumberInputField onBlur={field.onBlur} />
-                          </NumberInputRoot>
-                        )}
-                      />
-                    </Field>
-                    <Controller
-                      name="repeat_unit"
-                      control={control}
-                      render={({ field }) => (
-                        <Select.Root
-                          flex={1}
-                          collection={units}
-                          name={field.name}
-                          value={[field.value ?? RepeatUnit.WEEK]}
-                          onValueChange={({ value }) =>
-                            field.onChange(value[0])
-                          }
-                          onInteractOutside={field.onBlur}
-                        >
-                          <Select.HiddenSelect />
-                          <Select.Control>
-                            <Select.Trigger aria-label={t('repeatUnit')}>
-                              <Select.ValueText />
-                            </Select.Trigger>
-                            <Select.IndicatorGroup>
-                              <Select.Indicator />
-                            </Select.IndicatorGroup>
-                          </Select.Control>
-                          <Portal>
-                            <Select.Positioner>
-                              <Select.Content>
-                                {units.items.map((option) => (
-                                  <Select.Item item={option} key={option.value}>
-                                    {option.label}
-                                    <Select.ItemIndicator />
-                                  </Select.Item>
-                                ))}
-                              </Select.Content>
-                            </Select.Positioner>
-                          </Portal>
-                        </Select.Root>
-                      )}
-                    />
-                  </HStack>
-                  {repeatUnit === RepeatUnit.WEEK && (
-                    <Controller
-                      name="days_of_week"
-                      control={control}
-                      render={({ field }) => (
-                        <WeekdayPicker
-                          legend={t('repeatOn')}
-                          value={field.value ?? []}
-                          onChange={field.onChange}
-                          disabled={field.disabled}
-                          invalid={!!errors.days_of_week}
-                          errorText={errors.days_of_week?.message}
-                        />
-                      )}
-                    />
-                  )}
-                  <SimpleGrid columns={{ base: 1, sm: 2 }} gap={3}>
-                    <Field
-                      required
-                      label={tSession('startTime')}
-                      invalid={!!errors.start_time}
-                      errorText={errors.start_time?.message}
-                    >
-                      <Input type="time" {...register('start_time')} />
-                    </Field>
-                    <Field
-                      required
-                      label={tSession('endTime')}
-                      invalid={!!errors.end_time}
-                      errorText={errors.end_time?.message}
-                    >
-                      <Input type="time" {...register('end_time')} />
-                    </Field>
-                  </SimpleGrid>
-                  <LocationSelection control={control} isDisabled={isPending} />
-                </Section>
-                <Separator />
+                      <Select.HiddenSelect />
+                      <Select.Control>
+                        <Select.Trigger>
+                          <Select.ValueText truncate />
+                        </Select.Trigger>
+                        <Select.IndicatorGroup>
+                          <Select.Indicator />
+                        </Select.IndicatorGroup>
+                      </Select.Control>
+                      <Portal>
+                        <Select.Positioner>
+                          <Select.Content>
+                            {types.items.map((option) => (
+                              <Select.Item item={option} key={option.value}>
+                                {option.label}
+                                <Select.ItemIndicator />
+                              </Select.Item>
+                            ))}
+                          </Select.Content>
+                        </Select.Positioner>
+                      </Portal>
+                    </Select.Root>
+                  </Field>
+                )}
+              />
+            </HStack>
+          </Section>
+          <Separator />
+          <Section title={t('section.schedule')}>
+            {/* Field ids name one control, so the unit select sits beside it */}
+            <HStack alignItems="flex-end">
+              <Field
+                required
+                width="auto"
+                label={t('repeatEvery')}
+                invalid={!!errors.repeat_every}
+                errorText={errors.repeat_every?.message}
+              >
                 <Controller
-                  name="is_active"
+                  name="repeat_every"
                   control={control}
                   render={({ field }) => (
-                    <Switch
+                    <NumberInputRoot
+                      width={24}
+                      min={1}
+                      max={MAX_REPEAT_EVERY}
                       name={field.name}
-                      checked={field.value}
-                      onCheckedChange={({ checked }) => field.onChange(checked)}
+                      disabled={field.disabled}
+                      value={String(field.value ?? '')}
+                      onValueChange={({ value }) => field.onChange(value)}
                     >
-                      {t('active')}
-                    </Switch>
+                      <NumberInputField onBlur={field.onBlur} />
+                    </NumberInputRoot>
                   )}
                 />
-                {impact.length > 0 && (changed.length > 0 || rhythmChanged) && (
-                  <Alert.Root status="info">
-                    <Alert.Indicator />
-                    <Alert.Content gap={2}>
-                      <Alert.Title>{t('whatChanged')}</Alert.Title>
-                      <Alert.Description>
-                        {t('impact', {
-                          count: impact.length,
-                          dates:
-                            impact
-                              .slice(0, 6)
-                              .map(({ date }) => formatDate(date))
-                              .join(', ') + (impact.length > 6 ? ', ...' : ''),
-                        })}{' '}
-                        {changed.length > 0 &&
-                          t('changed', { fields: changed.join(', ') })}{' '}
-                        {rhythmChanged && t('rhythmKept')} {t('pastKept')}
-                      </Alert.Description>
-                      {changed.length > 0 && (
-                        <Checkbox
-                          checked={applyToUpcoming}
-                          onCheckedChange={({ checked }) =>
-                            setApplyToUpcoming(checked === true)
-                          }
-                        >
-                          {t('apply')}
-                        </Checkbox>
-                      )}
-                    </Alert.Content>
-                  </Alert.Root>
+              </Field>
+              <Controller
+                name="repeat_unit"
+                control={control}
+                render={({ field }) => (
+                  <Select.Root
+                    flex={1}
+                    collection={units}
+                    name={field.name}
+                    value={[field.value ?? RepeatUnit.WEEK]}
+                    onValueChange={({ value }) => field.onChange(value[0])}
+                    onInteractOutside={field.onBlur}
+                  >
+                    <Select.HiddenSelect />
+                    <Select.Control>
+                      <Select.Trigger aria-label={t('repeatUnit')}>
+                        <Select.ValueText />
+                      </Select.Trigger>
+                      <Select.IndicatorGroup>
+                        <Select.Indicator />
+                      </Select.IndicatorGroup>
+                    </Select.Control>
+                    <Portal>
+                      <Select.Positioner>
+                        <Select.Content>
+                          {units.items.map((option) => (
+                            <Select.Item item={option} key={option.value}>
+                              {option.label}
+                              <Select.ItemIndicator />
+                            </Select.Item>
+                          ))}
+                        </Select.Content>
+                      </Select.Positioner>
+                    </Portal>
+                  </Select.Root>
                 )}
-              </VStack>
-            </Dialog.Body>
-            <Dialog.Footer>
-              <Button
-                type="submit"
-                loadingText={t('saving')}
-                loading={isPending}
-                disabled={!isValid || isPending}
+              />
+            </HStack>
+            {repeatUnit === RepeatUnit.WEEK && (
+              <Controller
+                name="days_of_week"
+                control={control}
+                render={({ field }) => (
+                  <WeekdayPicker
+                    legend={t('repeatOn')}
+                    value={field.value ?? []}
+                    onChange={field.onChange}
+                    disabled={field.disabled}
+                    invalid={!!errors.days_of_week}
+                    errorText={errors.days_of_week?.message}
+                  />
+                )}
+              />
+            )}
+            <SimpleGrid columns={{ base: 1, sm: 2 }} gap={3}>
+              <Field
+                required
+                label={tSession('startTime')}
+                invalid={!!errors.start_time}
+                errorText={errors.start_time?.message}
               >
-                <Save /> {action === 'Update' ? tc('update') : tc('add')}
-              </Button>
-            </Dialog.Footer>
-          </Dialog.Content>
-        </Dialog.Positioner>
-      </Portal>
-    </Dialog.Root>
+                <Input type="time" {...register('start_time')} />
+              </Field>
+              <Field
+                required
+                label={tSession('endTime')}
+                invalid={!!errors.end_time}
+                errorText={errors.end_time?.message}
+              >
+                <Input type="time" {...register('end_time')} />
+              </Field>
+            </SimpleGrid>
+            <LocationSelection control={control} isDisabled={isPending} />
+          </Section>
+          <Separator />
+          <Controller
+            name="is_active"
+            control={control}
+            render={({ field }) => (
+              <Switch
+                name={field.name}
+                checked={field.value}
+                onCheckedChange={({ checked }) => field.onChange(checked)}
+              >
+                {t('active')}
+              </Switch>
+            )}
+          />
+          {impact.length > 0 && (changed.length > 0 || rhythmChanged) && (
+            <Alert.Root status="info">
+              <Alert.Indicator />
+              <Alert.Content gap={2}>
+                <Alert.Title>{t('whatChanged')}</Alert.Title>
+                <Alert.Description>
+                  {t('impact', {
+                    count: impact.length,
+                    dates:
+                      impact
+                        .slice(0, 6)
+                        .map(({ date }) => formatDate(date))
+                        .join(', ') + (impact.length > 6 ? ', ...' : ''),
+                  })}{' '}
+                  {changed.length > 0 &&
+                    t('changed', { fields: changed.join(', ') })}{' '}
+                  {rhythmChanged && t('rhythmKept')} {t('pastKept')}
+                </Alert.Description>
+                {changed.length > 0 && (
+                  <Checkbox
+                    checked={applyToUpcoming}
+                    onCheckedChange={({ checked }) =>
+                      setApplyToUpcoming(checked === true)
+                    }
+                  >
+                    {t('apply')}
+                  </Checkbox>
+                )}
+              </Alert.Content>
+            </Alert.Root>
+          )}
+        </VStack>
+      </Dialog.Body>
+      <Dialog.Footer>
+        <Button
+          type="submit"
+          loadingText={t('saving')}
+          loading={isPending}
+          disabled={!isValid || isPending}
+        >
+          <Save /> {action === 'Update' ? tc('update') : tc('add')}
+        </Button>
+      </Dialog.Footer>
+    </Dialog.Shell>
   );
 });
 

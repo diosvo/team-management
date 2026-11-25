@@ -7,10 +7,8 @@ import {
   Badge,
   Button,
   createOverlay,
-  Dialog,
   Flex,
   Input,
-  Portal,
   Stack,
   Textarea,
   VStack,
@@ -27,7 +25,7 @@ import { getDefaults } from '@/lib/zod';
 
 import { getPlayersInLeague, upsertLeague } from '@/actions/league';
 import { DatePickerField } from '@/components/date-picker/DatePicker';
-import { CloseButton } from '@/components/ui/close-button';
+import { Dialog } from '@/components/Dialog';
 import { Field } from '@/components/ui/field';
 import { toaster } from '@/components/ui/toaster';
 import {
@@ -116,120 +114,105 @@ export const UpsertLeague = createOverlay(({ action, item, ...rest }) => {
   };
 
   return (
-    <Dialog.Root {...rest}>
-      <Portal>
-        <Dialog.Backdrop />
-        <Dialog.Positioner as="form" onSubmit={handleSubmit(onSubmit)}>
-          <Dialog.Content>
-            <Dialog.CloseTrigger asChild>
-              <CloseButton />
-            </Dialog.CloseTrigger>
-            <Dialog.Header>
-              <Dialog.Title asChild>
-                <Flex alignItems="center" gap={2}>
-                  {action === 'Add' ? t('addTitle') : t('updateTitle')}
-                  {isReadonly && (
-                    <Badge
-                      variant="surface"
-                      borderRadius="full"
-                      colorPalette="red"
-                    >
-                      {t('readonly')}
-                    </Badge>
-                  )}
-                </Flex>
-              </Dialog.Title>
-            </Dialog.Header>
-            <Dialog.Body>
-              <VStack alignItems="stretch" gap={4}>
-                <Field
-                  required
-                  label={t('name')}
-                  disabled={isReadonly}
-                  invalid={!!errors.name}
-                  errorText={errors.name?.message}
-                >
-                  <Input
-                    placeholder={t('namePlaceholder')}
-                    disabled={isPending || isReadonly}
-                    {...register('name')}
-                  />
-                </Field>
-                <Stack
-                  direction={{ base: 'column', sm: 'row' }}
-                  alignItems={{ base: 'stretch', sm: 'start' }}
-                  gap={4}
-                >
-                  <Field
-                    required
-                    label={t('startDate')}
-                    disabled={isReadonly}
-                    invalid={!!errors.start_date}
-                    errorText={errors.start_date?.message}
-                  >
-                    <DatePickerField
-                      control={control}
-                      name="start_date"
-                      min={ESTABLISHED_DATE}
-                      disabled={disabledField}
-                    />
-                  </Field>
-                  <Field
-                    required
-                    label={t('endDate')}
-                    disabled={isReadonly}
-                    invalid={!!errors.end_date}
-                    errorText={errors.end_date?.message}
-                  >
-                    <DatePickerField
-                      control={control}
-                      name="end_date"
-                      min={ESTABLISHED_DATE}
-                      disabled={disabledField}
-                    />
-                  </Field>
-                </Stack>
-                <Field label={t('description')} disabled={isReadonly}>
-                  <Textarea
-                    autoresize
-                    maxLength={128}
-                    placeholder={t('descriptionPlaceholder')}
-                    disabled={disabledField}
-                    {...register('description')}
-                  />
-                </Field>
-                <Visibility isVisible={!isReadonly}>
-                  <PlayerSelection
-                    selection={selection}
-                    onSelectionChange={setSelection}
-                  />
-                </Visibility>
-                <SelectedPlayers
-                  disabled={isReadonly}
-                  selection={selection}
-                  onSelectionChange={setSelection}
-                  borderWidth={1}
-                  borderRadius="sm"
-                  borderStyle="dashed"
-                />
-              </VStack>
-            </Dialog.Body>
-            {!isReadonly && (
-              <Dialog.Footer>
-                <Button
-                  type="submit"
-                  loadingText={t('saving')}
-                  loading={isPending}
-                  disabled={!isValid}
-                >
-                  <Save />{' '}
-                  {action === 'Add' ? tCommon('add') : tCommon('update')}
-                </Button>
-              </Dialog.Footer>
+    <Dialog.Shell {...rest} onSubmit={handleSubmit(onSubmit)}>
+      <Dialog.Header>
+        <Dialog.Title asChild>
+          <Flex alignItems="center" gap={2}>
+            {action === 'Add' ? t('addTitle') : t('updateTitle')}
+            {isReadonly && (
+              <Badge variant="surface" borderRadius="full" colorPalette="red">
+                {t('readonly')}
+              </Badge>
             )}
-          </Dialog.Content>
-        </Dialog.Positioner>
-      </Portal>
-    </Dialog.Root>
+          </Flex>
+        </Dialog.Title>
+      </Dialog.Header>
+      <Dialog.Body>
+        <VStack alignItems="stretch" gap={4}>
+          <Field
+            required
+            label={t('name')}
+            disabled={isReadonly}
+            invalid={!!errors.name}
+            errorText={errors.name?.message}
+          >
+            <Input
+              placeholder={t('namePlaceholder')}
+              disabled={isPending || isReadonly}
+              {...register('name')}
+            />
+          </Field>
+          <Stack
+            direction={{ base: 'column', sm: 'row' }}
+            alignItems={{ base: 'stretch', sm: 'start' }}
+            gap={4}
+          >
+            <Field
+              required
+              label={t('startDate')}
+              disabled={isReadonly}
+              invalid={!!errors.start_date}
+              errorText={errors.start_date?.message}
+            >
+              <DatePickerField
+                control={control}
+                name="start_date"
+                min={ESTABLISHED_DATE}
+                disabled={disabledField}
+              />
+            </Field>
+            <Field
+              required
+              label={t('endDate')}
+              disabled={isReadonly}
+              invalid={!!errors.end_date}
+              errorText={errors.end_date?.message}
+            >
+              <DatePickerField
+                control={control}
+                name="end_date"
+                min={ESTABLISHED_DATE}
+                disabled={disabledField}
+              />
+            </Field>
+          </Stack>
+          <Field label={t('description')} disabled={isReadonly}>
+            <Textarea
+              autoresize
+              maxLength={128}
+              placeholder={t('descriptionPlaceholder')}
+              disabled={disabledField}
+              {...register('description')}
+            />
+          </Field>
+          <Visibility isVisible={!isReadonly}>
+            <PlayerSelection
+              selection={selection}
+              onSelectionChange={setSelection}
+            />
+          </Visibility>
+          <SelectedPlayers
+            disabled={isReadonly}
+            selection={selection}
+            onSelectionChange={setSelection}
+            borderWidth={1}
+            borderRadius="sm"
+            borderStyle="dashed"
+          />
+        </VStack>
+      </Dialog.Body>
+      {!isReadonly && (
+        <Dialog.Footer>
+          <Button
+            type="submit"
+            loadingText={t('saving')}
+            loading={isPending}
+            disabled={!isValid}
+          >
+            <Save /> {action === 'Add' ? tCommon('add') : tCommon('update')}
+          </Button>
+        </Dialog.Footer>
+      )}
+    </Dialog.Shell>
   );
 });

@@ -7,7 +7,6 @@ import {
   Button,
   createListCollection,
   createOverlay,
-  Dialog,
   Input,
   Portal,
   Select,
@@ -21,7 +20,7 @@ import { unitLabel } from '@/utils/progression';
 import { getDefaults } from '@/lib/zod';
 
 import { saveTestNote } from '@/actions/progression';
-import { CloseButton } from '@/components/ui/close-button';
+import { Dialog } from '@/components/Dialog';
 import { Field } from '@/components/ui/field';
 import { toaster } from '@/components/ui/toaster';
 import type { TestType } from '@/drizzle/schema';
@@ -116,104 +115,93 @@ export const AddTestNote = createOverlay<AddTestNoteProps>(
     };
 
     return (
-      <Dialog.Root {...rest}>
-        <Portal>
-          <Dialog.Backdrop />
-          <Dialog.Positioner as="form" onSubmit={handleSubmit(onSubmit)}>
-            <Dialog.Content>
-              <Dialog.CloseTrigger asChild>
-                <CloseButton />
-              </Dialog.CloseTrigger>
-              <Dialog.Header>
-                <Dialog.Title>
-                  {note ? t('editTitle') : t('title')}
-                </Dialog.Title>
-              </Dialog.Header>
-              <Dialog.Body paddingTop={0}>
-                <Controller
-                  name="type_id"
-                  control={control}
-                  render={({ field }) => (
-                    <Field label={t('focusArea')}>
-                      <Select.Root
-                        collection={focusAreas}
-                        disabled={isPending}
-                        value={[field.value || GENERAL]}
-                        onInteractOutside={field.onBlur}
-                        onValueChange={({ value }) =>
-                          field.onChange(value[0] === GENERAL ? '' : value[0])
-                        }
-                      >
-                        <Select.HiddenSelect />
-                        <Select.Control>
-                          <Select.Trigger>
-                            <Select.ValueText placeholder={t('focusArea')} />
-                          </Select.Trigger>
-                          <Select.IndicatorGroup>
-                            <Select.Indicator />
-                          </Select.IndicatorGroup>
-                        </Select.Control>
-                        <Portal>
-                          <Select.Positioner>
-                            <Select.Content>
-                              {focusAreas.items.map((option) => (
-                                <Select.Item item={option} key={option.value}>
-                                  {option.label}
-                                  <Select.ItemIndicator />
-                                </Select.Item>
-                              ))}
-                            </Select.Content>
-                          </Select.Positioner>
-                        </Portal>
-                      </Select.Root>
-                    </Field>
-                  )}
-                />
-                <Field
-                  required
-                  label={t('observation')}
-                  invalid={!!errors.content}
-                  errorText={errors.content?.message}
-                  marginTop={3}
+      <Dialog.Shell
+        {...rest}
+        onSubmit={handleSubmit(onSubmit)}
+        title={note ? t('editTitle') : t('title')}
+      >
+        <Dialog.Body paddingTop={0}>
+          <Controller
+            name="type_id"
+            control={control}
+            render={({ field }) => (
+              <Field label={t('focusArea')}>
+                <Select.Root
+                  collection={focusAreas}
+                  disabled={isPending}
+                  value={[field.value || GENERAL]}
+                  onInteractOutside={field.onBlur}
+                  onValueChange={({ value }) =>
+                    field.onChange(value[0] === GENERAL ? '' : value[0])
+                  }
                 >
-                  <Textarea
-                    rows={4}
-                    autoresize
-                    {...register('content')}
-                    disabled={isPending}
-                  />
-                </Field>
-                {typeId && (
-                  <Field
-                    label={`${t('goal')}${unit ? ` (${unitLabel(unit)})` : ''}`}
-                    invalid={!!errors.goal}
-                    errorText={errors.goal?.message}
-                    marginTop={3}
-                  >
-                    <Input
-                      type="number"
-                      min={0}
-                      step="any"
-                      {...register('goal')}
-                      disabled={isPending}
-                    />
-                  </Field>
-                )}
-              </Dialog.Body>
-              <Dialog.Footer>
-                <Button
-                  type="submit"
-                  loadingText={t('saving')}
-                  loading={isPending}
-                  disabled={!isValid || isPending}
-                >
-                  <Save /> {tCommon('save')}
-                </Button>
-              </Dialog.Footer>
-            </Dialog.Content>
-          </Dialog.Positioner>
-        </Portal>
-      </Dialog.Root>
+                  <Select.HiddenSelect />
+                  <Select.Control>
+                    <Select.Trigger>
+                      <Select.ValueText placeholder={t('focusArea')} />
+                    </Select.Trigger>
+                    <Select.IndicatorGroup>
+                      <Select.Indicator />
+                    </Select.IndicatorGroup>
+                  </Select.Control>
+                  <Portal>
+                    <Select.Positioner>
+                      <Select.Content>
+                        {focusAreas.items.map((option) => (
+                          <Select.Item item={option} key={option.value}>
+                            {option.label}
+                            <Select.ItemIndicator />
+                          </Select.Item>
+                        ))}
+                      </Select.Content>
+                    </Select.Positioner>
+                  </Portal>
+                </Select.Root>
+              </Field>
+            )}
+          />
+          <Field
+            required
+            label={t('observation')}
+            invalid={!!errors.content}
+            errorText={errors.content?.message}
+            marginTop={3}
+          >
+            <Textarea
+              rows={4}
+              autoresize
+              {...register('content')}
+              disabled={isPending}
+            />
+          </Field>
+          {typeId && (
+            <Field
+              label={`${t('goal')}${unit ? ` (${unitLabel(unit)})` : ''}`}
+              invalid={!!errors.goal}
+              errorText={errors.goal?.message}
+              marginTop={3}
+            >
+              <Input
+                type="number"
+                min={0}
+                step="any"
+                {...register('goal')}
+                disabled={isPending}
+              />
+            </Field>
+          )}
+        </Dialog.Body>
+        <Dialog.Footer>
+          <Button
+            type="submit"
+            loadingText={t('saving')}
+            loading={isPending}
+            disabled={!isValid || isPending}
+          >
+            <Save /> {tCommon('save')}
+          </Button>
+        </Dialog.Footer>
+      </Dialog.Shell>
     );
   },
 );
