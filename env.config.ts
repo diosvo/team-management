@@ -30,6 +30,18 @@ const envSchema = z.object({
     .describe(
       'Signing secret (whsec_...) of the Resend webhook endpoint. Required to record email delivery statuses.',
     ),
+  EMAIL_FROM: z
+    .string()
+    .default('')
+    .describe(
+      'Sender of every transactional email, e.g. "Saigon Rovers Basketball Club <club@saigon-rovers.com>" in production; its domain must be verified in Resend. Empty: the Resend sandbox sender, which only delivers to the Resend account owner.',
+    ),
+  EMAIL_REPLY_TO: z
+    .string()
+    .default('')
+    .describe(
+      'Mailbox that receives replies, e.g. club@saigon-rovers.com. Empty: replies go to EMAIL_FROM.',
+    ),
   UPLOAD_DIR: z
     .string()
     .default('uploads')

@@ -30,6 +30,19 @@ export function rateLimitMessage(
     : `Rate limit exceeded. Retry at ${time}`;
 }
 
+/** Sentinel (lib/auth) sends these as plain messages, with no error code. */
+const SENTINEL_MESSAGES = {
+  'Access from your location is not allowed.': 'geoBlocked',
+  'Automated access is not allowed.': 'botDetected',
+  'Anonymous connections (VPN, proxy, Tor) are not allowed.':
+    'anonymousConnection',
+  'Too many attempts. Please try again later.': 'tooManyAttempts',
+  'Too many failed attempts. Please try again later.': 'tooManyAttempts',
+  'This password has been found in data breaches. Please choose a different password.':
+    'compromisedPassword',
+  'Login blocked due to suspicious location change.': 'impossibleTravel',
+} as const;
+
 export function authErrorMessage(
   { error, response }: AuthErrorContext,
   t?: AuthErrorTranslator,
@@ -40,6 +53,11 @@ export function authErrorMessage(
   // better-auth error codes, e.g. `INVALID_EMAIL_OR_PASSWORD`
   if (t && error.code && t.has(error.code as never)) {
     return t(error.code as never);
+  }
+  const sentinelKey =
+    SENTINEL_MESSAGES[error.message as keyof typeof SENTINEL_MESSAGES];
+  if (t && sentinelKey) {
+    return t(sentinelKey);
   }
   return (
     error.message ||

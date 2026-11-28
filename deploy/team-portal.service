@@ -1,0 +1,15 @@
+# Installed to /etc/systemd/system/team-portal.service by deploy/sync.sh.
+[Unit]
+Description=Team Portal (Next.js)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+User=root
+WorkingDirectory=/root/team-portal/current
+ExecStart=/usr/bin/node --env-file=/root/team-portal/shared/.env server.js
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

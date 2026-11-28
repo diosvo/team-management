@@ -14,7 +14,7 @@ C4Component
   title Component diagram for the Next.js server
 
 Container(client, "Client islands", "React 19", "Browser UI")
-System_Ext(cron, "Vercel Cron", "Daily jobs")
+System_Ext(cron, "VPS cron", "Daily jobs")
 
 Container_Boundary(server, "Next.js server") {
 Component(proxy, "Proxy", "src/proxy.ts", "Cookie + view gate")

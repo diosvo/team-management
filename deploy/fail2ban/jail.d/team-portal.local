@@ -1,0 +1,23 @@
+# Installed to /etc/fail2ban/jail.d by deploy/sync.sh.
+# Named .local in jail.d: read last, so aaPanel's jail.local can't override it.
+[team-portal-probe]
+enabled = true
+filter = team-portal-probe
+backend = auto
+logpath = /var/log/caddy/access.log
+
+# 5 probes in 10 minutes → banned for a day.
+maxretry = 5
+findtime = 10m
+bantime = 1d
+ignoreip = 127.0.0.1/8 ::1
+
+# Web ports only, so a wrong ban never locks anyone out of SSH.
+# UDP too: Caddy serves HTTP/3 on 443/udp.
+action = iptables-multiport[actname=web-tcp, name=portal-tcp, port="http,https", protocol=tcp]
+         iptables-multiport[actname=web-udp, name=portal-udp, port="https", protocol=udp]
+
+# Debian 12 has no /var/log/auth.log, which stops fail2ban when the sshd jail is
+# on. The journal works on 12 and 13.
+[sshd]
+backend = systemd

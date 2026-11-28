@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Host hardening for the VPS, from the aaPanel security scan. Safe to re-run.
 #
-# Usage: ssh <user>@<host> 'sudo bash -s' < deploy/scripts/harden-vm.sh
+# Usage: ssh <user>@<host> 'sudo bash -s' < deploy/harden-vm.sh
 #
 # Fixes:
 # • sshd: Protocol 2, LoginGraceTime 60, ClientAliveInterval 600
@@ -10,11 +10,9 @@
 # • setuid/setgid bits off chage, gpasswd, chfn, chsh, newgrp, mount, umount
 # • grub.cfg: 600, owned by root
 #
-# Left out on purpose (they would lock out deploys or Google's SSH):
+# Left out on purpose (it would lock out deploys):
 # • TCP Wrappers / hosts.allow whitelist: Debian's sshd ignores them, and
-#   GitHub runners connect from changing IPs. Use a GCP firewall rule instead.
-# • NOPASSWD in /etc/sudoers.d/google_sudoers: written by the Google guest
-#   agent (it puts it back), and key-only users have no password to type.
+#   GitHub runners connect from changing IPs. Use ufw instead.
 set -euo pipefail
 
 if [[ $EUID -ne 0 ]]; then

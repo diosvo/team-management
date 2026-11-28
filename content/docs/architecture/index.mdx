@@ -3,7 +3,7 @@ title: System context
 description: C4 level 1. Who uses the portal and which external systems it depends on.
 ---
 
-- One **Next.js 16 App Router** app on Vercel that a basketball club uses to
+- One **Next.js 16 App Router** app on a Debian VPS that a basketball club uses to
   run its teams.
 - Pages are React Server Components; PostgreSQL is reached through Drizzle.
 - Every write is a **server action** guarded by `withResource`.
@@ -28,11 +28,6 @@ Documented with the [C4 model](https://c4model.com), one level per page:
     title="Flows"
     description="Numbered request flows: navigation, actions, reports."
   />
-  <Card
-    href="/docs/architecture/deployment"
-    title="Deployment"
-    description="Vercel, crons, environment variables and CI/CD."
-  />
 </Cards>
 
 ## Context diagram
@@ -48,13 +43,13 @@ Person(member, "Coach / Player / Guest", "Views and records team data")
 
 System_Ext(resend, "Resend", "Transactional email")
 System_Ext(github, "GitHub", "Feedback issues")
-System_Ext(vercel, "Vercel platform", "Hosting, cron")
+System_Ext(vps, "Debian VPS", "Caddy, systemd, cron")
 
 Rel(admin, portal, "Manages teams, accounts")
 Rel(member, portal, "Signs in, records")
 Rel(portal, resend, "Sends email, gets webhooks")
 Rel(portal, github, "Creates issues")
-Rel(vercel, portal, "Runs, triggers crons")
+Rel(vps, portal, "Runs, triggers crons")
 
 UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 `}
@@ -85,9 +80,10 @@ UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
         'submitFeedback files an issue in diosvo/team-management (GITHUB_TOKEN).',
       required: true,
     },
-    'Vercel platform': {
+    'Debian VPS': {
       type: 'external',
-      description: 'Runs the app and fires vercel.json crons.',
+      description:
+        'Caddy in front of the Node server (systemd); cron calls the report routes.',
       required: true,
     },
   }}

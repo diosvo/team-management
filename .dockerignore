@@ -6,18 +6,17 @@
 node_modules
 **/node_modules
 
-# Secrets: .env.production lives only on the VPS.
+# Secrets: pass them at run time (--env-file).
 .env*
-!.env.example
 
 # Runtime data: Docker volumes on the VPS, never baked into the image.
 uploads
 backups
+logs
 
 # Deploy and CI: the image doesn't need its own build or release files.
 .github
 Dockerfile
-compose.yaml
 deploy
 dist
 

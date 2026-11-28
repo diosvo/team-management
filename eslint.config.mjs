@@ -89,6 +89,8 @@ const eslintConfig = defineConfig([
     'out/**',
     'build/**',
     'coverage/**',
+    // scripts/bundle.sh output
+    'dist/**',
     'next-env.d.ts',
     'playwright/**',
     // Imported from third-party tools (Chakra UI snippets, agent skills).

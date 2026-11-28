@@ -67,6 +67,7 @@ export default function ForgotPasswordPage() {
           reset();
           setResponse({
             success: true,
+            // Unknown emails fail with USER_NOT_FOUND (hooks.before in lib/auth)
             message: t('forgotPassword.sent'),
           });
         },

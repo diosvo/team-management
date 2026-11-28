@@ -33,7 +33,6 @@ describe('AnalyticsReport', () => {
   test('wraps the body in the shared email layout', () => {
     const html = AnalyticsReport({ period: PERIOD });
 
-    expect(html).toContain('https://sgr-portal.vercel.app/icon.png');
     expect(html).toContain(
       `&copy; ${new Date().getFullYear()} Saigon Rovers Basketball Club`,
     );

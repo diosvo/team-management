@@ -1,4 +1,4 @@
 {
   "title": "Architecture",
-  "pages": ["index", "containers", "components", "flows", "deployment"]
+  "pages": ["index", "containers", "components", "flows"]
 }

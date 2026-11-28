@@ -15,12 +15,8 @@ describe('EmailLayout', () => {
     expect(html).toContain('<p>Hello world</p>');
   });
 
-  test('renders the logo header', () => {
-    const html = EmailLayout('');
-
-    expect(html).toContain(
-      '<img width="42" src="https://sgr-portal.vercel.app/icon.png" alt="icon" />',
-    );
+  test('has no remote logo image (mail clients block it)', () => {
+    expect(EmailLayout('')).not.toContain('<img');
   });
 
   test('renders the footer with the current year', () => {
