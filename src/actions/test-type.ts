@@ -21,11 +21,11 @@ const periodicTesting = withResource('periodic-testing');
 
 export const getTestTypes = withAuth(async () => await selectTestTypes());
 
-/** Players and guests only read test types; managing them needs `create`. */
-export const canManageTestTypes = periodicTesting(
+/** For the Test Types page: `forbidden()` for anyone who can't manage them. */
+export const getManageableTestTypes = periodicTesting(
   ['create'],
-  async function canManage() {
-    return true;
+  async function getManageable() {
+    return await selectTestTypes();
   },
 );
 

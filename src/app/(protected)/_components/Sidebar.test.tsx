@@ -61,12 +61,6 @@ const getLink = (name: RegExp | string) => screen.getByRole('link', { name });
 const queryLink = (name: RegExp | string) =>
   screen.queryByRole('link', { name });
 
-const fireScrollOnAll = (container: HTMLElement) => {
-  for (const el of container.querySelectorAll<HTMLElement>('*')) {
-    el.dispatchEvent(new Event('scroll', { bubbles: true }));
-  }
-};
-
 const onToggle = vi.fn();
 
 /** `toggle` decides whether the collapse button is composed in, as the desktop rail does. */
@@ -471,37 +465,6 @@ describe('Sidebar', () => {
       { isExpanded: false, pending: true },
     ])('renders without error (%o)', (props) => {
       const { container } = setup({ can: only('dashboard'), ...props });
-
-      expect(container).toBeInTheDocument();
-    });
-  });
-
-  describe('scroll handling', () => {
-    beforeEach(() => vi.useFakeTimers());
-    afterEach(() => vi.useRealTimers());
-
-    test('mounts and unmounts without errors', () => {
-      const { unmount } = setup();
-
-      expect(() => unmount()).not.toThrow();
-    });
-
-    test('handles a scroll event and its idle timeout', () => {
-      const { container } = setup();
-
-      fireScrollOnAll(container);
-      vi.advanceTimersByTime(900);
-
-      expect(container).toBeInTheDocument();
-    });
-
-    test('resets the idle timeout on consecutive scroll events', () => {
-      const { container } = setup();
-
-      fireScrollOnAll(container);
-      vi.advanceTimersByTime(400);
-      fireScrollOnAll(container);
-      vi.advanceTimersByTime(500);
 
       expect(container).toBeInTheDocument();
     });

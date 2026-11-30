@@ -1,11 +1,4 @@
-import {
-  memo,
-  type ReactNode,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { memo, type ReactNode, useMemo, useState } from 'react';
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -46,7 +39,6 @@ import {
   SIDEBAR_GROUP,
   type SidebarFolder,
   type SidebarItem,
-  TOGGLE_CSS,
 } from '../_helpers/utils';
 
 function LoadingIndicator() {
@@ -344,16 +336,16 @@ export function SidebarToggle({ isExpanded, onToggle }: SidebarToggleProps) {
       <IconButton
         size="2xs"
         position="absolute"
-        // Centred on the first nav row, Dashboard (root padding + half a row,
-        // whose height follows BUTTON_CONFIG's size).
-        top={{ base: 5, mdTo2xl: 6 }}
+        // On the corner where the header and rail borders meet: low enough to
+        // clear the logo on the collapsed rail, and above the nav rows (see the
+        // rail's `paddingTop`).
+        top={1}
         right={0}
         zIndex={1}
-        transform="translateX(50%)"
+        transform="translate(50%, -50%)"
         variant="outline"
         backgroundColor="white"
         _hover={{ backgroundColor: 'gray.50' }}
-        css={TOGGLE_CSS}
         aria-label={label}
         onClick={onToggle}
       >
@@ -403,32 +395,19 @@ export default function Sidebar({ isExpanded, children }: SidebarProps) {
     [pathname, visibleGroups],
   );
 
-  // `data-scrolling` on the root fades the toggle out while scrolling.
-  const rootRef = useRef<HTMLDivElement>(null);
-  const scrollTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  const handleScroll = () => {
-    rootRef.current?.setAttribute('data-scrolling', '');
-    clearTimeout(scrollTimeout.current);
-    scrollTimeout.current = setTimeout(
-      () => rootRef.current?.removeAttribute('data-scrolling'),
-      800,
-    );
-  };
-
-  useEffect(() => () => clearTimeout(scrollTimeout.current), []);
-
   return (
     <VStack
-      ref={rootRef}
       position="relative"
       height="full"
       alignItems="stretch"
-      paddingBlock={4}
+      // How far the toggle reaches in: rows scroll out of sight before it.
+      paddingTop={4}
     >
       {children}
 
-      {/* Explicit inset: scrollbar gutters are 0px with overlay scrollbars. */}
+      {/* Explicit inset: scrollbar gutters are 0px with overlay scrollbars.
+          The block padding keeps the first and last rows' rings from being
+          clipped at the scroll edge. */}
       <VStack
         as="nav"
         aria-label={t('mainNav')}
@@ -437,9 +416,10 @@ export default function Sidebar({ isExpanded, children }: SidebarProps) {
         overflowY="auto"
         alignItems="stretch"
         gap={4}
+        paddingTop={1}
+        paddingBottom={4}
         paddingInline={2}
         css={SCROLL_AREA_CSS}
-        onScroll={handleScroll}
       >
         {visibleGroups.map(({ title, hideTitle, items }) => (
           <VStack key={title} alignItems="stretch">

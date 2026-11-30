@@ -220,10 +220,3 @@ export const SCROLL_AREA_CSS = {
   scrollbarWidth: 'none',
   '&::-webkit-scrollbar': { display: 'none' },
 } as const;
-
-/** Toggle fades out while scrolling. */
-export const TOGGLE_CSS = {
-  transition: `opacity 0.2s ${SIDEBAR_EASING}`,
-  '[data-scrolling] &': { opacity: 0, pointerEvents: 'none' },
-  ...REDUCED_MOTION_CSS,
-} as const;
