@@ -226,11 +226,10 @@ type NavSectionProps = {
 };
 
 /**
- * A nav item and its sub-pages, Grafana-style. A page's row links to it and a
- * chevron beside it folds the sub-pages open; a folder's whole row is the
- * toggle. The section opens by itself on one of its sub-pages. On the
- * collapsed rail the sub-pages are hidden, the item stays lit for them, and a
- * folder links to its first sub-page.
+ * Grafana-style nav section:
+ * - Page links to itself; chevron toggles sub-pages.
+ * - Folder's row toggles sub-pages or links to the first one.
+ * - Auto-opens on active children and stays highlighted on collapsed rail.
  */
 function NavSection({ item, activePath, isExpanded }: NavSectionProps) {
   const t = useTranslations('shell.sidebar');
@@ -336,9 +335,7 @@ export function SidebarToggle({ isExpanded, onToggle }: SidebarToggleProps) {
       <IconButton
         size="2xs"
         position="absolute"
-        // On the corner where the header and rail borders meet: low enough to
-        // clear the logo on the collapsed rail, and above the nav rows (see the
-        // rail's `paddingTop`).
+        // At the header/rail corner, above the nav rows.
         top={1}
         right={0}
         zIndex={1}
@@ -405,9 +402,7 @@ export default function Sidebar({ isExpanded, children }: SidebarProps) {
     >
       {children}
 
-      {/* Explicit inset: scrollbar gutters are 0px with overlay scrollbars.
-          The block padding keeps the first and last rows' rings from being
-          clipped at the scroll edge. */}
+      {/* Scroll padding keeps the first and last rows' rings visible. */}
       <VStack
         as="nav"
         aria-label={t('mainNav')}

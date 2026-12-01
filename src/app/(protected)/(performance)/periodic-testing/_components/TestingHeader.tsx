@@ -11,7 +11,6 @@ export default function TestingHeader() {
 
   return (
     <PageHeader title={t('title')}>
-      {/* Progression and Test Types live in the sidebar's Performance group. */}
       <Authorized resource="periodic-testing" action="create">
         <Button asChild>
           <Link href="/periodic-testing/add-result">

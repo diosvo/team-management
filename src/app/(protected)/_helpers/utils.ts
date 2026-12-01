@@ -31,22 +31,24 @@ import type { Action, Resource } from '@/utils/permissions';
 
 import type { Locale } from '@/i18n/config';
 
-export type SidebarItem = {
+export type SidebarItem = Required<{
   icon: LucideIcon;
   /** Permission resource; also the page path unless `path` is set */
   resource: Resource;
-  /** A sub-page of the resource, _e.g.,_ `/periodic-testing/progression` */
-  path?: `/${string}`;
-  /** Action required to see the item; defaults to `view` */
-  action?: Action;
-  /** Message namespace with `metadata`; defaults to the camelCased resource */
-  namespace?: string;
-  disabled?: boolean;
-  /** Global search can deep-link into the page list via `?q=`. */
-  searchable?: boolean;
-  /** Sub-pages listed under the item; the sidebar folds them away */
-  children?: Array<SidebarItem>;
-};
+}> &
+  Partial<{
+    /** A sub-page of the resource, _e.g.,_ `/periodic-testing/progression` */
+    path: `/${string}`;
+    /** Action required to see the item; defaults to `view` */
+    action: Action;
+    /** Message namespace with `metadata`; defaults to the camelCased resource */
+    namespace: string;
+    disabled: boolean;
+    /** Global search can deep-link into the page list via `?q=`. */
+    searchable: boolean;
+    /** Sub-pages listed under the item; the sidebar folds them away */
+    children: Array<SidebarItem>;
+  }>;
 
 /** A parent with no page of its own; its row only folds its sub-pages open. */
 export type SidebarFolder = {
@@ -85,9 +87,10 @@ export const itemSegment = (item: SidebarItem) =>
   itemPath(item).split('/').pop()!;
 
 /**
- * The nav path to highlight for a pathname: the longest one it equals or sits
- * under, so `/periodic-testing/progression/user-1` lights up Progression and
- * `/periodic-testing/add-result` lights up Periodic Testing.
+ * Highlights the longest matching nav path for a pathname.
+ *
+ * - `/periodic-testing/progression/user-1` → Progression
+ * - `/periodic-testing/add-result` → Periodic Testing
  */
 export function activeNavPath(
   pathname: string,
@@ -110,9 +113,8 @@ type NavTranslator = {
 };
 
 /**
- * Localized label for a URL segment or resource key via `shell.nav` (keyed by
- * the segment itself), falling back to `toLabel` for unknown segments
- * (_e.g.,_ ids).
+ * - Resolves URL/resource segments via `shell.nav`
+ * - Falls back to `toLabel` for unknown segments (e.g. IDs)
  */
 export function navLabel(t: NavTranslator, segment: string): string {
   const key = segment as never;
