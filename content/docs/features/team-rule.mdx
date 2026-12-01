@@ -92,10 +92,11 @@ Server actions in `src/actions/rule.ts`.
     A GUEST navigating to `/team-rule` lands on `/forbidden`.
   </Accordion>
   <Accordion title="Readers see no edit control">
-    A PLAYER or COACH sees the content and the Copy button, but no Edit button.
+    A non-captain PLAYER sees the content and the Copy button, but no Edit
+    button.
   </Accordion>
   <Accordion title="Admin save is visible to all">
-    After a SUPER_ADMIN saves, every permitted role sees the new content and
-    timestamp on next load.
+    After a SUPER_ADMIN, COACH or captain saves, every permitted role sees the
+    new content and timestamp on next load.
   </Accordion>
 </Accordions>

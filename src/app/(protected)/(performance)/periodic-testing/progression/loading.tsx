@@ -8,7 +8,7 @@ export default async function Loading() {
   return (
     <ListPageSkeleton
       title={t('title')}
-      actions={[t('manageTypes'), t('results')]}
+      actions={[t('results')]}
       stats={6}
       toolbar={{ filters: true, action: 'Push-Up (reps)' }}
       columns={8}

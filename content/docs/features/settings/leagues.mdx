@@ -17,8 +17,9 @@ description: Competitions the club enters, each with its own player roster and a
 
 <PermissionMatrix resource="leagues" />
 
-- COACH views; SUPER_ADMIN holds every action.
-- PLAYER, GUEST and captains have no `view`; redirected to `/forbidden`.
+- Every role views; SUPER_ADMIN holds every action.
+- Row click is bound to `can('leagues', 'edit')`; viewers never open the
+  dialog.
 
 ## Flows
 

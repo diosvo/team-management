@@ -19,6 +19,8 @@ description: The team's membership list, with invite, removal and the jersey ord
 <PermissionMatrix resource="roster" />
 
 - Every role can view.
+- COACH and captains (`roster:edit`) also see the **Verified** column and the
+  role filter.
 - Captains inherit PLAYER plus full management: they invite and remove like a
   SUPER_ADMIN.
 - **Jersey form** shows for SUPER_ADMIN and captains only (`isAdmin ||
@@ -189,7 +191,7 @@ Server actions in `src/actions/user.ts`, gated by `withResource('roster')`.
 <Accordions>
   <Accordion title="Viewers see the list without controls">
     GUEST, non-captain PLAYER and COACH see every member, but no **+ Add** or
-    selection checkboxes.
+    selection checkboxes. COACH still gets the **Verified** column.
   </Accordion>
   <Accordion title="A duplicate jersey number is rejected">
     Saving a member's profile with a jersey number used on the team fails:

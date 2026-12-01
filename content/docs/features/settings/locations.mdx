@@ -17,10 +17,9 @@ description: The venues picked when scheduling a training session or a match.
 
 <PermissionMatrix resource="locations" />
 
-- COACH views; SUPER_ADMIN holds every action.
-- PLAYER, GUEST and captains have no `view`; redirected to `/forbidden`.
-- A coach can open the row dialog, but `upsertLocation` needs `create` and
-  `edit`, so the server answers `forbidden()`.
+- Every role views; SUPER_ADMIN holds every action.
+- Row click is bound to `can('locations', 'edit')`; viewers never open the
+  dialog.
 
 ## Flows
 
@@ -102,8 +101,9 @@ Server actions in `src/actions/location.ts`, gated by `withResource('locations')
 ## Acceptance
 
 <Accordions>
-  <Accordion title="A coach sees the list without controls">
-    A COACH sees every venue; no **+ Add**, no checkboxes.
+  <Accordion title="Viewers see the list without controls">
+    Any role but SUPER_ADMIN sees every venue; no **+ Add**, no checkboxes, rows
+    do nothing on click.
   </Accordion>
   <Accordion title="A new venue is selectable elsewhere">
     A new location appears in the Training and Matches dialogs without reload.

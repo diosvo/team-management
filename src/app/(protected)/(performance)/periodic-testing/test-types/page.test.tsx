@@ -1,4 +1,4 @@
-import { getTestTypes } from '@/actions/test-type';
+import { getManageableTestTypes } from '@/actions/test-type';
 import {
   MOCK_TEST_TYPE,
   MOCK_TEST_TYPE_2,
@@ -13,7 +13,7 @@ import {
 import TestTypesPage, { generateMetadata } from './page';
 
 vi.mock('@/actions/test-type', () => ({
-  getTestTypes: vi.fn(),
+  getManageableTestTypes: vi.fn(),
 }));
 
 // Child components are covered by their own tests; render markers here and
@@ -36,7 +36,7 @@ vi.mock('./_components/TestTypeTable', () => ({
 }));
 
 describe('TestTypesPage', () => {
-  const mockGetTestTypes = vi.mocked(getTestTypes);
+  const mockGetTestTypes = vi.mocked(getManageableTestTypes);
 
   const setup = async (data = [MOCK_TEST_TYPE, MOCK_TEST_TYPE_2]) => {
     mockGetTestTypes.mockResolvedValue(data);
@@ -78,5 +78,12 @@ describe('TestTypesPage', () => {
     await setup([MOCK_TEST_TYPE]);
 
     expect(propsSpy.table).toEqual({ data: [MOCK_TEST_TYPE] });
+  });
+
+  test('forbids players and guests who cannot manage test types', async () => {
+    // The action itself calls `forbidden()`, which throws.
+    mockGetTestTypes.mockRejectedValue(new Error('FORBIDDEN'));
+
+    await expect(TestTypesPage()).rejects.toThrow('FORBIDDEN');
   });
 });

@@ -20,13 +20,13 @@ description: Làm ngay trên trình duyệt, từ cầu thủ đang hoạt độ
 <PermissionMatrix resource="registration" />
 
 - Cầu thủ (`PLAYER`), huấn luyện viên (`COACH`) và admin (`SUPER_ADMIN`) đều mở
-  được trang; nhưng chỉ admin và đội trưởng dùng được.
-- Mọi nút và ô nhập bị khoá khi `!isCaptain && !isAdmin`.
+  được trang; admin, huấn luyện viên và đội trưởng dùng được.
+- Mọi nút và ô nhập bị khoá khi không có quyền `registration:create`.
 - **Ô chọn cầu thủ không chứa dữ liệu nhạy cảm.** `getActivePlayers` trả về
   `PlayerOption` (id, tên, ảnh, player) cho mọi thành viên đã đăng nhập.
 - **Dữ liệu nhạy cảm có kiểm quyền.** Ngày sinh, số điện thoại và CCCD lấy từ
-  `getRegistrationPlayers(ids)`: cần quyền `registration:create` (admin hoặc đội
-  trưởng) và chỉ trả về các cầu thủ đang hoạt động đã chọn trong đội của bạn.
+  `getRegistrationPlayers(ids)`: cần quyền `registration:create` (admin, huấn luyện
+  viên hoặc đội trưởng) và chỉ trả về các cầu thủ đang hoạt động đã chọn trong đội của bạn.
 
 ## Luồng
 
@@ -218,7 +218,7 @@ Các helper chạy trên trình duyệt trong `registration/_helpers`, cùng hai
 ## Tiêu chí chấp nhận
 
 <Accordions>
-  <Accordion title="HLV xem được nhưng không xuất được">
+  <Accordion title="Cầu thủ không phải đội trưởng chỉ xem, không xuất được">
     Các ô chọn cầu thủ, giải, tải lên và ghi chú đều bị khoá; phần xem trước để
     trống.
   </Accordion>

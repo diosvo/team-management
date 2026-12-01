@@ -17,10 +17,9 @@ description: Các giải CLB tham gia, mỗi giải có danh sách cầu thủ r
 
 <PermissionMatrix resource="leagues" />
 
-- Huấn luyện viên (`COACH`) được xem; admin (`SUPER_ADMIN`) làm được mọi thao
-  tác.
-- Cầu thủ (`PLAYER`), khách (`GUEST`) và đội trưởng không có quyền `view`; mở
-  trang sẽ được chuyển tới `/forbidden`.
+- Mọi vai trò đều xem được; admin (`SUPER_ADMIN`) làm được mọi thao tác.
+- Bấm vào dòng chỉ có tác dụng khi `can('leagues', 'edit')`; người chỉ xem
+  không mở được hộp thoại.
 
 ## Luồng
 

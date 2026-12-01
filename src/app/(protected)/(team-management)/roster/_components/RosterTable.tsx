@@ -34,10 +34,10 @@ export default function RosterTable({ users }: { users: Array<RosterUser> }) {
   const t = useTranslations('roster.table');
   const tCommon = useTranslations('common');
   const tEnums = useTranslations('enums');
-  const { isAdmin, isCaptain, isGuest } = usePermissions();
+  const { can, isAdmin, isGuest } = usePermissions();
   const [{ q, page, state, role }, setSearchParams] = useRosterFilters();
 
-  const canManage = isAdmin || isCaptain;
+  const canManage = can('roster', 'edit');
 
   const predicate = useMemo(
     () =>

@@ -38,10 +38,6 @@ vi.mock('./Sidebar', () => ({
   ),
 }));
 
-vi.mock('./Breadcrumbs', () => ({
-  default: () => <div data-testid="breadcrumbs" />,
-}));
-
 describe('AppShell', () => {
   const mockUseSessionContext = vi.mocked(useSessionContext);
 
@@ -65,12 +61,11 @@ describe('AppShell', () => {
   setupTestLifecycle();
 
   describe('rendering', () => {
-    test('renders the header, sidebar and breadcrumbs', () => {
+    test('renders the header and sidebar', () => {
       setup();
 
       expect(screen.getByTestId('header')).toBeInTheDocument();
       expect(screen.getByTestId('sidebar')).toBeInTheDocument();
-      expect(screen.getByTestId('breadcrumbs')).toBeInTheDocument();
     });
 
     test('renders the children', () => {

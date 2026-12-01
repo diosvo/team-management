@@ -39,7 +39,7 @@ export default function LeagueTable({
 }) {
   const t = useTranslations('leagues.table');
   const tEnums = useTranslations('enums');
-  const { can, isGuest } = usePermissions();
+  const { can } = usePermissions();
   const [{ q, page, status }, setSearchParams] = useLeagueFilters();
 
   const predicate = useMemo(
@@ -126,10 +126,10 @@ export default function LeagueTable({
         onPageChange={setSearchParams}
         empty={{ title: t('empty'), icon: <CircuitBoard /> }}
         onRowClick={
-          isGuest
-            ? undefined
-            : (item) =>
+          can('leagues', 'edit')
+            ? (item) =>
                 UpsertLeague.open('update-league', { action: 'Update', item })
+            : undefined
         }
         selection={{
           canSelect: can('leagues', 'delete'),

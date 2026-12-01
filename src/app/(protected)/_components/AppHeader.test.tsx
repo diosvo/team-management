@@ -14,6 +14,12 @@ vi.mock('./MobileSidebar', () => ({
   default: () => <div data-testid="mobile-sidebar" />,
 }));
 
+vi.mock('./Breadcrumbs', () => ({
+  default: ({ compact }: { compact?: boolean }) => (
+    <div data-testid={compact ? 'breadcrumbs-compact' : 'breadcrumbs'} />
+  ),
+}));
+
 vi.mock('@/assets/images/header-logo.webp', () => ({
   default: { src: '/mock-logo.webp', height: 40, width: 192, blurDataURL: '' },
 }));
@@ -54,5 +60,29 @@ describe('AppHeader', () => {
     setup();
 
     expect(screen.getByTestId('mobile-sidebar')).toBeInTheDocument();
+  });
+
+  test('renders the small icon logo for mobile', () => {
+    setup();
+
+    expect(screen.getByAltText('Saigon Rovers logo')).toHaveAttribute(
+      'src',
+      expect.stringContaining('icon.png'),
+    );
+  });
+
+  test('renders the compact path for mobile and the full trail for desktop', () => {
+    setup();
+
+    expect(screen.getByTestId('breadcrumbs-compact')).toBeInTheDocument();
+    expect(screen.getByTestId('breadcrumbs')).toBeInTheDocument();
+  });
+
+  test('places the mobile menu right after the icon logo', () => {
+    setup();
+
+    expect(screen.getByAltText('Saigon Rovers logo').nextElementSibling).toBe(
+      screen.getByTestId('mobile-sidebar'),
+    );
   });
 });

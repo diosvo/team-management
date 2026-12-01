@@ -21,6 +21,14 @@ const periodicTesting = withResource('periodic-testing');
 
 export const getTestTypes = withAuth(async () => await selectTestTypes());
 
+/** For the Test Types page: `forbidden()` for anyone who can't manage them. */
+export const getManageableTestTypes = periodicTesting(
+  ['create'],
+  async function getManageable() {
+    return await selectTestTypes();
+  },
+);
+
 export const upsertTestType = periodicTesting(
   ['create', 'edit'],
   async function upsert(

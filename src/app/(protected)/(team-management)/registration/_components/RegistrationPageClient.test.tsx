@@ -130,14 +130,21 @@ describe('RegistrationPageClient', () => {
   const setup = ({
     isAdmin = true,
     isCaptain = false,
+    isCoach = false,
     saved = [],
   }: Partial<{
     isAdmin: boolean;
     isCaptain: boolean;
+    isCoach: boolean;
     saved: Array<unknown>;
   }> = {}) => {
     vi.mocked(usePermissions).mockReturnValue(
-      createPermissionsMock({ isAdmin, isCaptain }),
+      createPermissionsMock({
+        isAdmin,
+        isCaptain,
+        isCoach,
+        can: vi.fn(() => isAdmin || isCaptain || isCoach),
+      }),
     );
     vi.mocked(useSavedRegistrations).mockReturnValue({
       items: saved,
@@ -206,6 +213,14 @@ describe('RegistrationPageClient', () => {
   describe('permissions', () => {
     test('lets a captain edit the registration', () => {
       setup({ isAdmin: false, isCaptain: true });
+
+      expect(
+        screen.getByRole('button', { name: 'PlayerSelection' }),
+      ).toBeEnabled();
+    });
+
+    test('lets a coach edit the registration', () => {
+      setup({ isAdmin: false, isCoach: true });
 
       expect(
         screen.getByRole('button', { name: 'PlayerSelection' }),

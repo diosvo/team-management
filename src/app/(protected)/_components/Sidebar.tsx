@@ -1,10 +1,13 @@
-import { memo, type ReactNode, useEffect, useMemo, useRef } from 'react';
+import { memo, type ReactNode, useMemo, useState } from 'react';
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
+  Box,
   Button,
+  type ButtonProps,
   Flex,
+  HStack,
   Icon,
   IconButton,
   Separator,
@@ -13,19 +16,30 @@ import {
   Text,
   VStack,
 } from '@chakra-ui/react';
-import { ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  type LucideIcon,
+} from 'lucide-react';
 
 import { Tooltip } from '@/components/ui/tooltip';
 import usePermissions from '@/hooks/use-permissions';
 
 import {
   BUTTON_CONFIG,
+  closestPath,
   FADE_CSS,
+  flattenItems,
+  isFolder,
+  itemPath,
+  itemSegment,
   NAV_INSET,
   navLabel,
   SCROLL_AREA_CSS,
   SIDEBAR_GROUP,
-  TOGGLE_CSS,
+  type SidebarFolder,
+  type SidebarItem,
 } from '../_helpers/utils';
 
 function LoadingIndicator() {
@@ -43,24 +57,57 @@ function LoadingIndicator() {
   );
 }
 
+/** Points down while folded, up once the sub-pages show. */
+function Chevron({ isOpen }: { isOpen: boolean }) {
+  return (
+    <Icon
+      as={ChevronDown}
+      boxSize={3.5}
+      color="gray.500"
+      transition="transform 0.2s"
+      transform={isOpen ? 'rotate(180deg)' : undefined}
+      _motionReduce={{ transition: 'none' }}
+    />
+  );
+}
+
+const highlightProps = (isHighlighted: boolean) =>
+  isHighlighted
+    ? ({ variant: 'surface', fontWeight: 500, color: 'black' } as const)
+    : ({ variant: 'ghost', fontWeight: 400, color: 'gray.600' } as const);
+
 type NavButtonProps = {
-  href: string;
+  /** Without one the row is a plain button */
+  href?: string;
   label: string;
   icon: LucideIcon;
-  isActive: boolean;
+  /** The page itself is open */
+  isCurrent?: boolean;
+  /** The page, or a folded-away sub-page, is open */
+  isHighlighted: boolean;
   isExpanded: boolean;
-  isDisabled?: boolean;
-};
+  /** Replaces the loading indicator at the end of the row */
+  trailing?: ReactNode;
+} & Pick<
+  ButtonProps,
+  'disabled' | 'onClick' | 'aria-expanded' | 'aria-controls'
+>;
 
 // Memoized: a route change re-renders only the old and new active buttons.
 const NavButton = memo(function NavButton({
   href,
   label,
   icon,
-  isActive,
+  isCurrent,
+  isHighlighted,
   isExpanded,
-  isDisabled = false,
+  trailing,
+  disabled,
+  ...rest
 }: NavButtonProps) {
+  const { color, ...highlight } = highlightProps(isHighlighted);
+  const isLink = !!href && !disabled;
+
   const content = (
     <>
       {/* Icon container with centered icon and flexible collapse behavior */}
@@ -74,7 +121,7 @@ const NavButton = memo(function NavButton({
           as={icon}
           size="sm"
           transition="color 0.2s"
-          color={isDisabled ? undefined : isActive ? 'black' : 'gray.600'}
+          color={disabled ? undefined : color}
         />
       </Span>
       {/* Zero-basis so it collapses to nothing without stealing icon width. */}
@@ -91,13 +138,13 @@ const NavButton = memo(function NavButton({
         <Span
           flex={1}
           minWidth={0}
-          paddingInlineEnd={4}
+          paddingInlineEnd={trailing ? 2 : 4}
           textAlign="start"
           truncate
         >
           {label}
         </Span>
-        {!isDisabled && <LoadingIndicator />}
+        {trailing ?? <LoadingIndicator />}
       </Span>
     </>
   );
@@ -106,33 +153,175 @@ const NavButton = memo(function NavButton({
     <Tooltip
       showArrow
       content={label}
-      disabled={isExpanded || isDisabled}
+      disabled={isExpanded || disabled}
       positioning={{ placement: 'right' }}
     >
       <Button
         {...BUTTON_CONFIG}
-        variant={isActive ? 'surface' : 'ghost'}
-        fontWeight={isActive ? 500 : 400}
-        color={isActive ? 'black' : 'gray.600'}
+        {...highlight}
+        color={color}
         // Spacing lives on the slots so the icon can centre itself when collapsed.
         gap={0}
         paddingInline={0}
         overflow="hidden"
-        disabled={isDisabled}
+        // Fills the row, up to the sub-page toggle when there is one.
+        width="full"
+        disabled={disabled}
         aria-label={label}
-        asChild={!isDisabled}
+        asChild={isLink}
+        {...rest}
       >
-        {isDisabled ? (
-          content
-        ) : (
-          <Link href={href} aria-current={isActive ? 'page' : undefined}>
+        {isLink ? (
+          <Link href={href} aria-current={isCurrent ? 'page' : undefined}>
             {content}
           </Link>
+        ) : (
+          content
         )}
       </Button>
     </Tooltip>
   );
 });
+
+type SubNavButtonProps = {
+  href: string;
+  label: string;
+  isCurrent: boolean;
+};
+
+/** A sub-page row: label only, hung off the parent's guide line. */
+const SubNavButton = memo(function SubNavButton({
+  href,
+  label,
+  isCurrent,
+}: SubNavButtonProps) {
+  return (
+    <Button
+      {...BUTTON_CONFIG}
+      {...highlightProps(isCurrent)}
+      size="sm"
+      justifyContent="flex-start"
+      paddingInline={3}
+      asChild
+    >
+      <Link href={href} aria-current={isCurrent ? 'page' : undefined}>
+        <Span flex={1} minWidth={0} textAlign="start" truncate>
+          {label}
+        </Span>
+        <LoadingIndicator />
+      </Link>
+    </Button>
+  );
+});
+
+type NavSectionProps = {
+  item: SidebarItem | SidebarFolder;
+  activePath?: string;
+  isExpanded: boolean;
+};
+
+/**
+ * - Page links to itself; chevron toggles sub-pages.
+ * - Folder's row toggles sub-pages or links to the first one.
+ * - Auto-opens on active children and stays highlighted on collapsed rail.
+ */
+function NavSection({ item, activePath, isExpanded }: NavSectionProps) {
+  const t = useTranslations('shell.sidebar');
+  const tNav = useTranslations('shell.nav');
+  const [toggled, setToggled] = useState<boolean>();
+
+  const folder = isFolder(item);
+  const children = item.children ?? [];
+  const href = itemPath(folder ? children[0]! : item);
+  const key = folder ? item.label : itemSegment(item);
+  const label = navLabel(tNav, key);
+  const listId = `nav-${key}`;
+
+  const isCurrent = !folder && href === activePath;
+  const isChildActive = children.some(
+    (child) => itemPath(child) === activePath,
+  );
+  const isOpen = toggled ?? isChildActive;
+  const showChildren = isExpanded && isOpen && children.length > 0;
+  const isHighlighted = isCurrent || (isChildActive && !showChildren);
+  const disclosure = {
+    'aria-expanded': isOpen,
+    'aria-controls': listId,
+    onClick: () => setToggled(!isOpen),
+  };
+
+  return (
+    <>
+      {folder && isExpanded ? (
+        <NavButton
+          icon={item.icon}
+          label={label}
+          isHighlighted={isHighlighted}
+          isExpanded
+          trailing={
+            <Span
+              display="flex"
+              justifyContent="center"
+              width={6}
+              flexShrink={0}
+            >
+              <Chevron isOpen={isOpen} />
+            </Span>
+          }
+          {...disclosure}
+        />
+      ) : (
+        <HStack gap={1}>
+          <Box flex={1} minWidth={0}>
+            <NavButton
+              icon={item.icon}
+              href={href}
+              label={label}
+              isCurrent={isCurrent}
+              isHighlighted={isHighlighted}
+              isExpanded={isExpanded}
+              disabled={!folder && item.disabled}
+            />
+          </Box>
+          {isExpanded && children.length > 0 && (
+            <IconButton
+              size="2xs"
+              variant="ghost"
+              aria-label={t('subpages', { label })}
+              {...disclosure}
+            >
+              <Chevron isOpen={isOpen} />
+            </IconButton>
+          )}
+        </HStack>
+      )}
+      {showChildren && (
+        <VStack
+          id={listId}
+          alignItems="stretch"
+          gap={1}
+          // Guide line under the parent icon; labels line up with its label.
+          marginInlineStart={6}
+          paddingInlineStart={3}
+          borderInlineStartWidth={1}
+          borderColor="gray.200"
+        >
+          {children.map((child) => {
+            const childHref = itemPath(child);
+            return (
+              <SubNavButton
+                key={childHref}
+                href={childHref}
+                label={navLabel(tNav, itemSegment(child))}
+                isCurrent={childHref === activePath}
+              />
+            );
+          })}
+        </VStack>
+      )}
+    </>
+  );
+}
 
 type SidebarToggleProps = {
   isExpanded: boolean;
@@ -149,15 +338,14 @@ export function SidebarToggle({ isExpanded, onToggle }: SidebarToggleProps) {
       <IconButton
         size="2xs"
         position="absolute"
-        // Centred on the first group header row (root padding + half row).
-        top={3}
+        // At the header/rail corner, above the nav rows.
+        top={1}
         right={0}
         zIndex={1}
-        transform="translateX(50%)"
+        transform="translate(50%, -50%)"
         variant="outline"
         backgroundColor="white"
         _hover={{ backgroundColor: 'gray.50' }}
-        css={TOGGLE_CSS}
         aria-label={label}
         onClick={onToggle}
       >
@@ -177,43 +365,43 @@ export default function Sidebar({ isExpanded, children }: SidebarProps) {
   const pathname = usePathname();
   const { can } = usePermissions();
   const t = useTranslations('shell.sidebar');
-  const tNav = useTranslations('shell.nav');
 
   const visibleGroups = useMemo(
     () =>
-      SIDEBAR_GROUP.flatMap(({ title, items }) => {
-        const visible = items.filter(({ resource }) => can(resource, 'view'));
-        return visible.length ? [{ title, items: visible }] : [];
+      SIDEBAR_GROUP.flatMap((group) => {
+        const allowed = ({ resource, action = 'view' }: SidebarItem) =>
+          can(resource, action);
+        const visible = group.items.flatMap<SidebarItem | SidebarFolder>(
+          (item) => {
+            const children = item.children?.filter(allowed);
+            if (isFolder(item)) {
+              return children?.length ? [{ ...item, children }] : [];
+            }
+            return allowed(item) ? [{ ...item, children }] : [];
+          },
+        );
+        return visible.length ? [{ ...group, items: visible }] : [];
       }),
     [can],
   );
 
-  // `data-scrolling` on the root fades the toggle out while scrolling.
-  const rootRef = useRef<HTMLDivElement>(null);
-  const scrollTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  const handleScroll = () => {
-    rootRef.current?.setAttribute('data-scrolling', '');
-    clearTimeout(scrollTimeout.current);
-    scrollTimeout.current = setTimeout(
-      () => rootRef.current?.removeAttribute('data-scrolling'),
-      800,
-    );
-  };
-
-  useEffect(() => () => clearTimeout(scrollTimeout.current), []);
+  // Sub-pages (a player's progression, Add Result) keep their item lit.
+  const activePath = closestPath(
+    pathname,
+    visibleGroups.flatMap(({ items }) => flattenItems(items).map(itemPath)),
+  );
 
   return (
     <VStack
-      ref={rootRef}
       position="relative"
       height="full"
       alignItems="stretch"
-      paddingBlock={4}
+      // How far the toggle reaches in: rows scroll out of sight before it.
+      paddingTop={4}
     >
       {children}
 
-      {/* Explicit inset: scrollbar gutters are 0px with overlay scrollbars. */}
+      {/* Scroll padding keeps the first and last rows' rings visible. */}
       <VStack
         as="nav"
         aria-label={t('mainNav')}
@@ -222,47 +410,44 @@ export default function Sidebar({ isExpanded, children }: SidebarProps) {
         overflowY="auto"
         alignItems="stretch"
         gap={4}
+        paddingTop={1}
+        paddingBottom={4}
         paddingInline={2}
         css={SCROLL_AREA_CSS}
-        onScroll={handleScroll}
       >
-        {visibleGroups.map(({ title, items }) => (
+        {visibleGroups.map(({ title, hideTitle, items }) => (
           <VStack key={title} alignItems="stretch">
             {/* Fixed height; title and separator cross-fade in place. */}
-            <Flex position="relative" height={4} alignItems="center">
-              <Text
-                textStyle="overline"
-                color="gray.700"
-                marginLeft={NAV_INSET}
-                truncate
-                opacity={isExpanded ? 1 : 0}
-                aria-hidden={!isExpanded}
-                css={FADE_CSS}
-              >
-                {t(`groups.${title}`)}
-              </Text>
-              <Separator
-                position="absolute"
-                insetInline={0}
-                opacity={isExpanded ? 0 : 1}
-                aria-hidden={isExpanded}
-                css={FADE_CSS}
-              />
-            </Flex>
-            {items.map(({ resource, icon, disabled }) => {
-              const href = `/${resource}`;
-              return (
-                <NavButton
-                  key={resource}
-                  icon={icon}
-                  href={href}
-                  label={navLabel(tNav, resource)}
-                  isActive={pathname === href}
-                  isExpanded={isExpanded}
-                  isDisabled={disabled}
+            {!hideTitle && (
+              <Flex position="relative" height={4} alignItems="center">
+                <Text
+                  textStyle="overline"
+                  color="gray.700"
+                  marginLeft={NAV_INSET}
+                  truncate
+                  opacity={isExpanded ? 1 : 0}
+                  aria-hidden={!isExpanded}
+                  css={FADE_CSS}
+                >
+                  {t(`groups.${title}`)}
+                </Text>
+                <Separator
+                  position="absolute"
+                  insetInline={0}
+                  opacity={isExpanded ? 0 : 1}
+                  aria-hidden={isExpanded}
+                  css={FADE_CSS}
                 />
-              );
-            })}
+              </Flex>
+            )}
+            {items.map((item) => (
+              <NavSection
+                key={isFolder(item) ? item.label : itemPath(item)}
+                item={item}
+                activePath={activePath}
+                isExpanded={isExpanded}
+              />
+            ))}
           </VStack>
         ))}
       </VStack>

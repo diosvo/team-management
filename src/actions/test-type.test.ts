@@ -20,7 +20,12 @@ import {
 } from '@/test/mocks/periodic-testing';
 import { MOCK_TEAM } from '@/test/mocks/team';
 
-import { getTestTypes, removeTestType, upsertTestType } from './test-type';
+import {
+  getManageableTestTypes,
+  getTestTypes,
+  removeTestType,
+  upsertTestType,
+} from './test-type';
 
 vi.mock('./auth', () => ({
   withAuth: mockWithAuth,
@@ -44,6 +49,13 @@ vi.mock('@/actions/cache', () => ({
 describe('permissions', () => {
   test('scopes to the periodic-testing resource', () => {
     expect(mockWithResource).toHaveBeenCalledWith('periodic-testing');
+  });
+
+  test('getManageableTestTypes requires the create action', () => {
+    expect(mockWithResourceAction).toHaveBeenCalledWith(
+      ['create'],
+      expect.objectContaining({ name: 'getManageable' }),
+    );
   });
 
   test('upsertTestType requires create and edit actions', () => {
@@ -71,6 +83,12 @@ describe('Test Type Actions', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  test('getManageableTestTypes returns all test types', async () => {
+    vi.mocked(selectTestTypes).mockResolvedValue([MOCK_TEST_TYPE]);
+
+    await expect(getManageableTestTypes()).resolves.toEqual([MOCK_TEST_TYPE]);
   });
 
   describe('getTestTypes', () => {

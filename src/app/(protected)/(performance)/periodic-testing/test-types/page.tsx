@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 
-import { getTestTypes } from '@/actions/test-type';
+import { getManageableTestTypes } from '@/actions/test-type';
 
 import TestTypeFilters from './_components/TestTypeFilters';
 import TestTypeHeader from './_components/TestTypeHeader';
@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function TestTypesPage() {
-  const data = await getTestTypes();
+  const data = await getManageableTestTypes();
 
   return (
     <>

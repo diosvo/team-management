@@ -11,17 +11,15 @@ description: Danh sách dụng cụ của đội, kèm số liệu về tình tr
 
 - Dụng cụ của đội (**Assets**) liệt kê những gì CLB đang có: bóng, cọc tiêu, áo đấu, …
 - Theo dõi số lượng, tình trạng và cầu thủ đang giữ từng món.
-- Huấn luyện viên xem để nắm tình hình; admin cập nhật ngay trong một hộp thoại.
+- Admin và huấn luyện viên cập nhật ngay trong một hộp thoại.
 
 ## Quyền truy cập
 
 <PermissionMatrix resource="assets" />
 
-- Huấn luyện viên (`COACH`) chỉ xem; admin (`SUPER_ADMIN`) làm được mọi thao tác.
+- Huấn luyện viên (`COACH`) thêm và sửa được; chỉ admin (`SUPER_ADMIN`) xoá được.
 - Cầu thủ (`PLAYER`), khách (`GUEST`) và đội trưởng không có quyền `view`; mở
   trang này bạn sẽ được chuyển tới `/forbidden`.
-- Huấn luyện viên vẫn mở được hộp thoại khi bấm vào một dòng, nhưng
-  `upsertAsset` cần cả `create` và `edit`, nên server trả về `forbidden()`.
 
 ## Luồng
 
@@ -133,9 +131,9 @@ Server action trong `src/actions/asset.ts`, được kiểm tra quyền bằng `
 ## Tiêu chí chấp nhận
 
 <Accordions>
-  <Accordion title="HLV chỉ xem, không chỉnh sửa">
-    Huấn luyện viên thấy số liệu và danh sách; không có nút **+ Add**, không có
-    checkbox chọn dòng.
+  <Accordion title="HLV sửa được nhưng không xoá được">
+    Huấn luyện viên có nút **+ Add** và hộp thoại sửa, nhưng không có checkbox
+    chọn dòng.
   </Accordion>
   <Accordion title="Bộ lọc hiện trên URL">
     Tìm “net” + Equipment + Good sẽ ra

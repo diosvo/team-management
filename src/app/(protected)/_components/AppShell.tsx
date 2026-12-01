@@ -16,7 +16,6 @@ import { useSessionContext } from '@/providers/session';
 import { LOGIN_PATH } from '@/routes';
 
 import Header from './AppHeader';
-import Breadcrumbs from './Breadcrumbs';
 import Sidebar, { SidebarToggle } from './Sidebar';
 
 import { REDUCED_MOTION_CSS, SIDEBAR_TRANSITION } from '../_helpers/utils';
@@ -73,13 +72,6 @@ export default function AppShell({ children }: PropsWithChildren) {
 
         <GridItem as="main" position="relative" overflow="auto">
           <Suspense>
-            <Stack
-              hideFrom="lg"
-              paddingBlock={2}
-              paddingInline={{ base: 4, lg: 6 }}
-            >
-              <Breadcrumbs />
-            </Stack>
             <SkipNavContent asChild>
               <Stack
                 gap={{ base: 4, lg: 6 }}

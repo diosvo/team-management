@@ -24,7 +24,12 @@ import { useRichTextEditorContext } from '@/components/ui/rich-text-editor-conte
 export const DEFAULT_CHARACTER_LIMIT = 100000;
 
 const createExtensions = (limit: number) => [
-  StarterKit.configure({ link: { openOnClick: false } }),
+  StarterKit.configure({
+    link: { openOnClick: false },
+    // Appends a paragraph after a closing list or heading on the first
+    // transaction, focus included, so untouched content would count as edited.
+    trailingNode: false,
+  }),
   CharacterCount.configure({ limit }),
 ];
 

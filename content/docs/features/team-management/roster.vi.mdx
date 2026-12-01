@@ -21,6 +21,8 @@ description: Danh sách thành viên của đội, admin và đội trưởng c�
 <PermissionMatrix resource="roster" />
 
 - Ai cũng xem được.
+- Huấn luyện viên và đội trưởng (`roster:edit`) thấy thêm cột **Verified** và bộ
+  lọc vai trò.
 - Đội trưởng có mọi quyền của cầu thủ (`PLAYER`), cộng thêm toàn quyền quản lý:
   mời và xoá thành viên giống hệt admin (`SUPER_ADMIN`).
 - Nút **Jersey form** chỉ hiện với admin và đội trưởng (`isAdmin ||
@@ -198,7 +200,8 @@ Server action trong `src/actions/user.ts`, được bảo vệ bởi
 <Accordions>
   <Accordion title="Người chỉ xem không thấy nút quản lý">
     Khách, cầu thủ không phải đội trưởng và huấn luyện viên thấy toàn bộ thành
-    viên, nhưng không có nút **+ Add** hay ô chọn dòng.
+    viên, nhưng không có nút **+ Add** hay ô chọn dòng. Huấn luyện viên vẫn thấy
+    cột **Verified**.
   </Accordion>
   <Accordion title="Không cho trùng số áo">
     Lưu hồ sơ với số áo đã có người dùng trong đội sẽ báo lỗi: “Jersey number

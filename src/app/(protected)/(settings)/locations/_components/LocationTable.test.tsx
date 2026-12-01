@@ -41,15 +41,13 @@ describe('LocationTable', () => {
   const setup = ({
     locations = [MOCK_LOCATION, MOCK_LOCATION_2],
     can = () => false,
-    isGuest = false,
     params = {},
   }: Partial<{
     locations: Array<Location>;
     can: PermissionsResult['can'];
-    isGuest: boolean;
     params: Record<string, unknown>;
   }> = {}) => {
-    mockUsePermissions.mockReturnValue(createPermissionsMock({ can, isGuest }));
+    mockUsePermissions.mockReturnValue(createPermissionsMock({ can }));
     mockUseQueryStates({ page: 1, q: '', ...params });
 
     return renderWithUI(<LocationTable locations={locations} />);
@@ -110,8 +108,8 @@ describe('LocationTable', () => {
   });
 
   describe('row click', () => {
-    test('opens the dialog in update mode', async () => {
-      const { user } = setup();
+    test('opens the dialog in update mode for editors', async () => {
+      const { user } = setup({ can: (_, action) => action === 'edit' });
 
       await user.click(screen.getByText(MOCK_LOCATION.address));
 
@@ -121,8 +119,8 @@ describe('LocationTable', () => {
       });
     });
 
-    test('does nothing for a guest', async () => {
-      const { user } = setup({ isGuest: true });
+    test('does nothing for viewers', async () => {
+      const { user } = setup();
 
       await user.click(screen.getByText(MOCK_LOCATION.address));
 

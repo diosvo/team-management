@@ -1,13 +1,17 @@
-import {
-  ClipboardPlus,
-  ListChecks,
-  type LucideIcon,
-  UserRound,
-} from 'lucide-react';
+import { ClipboardPlus, type LucideIcon, UserRound } from 'lucide-react';
 
 import type { Action, Resource } from '@/utils/permissions';
 
-import { SIDEBAR_GROUP, type SidebarGroup } from './utils';
+import {
+  closestPath,
+  flattenItems,
+  isFolder,
+  itemPath,
+  itemSegment,
+  SIDEBAR_GROUP,
+  type SidebarFolder,
+  type SidebarGroup,
+} from './utils';
 
 export type SearchEntry = {
   /** Stable key, persisted in the recent-pages history */
@@ -18,8 +22,11 @@ export type SearchEntry = {
   action: Action;
   /** Message namespace holding `metadata.title` and `metadata.description` */
   namespace: string;
-  /** Key under `shell.sidebar.groups`; none means the account pages */
-  group?: SidebarGroup['title'];
+  /** Message key of the label: the folder holding the page, else its group */
+  groupKey:
+    | `shell.nav.${SidebarFolder['label']}`
+    | `shell.sidebar.groups.${SidebarGroup['title']}`
+    | 'shell.search.account';
   searchable?: boolean;
   /** The path continues with the signed-in user's id (`/profile/{id}`) */
   personal?: boolean;
@@ -27,31 +34,27 @@ export type SearchEntry = {
 
 export const SEARCH_ENTRIES: Array<SearchEntry> = [
   ...SIDEBAR_GROUP.flatMap(({ title, items }) =>
-    items
-      .filter(({ disabled }) => !disabled)
-      .map(({ icon, resource, searchable }) => ({
-        id: resource,
-        path: `/${resource}`,
-        icon,
-        resource,
-        action: 'view' as const,
-        namespace: resource.replace(/-(\w)/g, (_, char: string) =>
-          char.toUpperCase(),
-        ),
-        group: title,
-        searchable,
-      })),
+    items.flatMap((parent): Array<SearchEntry> =>
+      flattenItems([parent])
+        .filter(({ disabled }) => !disabled)
+        .map((item) => ({
+          id: itemSegment(item),
+          path: itemPath(item),
+          icon: item.icon,
+          resource: item.resource,
+          action: item.action ?? 'view',
+          namespace:
+            item.namespace ??
+            item.resource.replace(/-(\w)/g, (_, char: string) =>
+              char.toUpperCase(),
+            ),
+          groupKey: isFolder(parent)
+            ? `shell.nav.${parent.label}`
+            : `shell.sidebar.groups.${title}`,
+          searchable: item.searchable,
+        })),
+    ),
   ),
-  {
-    id: 'test-types',
-    path: '/periodic-testing/test-types',
-    icon: ListChecks,
-    resource: 'periodic-testing',
-    action: 'view',
-    namespace: 'periodicTesting.testTypes',
-    group: 'performance',
-    searchable: true,
-  },
   {
     id: 'add-result',
     path: '/periodic-testing/add-result',
@@ -59,7 +62,7 @@ export const SEARCH_ENTRIES: Array<SearchEntry> = [
     resource: 'periodic-testing',
     action: 'create',
     namespace: 'periodicTesting.addResult',
-    group: 'performance',
+    groupKey: 'shell.sidebar.groups.training-games',
   },
   {
     id: 'profile',
@@ -68,15 +71,18 @@ export const SEARCH_ENTRIES: Array<SearchEntry> = [
     resource: 'profile',
     action: 'view',
     namespace: 'profile',
+    groupKey: 'shell.search.account',
     personal: true,
   },
 ];
 
 /** The entry a pathname belongs to; the longest matching path wins. */
 export function matchEntry(pathname: string): SearchEntry | undefined {
-  return SEARCH_ENTRIES.filter(
-    ({ path }) => pathname === path || pathname.startsWith(`${path}/`),
-  ).sort((a, b) => b.path.length - a.path.length)[0];
+  const closest = closestPath(
+    pathname,
+    SEARCH_ENTRIES.map(({ path }) => path),
+  );
+  return SEARCH_ENTRIES.find(({ path }) => path === closest);
 }
 
 /**

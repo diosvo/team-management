@@ -2,7 +2,7 @@ import { createTranslator } from 'next-intl';
 
 import { MESSAGES } from '@/test/utilities';
 
-import { getYearsActive, navLabel } from './utils';
+import { closestPath, getYearsActive, navLabel } from './utils';
 
 describe('getYearsActive', () => {
   beforeEach(() => {
@@ -44,4 +44,30 @@ describe('navLabel', () => {
   test('falls back to the title-cased segment for ids', () => {
     expect(navLabel(t('vi'), 'user-041')).toBe('User 041');
   });
+});
+
+describe('closestPath', () => {
+  const paths = [
+    '/dashboard',
+    '/periodic-testing',
+    '/periodic-testing/progression',
+    '/periodic-testing/test-types',
+  ];
+
+  test.each([
+    ['/dashboard', '/dashboard'],
+    ['/periodic-testing', '/periodic-testing'],
+    ['/periodic-testing/add-result', '/periodic-testing'],
+    ['/periodic-testing/progression', '/periodic-testing/progression'],
+    ['/periodic-testing/progression/user-1', '/periodic-testing/progression'],
+  ])('maps %s to %s, preferring the longest path', (pathname, expected) => {
+    expect(closestPath(pathname, paths)).toBe(expected);
+  });
+
+  test.each(['/', '/periodic-testings', '/profile/user-1'])(
+    'matches nothing for %s',
+    (pathname) => {
+      expect(closestPath(pathname, paths)).toBeUndefined();
+    },
+  );
 });

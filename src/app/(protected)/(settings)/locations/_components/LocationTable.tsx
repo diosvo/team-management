@@ -25,7 +25,7 @@ export default function LocationTable({
   locations: Array<Location>;
 }) {
   const t = useTranslations('locations.table');
-  const { can, isGuest } = usePermissions();
+  const { can } = usePermissions();
   const [{ q, page }, setSearchParams] = useCommonParams();
 
   const predicate = useMemo(
@@ -75,13 +75,13 @@ export default function LocationTable({
         onPageChange={setSearchParams}
         empty={{ title: t('empty'), icon: <MapPinXInside /> }}
         onRowClick={
-          isGuest
-            ? undefined
-            : (item) =>
+          can('locations', 'edit')
+            ? (item) =>
                 UpsertLocation.open('update-location', {
                   action: 'Update',
                   item,
                 })
+            : undefined
         }
         selection={{
           canSelect: can('locations', 'delete'),

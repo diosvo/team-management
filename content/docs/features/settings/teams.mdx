@@ -19,10 +19,9 @@ description: The directory of opponent teams used as home and away sides in Matc
 
 <PermissionMatrix resource="teams" />
 
-- PLAYER, COACH and SUPER_ADMIN view.
+- Every role views, GUEST included.
 - Only SUPER_ADMIN creates, edits, uploads logos or deletes.
 - Row click is bound to `can('teams', 'edit')`; viewers never open the dialog.
-- GUEST has no `view`; redirected to `/forbidden`.
 
 ## Flows
 
@@ -142,7 +141,7 @@ description: The directory of opponent teams used as home and away sides in Matc
 
 <Accordions>
   <Accordion title="Viewers see the list without controls">
-    A PLAYER or COACH sees every opponent; no **+ Add**, no checkboxes, rows
+    A GUEST, PLAYER or COACH sees every opponent; no **+ Add**, no checkboxes, rows
     do nothing on click.
   </Accordion>
   <Accordion title="A duplicate email is rejected">
