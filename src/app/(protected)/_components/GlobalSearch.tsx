@@ -208,15 +208,11 @@ function SearchPalette({
           {
             title: t(`${entry.namespace}.metadata.title` as never),
             description: t(`${entry.namespace}.metadata.description` as never),
-            groupLabel: entry.folder
-              ? t(`shell.nav.${entry.folder}`)
-              : entry.group
-                ? t(`shell.sidebar.groups.${entry.group}`)
-                : tSearch('account'),
+            groupLabel: t(entry.groupKey),
           },
         ),
       ),
-    [can, t, tSearch, user],
+    [can, t, user],
   );
 
   const items = useMemo(() => {

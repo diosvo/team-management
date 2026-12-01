@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import {
   Box,
   Button,
+  type ButtonProps,
   Flex,
   HStack,
   Icon,
@@ -26,8 +27,8 @@ import { Tooltip } from '@/components/ui/tooltip';
 import usePermissions from '@/hooks/use-permissions';
 
 import {
-  activeNavPath,
   BUTTON_CONFIG,
+  closestPath,
   FADE_CSS,
   flattenItems,
   isFolder,
@@ -57,7 +58,7 @@ function LoadingIndicator() {
 }
 
 /** Points down while folded, up once the sub-pages show. */
-function Chevron({ isOpen }: { isOpen?: boolean }) {
+function Chevron({ isOpen }: { isOpen: boolean }) {
   return (
     <Icon
       as={ChevronDown}
@@ -70,36 +71,43 @@ function Chevron({ isOpen }: { isOpen?: boolean }) {
   );
 }
 
+const highlightProps = (isHighlighted: boolean) =>
+  isHighlighted
+    ? ({ variant: 'surface', fontWeight: 500, color: 'black' } as const)
+    : ({ variant: 'ghost', fontWeight: 400, color: 'gray.600' } as const);
+
 type NavButtonProps = {
-  /** Without one the row is a plain button that folds sub-pages (see `onToggle`) */
+  /** Without one the row is a plain button */
   href?: string;
   label: string;
   icon: LucideIcon;
-  /** The current page; also lights the button */
-  isActive: boolean;
-  /** Lit without being the current page: a folded-away sub-page is open */
-  isHighlighted?: boolean;
+  /** The page itself is open */
+  isCurrent?: boolean;
+  /** The page, or a folded-away sub-page, is open */
+  isHighlighted: boolean;
   isExpanded: boolean;
-  isDisabled?: boolean;
-  /** Folder rows: whether the sub-pages are shown, and the list they control */
-  isOpen?: boolean;
-  controls?: string;
-  onToggle?: () => void;
-};
+  /** Replaces the loading indicator at the end of the row */
+  trailing?: ReactNode;
+} & Pick<
+  ButtonProps,
+  'disabled' | 'onClick' | 'aria-expanded' | 'aria-controls'
+>;
 
 // Memoized: a route change re-renders only the old and new active buttons.
 const NavButton = memo(function NavButton({
   href,
   label,
   icon,
-  isActive,
-  isHighlighted = isActive,
+  isCurrent,
+  isHighlighted,
   isExpanded,
-  isDisabled = false,
-  isOpen,
-  controls,
-  onToggle,
+  trailing,
+  disabled,
+  ...rest
 }: NavButtonProps) {
+  const { color, ...highlight } = highlightProps(isHighlighted);
+  const isLink = !!href && !disabled;
+
   const content = (
     <>
       {/* Icon container with centered icon and flexible collapse behavior */}
@@ -113,7 +121,7 @@ const NavButton = memo(function NavButton({
           as={icon}
           size="sm"
           transition="color 0.2s"
-          color={isDisabled ? undefined : isHighlighted ? 'black' : 'gray.600'}
+          color={disabled ? undefined : color}
         />
       </Span>
       {/* Zero-basis so it collapses to nothing without stealing icon width. */}
@@ -130,19 +138,13 @@ const NavButton = memo(function NavButton({
         <Span
           flex={1}
           minWidth={0}
-          paddingInlineEnd={href ? 4 : 2}
+          paddingInlineEnd={trailing ? 2 : 4}
           textAlign="start"
           truncate
         >
           {label}
         </Span>
-        {href ? (
-          !isDisabled && <LoadingIndicator />
-        ) : (
-          <Span display="flex" justifyContent="center" width={6} flexShrink={0}>
-            <Chevron isOpen={isOpen} />
-          </Span>
-        )}
+        {trailing ?? <LoadingIndicator />}
       </Span>
     </>
   );
@@ -151,35 +153,30 @@ const NavButton = memo(function NavButton({
     <Tooltip
       showArrow
       content={label}
-      disabled={isExpanded || isDisabled}
+      disabled={isExpanded || disabled}
       positioning={{ placement: 'right' }}
     >
       <Button
         {...BUTTON_CONFIG}
-        variant={isHighlighted ? 'surface' : 'ghost'}
-        fontWeight={isHighlighted ? 500 : 400}
-        color={isHighlighted ? 'black' : 'gray.600'}
+        {...highlight}
+        color={color}
         // Spacing lives on the slots so the icon can centre itself when collapsed.
         gap={0}
         paddingInline={0}
         overflow="hidden"
         // Fills the row, up to the sub-page toggle when there is one.
         width="full"
-        disabled={isDisabled}
+        disabled={disabled}
         aria-label={label}
-        asChild={!isDisabled && !!href}
-        {...(!href && {
-          'aria-expanded': isOpen,
-          'aria-controls': controls,
-          onClick: onToggle,
-        })}
+        asChild={isLink}
+        {...rest}
       >
-        {isDisabled || !href ? (
-          content
-        ) : (
-          <Link href={href} aria-current={isActive ? 'page' : undefined}>
+        {isLink ? (
+          <Link href={href} aria-current={isCurrent ? 'page' : undefined}>
             {content}
           </Link>
+        ) : (
+          content
         )}
       </Button>
     </Tooltip>
@@ -189,27 +186,25 @@ const NavButton = memo(function NavButton({
 type SubNavButtonProps = {
   href: string;
   label: string;
-  isActive: boolean;
+  isCurrent: boolean;
 };
 
 /** A sub-page row: label only, hung off the parent's guide line. */
 const SubNavButton = memo(function SubNavButton({
   href,
   label,
-  isActive,
+  isCurrent,
 }: SubNavButtonProps) {
   return (
     <Button
       {...BUTTON_CONFIG}
+      {...highlightProps(isCurrent)}
       size="sm"
       justifyContent="flex-start"
       paddingInline={3}
-      variant={isActive ? 'surface' : 'ghost'}
-      fontWeight={isActive ? 500 : 400}
-      color={isActive ? 'black' : 'gray.600'}
       asChild
     >
-      <Link href={href} aria-current={isActive ? 'page' : undefined}>
+      <Link href={href} aria-current={isCurrent ? 'page' : undefined}>
         <Span flex={1} minWidth={0} textAlign="start" truncate>
           {label}
         </Span>
@@ -226,7 +221,6 @@ type NavSectionProps = {
 };
 
 /**
- * Grafana-style nav section:
  * - Page links to itself; chevron toggles sub-pages.
  * - Folder's row toggles sub-pages or links to the first one.
  * - Auto-opens on active children and stays highlighted on collapsed rail.
@@ -250,7 +244,11 @@ function NavSection({ item, activePath, isExpanded }: NavSectionProps) {
   const isOpen = toggled ?? isChildActive;
   const showChildren = isExpanded && isOpen && children.length > 0;
   const isHighlighted = isCurrent || (isChildActive && !showChildren);
-  const toggle = () => setToggled(!isOpen);
+  const disclosure = {
+    'aria-expanded': isOpen,
+    'aria-controls': listId,
+    onClick: () => setToggled(!isOpen),
+  };
 
   return (
     <>
@@ -258,12 +256,19 @@ function NavSection({ item, activePath, isExpanded }: NavSectionProps) {
         <NavButton
           icon={item.icon}
           label={label}
-          isActive={false}
           isHighlighted={isHighlighted}
           isExpanded
-          isOpen={isOpen}
-          controls={listId}
-          onToggle={toggle}
+          trailing={
+            <Span
+              display="flex"
+              justifyContent="center"
+              width={6}
+              flexShrink={0}
+            >
+              <Chevron isOpen={isOpen} />
+            </Span>
+          }
+          {...disclosure}
         />
       ) : (
         <HStack gap={1}>
@@ -272,10 +277,10 @@ function NavSection({ item, activePath, isExpanded }: NavSectionProps) {
               icon={item.icon}
               href={href}
               label={label}
-              isActive={isCurrent}
+              isCurrent={isCurrent}
               isHighlighted={isHighlighted}
               isExpanded={isExpanded}
-              isDisabled={!folder && item.disabled}
+              disabled={!folder && item.disabled}
             />
           </Box>
           {isExpanded && children.length > 0 && (
@@ -283,9 +288,7 @@ function NavSection({ item, activePath, isExpanded }: NavSectionProps) {
               size="2xs"
               variant="ghost"
               aria-label={t('subpages', { label })}
-              aria-expanded={isOpen}
-              aria-controls={listId}
-              onClick={toggle}
+              {...disclosure}
             >
               <Chevron isOpen={isOpen} />
             </IconButton>
@@ -310,7 +313,7 @@ function NavSection({ item, activePath, isExpanded }: NavSectionProps) {
                 key={childHref}
                 href={childHref}
                 label={navLabel(tNav, itemSegment(child))}
-                isActive={childHref === activePath}
+                isCurrent={childHref === activePath}
               />
             );
           })}
@@ -383,13 +386,9 @@ export default function Sidebar({ isExpanded, children }: SidebarProps) {
   );
 
   // Sub-pages (a player's progression, Add Result) keep their item lit.
-  const activePath = useMemo(
-    () =>
-      activeNavPath(
-        pathname,
-        visibleGroups.flatMap(({ items }) => flattenItems(items).map(itemPath)),
-      ),
-    [pathname, visibleGroups],
+  const activePath = closestPath(
+    pathname,
+    visibleGroups.flatMap(({ items }) => flattenItems(items).map(itemPath)),
   );
 
   return (

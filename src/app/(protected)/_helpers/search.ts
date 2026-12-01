@@ -3,6 +3,7 @@ import { ClipboardPlus, type LucideIcon, UserRound } from 'lucide-react';
 import type { Action, Resource } from '@/utils/permissions';
 
 import {
+  closestPath,
   flattenItems,
   isFolder,
   itemPath,
@@ -21,10 +22,11 @@ export type SearchEntry = {
   action: Action;
   /** Message namespace holding `metadata.title` and `metadata.description` */
   namespace: string;
-  /** Key under `shell.sidebar.groups`; none means the account pages */
-  group?: SidebarGroup['title'];
-  /** Key under `shell.nav` of the folder holding the page; labels it over the group */
-  folder?: SidebarFolder['label'];
+  /** Message key of the label: the folder holding the page, else its group */
+  groupKey:
+    | `shell.nav.${SidebarFolder['label']}`
+    | `shell.sidebar.groups.${SidebarGroup['title']}`
+    | 'shell.search.account';
   searchable?: boolean;
   /** The path continues with the signed-in user's id (`/profile/{id}`) */
   personal?: boolean;
@@ -32,7 +34,7 @@ export type SearchEntry = {
 
 export const SEARCH_ENTRIES: Array<SearchEntry> = [
   ...SIDEBAR_GROUP.flatMap(({ title, items }) =>
-    items.flatMap((parent) =>
+    items.flatMap((parent): Array<SearchEntry> =>
       flattenItems([parent])
         .filter(({ disabled }) => !disabled)
         .map((item) => ({
@@ -40,14 +42,15 @@ export const SEARCH_ENTRIES: Array<SearchEntry> = [
           path: itemPath(item),
           icon: item.icon,
           resource: item.resource,
-          action: item.action ?? ('view' as const),
+          action: item.action ?? 'view',
           namespace:
             item.namespace ??
             item.resource.replace(/-(\w)/g, (_, char: string) =>
               char.toUpperCase(),
             ),
-          group: title,
-          folder: isFolder(parent) ? parent.label : undefined,
+          groupKey: isFolder(parent)
+            ? `shell.nav.${parent.label}`
+            : `shell.sidebar.groups.${title}`,
           searchable: item.searchable,
         })),
     ),
@@ -59,7 +62,7 @@ export const SEARCH_ENTRIES: Array<SearchEntry> = [
     resource: 'periodic-testing',
     action: 'create',
     namespace: 'periodicTesting.addResult',
-    group: 'training-games',
+    groupKey: 'shell.sidebar.groups.training-games',
   },
   {
     id: 'profile',
@@ -68,15 +71,18 @@ export const SEARCH_ENTRIES: Array<SearchEntry> = [
     resource: 'profile',
     action: 'view',
     namespace: 'profile',
+    groupKey: 'shell.search.account',
     personal: true,
   },
 ];
 
 /** The entry a pathname belongs to; the longest matching path wins. */
 export function matchEntry(pathname: string): SearchEntry | undefined {
-  return SEARCH_ENTRIES.filter(
-    ({ path }) => pathname === path || pathname.startsWith(`${path}/`),
-  ).sort((a, b) => b.path.length - a.path.length)[0];
+  const closest = closestPath(
+    pathname,
+    SEARCH_ENTRIES.map(({ path }) => path),
+  );
+  return SEARCH_ENTRIES.find(({ path }) => path === closest);
 }
 
 /**

@@ -15,7 +15,7 @@ const index = (id: string, title: string, description = '') => {
   return indexEntry(entry, {
     title,
     description,
-    groupLabel: entry.group ?? 'My Account',
+    groupLabel: entry.groupKey.split('.').pop()!,
   });
 };
 
@@ -43,7 +43,7 @@ describe('SEARCH_ENTRIES', () => {
         resource: 'periodic-testing',
         action: 'view',
         namespace: 'periodicTesting.progression',
-        group: 'training-games',
+        groupKey: 'shell.sidebar.groups.training-games',
       },
     );
     expect(SEARCH_ENTRIES.find(({ id }) => id === 'test-types')).toMatchObject({
@@ -57,23 +57,21 @@ describe('SEARCH_ENTRIES', () => {
     expect(SEARCH_ENTRIES.find(({ id }) => id === 'team-rule')).toMatchObject({
       path: '/team-rule',
       namespace: 'teamRule',
-      group: 'team',
+      groupKey: 'shell.sidebar.groups.team',
       action: 'view',
       searchable: undefined,
     });
     expect(SEARCH_ENTRIES.find(({ id }) => id === 'roster')).toMatchObject({
       namespace: 'roster',
-      group: 'team',
-      folder: undefined,
+      groupKey: 'shell.sidebar.groups.team',
       searchable: true,
     });
   });
 
-  test('keeps the folder of the Administration pages', () => {
+  test('labels the Administration pages with their folder', () => {
     expect(SEARCH_ENTRIES.find(({ id }) => id === 'accounts')).toMatchObject({
       path: '/accounts',
-      group: 'club',
-      folder: 'administration',
+      groupKey: 'shell.nav.administration',
     });
   });
 });

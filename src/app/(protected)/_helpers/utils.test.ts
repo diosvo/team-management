@@ -2,7 +2,7 @@ import { createTranslator } from 'next-intl';
 
 import { MESSAGES } from '@/test/utilities';
 
-import { activeNavPath, getYearsActive, navLabel } from './utils';
+import { closestPath, getYearsActive, navLabel } from './utils';
 
 describe('getYearsActive', () => {
   beforeEach(() => {
@@ -46,7 +46,7 @@ describe('navLabel', () => {
   });
 });
 
-describe('activeNavPath', () => {
+describe('closestPath', () => {
   const paths = [
     '/dashboard',
     '/periodic-testing',
@@ -61,13 +61,13 @@ describe('activeNavPath', () => {
     ['/periodic-testing/progression', '/periodic-testing/progression'],
     ['/periodic-testing/progression/user-1', '/periodic-testing/progression'],
   ])('maps %s to %s, preferring the longest path', (pathname, expected) => {
-    expect(activeNavPath(pathname, paths)).toBe(expected);
+    expect(closestPath(pathname, paths)).toBe(expected);
   });
 
   test.each(['/', '/periodic-testings', '/profile/user-1'])(
     'matches nothing for %s',
     (pathname) => {
-      expect(activeNavPath(pathname, paths)).toBeUndefined();
+      expect(closestPath(pathname, paths)).toBeUndefined();
     },
   );
 });

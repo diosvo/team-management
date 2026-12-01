@@ -87,12 +87,12 @@ export const itemSegment = (item: SidebarItem) =>
   itemPath(item).split('/').pop()!;
 
 /**
- * Highlights the longest matching nav path for a pathname.
+ * The longest path that a pathname equals or sits under.
  *
  * - `/periodic-testing/progression/user-1` → Progression
  * - `/periodic-testing/add-result` → Periodic Testing
  */
-export function activeNavPath(
+export function closestPath(
   pathname: string,
   paths: Array<string>,
 ): string | undefined {
