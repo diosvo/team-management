@@ -1,3 +1,5 @@
+import StarterKit from '@tiptap/starter-kit';
+
 import { Field } from '@/components/ui/field';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import {
@@ -175,6 +177,15 @@ describe('RichTextInput', () => {
 
       expect(editor.setLink).not.toHaveBeenCalled();
     });
+  });
+
+  // It would append a paragraph to untouched content, flagging it as edited.
+  test('turns the trailing paragraph off', () => {
+    setup();
+
+    expect(StarterKit.configure).toHaveBeenCalledWith(
+      expect.objectContaining({ trailingNode: false }),
+    );
   });
 
   describe('character limit', () => {
