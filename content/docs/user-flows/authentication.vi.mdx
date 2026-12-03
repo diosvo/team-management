@@ -1,15 +1,13 @@
 ---
-title: Đăng nhập & tài khoản
-description: Nhận tài khoản, đăng nhập, đặt lại mật khẩu, và cách mỗi request được kiểm tra quyền.
+title: Xác thực
+description: Thành viên nhận tài khoản, đăng nhập, đặt lại mật khẩu ra sao, và mỗi request được kiểm tra thế nào.
 ---
 
 <Callout type="info" title="Chỉ vào được khi được mời">
-
-- Không có trang tự đăng ký: admin hoặc đội trưởng tạo tài khoản trong Danh
-  sách đội (**Roster**).
-- Thành viên kích hoạt qua email đặt lại mật khẩu.
-- Better Auth (`src/lib/auth.ts`), Drizzle adapter, chỉ email + mật khẩu.
-
+  Không có trang đăng ký. SUPER_ADMIN tạo tài khoản ở trang [Tài
+  khoản](/docs/vi/features/settings/accounts), rồi thành viên kích hoạt qua
+  email. Dùng Better Auth (`src/lib/auth.ts`), chỉ đăng nhập bằng email và mật
+  khẩu.
 </Callout>
 
 ## Tạo và kích hoạt tài khoản
@@ -18,26 +16,29 @@ description: Nhận tài khoản, đăng nhập, đặt lại mật khẩu, và 
   chart={`
 sequenceDiagram
     autonumber
-    actor Admin as Admin / Đội trưởng
+    actor Admin as SUPER_ADMIN
     actor Member as Thành viên
     participant App
     participant Resend
 
-    Admin->>App: createUser (roster:create)
-    App->>App: signUpEmail với mật khẩu tạm, thêm dòng player/coach
-    App->>Resend: requestPasswordReset → "Create a new password"
-    Resend-->>Member: Link kèm token, redirectTo /new-password
-    Member->>App: /new-password?token=... đặt mật khẩu mới
-    App-->>Member: resetPassword ok → router.push('/login')
+    Admin->>App: createAccount (accounts:create)
+    App->>App: tạo user chưa có mật khẩu, mở lần tham gia, thêm dòng player/coach
+    App->>Resend: link "Create a new password"
+    Resend-->>Member: link kèm token tới /new-password
+    Member->>App: đặt mật khẩu
+    App-->>Member: quay về /login
 
 `}
 />
 
-- **Yêu cầu mật khẩu** (kiểm tra ngay khi gõ trên `/new-password`): 8–128 ký
-  tự, có ít nhất một chữ cái, một chữ số và một ký tự đặc biệt.
-- `LoginSchema` chỉ kiểm tra độ dài.
+- Tài khoản chưa có mật khẩu cho tới khi thành viên tự đặt, nên không ai đăng
+  nhập thay họ được.
+- Không có email thì thành viên được ghi là "No email"; thêm email sau ở trang
+  Tài khoản sẽ gửi link. **Send link** gửi lại link, hoặc dùng để đặt lại mật
+  khẩu.
+- Quy tắc mật khẩu: 8–128 ký tự, có chữ cái, chữ số và ký tự đặc biệt.
 
-## Đăng nhập và phiên đăng nhập
+## Đăng nhập và phiên
 
 <Mermaid
   chart={`
@@ -48,10 +49,10 @@ sequenceDiagram
     participant Auth as Better Auth
     User->>Login: email + mật khẩu
     Login->>Auth: authClient.signIn.email
-    alt sai thông tin hoặc thử quá nhiều lần (3/phút mỗi IP)
-        Auth-->>Login: báo lỗi ngay dưới form
-    else đúng
-        Auth-->>User: cookie phiên (tiền tố sgr) + cookie cache có chữ ký
+    alt sai hoặc bị giới hạn (3 lần/phút mỗi IP)
+        Auth-->>Login: báo lỗi ngay trên form
+    else hợp lệ
+        Auth-->>User: cookie phiên (sgr) + cookie cache có chữ ký
         User->>Login: chuyển tới /dashboard
     end
 `}
@@ -60,29 +61,29 @@ sequenceDiagram
 <TypeTable
   type={{
     'session.expiresIn': {
-      type: '3600 s',
-      description: 'Thời hạn của phiên đăng nhập (COOKIE.expires).',
+      type: '1 giờ',
+      description: 'Thời hạn phiên đăng nhập (COOKIE.expires).',
       required: true,
     },
     'session.cookieCache.maxAge': {
-      type: '3600 s',
-      description: 'Cache có chữ ký để proxy đọc mà không cần hỏi DB.',
+      type: '1 giờ',
+      description: 'Bản cache có chữ ký, proxy đọc mà không cần hỏi database.',
       required: true,
     },
-    'rateLimit (toàn cục)': {
+    'rateLimit (chung)': {
       type: '100 / 10 s',
-      description: 'Để rộng tay, vì /get-session được gọi rất thường xuyên.',
+      description: 'Để rộng, cho các lần gọi /get-session liên tục.',
       required: true,
     },
-    'rateLimit (route đăng nhập)': {
-      type: '3 / 60 s per IP',
+    'rateLimit (đăng nhập, mật khẩu)': {
+      type: '3 / 60 s mỗi IP',
       description: '/sign-in/*, /request-password-reset, /reset-password.',
       required: true,
     },
   }}
 />
 
-## Kiểm tra từng request
+## Kiểm tra request
 
 <Mermaid
   chart={`
@@ -96,16 +97,14 @@ flowchart TD
     E -- không --> X[forbidden]
     E -- có --> O{Kiểm tra sở hữu?}
     O -- không khớp --> X
-    O -- ok --> S[Action chạy]
+    O -- khớp --> S[Action chạy]
 `}
 />
 
-- **Proxy** (`src/proxy.ts`): kiểm tra cookie, cache còn hạn, quyền `view`; chỉ
-  chạy khi chuyển trang. Request `next-action` không đi qua lớp này.
-- **`withAuth` / `withResource`** (`src/actions/auth.ts`): nằm trong mọi server
-  action. Chưa đăng nhập → `/login`; thiếu quyền → `forbidden()`.
-- **Phiên phía client**: `usePermissions` và `Authorized` chỉ ẩn bớt nút bấm.
-  Không bao giờ được tin.
+- **Proxy** kiểm tra cookie, cache và quyền `view`, chỉ khi chuyển trang.
+- **`withResource`** chạy bên trong mọi server action, đây mới là chốt chặn
+  thật.
+- **Phía client** chỉ ẩn bớt nút.
 
 Chi tiết và ma trận quyền: [Vai trò & Quyền](/docs/vi/access/roles-permissions).
 
@@ -115,14 +114,11 @@ Chi tiết và ma trận quyền: [Vai trò & Quyền](/docs/vi/access/roles-per
   chart={`
 flowchart LR
     A["/login"] -->|Forgot password?| B["/forgot-password"]
-    B -->|authClient.requestPasswordReset| C[Đã gửi email]
+    B -->|requestPasswordReset| C[Đã gửi email]
     C --> D["/new-password?token=..."]
-    D -->|authClient.resetPassword| A
+    D -->|resetPassword| A
 `}
 />
 
-- Kích hoạt tài khoản và đặt lại mật khẩu dùng chung một handler
-  `sendResetPassword`.
-- Cả hai email đều có tiêu đề "Create a new password".
-- Nếu bạn đã đăng nhập mà mở một trang đăng nhập/đặt mật khẩu, bạn sẽ được
-  chuyển về `/dashboard`.
+Kích hoạt và đặt lại mật khẩu dùng chung một email, "Create a new password".
+Đang đăng nhập mà mở link này thì sẽ được chuyển về `/dashboard`.

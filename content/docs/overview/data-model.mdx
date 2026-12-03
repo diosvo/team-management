@@ -5,7 +5,7 @@ description: Entities, relationships and deletion behaviour, as defined in src/d
 
 <Callout type="info" title="Source of truth">
 
-- `src/drizzle/schema/`: 15 modules, 23 tables.
+- `src/drizzle/schema/`: 15 modules, 24 tables.
 - All tables have `created_at` / `updated_at` (omitted below);
   `report_history` has only `created_at`.
 - Column types render on each feature page via `AutoTypeTable`.
@@ -51,6 +51,8 @@ erDiagram
     team ||--o{ test_type : "defines"
     test_type ||--o{ test_result : "measured as"
     player ||--o{ test_result : "records"
+    player ||--o{ test_note : "coaching notes"
+    test_type |o--o{ test_note : "focus area"
 `}
 />
 
@@ -203,12 +205,16 @@ omitted from the diagram.
         'Google Drive link metadata (no file bytes); drive_id unique per team (team_document_drive_id).',
       required: true,
     },
-    'test_type, test_result': {
+    'test_type, test_result, test_note': {
       type: 'Performance',
       description: (
         <ul>
           <li>Per-team test definitions; name unique per team.</li>
           <li>Decimal measurements per player and date.</li>
+          <li>
+            Coaching notes with an optional goal; a deleted test type leaves a
+            general note.
+          </li>
         </ul>
       ),
       required: true,

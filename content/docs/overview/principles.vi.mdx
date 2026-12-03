@@ -31,8 +31,9 @@ Bảng phân quyền và quy tắc đầy đủ:
 ## Chỉ gửi cho client đúng những gì cần hiện
 
 - Server Component chỉ đọc các cột được hiển thị, không lấy cả dòng.
-- `getRoster` trả về `RosterUser`: tên, email, vai trò, trạng thái, số áo.
-- Ngày sinh, số điện thoại và CMND/CCCD nằm lại trên server, trừ trang hồ sơ
+- `getRoster` trả về `RosterUser`: tên, email, vai trò, trạng thái, đã xác
+  minh hay chưa, vị trí và thông tin áo.
+- Ngày sinh, số điện thoại và CCCD nằm lại trên server, trừ trang hồ sơ
   cá nhân (có quy tắc sở hữu riêng).
 - Layout cần đăng nhập chỉ đưa `session.user` vào `SessionProvider`, không bao
   giờ đưa token của phiên.

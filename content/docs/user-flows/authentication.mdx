@@ -1,14 +1,12 @@
 ---
 title: Authentication
-description: How a member gets an account, signs in, resets a password, and how every request is gated.
+description: How a member gets an account, signs in and resets a password, and how every request is gated.
 ---
 
 <Callout type="info" title="Invite-only">
-
-- No sign-up page: an admin or captain creates the account from Roster.
-- The member activates it via the reset email.
-- Better Auth (`src/lib/auth.ts`), Drizzle adapter, email + password only.
-
+  No sign-up page. SUPER_ADMIN creates the account on
+  [Accounts](/docs/features/settings/accounts), and the member activates it from
+  an email. Better Auth (`src/lib/auth.ts`), email and password only.
 </Callout>
 
 ## Provisioning and activation
@@ -17,24 +15,27 @@ description: How a member gets an account, signs in, resets a password, and how 
   chart={`
 sequenceDiagram
     autonumber
-    actor Admin as Admin / Captain
+    actor Admin as SUPER_ADMIN
     actor Member
     participant App
     participant Resend
 
-    Admin->>App: createUser (roster:create)
-    App->>App: signUpEmail with temporary password, insert player/coach row
-    App->>Resend: requestPasswordReset → "Create a new password"
-    Resend-->>Member: Link with token, redirectTo /new-password
-    Member->>App: /new-password?token=... submit password
-    App-->>Member: resetPassword ok → router.push('/login')
+    Admin->>App: createAccount (accounts:create)
+    App->>App: create user without a password, open stint, player/coach row
+    App->>Resend: "Create a new password" link
+    Resend-->>Member: link with token to /new-password
+    Member->>App: set a password
+    App-->>Member: back to /login
 
 `}
 />
 
-- **Password rules** (live on `/new-password`): 8–128 chars, at least one
-  letter, one number and one special character.
-- `LoginSchema` only enforces the length.
+- The account has no password until the member sets one, so nobody can sign
+  in as them before that.
+- Without an email the member is kept as "No email"; adding one later on
+  Accounts sends the link. **Send link** re-sends it, or resets a password.
+- Password rules: 8–128 characters, with a letter, a number and a special
+  character.
 
 ## Sign-in and session
 
@@ -47,10 +48,10 @@ sequenceDiagram
     participant Auth as Better Auth
     User->>Login: email + password
     Login->>Auth: authClient.signIn.email
-    alt invalid or rate-limited (3/min per IP)
+    alt wrong or rate-limited (3/min per IP)
         Auth-->>Login: error shown inline
     else valid
-        Auth-->>User: session cookie (prefix sgr) + signed cookie cache
+        Auth-->>User: session cookie (sgr) + signed cookie cache
         User->>Login: redirect to /dashboard
     end
 `}
@@ -59,21 +60,21 @@ sequenceDiagram
 <TypeTable
   type={{
     'session.expiresIn': {
-      type: '3600 s',
+      type: '1 hour',
       description: 'Session lifetime (COOKIE.expires).',
       required: true,
     },
     'session.cookieCache.maxAge': {
-      type: '3600 s',
-      description: 'Signed cache read by the proxy without a DB round-trip.',
+      type: '1 hour',
+      description: 'Signed cache the proxy reads without the database.',
       required: true,
     },
     'rateLimit (global)': {
       type: '100 / 10 s',
-      description: 'Loose, to survive frequent /get-session calls.',
+      description: 'Loose, so frequent /get-session calls pass.',
       required: true,
     },
-    'rateLimit (credential routes)': {
+    'rateLimit (credentials)': {
       type: '3 / 60 s per IP',
       description: '/sign-in/*, /request-password-reset, /reset-password.',
       required: true,
@@ -99,12 +100,9 @@ flowchart TD
 `}
 />
 
-- **Proxy** (`src/proxy.ts`): cookie, cache freshness, `view` check; on
-  navigations only. `next-action` requests skip it.
-- **`withAuth` / `withResource`** (`src/actions/auth.ts`): inside every server
-  action. No session → `/login`; no permission → `forbidden()`.
-- **Client session**: `usePermissions` and `Authorized` hide controls. Never
-  trusted.
+- **Proxy** checks the cookie, its cache and `view`, on navigations only.
+- **`withResource`** runs inside every server action and is the real gate.
+- **Client** checks only hide controls.
 
 Details and the matrix: [Roles & Permissions](/docs/access/roles-permissions).
 
@@ -114,12 +112,11 @@ Details and the matrix: [Roles & Permissions](/docs/access/roles-permissions).
   chart={`
 flowchart LR
     A["/login"] -->|Forgot password?| B["/forgot-password"]
-    B -->|authClient.requestPasswordReset| C[Email sent]
+    B -->|requestPasswordReset| C[Email sent]
     C --> D["/new-password?token=..."]
-    D -->|authClient.resetPassword| A
+    D -->|resetPassword| A
 `}
 />
 
-- One `sendResetPassword` handler serves activation and reset.
-- Both emails share the subject "Create a new password".
-- A logged-in user on any auth route is redirected to `/dashboard`.
+Activation and reset share one email, "Create a new password". A signed-in
+user who opens the link lands on `/dashboard`.

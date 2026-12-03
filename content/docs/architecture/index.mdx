@@ -7,7 +7,7 @@ description: C4 level 1. Who uses the portal and which external systems it depen
   teams. It runs in Docker on a single VPS, behind Caddy.
 - Pages are React Server Components; PostgreSQL is reached through Drizzle.
 - Every write is a **server action** guarded by `withResource`.
-- No public sign-up: an admin or captain provisions accounts.
+- No public sign-up: SUPER_ADMIN creates accounts on the Accounts page.
 - Invitees activate through a password-reset email.
 - The UI speaks English and Vietnamese (next-intl); so do these docs.
 
@@ -43,7 +43,7 @@ Documented with the [C4 model](https://c4model.com), one level per page:
 C4Context
   title System context for the Team Management Portal
 
-Person(admin, "Admin / Captain", "Provisions accounts, manages the club")
+Person(admin, "Admin / Captain", "Admin creates accounts; both run the club")
 System(portal, "Team Management Portal", "Rosters, training, attendance, matches, reports")
 Person(member, "Coach / Player / Guest", "Views and records team data")
 
@@ -66,7 +66,7 @@ UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
     'Admin / Captain': {
       type: 'person',
       description:
-        'SUPER_ADMIN or captain PLAYER. Adds users, edits settings, schedules reports.',
+        'SUPER_ADMIN or a captain. Only SUPER_ADMIN creates accounts and edits club settings; both schedule reports.',
       required: true,
     },
     'Coach / Player / Guest': {

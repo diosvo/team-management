@@ -5,8 +5,8 @@ description: How the Playwright suite is laid out, which helpers to reuse, and h
 
 <Callout title="Suite size">
 
-- 21 specs, 578 `test(`, counted with `grep`; re-count on change.
-- 19 functional (576 tests, `playwright.config.ts`).
+- 22 specs, 586 `test(`, counted with `grep`; re-count on change.
+- 20 functional (584 tests, `playwright.config.ts`).
 - 2 visual (`playwright.visual.config.ts`).
 
 </Callout>
@@ -23,9 +23,9 @@ flowchart TD
     root["e2e/"] --> auth["auth/ — login, forgot-password, new-password (87)"]
     root --> overview["overview/ — dashboard, team-rule (66)"]
     root --> perf["performance/ — periodic-testing, add-result, test-types (137)"]
-    root --> res["resources/ — assets, emails (34)"]
+    root --> res["resources/ — assets, emails (35)"]
     root --> settings["settings/ — teams, leagues, locations (76)"]
-    root --> tm["team-management/ — roster, jersey-order, training, attendance, registration, matches (165)"]
+    root --> tm["team-management/ — roster, jersey-order, training, attendance, registration, matches (166)"]
     root --> cc["cross-cutting.spec.ts — shared behaviours (17)"]
     root --> setup["setup/ — auth.ts, helpers.ts, pom.ts"]
     root --> visual["visual/ — public.spec.ts, app.spec.ts + __screenshots__"]

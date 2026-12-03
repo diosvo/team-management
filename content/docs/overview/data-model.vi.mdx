@@ -5,7 +5,7 @@ description: Thực thể, quan hệ và chuyện gì xảy ra khi xoá, theo đ
 
 <Callout type="info" title="Đâu là bản chuẩn">
 
-- `src/drizzle/schema/`: 14 module, 22 bảng.
+- `src/drizzle/schema/`: 15 module, 24 bảng.
 - Mọi bảng có `created_at` / `updated_at` (không liệt kê bên dưới);
   `report_history` chỉ có `created_at`.
 - Kiểu của từng cột được hiện trên từng trang tính năng qua `AutoTypeTable`.
@@ -32,6 +32,7 @@ erDiagram
     user ||--o{ user_team : "vào / rời đội"
     team ||--o{ asset : "sở hữu"
     user |o--o{ asset : "assigned_to"
+    team ||--o{ document : "lưu link"
 `}
 />
 
@@ -49,6 +50,8 @@ erDiagram
     player ||--o{ attendance : "mỗi buổi một dòng"
     team ||--o{ test_type : "định nghĩa"
     test_type ||--o{ test_result : "có kết quả"
+    player ||--o{ test_note : "ghi chú của HLV"
+    test_type |o--o{ test_note : "nội dung cần tập"
     player ||--o{ test_result : "ghi nhận"
 `}
 />
@@ -199,12 +202,16 @@ không có trong sơ đồ.
         'Dụng cụ của đội; tên không trùng trong đội (team_asset_name); assigned_to trỏ tới user.',
       required: true,
     },
-    'test_type, test_result': {
+    'test_type, test_result, test_note': {
       type: 'Thể lực',
       description: (
         <ul>
           <li>Bài kiểm tra của từng đội; tên không trùng trong đội.</li>
           <li>Kết quả dạng decimal theo cầu thủ và ngày.</li>
+          <li>
+            Ghi chú của HLV, có thể kèm mục tiêu; xóa bài kiểm tra thì ghi chú
+            vẫn còn, thành ghi chú chung.
+          </li>
         </ul>
       ),
       required: true,

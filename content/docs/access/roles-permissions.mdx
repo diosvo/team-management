@@ -3,12 +3,10 @@ title: Roles & Permissions
 description: The three auth layers, the generated role × resource matrix, and the per-record ownership checks.
 ---
 
-Who can do what, and where each rule is enforced.
-
 - Three layers gate a request; only the server-action layer is authoritative.
-- The matrix is code: `ROLE_CONFIG`, `CAPTAIN_PERMISSIONS` in
-  `src/utils/permissions.ts`.
-- The table below is rendered from it, so it cannot drift.
+- The rules live in `ROLE_CONFIG` and `CAPTAIN_PERMISSIONS`
+  (`src/utils/permissions.ts`). The matrix below is rendered from them, so it
+  can't drift.
 
 ## Roles
 
@@ -17,38 +15,31 @@ Who can do what, and where each rule is enforced.
     GUEST: {
       type: 'role',
       description:
-        'Trialist or visitor. Read-only on dashboard, achievements, roster, matches.',
+        'Visitor or trialist. Views dashboard, achievements, roster (masked names), matches, teams, leagues and locations.',
       required: true,
     },
     PLAYER: {
       type: 'role',
       description:
-        'Team member. Views most pages, submits own leave requests, edits own profile.',
+        'Team member. Views most pages and their own performance, submits their own leave, edits their own profile.',
       required: true,
     },
     COACH: {
       type: 'role',
-      description: (
-        <ul>
-          <li>
-            Staff: creates and edits training, attendance, matches,
-            achievements.
-          </li>
-          <li>Owns periodic testing.</li>
-        </ul>
-      ),
+      description:
+        'Staff. Runs training, attendance, matches, registration, achievements, assets and documents; owns periodic testing.',
       required: true,
     },
     SUPER_ADMIN: {
       type: 'role',
       description:
-        'Every action on every entry of RESOURCES (computed, not listed).',
+        'Every action on every resource, including the admin-only Emails and Accounts.',
       required: true,
     },
     Captain: {
       type: 'flag on PLAYER',
       description:
-        'The session user has is_captain (persisted on player). Additive grants only.',
+        'player.is_captain, added to session.user. Adds team rule, jersey order, matches, registration, periodic testing and report schedules.',
       required: true,
     },
   }}
@@ -59,62 +50,55 @@ Who can do what, and where each rule is enforced.
 <Tabs items={['1. Proxy', '2. withResource', '3. Client']}>
 <Tab value="1. Proxy">
 
-`src/proxy.ts` runs on page navigations only.
+`src/proxy.ts` runs on page navigations only. Server actions, `/api`,
+`/llms*` and static files skip it; `/docs/*` only gets the language rewrite.
 
-- **Skipped:** server actions (`next-action` header) pass through.
-- **Excluded by matcher:** `/api`, `/llms*`, static assets.
-- **`/docs/*`:** public; only gets the language rewrite.
+- No `sgr` session cookie on a protected route → `/login`.
+- A cookie on `/` or an auth route → `/dashboard`.
+- Cookie cache expired (1 hour) → `/login`.
+- `can(role, resource, 'view')` fails → `/forbidden`. The resource is the
+  first path segment (`/periodic-testing/add-result` → `periodic-testing`).
 
-Redirects:
-
-- **No session cookie** (`getSessionCookie`, prefix `sgr`) on a protected
-  route → `/login`.
-- **Cookie on** `/`, `/login`, `/forgot-password`, `/new-password` →
-  `/dashboard`.
-- **Cookie but `getCookieCache` empty** (1-hour cache expired) → `/login`.
-- **`can(role, resource, 'view')` fails** → `/forbidden`. Resource comes from
-  the path prefix (`/periodic-testing/add-result` → `periodic-testing`).
-- Only `view` is checked, by role only; Captain adds no `view` grant.
+It checks `view` by role only, so the captain flag never opens a page.
 
 </Tab>
 <Tab value="2. withResource">
 
-`src/actions/auth.ts`. The only layer that cannot be bypassed.
+`src/actions/auth.ts`, the layer that can't be bypassed.
 
-- **`verifySession()`:** React-`cache`d `auth.api.getSession`; once per
-  request.
-- **`withAuth(fn)`:** no session → `/login`; injects `session.user` as first
-  arg. Reads use it directly.
-- **`withResource(resource)(actions, fn)`:** wraps `withAuth`, builds
-  `defineAbility(user.role, user.is_captain)`.
-- **`is_captain`:** not a `user` column. The Better Auth `customSession` plugin
-  in `src/lib/auth.ts` reads `player.is_captain` (`isCaptain`) and adds it to
-  `session.user`; the client gets it through `customSessionClient`.
-- Calls `forbidden()` unless `canAll` holds for every listed action.
+- `verifySession()` reads the session once per request (React `cache`).
+- `withAuth(fn)` sends a signed-out caller to `/login` and passes
+  `session.user` as the first argument.
+- `withResource(resource)(actions, fn)` builds
+  `defineAbility(user.role, user.is_captain)` and calls `forbidden()` unless
+  every listed action is allowed.
+- `is_captain` comes from the `customSession` plugin in `src/lib/auth.ts`,
+  which reads `player.is_captain`.
 
 ```ts
-const roster = withResource('roster');
-export const createUser = roster(['create'], async (user, values) => { ... });
+const matches = withResource('matches');
+export const saveMatchPlayerStats = matches(['edit'], async (user, values) => {
+  // ...
+});
 ```
 
-This authorizes a resource, not a record. See [Ownership checks](#ownership-checks).
+This authorizes a resource, not a record. See
+[Ownership checks](#ownership-checks).
 
 </Tab>
 <Tab value="3. Client">
 
-UX only; never trusted.
+UX only, never trusted.
 
-- **Session:** the protected layout passes only `session.user` to
-  `SessionProvider`; the token never reaches the client.
-- **Freshness:** `authClient.useSession()` keeps it fresh afterwards.
-- **`usePermissions`:** derives the same `Ability` from that user.
-- **`Authorized`:** renders `children` only when the check passes; `fallback`,
-  `loading` slots, `mode="all" | "any"`.
-- **`Visibility`:** plain show/hide around React `Activity`; knows no roles.
+- The protected layout passes only `session.user` to `SessionProvider`; the
+  token never reaches the browser.
+- `usePermissions` derives the same `Ability` from that user.
+- `<Authorized resource action>` renders its children only when the check
+  passes (`mode="all" | "any"`, with `fallback` and `loading` slots).
 
 ```tsx
 <Authorized resource="roster" action="create">
-  <AddButton />
+  <JerseyOrderButton />
 </Authorized>
 ```
 
@@ -125,107 +109,67 @@ UX only; never trusted.
 
 <PermissionMatrix />
 
-- `all` = view, create, edit, delete.
-- `emails` and `accounts` are admin-only pages.
-- The sidebar hides any page the role can't open; **Test Types** needs
+- `all` means view, create, edit and delete.
+- The sidebar hides pages the role can't open; **Test Types** also needs
   `periodic-testing:create`.
 
 ## Ownership checks
 
-- The matrix gates a resource, never a specific row.
-- Where the row matters, the action compares it with the injected `user`.
-- Mismatch → `forbidden()`. Rules in code today:
+The matrix gates a resource, never a row. Where the row matters, the action
+compares it with the session and calls `forbidden()` on a mismatch:
 
 <TypeTable
   type={{
     submitLeave: {
       type: 'attendance:create',
-      description: (
-        <ul>
-          <li>
-            <code>PLAYER</code> (captain included): only{' '}
-            <code>values.player_id === user.id</code>.
-          </li>
-          <li>
-            <code>COACH</code> and <code>SUPER_ADMIN</code>: anyone.
-          </li>
-        </ul>
-      ),
+      description: 'A PLAYER (captain included) only for themselves.',
       required: true,
     },
-    getUserProfile: {
-      type: 'withAuth',
-      description: (
-        <ul>
-          <li>
-            <code>GUEST</code> forbidden.
-          </li>
-          <li>
-            <code>viewOnly</code>: an admin viewing themself.
-          </li>
-          <li>
-            <code>viewOnly</code>: a player/coach viewing someone else.
-          </li>
-        </ul>
-      ),
-      required: true,
-    },
-    updatePersonalInfo: {
-      type: 'profile:edit',
-      description: 'Non-admins: own user_id only.',
-      required: true,
-    },
-    updateTeamInfo: {
-      type: 'profile:edit',
-      description: (
-        <ul>
-          <li>
-            Non-admins: own <code>user_id</code> only.
-          </li>
-          <li>
-            Submitted <code>role</code> must equal the caller’s current role.
-          </li>
-        </ul>
-      ),
-      required: true,
-    },
-    uploadAvatar: {
-      type: 'profile:edit',
-      description: (
-        <ul>
-          <li>
-            Own <code>user_id</code> for every role.
-          </li>
-          <li>
-            <code>old_path</code> must equal the stored image.
-          </li>
-          <li>
-            A <code>users/&lt;id&gt;</code> prefix test could match another user
-            (random key suffix).
-          </li>
-        </ul>
-      ),
+    'getUserProfile · update* · uploadAvatar': {
+      type: 'profile',
+      description:
+        'GUEST is forbidden. Non-admins only touch their own user_id and can’t change their role. old_path must equal the stored image.',
       required: true,
     },
     getAvatar: {
       type: 'profile:view',
+      description: 'Only paths under users/.',
+      required: true,
+    },
+    'getPerformanceIdentity · getPlayer*': {
+      type: 'performance:view',
+      description: 'Players see only themselves; SUPER_ADMIN sees anyone.',
+      required: true,
+    },
+    'getMatchPlayerStats · saveMatchPlayerStats': {
+      type: 'matches',
       description:
-        'Path must start with users/; rejects probes for other private files.',
+        'The match must be the caller’s team’s home game, and every player must be on that team.',
+      required: true,
+    },
+    'progression actions': {
+      type: 'periodic-testing',
+      description: 'isPlayerInTeamScope checks the player is on your team.',
+      required: true,
+    },
+    'updateAccount · removeAccount …': {
+      type: 'accounts',
+      description: 'SUPER_ADMIN can’t edit or remove their own account here.',
       required: true,
     },
   }}
 />
 
-Patterns that generalise:
+Patterns that hold everywhere:
 
-- **Never trust payload identifiers.** `team_id` always comes from the session.
-- **`role` is privileged.** Only SUPER_ADMIN may change it.
-- **Prefixes are not ownership.**
+- **Never trust ids in the payload.** `team_id` always comes from the session.
+- **`role` is privileged.** Only SUPER_ADMIN can change it.
+- **A path prefix is not ownership.** Compare exact values.
 - **Narrow reads.** `getRoster` selects only the columns the table shows.
 
 ## `usePermissions`
 
-Client hook in `src/hooks/use-permissions.ts`. Returns `NO_ACCESS` (every
-check false) until a role is known.
+Client hook in `src/hooks/use-permissions.ts`. Every check is false until a
+role is known.
 
 <AutoTypeTable path="src/hooks/use-permissions.ts" name="PermissionsResult" />

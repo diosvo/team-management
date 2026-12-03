@@ -1,51 +1,48 @@
 ---
 title: Team Management
-description: How roster, training, attendance, leagues, registration and matches hand off to each other.
+description: How accounts, roster, training, attendance, leagues, registration and matches hand off to each other.
 ---
 
-<Callout type="info" title="Scope">
+Per-page detail lives in the [feature specs](/docs/features). This page covers
+the hand-offs and who drives each step.
 
-- Per-page detail: [Team Management specs](/docs/features/team-management/roster).
-- This page covers hand-offs and which role drives each step.
-
-</Callout>
-
-## From roster to match day
+## From account to match day
 
 <Mermaid
   chart={`
 flowchart TD
-    subgraph CA["Captain / Admin"]
-        R[Roster: invite, remove] --> REG[Registration: PDF / CSV for a league]
+    subgraph AD["SUPER_ADMIN"]
+        AC[Accounts: create, remove] --> R[Roster]
+        LG[Leagues: enrol team, pick players]
     end
-    subgraph AD["Admin"]
-        LG[Leagues: enrol team, pick players] --> REG
+    subgraph CA["Captain / Admin"]
+        REG[Registration: PDF / CSV for a league]
     end
     subgraph CO["Coach"]
         T[Training: schedule] --> A[Attendance: per session]
-        M[Matches: schedule, then results]
+        M[Matches: schedule, results, box score]
         PT[Periodic Testing]
     end
     R --> T
+    LG --> REG
     LG --> M
-    A --> D[Dashboard]
+    A --> D[Dashboard and player performance]
     M --> D
     PT --> D
 `}
 />
 
-- **Roster** (`createUser`, `removeUser`, gated by `roster`): where a member
-  starts; every other page reads `user` / `player` from it.
-- **Leagues** (`upsertLeague`, admin only): enrols the caller's team via
-  `league_team`; syncs picked players into `league_team_roster` (persisted).
-- **Registration** (`registration:create`, captain and admin): fills an
-  optional PDF template's AcroForm from active players and leagues.
-- Exports PDF or CSV; saved registrations live in `localStorage`, not the DB.
-- **Matches** (`upsertMatch`, gated by `matches`): home is the caller's team,
-  away an external team, plus optional `league_id`; none means a friendly.
-- A match starts `scheduled` and feeds **Upcoming Matches**; once `completed`
-  with a score it counts toward Dashboard win rate and results.
-- A team that appears in any match can't be deleted.
+- **Accounts** (`createAccount`, SUPER_ADMIN): where a member starts. Roster
+  and every picker read `user` / `player` from it.
+- **Leagues** (`upsertLeague`, SUPER_ADMIN): enrols the team through
+  `league_team` and saves picked players in `league_team_roster`.
+- **Registration** (`registration:create`): fills a PDF form or a CSV from
+  active players and leagues. Saved registrations stay in the browser
+  (`localStorage`), not the database.
+- **Matches** (`upsertMatch`): home is the caller's team, away an opponent,
+  with an optional league. A `completed` match counts toward the dashboard and
+  can get a box score on `/matches/stats`. A team that played a match can't be
+  deleted.
 
 ## Training and attendance
 
@@ -58,39 +55,37 @@ sequenceDiagram
     participant App
 
     Coach->>App: upsertSession (training:create)
-    Note over App: fails without a team head coach<br/>new sessions get coach_id = head coach
-    App-->>Player: Session appears in Training
-    opt cannot attend
-        Player->>App: submitLeave (attendance:create, own player_id only)
+    Note over App: needs a team head coach,<br/>who becomes the session's coach
+    App-->>Player: session shows in Training
+    opt can't attend
+        Player->>App: submitLeave (own player_id only)
     end
     Coach->>App: updateStatus per player (attendance:edit)
-    App->>App: revalidate attendances → dashboard rate and reasons
+    App->>App: dashboard rate and reasons refresh
 
 `}
 />
 
-Database constraints:
-
-- One record per `(player, session)`.
-- Leave request: `session_id = null`, unique per `(player, date)`.
-- Rescheduling a session cascades the new `date` into its attendance rows.
+- One attendance record per player and session.
+- A leave request without a session is unique per player and date.
+- Moving a session to a new date moves its attendance rows with it.
 
 ## Who runs what
 
 <TypeTable
   type={{
-    'Invite or remove members': {
-      type: 'Captain, SUPER_ADMIN',
-      description: 'roster:create / roster:delete',
+    'Create or remove members': {
+      type: 'SUPER_ADMIN',
+      description: 'accounts:create / accounts:delete',
       required: true,
     },
-    'Enrol team and players in a league': {
+    'Enrol the team in a league': {
       type: 'SUPER_ADMIN',
-      description: 'leagues:create / leagues:edit through upsertLeague',
+      description: 'leagues:create / leagues:edit',
       required: true,
     },
     'Generate a registration': {
-      type: 'Captain, SUPER_ADMIN',
+      type: 'Captain, COACH, SUPER_ADMIN',
       description: 'registration:create',
       required: true,
     },
@@ -100,8 +95,8 @@ Database constraints:
       required: true,
     },
     'Submit a leave request': {
-      type: 'PLAYER, Captain, COACH, SUPER_ADMIN',
-      description: 'attendance:create; players only for their own player_id',
+      type: 'PLAYER, COACH, SUPER_ADMIN',
+      description: 'attendance:create; players only for themselves',
       required: true,
     },
     'Mark attendance': {
@@ -117,5 +112,4 @@ Database constraints:
   }}
 />
 
-Derived from `ROLE_CONFIG` and `CAPTAIN_PERMISSIONS`. Full matrix:
-[Roles & Permissions](/docs/access/roles-permissions#permission-matrix).
+Full matrix: [Roles & Permissions](/docs/access/roles-permissions#permission-matrix).

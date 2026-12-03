@@ -8,7 +8,8 @@ description: C4 cấp 1. Ai dùng portal, và portal cần tới những hệ th
 - Trang là React Server Component, đọc ghi PostgreSQL qua Drizzle.
 - Muốn ghi dữ liệu thì phải qua **server action**, và action nào cũng có
   `withResource` gác cổng.
-- Không có chỗ tự đăng ký: admin hoặc đội trưởng tạo tài khoản cho từng người.
+- Không có chỗ tự đăng ký: SUPER_ADMIN tạo tài khoản cho từng người ở trang
+  Tài khoản.
 - Người được mời sẽ nhận email đặt mật khẩu để kích hoạt tài khoản.
 - Giao diện có cả tiếng Anh lẫn tiếng Việt (next-intl), bộ docs này cũng vậy.
 
@@ -45,7 +46,7 @@ cấp:
 C4Context
   title Bối cảnh hệ thống của Team Management Portal
 
-Person(admin, "Admin / Đội trưởng", "Tạo tài khoản, quản lý CLB")
+Person(admin, "Admin / Đội trưởng", "Admin tạo tài khoản; cả hai lo việc CLB")
 System(portal, "Team Management Portal", "Danh sách đội, buổi tập, điểm danh, trận đấu, báo cáo")
 Person(member, "HLV / Cầu thủ / Khách", "Xem và nhập dữ liệu đội")
 
@@ -68,7 +69,7 @@ UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
     'Admin / Đội trưởng': {
       type: 'person',
       description:
-        'SUPER_ADMIN, hoặc cầu thủ làm đội trưởng. Thêm người dùng, chỉnh cài đặt, đặt lịch báo cáo.',
+        'SUPER_ADMIN, hoặc cầu thủ làm đội trưởng. Chỉ SUPER_ADMIN tạo tài khoản và chỉnh cài đặt CLB; cả hai đều đặt lịch báo cáo được.',
       required: true,
     },
     'HLV / Cầu thủ / Khách': {

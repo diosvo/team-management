@@ -29,7 +29,8 @@ Full matrix and rules: [Roles & Permissions](/docs/access/roles-permissions).
 ## Send the client only what it renders
 
 - Server Components read only the displayed columns, never whole rows.
-- `getRoster` returns `RosterUser`: name, email, role, state, jersey number.
+- `getRoster` returns `RosterUser`: name, email, role, state, verified flag,
+  position and jersey details.
 - Date of birth, phone and citizen ID stay on the server, except on the
   profile page (own ownership rule).
 - The protected layout passes only `session.user` to `SessionProvider`,

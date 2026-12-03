@@ -10,13 +10,17 @@ description: Những gì đã có, những gì sắp làm, và những gì cố 
 ## Đã phát hành
 
 - **Tính năng:** mọi trang trong [danh mục tính năng](/docs/vi/features):
-  - Bảng tổng quan (báo cáo PDF), Báo cáo, Thành tích, Nội quy đội, Danh sách
-    đội, Buổi tập.
-  - Điểm danh, Đăng ký giải, Trận đấu, Kiểm tra định kỳ, Dụng cụ của đội, Email.
-  - Đội bóng, Giải đấu, Sân tập, Hồ sơ cá nhân, Trang đăng nhập.
+  - Bảng tổng quan (báo cáo PDF), Báo cáo, Nội quy đội, Danh sách đội (đặt
+    áo), Điểm danh, Đăng ký giải, Thành tích.
+  - Buổi tập, Trận đấu (thống kê cầu thủ), Kiểm tra định kỳ (tiến bộ).
+  - Dụng cụ của đội, Tài liệu, Đội bóng, Giải đấu, Sân tập, Email, Tài khoản.
+  - Hồ sơ, Phong độ cầu thủ, Trang đăng nhập.
 - **Nền tảng:**
-  - Better Auth (giới hạn số lần thử đăng nhập), Vercel Blob, Resend.
-  - PDF bằng Puppeteer và `pdf-lib`.
+  - Docker Compose trên một VPS: Postgres, Caddy, cron lo backup và báo cáo.
+  - Better Auth (giới hạn số lần thử đăng nhập), lưu file riêng tư, Resend,
+    Google Drive.
+  - PDF bằng Puppeteer và `pdf-lib`; giao diện tiếng Anh và tiếng Việt
+    (next-intl).
   - Giao diện co giãn trên điện thoại, máy tính bảng và laptop.
 - **Mô hình dữ liệu:**
   - `0008` số áo không trùng trong mỗi đội.
@@ -32,6 +36,11 @@ description: Những gì đã có, những gì sắp làm, và những gì cố 
   - `0017` gộp bảng `rule` vào `team.rule_content`.
   - `0018` `match.status` (scheduled, completed, cancelled), chỉ trận đã đấu
     mới có tỉ số; `match.home_team` / `away_team` chặn xóa đội đã có trận.
+  - `0019` `test_type.higher_is_better` và bảng `test_note` cho phần tiến bộ.
+  - `0020` thành tích gắn với từng đội.
+  - `0022` tên in áo, size và kiểu quần trong `player`.
+  - `0023` bảng `document` lưu link Google Drive.
+  - `0024` `user.last_sign_in_at` / `last_sign_in_ip` cho trang Tài khoản.
 - **Tài liệu:** có tại `/docs` (tiếng Việt tại `/docs/vi`), xuất
   `llms.txt`, ma trận phân quyền sinh từ `ROLE_CONFIG`, mục kiến trúc theo C4.
 

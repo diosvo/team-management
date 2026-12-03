@@ -9,12 +9,16 @@ description: What has shipped, what comes next, and what is deliberately out of 
 ## Shipped
 
 - **Features:** every page in the [feature catalog](/docs/features):
-  - Dashboard (PDF report), Reports, Achievements, Team Rule, Roster, Training.
-  - Attendance, Registration, Matches, Periodic Testing, Assets, Emails.
-  - Teams, Leagues, Locations, Profile, Sign-in Pages.
+  - Dashboard (PDF report), Reports, Team Rule, Roster (jersey order),
+    Attendance, Registration, Achievements.
+  - Training, Matches (box score), Periodic Testing (progression).
+  - Assets, Documents, Teams, Leagues, Locations, Emails, Accounts.
+  - Profile, Player Performance, Sign-in Pages.
 - **Platform:**
-  - Better Auth (rate-limited credential routes), Vercel Blob, Resend.
-  - Puppeteer and `pdf-lib` PDFs.
+  - Docker Compose on one VPS: Postgres, Caddy, cron backups and reports.
+  - Better Auth (rate-limited credential routes), private file storage,
+    Resend, Google Drive.
+  - Puppeteer and `pdf-lib` PDFs; English and Vietnamese UI (next-intl).
   - Responsive layout for phones, tablets and laptops.
 - **Data model:**
   - `0008` jersey numbers unique per team.
@@ -30,7 +34,11 @@ description: What has shipped, what comes next, and what is deliberately out of 
   - `0017` `rule` table merged into `team.rule_content`.
   - `0018` `match.status` (scheduled, completed, cancelled), scores only on
     completed matches; `match.home_team` / `away_team` restrict team deletion.
-  - `0023` `document` table for Google Drive links (Documents page).
+  - `0019` `test_type.higher_is_better` and `test_note` for progression.
+  - `0020` achievements scoped to a team.
+  - `0022` jersey name, sizes and short form on `player`.
+  - `0023` `document` table for Google Drive links.
+  - `0024` `user.last_sign_in_at` / `last_sign_in_ip` for Accounts.
 - **Docs:** served at `/docs` (Vietnamese at `/docs/vi`), `llms.txt` exports,
   permission matrix generated from `ROLE_CONFIG`, C4 architecture section.
 

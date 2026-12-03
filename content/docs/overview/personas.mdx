@@ -15,7 +15,10 @@ description: The four roles and the Captain flag, and what each needs from the a
       type: 'GUEST',
       description: (
         <ul>
-          <li>Read-only: dashboard, achievements, roster, matches.</li>
+          <li>
+            Read-only: dashboard, achievements, roster (masked names), matches,
+            teams, leagues, locations.
+          </li>
           <li>No profile, no personal data.</li>
         </ul>
       ),
@@ -26,8 +29,8 @@ description: The four roles and the Captain flag, and what each needs from the a
       description: (
         <ul>
           <li>Training schedule and team rules.</li>
-          <li>Own attendance (submit leave), test results and profile.</li>
-          <li>Views registration and teams.</li>
+          <li>Own leave requests, test results, performance and profile.</li>
+          <li>Views matches, registration, documents and leagues.</li>
         </ul>
       ),
       required: true,
@@ -37,8 +40,10 @@ description: The four roles and the Captain flag, and what each needs from the a
       description: (
         <ul>
           <li>Everything a player has.</li>
-          <li>Invites/removes members and edits the rules.</li>
-          <li>Records matches, runs registration and testing.</li>
+          <li>Edits the rules and saves the jersey order.</li>
+          <li>
+            Records matches, runs registration, testing and report schedules.
+          </li>
         </ul>
       ),
       required: true,
@@ -48,8 +53,13 @@ description: The four roles and the Captain flag, and what each needs from the a
       description: (
         <ul>
           <li>Schedules training and takes attendance.</li>
-          <li>Records matches and achievements; manages periodic testing.</li>
-          <li>Views assets, leagues, locations.</li>
+          <li>
+            Records matches, registration and achievements; owns periodic
+            testing.
+          </li>
+          <li>
+            Manages assets and documents; views teams, leagues, locations.
+          </li>
         </ul>
       ),
       required: true,
@@ -57,7 +67,7 @@ description: The four roles and the Captain flag, and what each needs from the a
     'Club administrator': {
       type: 'SUPER_ADMIN',
       description:
-        'Every action on every resource, including teams, leagues, locations, emails and reports.',
+        'Every action on every resource, including accounts, emails, teams, leagues and locations.',
       required: true,
     },
   }}

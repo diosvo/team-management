@@ -1,14 +1,12 @@
 ---
 title: Vai trò & Quyền
-description: Ba lớp kiểm tra quyền, ma trận vai trò × resource sinh từ code, và kiểm tra sở hữu từng bản ghi.
+description: Ba lớp kiểm tra quyền, ma trận vai trò × resource sinh từ code, và kiểm tra quyền sở hữu từng bản ghi.
 ---
 
-Ai được làm gì, và mỗi quy tắc được kiểm tra ở đâu.
-
 - Mỗi request đi qua ba lớp kiểm tra; chỉ lớp server action là lớp quyết định.
-- Ma trận quyền nằm ngay trong code: `ROLE_CONFIG`, `CAPTAIN_PERMISSIONS` trong
-  `src/utils/permissions.ts`.
-- Bảng bên dưới được render từ chính code đó, nên không bao giờ bị lệch.
+- Quy tắc nằm trong `ROLE_CONFIG` và `CAPTAIN_PERMISSIONS`
+  (`src/utils/permissions.ts`). Ma trận bên dưới render thẳng từ đó, nên không
+  bao giờ bị lệch với code.
 
 ## Vai trò
 
@@ -17,38 +15,31 @@ Ai được làm gì, và mỗi quy tắc được kiểm tra ở đâu.
     GUEST: {
       type: 'role',
       description:
-        'Tập thử hoặc khách. Chỉ xem Bảng tổng quan, Thành tích, Danh sách đội, Trận đấu.',
+        'Khách hoặc người đang tập thử. Xem dashboard, thành tích, danh sách đội (tên bị che), trận đấu, đội bóng, giải đấu và sân tập.',
       required: true,
     },
     PLAYER: {
       type: 'role',
       description:
-        'Cầu thủ của đội. Xem được hầu hết các trang, tự gửi đơn xin nghỉ, tự sửa hồ sơ của mình.',
+        'Cầu thủ trong đội. Xem hầu hết các trang và phong độ của chính mình, tự xin nghỉ, tự sửa hồ sơ.',
       required: true,
     },
     COACH: {
       type: 'role',
-      description: (
-        <ul>
-          <li>
-            Ban huấn luyện: tạo và sửa buổi tập, điểm danh, trận đấu, thành
-            tích.
-          </li>
-          <li>Phụ trách toàn bộ kiểm tra định kỳ.</li>
-        </ul>
-      ),
+      description:
+        'HLV. Lo buổi tập, điểm danh, trận đấu, đăng ký giải, thành tích, dụng cụ và tài liệu; toàn quyền với kiểm tra định kỳ.',
       required: true,
     },
     SUPER_ADMIN: {
       type: 'role',
       description:
-        'Mọi hành động trên mọi mục trong RESOURCES (tính ra từ code, không liệt kê tay).',
+        'Mọi thao tác trên mọi resource, kể cả hai trang chỉ dành cho admin là Email và Tài khoản.',
       required: true,
     },
     Captain: {
       type: 'flag on PLAYER',
       description:
-        'Người dùng trong phiên có is_captain (lưu ở bảng player). Chỉ cộng thêm quyền.',
+        'player.is_captain, được thêm vào session.user. Cộng thêm quyền với nội quy, đơn đặt áo, trận đấu, đăng ký giải, kiểm tra định kỳ và lịch báo cáo.',
       required: true,
     },
   }}
@@ -59,66 +50,56 @@ Ai được làm gì, và mỗi quy tắc được kiểm tra ở đâu.
 <Tabs items={['1. Proxy', '2. withResource', '3. Client']}>
 <Tab value="1. Proxy">
 
-`src/proxy.ts` chỉ chạy khi chuyển trang.
+`src/proxy.ts` chỉ chạy khi chuyển trang. Server action, `/api`, `/llms*` và
+file tĩnh đều đi thẳng qua; `/docs/*` chỉ được đổi đường dẫn theo ngôn ngữ.
 
-- **Bỏ qua:** server action (có header `next-action`) đi thẳng qua.
-- **Matcher loại trừ:** `/api`, `/llms*`, file tĩnh.
-- **`/docs/*`:** ai cũng xem được; chỉ được rewrite theo ngôn ngữ.
+- Vào trang cần đăng nhập mà không có cookie phiên `sgr` → `/login`.
+- Có cookie mà mở `/` hoặc trang đăng nhập → `/dashboard`.
+- Cookie cache đã hết hạn (1 giờ) → `/login`.
+- `can(role, resource, 'view')` không đạt → `/forbidden`. Resource là đoạn
+  đầu tiên của đường dẫn (`/periodic-testing/add-result` → `periodic-testing`).
 
-Các trường hợp chuyển hướng:
-
-- **Không có cookie phiên đăng nhập** (`getSessionCookie`, tiền tố `sgr`) khi
-  vào route cần đăng nhập → `/login`.
-- **Đã có cookie mà vào** `/`, `/login`, `/forgot-password`, `/new-password` →
-  `/dashboard`.
-- **Có cookie nhưng `getCookieCache` rỗng** (cache 1 giờ đã hết hạn) →
-  `/login`.
-- **`can(role, resource, 'view')` không đạt** → `/forbidden`. Resource lấy theo
-  phần đầu đường dẫn (`/periodic-testing/add-result` → `periodic-testing`).
-- Chỉ kiểm tra `view`, và chỉ theo vai trò; đội trưởng (Captain) không được
-  thêm quyền `view` nào.
+Proxy chỉ xét quyền `view` theo vai trò, nên cờ đội trưởng không mở thêm trang
+nào.
 
 </Tab>
 <Tab value="2. withResource">
 
-`src/actions/auth.ts`. Lớp duy nhất không thể lách qua.
+`src/actions/auth.ts`, lớp không thể đi vòng qua.
 
-- **`verifySession()`:** `auth.api.getSession` bọc trong React `cache`; mỗi
-  request chỉ gọi một lần.
-- **`withAuth(fn)`:** chưa đăng nhập → `/login`; truyền `session.user` vào làm
-  đối số đầu tiên. Các hàm đọc dữ liệu dùng thẳng lớp này.
-- **`withResource(resource)(actions, fn)`:** bọc ngoài `withAuth`, tạo
-  `defineAbility(user.role, user.is_captain)`.
-- **`is_captain`:** không phải cột của `user`. Plugin `customSession` của Better
-  Auth trong `src/lib/auth.ts` đọc `player.is_captain` (`isCaptain`) rồi gắn vào
-  `session.user`; phía client nhận qua `customSessionClient`.
-- Gọi `forbidden()` nếu `canAll` không đúng với tất cả hành động được liệt kê.
+- `verifySession()` đọc phiên một lần cho mỗi request (React `cache`).
+- `withAuth(fn)` đẩy người chưa đăng nhập về `/login` và truyền `session.user`
+  làm tham số đầu tiên.
+- `withResource(resource)(actions, fn)` dựng
+  `defineAbility(user.role, user.is_captain)` rồi gọi `forbidden()` nếu thiếu
+  bất kỳ quyền nào trong danh sách.
+- `is_captain` do plugin `customSession` trong `src/lib/auth.ts` đọc từ
+  `player.is_captain`.
 
 ```ts
-const roster = withResource('roster');
-export const createUser = roster(['create'], async (user, values) => { ... });
+const matches = withResource('matches');
+export const saveMatchPlayerStats = matches(['edit'], async (user, values) => {
+  // ...
+});
 ```
 
-Lớp này cấp quyền theo resource, không theo từng bản ghi. Xem [Kiểm tra sở hữu](#kiểm-tra-sở-hữu).
+Lớp này chỉ cấp quyền theo resource, không theo từng bản ghi. Xem phần
+[Kiểm tra sở hữu](#kiểm-tra-sở-hữu).
 
 </Tab>
 <Tab value="3. Client">
 
-Chỉ để giao diện dễ dùng hơn; không bao giờ được tin.
+Chỉ để giao diện dễ dùng, không bao giờ được tin.
 
-- **Phiên đăng nhập:** layout cần đăng nhập chỉ đưa `session.user` vào
-  `SessionProvider`; token không bao giờ xuống tới client.
-- **Luôn mới:** sau đó `authClient.useSession()` giữ thông tin phiên luôn cập
-  nhật.
-- **`usePermissions`:** tính ra cùng một `Ability` từ người dùng đó.
-- **`Authorized`:** chỉ render `children` khi kiểm tra đạt; có slot `fallback`,
-  `loading`, và `mode="all" | "any"`.
-- **`Visibility`:** chỉ ẩn/hiện, bọc quanh React `Activity`; không biết gì về
-  vai trò.
+- Layout cần đăng nhập chỉ đưa `session.user` cho `SessionProvider`; token
+  không bao giờ xuống trình duyệt.
+- `usePermissions` tính ra cùng một `Ability` từ user đó.
+- `<Authorized resource action>` chỉ render phần bên trong khi đủ quyền
+  (`mode="all" | "any"`, có `fallback` và `loading`).
 
 ```tsx
 <Authorized resource="roster" action="create">
-  <AddButton />
+  <JerseyOrderButton />
 </Authorized>
 ```
 
@@ -129,108 +110,69 @@ Chỉ để giao diện dễ dùng hơn; không bao giờ được tin.
 
 <PermissionMatrix />
 
-- `all` = view, create, edit, delete.
-- `emails` và `accounts` là trang chỉ admin mới vào được.
-- Sidebar ẩn mọi trang mà vai trò của bạn không mở được; **Test Types** cần
+- `all` nghĩa là đủ view, create, edit và delete.
+- Menu ẩn những trang mà vai trò không mở được; **Test Types** còn cần thêm
   `periodic-testing:create`.
 
 ## Kiểm tra sở hữu
 
-- Ma trận chỉ chặn theo resource, không bao giờ theo một dòng cụ thể.
-- Khi dòng dữ liệu quan trọng, action sẽ so nó với `user` được truyền vào.
-- Không khớp → `forbidden()`. Các quy tắc đang có trong code:
+Ma trận chỉ cấp quyền theo resource, không theo từng dòng. Chỗ nào cần biết
+dòng đó của ai, action so với phiên đăng nhập và gọi `forbidden()` nếu không
+khớp:
 
 <TypeTable
   type={{
     submitLeave: {
       type: 'attendance:create',
-      description: (
-        <ul>
-          <li>
-            <code>PLAYER</code> (kể cả đội trưởng): chỉ khi{' '}
-            <code>values.player_id === user.id</code>.
-          </li>
-          <li>
-            <code>COACH</code> và <code>SUPER_ADMIN</code>: gửi cho ai cũng
-            được.
-          </li>
-        </ul>
-      ),
+      description: 'PLAYER (kể cả đội trưởng) chỉ xin nghỉ cho chính mình.',
       required: true,
     },
-    getUserProfile: {
-      type: 'withAuth',
-      description: (
-        <ul>
-          <li>
-            <code>GUEST</code> bị chặn.
-          </li>
-          <li>
-            <code>viewOnly</code>: admin xem hồ sơ của chính mình.
-          </li>
-          <li>
-            <code>viewOnly</code>: cầu thủ/HLV xem hồ sơ người khác.
-          </li>
-        </ul>
-      ),
-      required: true,
-    },
-    updatePersonalInfo: {
-      type: 'profile:edit',
-      description: 'Không phải admin: chỉ được sửa user_id của mình.',
-      required: true,
-    },
-    updateTeamInfo: {
-      type: 'profile:edit',
-      description: (
-        <ul>
-          <li>
-            Không phải admin: chỉ <code>user_id</code> của mình.
-          </li>
-          <li>
-            <code>role</code> gửi lên phải trùng vai trò hiện tại của người gọi.
-          </li>
-        </ul>
-      ),
-      required: true,
-    },
-    uploadAvatar: {
-      type: 'profile:edit',
-      description: (
-        <ul>
-          <li>
-            Mọi vai trò: chỉ <code>user_id</code> của mình.
-          </li>
-          <li>
-            <code>old_path</code> phải trùng ảnh đang lưu.
-          </li>
-          <li>
-            Chỉ kiểm tra tiền tố <code>users/&lt;id&gt;</code> có thể khớp nhầm
-            người khác (key có hậu tố ngẫu nhiên).
-          </li>
-        </ul>
-      ),
+    'getUserProfile · update* · uploadAvatar': {
+      type: 'profile',
+      description:
+        'GUEST bị chặn. Người không phải admin chỉ đụng được user_id của mình và không tự đổi vai trò. old_path phải trùng với ảnh đang lưu.',
       required: true,
     },
     getAvatar: {
       type: 'profile:view',
+      description: 'Chỉ đọc đường dẫn nằm trong users/.',
+      required: true,
+    },
+    'getPerformanceIdentity · getPlayer*': {
+      type: 'performance:view',
       description:
-        'Đường dẫn phải bắt đầu bằng users/; chặn việc dò các file riêng tư khác.',
+        'Cầu thủ chỉ xem của mình; SUPER_ADMIN xem được của mọi người.',
+      required: true,
+    },
+    'getMatchPlayerStats · saveMatchPlayerStats': {
+      type: 'matches',
+      description:
+        'Trận đấu phải là trận sân nhà của đội người gọi, và mọi cầu thủ phải thuộc đội đó.',
+      required: true,
+    },
+    'action của progression': {
+      type: 'periodic-testing',
+      description: 'isPlayerInTeamScope kiểm tra cầu thủ có thuộc đội của bạn.',
+      required: true,
+    },
+    'updateAccount · removeAccount …': {
+      type: 'accounts',
+      description: 'SUPER_ADMIN không tự sửa hay xóa tài khoản của mình ở đây.',
       required: true,
     },
   }}
 />
 
-Các nguyên tắc dùng chung:
+Những nguyên tắc áp dụng ở mọi nơi:
 
-- **Không tin ID trong payload.** `team_id` luôn lấy từ phiên đăng nhập.
-- **`role` là trường nhạy cảm.** Chỉ `SUPER_ADMIN` được đổi.
-- **Tiền tố đường dẫn không chứng minh quyền sở hữu.**
-- **Chỉ đọc đúng cái cần.** `getRoster` chỉ lấy các cột mà bảng hiển thị.
+- **Không tin id gửi lên.** `team_id` luôn lấy từ phiên đăng nhập.
+- **`role` là trường đặc quyền.** Chỉ SUPER_ADMIN được đổi.
+- **Trùng tiền tố đường dẫn không có nghĩa là sở hữu.** Phải so khớp chính xác.
+- **Chỉ đọc đúng cái cần.** `getRoster` chỉ lấy những cột bảng cần hiển thị.
 
 ## `usePermissions`
 
-Hook phía client trong `src/hooks/use-permissions.ts`. Trả về `NO_ACCESS` (mọi
-kiểm tra đều false) cho tới khi biết vai trò.
+Hook phía client trong `src/hooks/use-permissions.ts`. Mọi kiểm tra đều trả về
+false cho tới khi biết được vai trò.
 
 <AutoTypeTable path="src/hooks/use-permissions.ts" name="PermissionsResult" />

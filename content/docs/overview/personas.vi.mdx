@@ -16,7 +16,10 @@ description: Bốn vai trò cùng cờ đội trưởng, và mỗi người cầ
       type: 'GUEST',
       description: (
         <ul>
-          <li>Chỉ xem: bảng tổng quan, thành tích, danh sách đội, trận đấu.</li>
+          <li>
+            Chỉ xem: dashboard, thành tích, danh sách đội (tên bị che), trận
+            đấu, đội bóng, giải đấu, sân tập.
+          </li>
           <li>Không có hồ sơ cá nhân, không thấy dữ liệu cá nhân.</li>
         </ul>
       ),
@@ -27,10 +30,8 @@ description: Bốn vai trò cùng cờ đội trưởng, và mỗi người cầ
       description: (
         <ul>
           <li>Lịch tập và nội quy đội.</li>
-          <li>
-            Điểm danh (gửi đơn xin nghỉ), kết quả kiểm tra và hồ sơ của mình.
-          </li>
-          <li>Xem đăng ký giải và đội bóng.</li>
+          <li>Đơn xin nghỉ, kết quả kiểm tra, phong độ và hồ sơ của mình.</li>
+          <li>Xem trận đấu, đăng ký giải, tài liệu và giải đấu.</li>
         </ul>
       ),
       required: true,
@@ -40,19 +41,24 @@ description: Bốn vai trò cùng cờ đội trưởng, và mỗi người cầ
       description: (
         <ul>
           <li>Có mọi quyền của cầu thủ.</li>
-          <li>Mời/xoá thành viên và sửa nội quy.</li>
-          <li>Ghi kết quả trận, lo đăng ký giải và kiểm tra thể lực.</li>
+          <li>Sửa nội quy và lưu đơn đặt áo.</li>
+          <li>
+            Ghi trận đấu, lo đăng ký giải, kiểm tra định kỳ và lịch báo cáo.
+          </li>
         </ul>
       ),
       required: true,
     },
-    'Huấn luyện viên': {
+    HLV: {
       type: 'COACH',
       description: (
         <ul>
           <li>Lên lịch buổi tập và điểm danh.</li>
-          <li>Ghi kết quả trận và thành tích; quản lý kiểm tra định kỳ.</li>
-          <li>Xem dụng cụ của đội, giải đấu, sân tập.</li>
+          <li>
+            Ghi trận đấu, đăng ký giải và thành tích; toàn quyền kiểm tra định
+            kỳ.
+          </li>
+          <li>Quản lý dụng cụ và tài liệu; xem đội bóng, giải đấu, sân tập.</li>
         </ul>
       ),
       required: true,
@@ -60,7 +66,7 @@ description: Bốn vai trò cùng cờ đội trưởng, và mỗi người cầ
     'Admin CLB': {
       type: 'SUPER_ADMIN',
       description:
-        'Làm được mọi thao tác trên mọi resource, kể cả đội bóng, giải đấu, sân tập, email và báo cáo.',
+        'Làm được mọi thao tác trên mọi resource, kể cả tài khoản, email, đội bóng, giải đấu và sân tập.',
       required: true,
     },
   }}

@@ -38,7 +38,7 @@ description: Báo cáo thống kê theo lịch hằng tháng, hằng năm, gửi
 
 <PermissionMatrix resource="reports" />
 
-- SUPER_ADMIN và đội trưởng làm được mọi thao tác; huấn luyện viên
+- SUPER_ADMIN và đội trưởng làm được mọi thao tác; HLV
   (`COACH`) và cầu thủ (`PLAYER`) chỉ xem.
 - Khách (`GUEST`) không có quyền `view`, nên khi mở `/reports` bạn sẽ được
   chuyển tới `/forbidden`.
@@ -268,7 +268,7 @@ Route handler:
   </Accordion>
   <Accordion title="HLV và cầu thủ không đổi được lịch">
 
-    - Huấn luyện viên hoặc cầu thủ vẫn thấy cả hai bảng.
+    - HLV hoặc cầu thủ vẫn thấy cả hai bảng.
     - Không có **New Schedule** hay **Run now**; công tắc bị khóa; bấm vào dòng
       không mở hộp thoại.
 

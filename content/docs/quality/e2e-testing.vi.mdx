@@ -5,8 +5,8 @@ description: Bộ test Playwright được sắp xếp ra sao, nên dùng lại 
 
 <Callout title="Quy mô bộ test">
 
-- 21 spec, 578 `test(`, đếm bằng `grep`; có thay đổi thì đếm lại.
-- 19 chức năng (576 test, `playwright.config.ts`).
+- 22 spec, 586 `test(`, đếm bằng `grep`; có thay đổi thì đếm lại.
+- 20 chức năng (584 test, `playwright.config.ts`).
 - 2 so sánh giao diện (`playwright.visual.config.ts`).
 
 </Callout>
@@ -23,9 +23,9 @@ flowchart TD
     root["e2e/"] --> auth["auth/ — login, forgot-password, new-password (87)"]
     root --> overview["overview/ — dashboard, team-rule (66)"]
     root --> perf["performance/ — periodic-testing, add-result, test-types (137)"]
-    root --> res["resources/ — assets, emails (34)"]
+    root --> res["resources/ — assets, emails (35)"]
     root --> settings["settings/ — teams, leagues, locations (76)"]
-    root --> tm["team-management/ — roster, jersey-order, training, attendance, registration, matches (165)"]
+    root --> tm["team-management/ — roster, jersey-order, training, attendance, registration, matches (166)"]
     root --> cc["cross-cutting.spec.ts — hành vi dùng chung (17)"]
     root --> setup["setup/ — auth.ts, helpers.ts, pom.ts"]
     root --> visual["visual/ — public.spec.ts, app.spec.ts + __screenshots__"]
