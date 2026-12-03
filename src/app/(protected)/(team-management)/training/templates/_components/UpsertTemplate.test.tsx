@@ -255,4 +255,48 @@ describe('UpsertTemplate', () => {
       );
     });
   });
+
+  test('changes the session type', async () => {
+    const { user } = await open('Update', MOCK_TEMPLATE);
+
+    await user.click(screen.getByRole('combobox', { name: 'Type' }));
+    const options = await screen.findAllByRole('option', {
+      name: 'Fitness',
+      hidden: true,
+    });
+    // Skip the native <option> of Select.HiddenSelect; click the Chakra item.
+    await user.click(options.find((el) => el.dataset.part === 'item')!);
+
+    expect(await screen.findByText(/You changed: type\./)).toBeInTheDocument();
+  });
+
+  test('falls back to the defaults when the template leaves fields empty', async () => {
+    await open('Add', {
+      template_id: '',
+      type: undefined,
+      repeat_every: undefined,
+      repeat_unit: undefined,
+      days_of_week: undefined,
+    });
+
+    expect(screen.getByRole('combobox', { name: 'Type' })).toHaveTextContent(
+      'Training',
+    );
+    expect(screen.getByRole('combobox', { name: 'Unit' })).toHaveTextContent(
+      /week/i,
+    );
+  });
+
+  test('picks no weekday when a weekly template has none yet', async () => {
+    await open('Add', {
+      template_id: '',
+      repeat_unit: 'week',
+      days_of_week: undefined,
+    });
+
+    expect(screen.getByRole('button', { name: 'Monday' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
 });
