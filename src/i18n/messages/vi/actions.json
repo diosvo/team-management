@@ -55,7 +55,7 @@
     "updated": "Đã cập nhật tài liệu"
   },
   "feedback": {
-    "failed": "Hiện không thể gửi góp ý. Vui lòng thử lại sau.",
+    "failed": "Hiện chưa gửi được góp ý. Bạn thử lại sau nhé.",
     "submitted": "Cảm ơn bạn! Góp ý của bạn đã được ghi nhận với mã #{number}."
   },
   "jerseyOrder": {
@@ -80,7 +80,7 @@
   },
   "match": {
     "added": "Đã thêm trận đấu",
-    "boxScoreInvalid": "Thống kê trận không hợp lệ. Vui lòng kiểm tra lại.",
+    "boxScoreInvalid": "Thống kê trận chưa hợp lệ. Bạn kiểm tra lại nhé.",
     "boxScoreNotCompleted": "Chỉ trận đã kết thúc mới có thống kê trận.",
     "boxScoreSaved": "Đã lưu thống kê trận cho {count, plural, other {# cầu thủ}}",
     "deleted": "Đã xóa trận đấu",
@@ -145,7 +145,7 @@
     "deleted": "Đã xóa buổi tập",
     "detailsUpdated": "Đã cập nhật buổi tập",
     "detailsUpdatedBlocking": "Đã cập nhật buổi tập, còn {count} xung đột chặn",
-    "noCoach": "Đội chưa có huấn luyện viên",
+    "noCoach": "Đội chưa có HLV",
     "noDrafts": "Không có buổi tập nháp để công bố",
     "notFound": "Không tìm thấy buổi tập",
     "published": "Đã công bố {count} buổi tập",
