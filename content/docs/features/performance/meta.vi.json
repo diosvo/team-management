@@ -1,1 +1,7 @@
-{ "title": "Thể lực" }
+{
+  "title": "Thể lực",
+  "pages": [
+    "periodic-testing",
+    "performance"
+  ]
+}

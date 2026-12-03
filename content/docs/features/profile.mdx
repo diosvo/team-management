@@ -1,10 +1,10 @@
 ---
 title: Profile
-description: A member's avatar, personal and team details, with ownership enforced by each server action.
+description: A member's avatar, personal and team details, with ownership checked in every server action.
 ---
 
 <Callout title="Route /profile/[id]">
-  Not in the sidebar · Resource `profile` · Status **Shipped**
+  Avatar menu · Resource `profile` · Status **Shipped**
 </Callout>
 
 ## Purpose
@@ -12,7 +12,7 @@ description: A member's avatar, personal and team details, with ownership enforc
 - Members review and edit their own details.
 - SUPER_ADMIN manages any member's team data: role, position, state, jersey
   number, jersey name and sizes.
-- Reached from the account menu (own profile) or a
+- Opened from the avatar menu (own profile) or a
   [Roster](/docs/features/team-management/roster) row.
 
 ## Access
@@ -21,128 +21,65 @@ description: A member's avatar, personal and team details, with ownership enforc
 
 - GUEST has no `view`: the proxy redirects to `/forbidden`, and
   `getUserProfile` calls `forbidden()`.
-- Every other role holds `profile:edit`, so actions re-check ownership.
-
-### `viewOnly`
-
-UI-only flag from `getUserProfile`; disables Edit on the Personal and Team
-cards and shows a **View Only** badge in the header.
-
-- PLAYER / COACH: editable on their own profile, view only on another member.
-- SUPER_ADMIN: view only on their own profile, editable on another member.
-
-### Server-side ownership
-
-<TypeTable
-  type={{
-    updatePersonalInfo: {
-      type: 'SUPER_ADMIN or self',
-      description:
-        'SUPER_ADMIN may target any user_id; everyone else only their own.',
-      required: true,
-    },
-    updateTeamInfo: {
-      type: 'SUPER_ADMIN or self',
-      description:
-        'Non-admins must target their own user_id and keep values.user.role at their current role.',
-      required: true,
-    },
-    uploadAvatar: {
-      type: 'self or admin',
-      description:
-        'Every role for their own user_id; SUPER_ADMIN for anyone. A given old_path must equal the stored image exactly.',
-      required: true,
-    },
-    getAvatar: {
-      type: 'users/ prefix',
-      description:
-        'image_path must start with users/; anything else is forbidden().',
-      required: true,
-    },
-  }}
-/>
-
-- `old_path` must be equal, not a prefix: legacy keys have a random suffix.
-- `users/1` would prefix-match `users/12-abc`.
-- So only the target's current avatar is deletable.
+- Every other role holds `profile:edit`, so each action re-checks ownership.
+- `viewOnly` (from `getUserProfile`) disables Edit and shows a **View Only**
+  badge. PLAYER and COACH can edit only their own profile; SUPER_ADMIN can
+  edit everyone's except their own.
 
 ## Layout
 
-- One page, no tabs: a header card, then the Personal and Team cards side by
-  side from `lg` (stacked below).
-- Phones: the photo sits beside the name and badges, and **View performance**
-  spans the card below. From `md` the header is one row.
-- Every field is in view without a click. An unset one reads "Not provided".
+A header card, then the Personal and Team cards side by side from `lg`. Every
+field is visible without a click; an unset one reads "Not provided".
 
 <Tabs items={['Header', 'Personal', 'Team']}>
   <Tab value="Header">
 
-    - Avatar (initials fallback), name, **Captain** and **View Only** badges.
-    - Role, position and state badges. Position is spelled out ("Power
-      Forward", "Head Coach") from the `*PositionHint` messages.
-    - Jersey number: a badge on phones, a large captioned number from `md`.
-    - "Joined for …" from the open membership stint; the date itself is on
-      the Team card.
+    - Avatar, name, **Captain** / **View Only** badges, role, position, state
+      and jersey number.
+    - "Joined for …" comes from the open membership stint.
     - **View performance** opens `/performance/<id>` on a player profile, for
-      admins and the player themselves.
-    - Owner and admins: clicking the photo opens a menu with **See profile
-      picture** (when one is set) and **Choose profile picture**.
-    - Everyone else: clicking a set photo opens it in a preview dialog.
-    - PNG or JPEG, up to 10 MB; stored as a 512 px WebP.
-    - On the owner's own upload the session is refetched, so the header avatar
-      updates.
+      admins and the player.
+    - Owner and admins can choose a new photo (PNG or JPEG, ≤ 10 MB); everyone
+      else can only preview it.
 
   </Tab>
   <Tab value="Personal">
 
-    - Shows email and phone as `mailto:` / `tel:` links, date of birth with
-      age, citizen ID.
-    - Citizen ID always reads `********1219`: only the last 4 digits.
-    - SUPER_ADMIN and the captain get an eye toggle to show the full number.
-      The owner sees it in the edit form.
-    - `getUserProfile` masks it on the server for everyone else, so the full
-      number reaches only the owner, SUPER_ADMIN and the captain.
-    - Edit: email (read-only), full name, date of birth, phone, citizen ID.
-    - Save only when dirty and valid; Cancel resets.
+    - Email and phone as `mailto:` / `tel:` links, date of birth with age,
+      citizen ID.
+    - Citizen ID shows only its last 4 digits. SUPER_ADMIN and the captain get
+      an eye toggle; the owner sees it in the edit form.
+    - Edit: full name, date of birth, phone, citizen ID. Email is read-only.
 
   </Tab>
   <Tab value="Team">
 
-    - Shows the join date (of the open membership stint). Role, position,
-      state and jersey number are in the header only, so they are not
-      repeated here.
-    - Player profiles add a **Jersey** section under a labelled rule: jersey
-      name, shirt and short size, short type. Two per row while the
-      card is wide enough, one per row otherwise.
-    - Rows follow the profile's role, not the viewer's.
-    - Edit: role, position, state and jersey number come back as fields;
-      role and position are SUPER_ADMIN only. The Jersey section shows
+    - Join date, plus a **Jersey** section on player profiles: jersey name,
+      shirt and short size, short type.
+    - Edit: role and position are SUPER_ADMIN only. The Jersey section shows
       while the picked role is Player.
     - Jersey name and sizes prefill the
       [jersey order form](/docs/features/team-management/roster).
-    - Saving with state `active` mutates SWR `CACHE_KEY.PLAYERS`, refreshing
-      player pickers.
 
   </Tab>
 </Tabs>
 
 ## Rules
 
-- **Unique jersey per team.** `isJerseyNumberTaken` (excluding the edited
-  member) runs before any write.
-- **Private avatar files.** WebP under `users/<user_id>/<uuid>.webp`.
-- **Avatar reads.** `getAvatar` returns a base64 data URL, cached by
-  `useUserAvatar` (SWR immutable).
-- **Join date lives on the membership.** `join_date` is read from and written
-  to the member's open `user_team` stint, not a column on `user`.
-- **State changes keep the team history.** Setting state to `inactive` closes
-  the open stint with today's leave date. Setting a member with no open stint
-  back from `inactive` opens a new stint joined today.
+- **Ownership on the server.** `updatePersonalInfo`, `updateTeamInfo` and
+  `uploadAvatar` accept another `user_id` only from SUPER_ADMIN. Non-admins
+  also can't change their own role.
+- **Citizen ID masked on the server.** `getUserProfile` sends the full number
+  only to the owner, SUPER_ADMIN and the captain.
+- **Private avatars.** Stored as a 512 px WebP under `users/<user_id>/`.
+  `getAvatar` only reads paths under `users/`. `old_path` must equal the
+  stored image exactly, so only the target's current file can be deleted.
+- **Unique jersey per team.** `isJerseyNumberTaken` runs before any write.
+- **Join date lives on the stint.** `join_date` belongs to the open
+  `user_team` row. Setting state to `inactive` closes it today; reactivating a
+  member without one opens a new stint.
 - **Role switching.** `updateTeamInfo` upserts the `player` / `coach` row for
-  the _submitted_ role and deletes the previous role's row.
-  - User, stint and role rows are written in one transaction
-    (`updateUserTeamInfo`).
-- **Revalidation.** Every write calls `revalidatePath('/profile/<id>')`.
+  the new role and deletes the old one, all in one transaction.
 
 ## Data
 
@@ -151,7 +88,6 @@ Validation from `USER_SCHEMA_VALIDATION` in `src/schemas/utils.ts`:
 <TypeTable
   type={{
     name: { type: 'string', description: '6–128 characters.', required: true },
-    dob: { type: 'date', description: 'Date of birth.' },
     phone_number: {
       type: 'string',
       description: 'Exactly 10 digits when set.',
@@ -160,19 +96,10 @@ Validation from `USER_SCHEMA_VALIDATION` in `src/schemas/utils.ts`:
       type: 'string',
       description: 'Exactly 12 digits when set.',
     },
-    role: {
-      type: 'UserRole',
-      description: 'Admin-only in the UI; enforced server-side.',
-      required: true,
-    },
     state: {
       type: 'UserState',
       description: 'active | inactive | temporarily_absent | unknown',
       required: true,
-    },
-    join_date: {
-      type: 'date',
-      description: 'Join date of the open user_team stint.',
     },
     'player.jersey_number': {
       type: 'number',
@@ -180,20 +107,13 @@ Validation from `USER_SCHEMA_VALIDATION` in `src/schemas/utils.ts`:
     },
     'player.jersey_name': {
       type: 'string',
-      description: 'Printed on the back; up to 20 characters, may repeat.',
+      description: 'Up to 20 characters; may repeat.',
     },
-    'player.shirt_size / player.short_size': {
+    'player.shirt_size / short_size': {
       type: 'JerseySize',
-      description: 'XS | S | M | L | XL | 2XL | 3XL | 4XL',
+      description: 'XS … 4XL',
     },
-    'player.short_form': {
-      type: 'ShortForm',
-      description: 'short | standard (Form ngắn / Form tiêu chuẩn).',
-    },
-    'player.position / coach.position': {
-      type: 'PlayerPosition | CoachPosition',
-      description: 'Admin-only in the UI.',
-    },
+    'player.short_form': { type: 'ShortForm', description: 'short | standard' },
   }}
 />
 
@@ -205,38 +125,29 @@ Server actions in `src/actions/user.ts`; all but `getUserProfile` use
 <TypeTable
   type={{
     'getUserProfile(id)': {
-      type: '{ targetUser: User, viewOnly: boolean }',
-      description:
-        'withAuth; forbidden() for GUEST, notFound() when missing. Masks citizen_identification unless the caller is the owner, SUPER_ADMIN or the captain.',
+      type: '{ targetUser, viewOnly }',
+      description: 'forbidden() for GUEST, notFound() when missing.',
       required: true,
     },
     'getAvatar(image_path)': {
       type: 'string | null',
-      description: 'Data URL of a private file under users/.',
+      description: 'Base64 data URL of a file under users/.',
       required: true,
     },
     'uploadAvatar(user_id, old_path, file)': {
       type: 'Response<{ image }>',
-      description: 'Upload, update image, delete the previous file.',
+      description: 'Stores the photo, saves its path, deletes old_path.',
       required: true,
     },
     'updatePersonalInfo(user_id, values)': {
       type: 'Response',
-      description: 'name, dob, phone_number, citizen_identification.',
+      description: 'Name, date of birth, phone, citizen ID.',
       required: true,
     },
     'updateTeamInfo(user_id, values)': {
       type: 'Response',
-      description: (
-        <ul>
-          <li>
-            Updates <code>user</code>, the open <code>user_team</code> stint and
-            player/coach rows.
-          </li>
-          <li>All in one transaction.</li>
-          <li>Rejects a taken jersey number.</li>
-        </ul>
-      ),
+      description:
+        'User, open stint and player/coach rows in one transaction. Rejects a taken jersey number.',
       required: true,
     },
   }}
@@ -245,27 +156,16 @@ Server actions in `src/actions/user.ts`; all but `getUserProfile` use
 ## Acceptance
 
 <Accordions>
-  <Accordion title="Ownership is enforced without the UI">
-
-    - A PLAYER calling updatePersonalInfo or updateTeamInfo for another
-      user_id is rejected.
-    - So is their own user_id with a changed role. Nothing is written.
-
+  <Accordion title="Ownership holds without the UI">
+    A PLAYER calling `updateTeamInfo` for another member, or for themselves with
+    a new role, is rejected and nothing is written.
   </Accordion>
-  <Accordion title="Admin edits others, not self">
-
-    - Another member: Role, Position, State, Jersey Number, Jersey Name,
-      Shirt Size and Short Size are editable.
-    - Own profile: both cards view only; the avatar can still be replaced.
-
+  <Accordion title="Admins edit others, not themselves">
+    On another member's profile both cards are editable; on their own, both are
+    view only, but the avatar can still change.
   </Accordion>
-  <Accordion title="Avatar limits and replacement">
-
-    - Over 10 MB or not PNG/JPEG: rejected client-side, and again on the server.
-    - Valid upload: updates the avatar, deletes the old file, refreshes the
-      session when it is your own.
-    - Admins can replace any member's avatar.
-    - old_path not equal to the stored image: rejected, nothing deleted.
-
+  <Accordion title="Bad avatars are rejected">
+    A file over 10 MB, or one that isn't PNG/JPEG, shows an error and the photo
+    stays the same.
   </Accordion>
 </Accordions>

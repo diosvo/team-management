@@ -1,156 +1,116 @@
 ---
 title: Kiểm tra định kỳ
-description: Điểm thể lực theo bài kiểm tra và ngày, nhập theo lô, sửa ngay trên bảng cầu thủ × bài kiểm tra.
+description: Điểm kiểm tra thể lực của cầu thủ theo ngày, nhập hàng loạt và sửa ngay trên bảng cầu thủ × bài kiểm tra, kèm theo dõi tiến bộ.
 ---
 
 <Callout title="Route /periodic-testing">
-  Nhóm **Performance** · Resource `periodic-testing` · Trạng thái **Đã phát
-  hành** · Route con `/periodic-testing/add-result`,
-  `/periodic-testing/test-types`, `/periodic-testing/progression`,
-  `/periodic-testing/progression/[id]`
+  Menu **Tập luyện & Thi đấu** · Resource `periodic-testing` · Trạng thái **Đã
+  phát hành** · Trang con `/add-result`, `/test-types`, `/progression`,
+  `/progression/[id]`
 </Callout>
 
 ## Mục đích
 
-- Kiểm tra thể lực định kỳ (**Periodic Testing**) ghi điểm của từng cầu thủ ở các bài kiểm tra riêng của CLB (chạy nước rút, bật nhảy, …) theo ngày.
-- Trang chính: bảng kết quả của một ngày kiểm tra, mỗi dòng một cầu thủ, mỗi cột một bài kiểm tra.
-- Route con: nhập kết quả cả buổi một lần; quản lý danh sách bài kiểm tra;
-  theo dõi tiến bộ của đội và từng cầu thủ, kèm ghi chú và mục tiêu của huấn
-  luyện viên.
+- Ghi lại điểm của từng cầu thủ ở các bài kiểm tra riêng của CLB (chạy nước
+  rút, bật nhảy…) theo ngày.
+- Trang chính hiện một ngày kiểm tra dưới dạng bảng cầu thủ × bài kiểm tra.
+  Các trang con dùng để nhập cả buổi một lần, quản lý danh sách bài kiểm tra,
+  và theo dõi tiến bộ của cả đội lẫn từng người, kèm ghi chú và mục tiêu của
+  HLV.
 
 ## Quyền truy cập
 
 <PermissionMatrix resource="periodic-testing" />
 
-- Cầu thủ (`PLAYER`) chỉ được xem.
-- Huấn luyện viên (`COACH`), admin (`SUPER_ADMIN`) và đội trưởng làm được mọi
-  thao tác: **Add Result**, **Manage Types**, sửa ô ngay trên bảng, chọn dòng ở
-  trang bài kiểm tra.
-- Ô có sửa được hay không dựa vào `can('periodic-testing', 'edit')`, giống hệt
-  cách server kiểm tra.
+- PLAYER chỉ xem. HLV, SUPER_ADMIN và đội trưởng làm được mọi thứ: **Add
+  Result**, **Test Types**, sửa ngay trên ô và viết ghi chú. GUEST không vào
+  được trang này.
 
 ## Luồng
 
-<Tabs items={['Bảng kết quả', 'Thêm kết quả', 'Bài kiểm tra']}>
-  <Tab value="Bảng kết quả">
+<Tabs items={['Bảng điểm', 'Nhập kết quả', 'Bài kiểm tra']}>
+  <Tab value="Bảng điểm">
 
-    - Mỗi dòng là một cầu thủ; mỗi cột là một bài kiểm tra có kết quả trong
-      ngày, tiêu đề dạng `Tên (đơn vị)`.
-    - Ô chọn ngày lấy danh sách từ `getTestDates()`; chưa chọn ngày thì bảng trống.
-    - Chỉ khi đổi ngày trang mới tải lại từ server (`shallow: false`); lúc đó
-      `type` và `page` được đặt lại.
-    - `q`, `type` và `page` chỉ xử lý trên trình duyệt. Mỗi trang 10 cầu thủ.
-    - Mỗi ô là một ô nhập số `Editable` của Chakra:
-      - Ô đang trống → `createTestResult` với một dòng.
-      - Ô đã có điểm → `updateTestResult`; xóa trắng → `removeTestResult`.
-      - Giữ nguyên giá trị, hoặc xóa trắng một ô vốn đã trống, thì không ghi gì.
-      - Lưu không thành công thì ô quay về giá trị cũ.
+    - Chọn ngày kiểm tra (`getTestDates()`); chỉ đổi ngày mới tải lại từ
+      server. Tìm kiếm và chia trang (10 người) chạy trên trình duyệt.
+    - Mỗi ô là một ô nhập số: điền vào ô trống là tạo kết quả, sửa là cập
+      nhật, xóa trắng là xóa kết quả. Lưu lỗi thì ô quay về giá trị cũ.
 
   </Tab>
-  <Tab value="Thêm kết quả">
+  <Tab value="Nhập kết quả">
 
-    - Server chặn bằng `canCreateTestResult()`; không đủ quyền → `forbidden()`.
-    - Bước 1: chọn cầu thủ đang hoạt động, tối đa năm bài kiểm tra và ngày (mặc
-      định hôm nay).
-    - Bước 2: bạn nhập điểm vào lưới cầu thủ × bài kiểm tra.
-    - Bấm vào tiêu đề cột hoặc tên cầu thủ để bỏ mục đó khỏi lựa chọn.
-    - Ô để trống sẽ được gửi là `0`.
-    - Lưu xong, bạn được chuyển về `/periodic-testing?date=<date>`.
+    - Bước 1: chọn cầu thủ đang hoạt động, tối đa năm bài và ngày (mặc định
+      hôm nay). Bước 2: bảng ô nhập số; ô để trống được lưu là 0.
+    - Bấm vào tiêu đề cột hay tên cầu thủ để bỏ ra. Lưu xong sẽ chuyển tới
+      `/periodic-testing?date=<ngày>`.
 
   </Tab>
   <Tab value="Bài kiểm tra">
 
-    - `/test-types` liệt kê các bài kiểm tra của đội, có ô tìm kiếm và lọc theo
-      đơn vị.
-    - Bấm **+ Add** hoặc bấm vào một dòng đều mở cùng một hộp thoại: tên, một
-      đơn vị, chiều cải thiện (càng cao hoặc càng thấp càng tốt) và target tùy
-      chọn.
-    - Đơn vị: `meters`, `percent`, `points`, `reps`, `seconds`, `times`.
-    - Form và cột trong DB đều mặc định là `times`.
-    - Có thể chọn nhiều dòng để xóa cùng lúc; bài kiểm tra còn kết quả thì không
-      xóa được.
+    - Danh sách bài của đội, có tìm kiếm và lọc theo đơn vị. Mỗi bài có tên,
+      đơn vị (`meters`, `percent`, `points`, `reps`, `seconds`, `times`; mặc
+      định `times`), càng cao hay càng thấp càng tốt, và mục tiêu (không bắt
+      buộc).
+    - Bài nào đã có kết quả thì không xóa được.
 
   </Tab>
 </Tabs>
 
 ## Tiến bộ
 
-<Tabs items={['Cả đội', 'Cầu thủ', 'Ghi chú & mục tiêu']}>
+<Tabs items={['Cả đội', 'Từng người', 'Ghi chú và mục tiêu']}>
   <Tab value="Cả đội">
 
-    - Trang Tiến bộ (**Progression**) ở `/periodic-testing/progression`, mở
-      từ phần đầu trang kiểm tra.
-    - Xem từng bài kiểm tra một; `type` trống → bài đầu tiên có kết quả.
-    - Thống kê: trung bình và tốt nhất của đội (theo kết quả gần nhất của mỗi
-      cầu thủ), số cầu thủ vắng lần kiểm tra gần nhất.
-    - Bảng theo cầu thủ: ban đầu, gần nhất, tốt nhất, thay đổi, trạng thái,
-      mức.
-    - Bộ lọc `status` và `band` chỉ xử lý trên trình duyệt; chỉ đổi `type` mới
-      tải lại từ server.
+    `/progression` hiện từng bài một (mặc định là bài đầu tiên có kết quả):
+    trung bình và thành tích tốt nhất của đội, ai vắng lần kiểm tra gần nhất,
+    và mỗi cầu thủ một dòng gồm lần đầu, lần gần nhất, tốt nhất, mức thay
+    đổi, trạng thái và mức xếp loại.
 
   </Tab>
-  <Tab value="Cầu thủ">
+  <Tab value="Từng người">
 
-    - `/periodic-testing/progression/[id]`, mở khi bấm tên cầu thủ trên bảng
-      kết quả.
-    - Thống kê: số bài theo dõi, đang tiến bộ, đang giảm sút, đạt mục tiêu
-      (xuất sắc hoặc đạt).
-    - Mỗi bài kiểm tra một thẻ có biểu đồ so với trung bình đội, sau đó là
-      lịch sử kiểm tra và ghi chú.
+    `/progression/[id]`, mở từ tên cầu thủ trên bảng điểm: số bài đang theo
+    dõi, số bài tiến bộ, đi xuống và đạt mục tiêu, rồi mỗi bài một biểu đồ so
+    với trung bình đội, lịch sử kiểm tra và ghi chú.
 
   </Tab>
-  <Tab value="Ghi chú & mục tiêu">
+  <Tab value="Ghi chú và mục tiêu">
 
-    - Ghi chú là nhận xét của huấn luyện viên, có thể gắn với một bài kiểm tra
-      (trọng tâm), kèm `goal` tùy chọn cho lần kiểm tra sau.
-    - Mỗi cầu thủ chỉ có một ghi chú cho mỗi bài kiểm tra: lưu ghi chú có bài
-      kiểm tra sẽ cập nhật ghi chú cũ. Ghi chú chung (không gắn bài) thì không
-      giới hạn.
-    - Mục tiêu được đánh giá bằng kết quả đầu tiên sau khi viết ghi chú:
-      **đạt**, **không đạt**, hoặc **chờ** đến lần kiểm tra sau.
-    - Nút sửa và xóa theo `can('periodic-testing', 'edit' | 'delete')`.
+    - Ghi chú là nhận xét của HLV, có thể gắn với một bài kiểm tra, kèm mục
+      tiêu cho lần sau (không bắt buộc). Mỗi cầu thủ chỉ có một ghi chú cho
+      mỗi bài; ghi chú chung (không gắn bài) thì bao nhiêu cũng được.
+    - Mục tiêu được chấm **met** hoặc **missed** ở lần kiểm tra đầu tiên sau
+      ghi chú, còn trước đó là **pending**.
 
   </Tab>
 </Tabs>
 
-### Trạng thái và mức
+### Trạng thái và mức xếp loại
 
-- **Thay đổi** tính từ kết quả ban đầu → gần nhất, luôn dương khi tốt hơn
-  (chạy nhanh hơn là dương).
-- **Trạng thái** so các lần kiểm tra cuối với ngưỡng nhiễu 2%:
-  - `improving` / `regressing`: lần gần nhất vượt ngưỡng.
-  - `plateauing`: hai lần cuối đều không vượt ngưỡng.
-  - `stable`: chỉ lần gần nhất giữ nguyên.
-  - `insufficient`: ít hơn hai kết quả.
-- **Mức** so kết quả gần nhất với `target` của bài kiểm tra, biên 10%:
-  `elite`, `on_target`, `below_target`, `needs_work`. Không có target thì
-  không có mức.
+- **Mức thay đổi** tính từ lần đầu tới lần gần nhất, đổi dấu sao cho số
+  dương luôn là tốt lên, dựa theo `higher_is_better` của bài.
+- **Trạng thái** dùng ngưỡng 2 %: `improving` / `regressing` khi lần gần nhất
+  vượt ngưỡng, `plateauing` khi cả hai lần gần nhất đều không vượt, `stable`
+  khi chỉ lần gần nhất đứng yên, `insufficient` khi có chưa tới hai kết quả.
+- **Mức xếp loại** so kết quả gần nhất với `target` của bài, chênh 10 % mỗi
+  phía: `elite`, `on_target`, `below_target`, `needs_work`. Bài không có mục
+  tiêu thì không xếp loại.
 
 ## Quy tắc
 
-- **Mỗi cầu thủ, mỗi bài kiểm tra, mỗi ngày chỉ có một kết quả.**
-  `createTestResult` upsert theo bộ ba đó:
-  - `selectExistingTestResults` tra cả lô bằng một truy vấn lọc `IN`.
-  - Từng dòng được đối chiếu lại với các khóa đã gửi (vì bộ lọc tạo ra mọi tổ
-    hợp).
-  - Một lệnh insert cho ô mới, một lượt update cho ô đã có.
-  - Toast: `{N} created, {M} updated`.
-- **Tên bài kiểm tra không trùng trong đội.** Unique index `team_test_type_name`
-  trên `(team_id, name)`; dài 3–64 ký tự.
-- **Bài kiểm tra đang dùng thì không xóa được.** `test_result.type_id` đặt
-  `onDelete: 'restrict'`; `removeTestType` đổi lỗi
-  `test_result_type_id_test_type_type_id_fk` thành “Type is being in use.”
-- **Ghi chú không ra khỏi đội.** `test_note` không có `team_id`; mọi thao
-  tác ghi ghi chú đều kiểm tra cầu thủ đang ở đội hoặc đã được đội kiểm tra,
-  và sửa, xóa đều lọc theo cả `player_id` lẫn `note_id`.
-- **Xóa bài kiểm tra vẫn giữ ghi chú.** `test_note.type_id` là
-  `onDelete: 'set null'`, ghi chú trở thành ghi chú chung.
-- **Làm mới trang.** Lưu kết quả → `/periodic-testing`; lưu bài kiểm tra →
-  `/periodic-testing/test-types`; ghi chú → trang tiến bộ của cầu thủ.
+- **Mỗi cầu thủ, mỗi bài, mỗi ngày chỉ một kết quả.** `createTestResult` tìm
+  các dòng đã có bằng một truy vấn, thêm dòng mới và cập nhật dòng cũ, rồi báo
+  “`N` created, `M` updated”.
+- **Tên bài không trùng trong một đội** (`team_test_type_name`), dài 3–64 ký
+  tự.
+- **Bài đang có kết quả thì không xóa được** (`test_result.type_id` là
+  restrict); thông báo là “Type is being in use.”
+- **Ghi chú không lọt ra ngoài đội.** `test_note` không có `team_id`, nên mọi
+  thao tác ghi đều kiểm tra trước cầu thủ có thuộc đội, hoặc từng được đội
+  kiểm tra hay không (`isPlayerInTeamScope`); không thì báo “Note not found”.
+  Xóa một bài thì các ghi chú của nó thành ghi chú chung.
 
 ## Dữ liệu
-
-Các bảng trong `src/drizzle/schema/periodic-testing.ts`:
 
 <AutoTypeTable path="src/drizzle/schema/periodic-testing.ts" name="TestType" />
 <AutoTypeTable
@@ -159,151 +119,61 @@ Các bảng trong `src/drizzle/schema/periodic-testing.ts`:
 />
 <AutoTypeTable path="src/drizzle/schema/periodic-testing.ts" name="TestNote" />
 
-Dữ liệu bảng kết quả mà `getTestResult` trả về (`src/types/periodic-testing.ts`):
+Dữ liệu của bảng điểm (`src/types/periodic-testing.ts`) dùng tên bài làm key
+cho `tests`, và ô nào cũng mang `result_id` riêng:
 
-- `tests` dùng tên bài kiểm tra làm khóa.
-- Mỗi ô có `result_id` riêng.
-
-<AutoTypeTable path="src/types/periodic-testing.ts" name="TestResult" />
 <AutoTypeTable path="src/types/periodic-testing.ts" name="PlayerTestResult" />
-
-### Tham số URL
 
 <TypeTable
   type={{
     date: {
       type: 'string',
-      description: 'Ngày kiểm tra (dạng ISO). Để trống thì bảng trống.',
-      default: "''",
+      description: 'Ngày kiểm tra (ISO). Để trống thì bảng trống.',
     },
     q: { type: 'string', description: 'Tìm theo tên cầu thủ.' },
     page: {
       type: 'number',
-      description: 'Trang của bảng kết quả, mỗi trang 10 cầu thủ.',
+      description: 'Trang của bảng, 10 người mỗi trang.',
       default: '1',
-    },
-    type: {
-      type: 'Array<string>',
-      description: (
-        <ul>
-          <li>Tên các bài kiểm tra hiện thành cột; trống là tất cả.</li>
-          <li>Giao diện không có chỗ chỉnh; chỉ đọc từ URL.</li>
-        </ul>
-      ),
     },
   }}
 />
 
 ## API
 
-- Server action trong `src/actions/test-result.ts` và `src/actions/test-type.ts`.
-- Hàm ghi dùng `withResource('periodic-testing')`; hàm đọc chỉ dùng `withAuth`.
+Server action nằm trong `src/actions/test-result.ts`, `test-type.ts` và
+`progression.ts`. Các thao tác ghi dùng `withResource('periodic-testing')`.
 
 <TypeTable
   type={{
-    'getTestDates()': {
-      type: 'Array<string>',
-      description: 'Các ngày có kết quả (không trùng), mới nhất trước.',
-      required: true,
-    },
-    'getTestResult(date)': {
-      type: 'TestResult',
-      description:
-        'Tiêu đề cột và danh sách cầu thủ của một ngày; trống nếu date rỗng.',
+    'getTestDates() / getTestResult(date)': {
+      type: 'Array<string> / TestResult',
+      description: 'Các ngày có kết quả, và bảng điểm của một ngày.',
       required: true,
     },
     'createTestResult(results)': {
       type: 'Response',
-      description:
-        'Upsert cả lô theo cầu thủ, bài kiểm tra và ngày. Cần quyền create.',
+      description: 'Lưu hàng loạt theo cầu thủ, bài và ngày.',
       required: true,
     },
-    'updateTestResult({ result_id, result })': {
+    'updateTestResult · removeTestResult': {
       type: 'Response',
-      description: 'Sửa một điểm ngay trên bảng. Cần quyền edit.',
+      description: 'Sửa hoặc xóa trắng một ô.',
       required: true,
     },
-    'removeTestResult(result_id)': {
+    'getTestTypes · upsertTestType · removeTestType': {
+      type: '…',
+      description: 'Quản lý các bài kiểm tra của đội.',
+      required: true,
+    },
+    'getProgression(type_id) / getPlayerProgressionById(player_id)': {
+      type: '…',
+      description: 'Tiến bộ của cả đội và của từng người.',
+      required: true,
+    },
+    'saveTestNote(player_id, data, note_id?) / removeTestNote(note_id)': {
       type: 'Response',
-      description: 'Xóa một điểm (khi ô bị xóa trắng). Cần quyền delete.',
-      required: true,
-    },
-    'canCreateTestResult()': {
-      type: 'boolean',
-      description:
-        'Chặn trang /add-result; thiếu quyền create thì forbidden().',
-      required: true,
-    },
-    'getTestTypes()': {
-      type: 'Array<TestType>',
-      description: 'Tất cả bài kiểm tra, xếp theo tên.',
-      required: true,
-    },
-    'upsertTestType(type_id, data)': {
-      type: 'Response',
-      description:
-        'Có type_id thì cập nhật, chưa có thì tạo mới cho đội của bạn.',
-      required: true,
-    },
-    'removeTestType(type_id)': {
-      type: 'Response',
-      description: 'Xóa một bài kiểm tra; không xóa được khi còn kết quả.',
-      required: true,
-    },
-  }}
-/>
-
-### Tiến bộ
-
-- Server action nằm trong `src/actions/progression.ts`, đều qua
-  `withResource('periodic-testing')`.
-- Bảng `test_note` không có `team_id`, nên mọi thao tác ghi ghi chú đều gọi
-  `isPlayerInTeamScope(team_id, player_id)` trước: cầu thủ phải đang ở đội của
-  bạn, hoặc đội đã có kết quả kiểm tra của cầu thủ đó. Nếu không, action trả
-  về “Không tìm thấy ghi chú”.
-
-<TypeTable
-  type={{
-    'getProgression(type_id)': {
-      type: '{ types, progression }',
-      description:
-        'Tiến bộ của cả đội ở một bài kiểm tra; nếu trống thì lấy bài đầu tiên có kết quả. Cần quyền view.',
-      required: true,
-    },
-    'getPlayerProgressionById(player_id)': {
-      type: 'PlayerProgressionDetail',
-      description:
-        'Một cầu thủ ở mọi bài kiểm tra, kèm ghi chú. Ngoài phạm vi đội thì notFound(). Cần quyền view.',
-      required: true,
-    },
-    'saveTestNote(player_id, data, note_id?)': {
-      type: 'Response',
-      description: (
-        <ul>
-          <li>Cần quyền create hoặc edit; cầu thủ phải thuộc phạm vi đội.</li>
-          <li>
-            Cập nhật <code>note_id</code>, nếu không thì ghi chú cùng bài kiểm
-            tra của cầu thủ, nếu không nữa thì thêm mới.
-          </li>
-          <li>
-            Cập nhật lọc theo cả <code>note_id</code> và <code>player_id</code>.
-          </li>
-        </ul>
-      ),
-      required: true,
-    },
-    'removeTestNote(note_id)': {
-      type: 'Response',
-      description: (
-        <ul>
-          <li>Cần quyền delete.</li>
-          <li>
-            Server tự đọc cầu thủ của ghi chú, kiểm tra phạm vi đội, rồi xóa
-            theo <code>note_id</code> và <code>player_id</code>.
-          </li>
-          <li>Trình duyệt không bao giờ gửi cầu thủ lên.</li>
-        </ul>
-      ),
+      description: 'Ghi chú, được server kiểm tra phạm vi đội.',
       required: true,
     },
   }}
@@ -312,24 +182,14 @@ Dữ liệu bảng kết quả mà `getTestResult` trả về (`src/types/period
 ## Tiêu chí chấp nhận
 
 <Accordions>
-  <Accordion title="Cầu thủ chỉ xem bảng, không chỉnh sửa">
-    Cầu thủ không phải đội trưởng chỉ thấy bảng kết quả, thống kê và ô chọn
-    ngày. Không có **Add Result** / **Manage Types**; bấm vào ô cũng không mở ô
-    nhập.
+  <Accordion title="Cầu thủ chỉ xem">
+    PLAYER không phải đội trưởng thấy bảng điểm nhưng không có **Add Result**
+    hay **Test Types**, bấm vào ô cũng không mở ô nhập.
   </Accordion>
-  <Accordion title="Gửi lại cả buổi chỉ cập nhật, không tạo trùng">
-    Gửi lại y hệt lần thứ hai sẽ báo `0 created, N updated`; mỗi ô vẫn chỉ có
-    một giá trị.
+  <Accordion title="Gửi lại thì cập nhật, không nhân đôi">
+    Gửi cùng một buổi hai lần sẽ báo `0 created, N updated`.
   </Accordion>
-  <Accordion title="Bài kiểm tra còn kết quả thì không xóa được">
-    Báo lỗi “Type is being in use.”; bài kiểm tra vẫn nằm trong danh sách.
-  </Accordion>
-  <Accordion title="Mỗi bài kiểm tra chỉ một ghi chú">
-    Lưu ghi chú thứ hai cho cùng cầu thủ và bài kiểm tra sẽ cập nhật ghi chú
-    đầu; thông báo “Đã cập nhật ghi chú”.
-  </Accordion>
-  <Accordion title="Ghi chú không chạm tới cầu thủ đội khác">
-    `saveTestNote` hoặc `removeTestNote` cho cầu thủ ngoài đội của bạn báo
-    “Không tìm thấy ghi chú” và không ghi gì.
+  <Accordion title="Ghi chú không chạm được tới đội khác">
+    Ghi chú cho cầu thủ ngoài đội sẽ báo “Note not found”.
   </Accordion>
 </Accordions>

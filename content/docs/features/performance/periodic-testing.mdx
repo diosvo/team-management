@@ -1,145 +1,111 @@
 ---
 title: Periodic Testing
-description: Player fitness scores per test and date, batch-entered and edited inline in a player × test matrix.
+description: Players' fitness test scores by date, entered in batches and edited in a player × test grid, with progression tracking.
 ---
 
 <Callout title="Route /periodic-testing">
-  Nav group **Performance** · Resource `periodic-testing` · Status **Shipped** ·
-  Sub-routes `/periodic-testing/add-result`, `/periodic-testing/test-types`,
-  `/periodic-testing/progression`, `/periodic-testing/progression/[id]`
+  Sidebar **Training & Games** · Resource `periodic-testing` · Status
+  **Shipped** · Sub-pages `/add-result`, `/test-types`, `/progression`,
+  `/progression/[id]`
 </Callout>
 
 ## Purpose
 
-- Records each player's score on the club's own tests (sprint, jump, …) by date.
-- Main page: one testing day as a player × test-type matrix.
-- Sub-routes: enter a whole session at once; maintain the test-type catalogue;
-  track progression per team and per player, with coach notes and goals.
+- Records each player's score on the club's own tests (sprint, jump…) by date.
+- The main page shows one testing day as a grid of players × test types.
+  Sub-pages enter a whole session at once, manage test types, and track
+  progress for the team and each player, with coach notes and goals.
 
 ## Access
 
 <PermissionMatrix resource="periodic-testing" />
 
-- PLAYER only views.
-- COACH, SUPER_ADMIN and captains hold every action: **Add Result**, **Manage
-  Types**, inline cell edits, row selection on test types.
-- Cell editability uses `can('periodic-testing', 'edit')`, as the server does.
+- PLAYER views. COACH, SUPER_ADMIN and captains can do everything: **Add
+  Result**, **Test Types**, inline edits and notes. GUEST can't open it.
 
 ## Flows
 
-<Tabs items={['Matrix', 'Add result', 'Test types']}>
-  <Tab value="Matrix">
+<Tabs items={['Grid', 'Add result', 'Test types']}>
+  <Tab value="Grid">
 
-    - Rows are players; columns are test types with a result that day, headed
-      `Name (unit)`.
-    - The date select lists `getTestDates()`; no date gives an empty matrix.
-    - Only a date change reloads the server (`shallow: false`); it resets
-      `type` and `page`.
-    - `q`, `type` and `page` are client-only. 10 players per page.
-    - Each cell is a Chakra `Editable` number input:
-      - Empty cell → `createTestResult` with one row.
-      - Filled cell → `updateTestResult`; cleared → `removeTestResult`.
-      - Unchanged value or clearing an empty cell writes nothing.
-      - A failed write reverts the draft.
+    - Pick a testing date (`getTestDates()`); only a date change reloads from
+      the server. Search and paging (10 players) run in the browser.
+    - Each cell is an inline number input: filling an empty cell creates a
+      result, changing one updates it, clearing it deletes it. A failed save
+      puts the old value back.
 
   </Tab>
   <Tab value="Add result">
 
-    - Guarded by `canCreateTestResult()` on the server; fails → `forbidden()`.
-    - Step 1: active players, up to five test types, a date (default today).
-    - Step 2: a players × types grid of number inputs.
-    - Clicking a column header or player name drops it from the selection.
-    - Blank cells submit as `0`.
-    - On success, redirects to `/periodic-testing?date=<date>`.
+    - Step 1: active players, up to five test types and a date (default
+      today). Step 2: a grid of number inputs; blank cells save as 0.
+    - Click a column header or a name to drop it. On success you land on
+      `/periodic-testing?date=<date>`.
 
   </Tab>
   <Tab value="Test types">
 
-    - `/test-types` lists the team's types with search and a unit filter.
-    - **+ Add** and row click open the same dialog: name, one unit,
-      direction (higher or lower is better) and an optional target.
-    - Units: `meters`, `percent`, `points`, `reps`, `seconds`, `times`.
-    - Form and column both default to `times`.
-    - Selected rows delete in bulk; a type that still has results is refused.
+    - The team's types with search and a unit filter. A type has a name, a unit
+      (`meters`, `percent`, `points`, `reps`, `seconds`, `times`; default
+      `times`), whether higher or lower is better, and an optional target.
+    - A type that still has results can't be deleted.
 
   </Tab>
 </Tabs>
 
 ## Progression
 
-<Tabs items={['Team', 'Player', 'Notes & goals']}>
+<Tabs items={['Team', 'Player', 'Notes and goals']}>
   <Tab value="Team">
 
-    - `/periodic-testing/progression`, linked from the testing header.
-    - One test type at a time; `type` empty → first type with results.
-    - Stats: team average and best (from each player's latest result) and
-      players who missed the latest test.
-    - Table per player: baseline, latest, best, change, status, band.
-    - Filters: `status` and `band` (client-only); only a `type` change
-      reloads the server.
+    `/progression` shows one test type at a time (default: the first with
+    results): team average and best, who missed the latest test, and a row per
+    player with baseline, latest, best, change, status and band.
 
   </Tab>
   <Tab value="Player">
 
-    - `/periodic-testing/progression/[id]`, opened from a player name in the
-      matrix.
-    - Stats: tests tracked, improving, regressing, on target (elite or on
-      target).
-    - One card per tested type with a chart against the team average, then
-      test history and notes.
+    `/progression/[id]`, opened from a name in the grid: tests tracked,
+    improving, regressing and on target, then one chart per type against the
+    team average, the test history and notes.
 
   </Tab>
-  <Tab value="Notes & goals">
+  <Tab value="Notes and goals">
 
-    - A note is a coach's observation, optionally tied to a test type (its
-      focus area), with an optional `goal` for the next test.
-    - One note per player and type: saving a typed note updates the existing
-      one. General notes (no type) can be many.
-    - A goal is judged by the first result after the note: **met**,
-      **missed**, or **pending** until the player is tested again.
-    - Edit and delete buttons follow `can('periodic-testing', 'edit' |
-      'delete')`.
+    - A note is a coach's observation, optionally tied to a test type, with an
+      optional goal for the next test. One note per player and type; general
+      notes (no type) can be many.
+    - A goal is **met** or **missed** on the first result after the note, and
+      **pending** until then.
 
   </Tab>
 </Tabs>
 
 ### Status and band
 
-- **Change** is baseline → latest, signed so positive always means better
-  (a faster sprint is positive).
-- **Status** compares the last tests with a 2% noise threshold:
-  - `improving` / `regressing`: the latest test moved past it.
-  - `plateauing`: neither of the last two tests moved past it.
-  - `stable`: only the latest held steady.
-  - `insufficient`: fewer than two results.
-- **Band** places the latest result against the type's `target` with a 10%
-  margin: `elite`, `on_target`, `below_target`, `needs_work`. No target → no
-  band.
+- **Change** is baseline → latest, signed so positive always means better,
+  using the type's `higher_is_better`.
+- **Status** uses a 2 % threshold: `improving` / `regressing` when the latest
+  test moved past it, `plateauing` when neither of the last two did, `stable`
+  when only the latest held steady, `insufficient` with fewer than two
+  results.
+- **Band** compares the latest result with the type's `target`, 10 % either
+  side: `elite`, `on_target`, `below_target`, `needs_work`. No target, no band.
 
 ## Rules
 
-- **One result per player, test type and date.** `createTestResult` upserts
-  on that triple:
-  - `selectExistingTestResults` resolves the batch in one `IN`-filtered query.
-  - Rows are re-checked against the submitted keys (the filters cross-product).
-  - One insert for new cells, one update pass for existing ones.
-  - Toast: `{N} created, {M} updated`.
-- **Unique type names per team.** Unique index `team_test_type_name` on
-  `(team_id, name)`; 3–64 characters.
-- **A type in use cannot be deleted.** `test_result.type_id` is
-  `onDelete: 'restrict'`; `removeTestType` maps
-  `test_result_type_id_test_type_type_id_fk` to “Type is being in use.”
-- **Notes stay inside the team.** `test_note` has no `team_id`; every note
-  write checks the player is on the team or was tested by it, and updates and
-  deletes are scoped by `player_id` as well as `note_id`.
-- **A deleted type keeps its notes.** `test_note.type_id` is
-  `onDelete: 'set null'`, so the note becomes a general note.
-- **Revalidation.** Results → `/periodic-testing`; types →
-  `/periodic-testing/test-types`; notes → the player's progression page.
+- **One result per player, test type and date.** `createTestResult` looks up
+  existing rows in one query, inserts the new ones and updates the rest, then
+  reports “`N` created, `M` updated”.
+- **Type names are unique per team** (`team_test_type_name`), 3–64 characters.
+- **A type in use can't be deleted** (`test_result.type_id` is restrict);
+  the message is “Type is being in use.”
+- **Notes stay in the team.** `test_note` has no `team_id`, so every note
+  write first checks the player is on the team, or was tested by it
+  (`isPlayerInTeamScope`); otherwise it returns “Note not found”. Deleting a
+  type turns its notes into general notes.
 
 ## Data
-
-Tables in `src/drizzle/schema/periodic-testing.ts`:
 
 <AutoTypeTable path="src/drizzle/schema/periodic-testing.ts" name="TestType" />
 <AutoTypeTable
@@ -148,152 +114,61 @@ Tables in `src/drizzle/schema/periodic-testing.ts`:
 />
 <AutoTypeTable path="src/drizzle/schema/periodic-testing.ts" name="TestNote" />
 
-Matrix payload of `getTestResult` (`src/types/periodic-testing.ts`):
+The grid payload (`src/types/periodic-testing.ts`) keys `tests` by test-type
+name, and each cell carries its own `result_id`:
 
-- `tests` is keyed by test-type name.
-- Each cell carries its own `result_id`.
-
-<AutoTypeTable path="src/types/periodic-testing.ts" name="TestResult" />
 <AutoTypeTable path="src/types/periodic-testing.ts" name="PlayerTestResult" />
-
-### Query params
 
 <TypeTable
   type={{
     date: {
       type: 'string',
-      description:
-        'ISO date of the testing session. Empty renders an empty matrix.',
-      default: "''",
+      description: 'Testing date (ISO). Empty shows an empty grid.',
     },
     q: { type: 'string', description: 'Player name search.' },
     page: {
       type: 'number',
-      description: 'Matrix page, 10 players each.',
+      description: 'Grid page, 10 players each.',
       default: '1',
-    },
-    type: {
-      type: 'Array<string>',
-      description: (
-        <ul>
-          <li>Test-type names shown as columns; empty means all.</li>
-          <li>No control sets it; only read from the URL.</li>
-        </ul>
-      ),
     },
   }}
 />
 
 ## API
 
-- Server actions in `src/actions/test-result.ts` and `src/actions/test-type.ts`.
-- Writes use `withResource('periodic-testing')`; reads use `withAuth` only.
+Server actions in `src/actions/test-result.ts`, `test-type.ts` and
+`progression.ts`. Writes use `withResource('periodic-testing')`.
 
 <TypeTable
   type={{
-    'getTestDates()': {
-      type: 'Array<string>',
-      description: 'Distinct dates with results, newest first.',
-      required: true,
-    },
-    'getTestResult(date)': {
-      type: 'TestResult',
-      description:
-        'Headers and players for one date; empty when date is blank.',
+    'getTestDates() / getTestResult(date)': {
+      type: 'Array<string> / TestResult',
+      description: 'Dates with results, and the grid for one date.',
       required: true,
     },
     'createTestResult(results)': {
       type: 'Response',
-      description:
-        'Batch upsert keyed by player, type and date. Requires create.',
+      description: 'Batch upsert by player, type and date.',
       required: true,
     },
-    'updateTestResult({ result_id, result })': {
+    'updateTestResult · removeTestResult': {
       type: 'Response',
-      description: 'Inline edit of one score. Requires edit.',
+      description: 'Inline edit or clear of one cell.',
       required: true,
     },
-    'removeTestResult(result_id)': {
+    'getTestTypes · upsertTestType · removeTestType': {
+      type: '…',
+      description: 'Manage the team’s test types.',
+      required: true,
+    },
+    'getProgression(type_id) / getPlayerProgressionById(player_id)': {
+      type: '…',
+      description: 'Team and player progression.',
+      required: true,
+    },
+    'saveTestNote(player_id, data, note_id?) / removeTestNote(note_id)': {
       type: 'Response',
-      description: 'Removes one score (a cleared cell). Requires delete.',
-      required: true,
-    },
-    'canCreateTestResult()': {
-      type: 'boolean',
-      description: 'Page guard for /add-result; forbidden() without create.',
-      required: true,
-    },
-    'getTestTypes()': {
-      type: 'Array<TestType>',
-      description: 'All test types, by name.',
-      required: true,
-    },
-    'upsertTestType(type_id, data)': {
-      type: 'Response',
-      description:
-        'Updates when type_id exists, otherwise inserts for the caller’s team.',
-      required: true,
-    },
-    'removeTestType(type_id)': {
-      type: 'Response',
-      description: 'Deletes a type; refused while results reference it.',
-      required: true,
-    },
-  }}
-/>
-
-### Progression
-
-- Server actions in `src/actions/progression.ts`, all behind
-  `withResource('periodic-testing')`.
-- `test_note` has no `team_id`, so note writes call
-  `isPlayerInTeamScope(team_id, player_id)` first: the player is on the
-  caller's team now, or the team has a result for them. Otherwise the action
-  returns “Note not found”.
-
-<TypeTable
-  type={{
-    'getProgression(type_id)': {
-      type: '{ types, progression }',
-      description:
-        'Team progression for one type; falls back to the first type with results. Requires view.',
-      required: true,
-    },
-    'getPlayerProgressionById(player_id)': {
-      type: 'PlayerProgressionDetail',
-      description:
-        'One player across every type, plus notes. notFound() outside the team scope. Requires view.',
-      required: true,
-    },
-    'saveTestNote(player_id, data, note_id?)': {
-      type: 'Response',
-      description: (
-        <ul>
-          <li>Requires create or edit; player must be in team scope.</li>
-          <li>
-            Updates <code>note_id</code>, else the player's note for the same
-            type, else inserts.
-          </li>
-          <li>
-            Updates are scoped by <code>note_id</code> and{' '}
-            <code>player_id</code>.
-          </li>
-        </ul>
-      ),
-      required: true,
-    },
-    'removeTestNote(note_id)': {
-      type: 'Response',
-      description: (
-        <ul>
-          <li>Requires delete.</li>
-          <li>
-            Reads the note's player on the server, checks team scope, then
-            deletes by <code>note_id</code> and <code>player_id</code>.
-          </li>
-          <li>The client never supplies the player.</li>
-        </ul>
-      ),
+      description: 'Notes, checked against the team scope on the server.',
       required: true,
     },
   }}
@@ -302,23 +177,14 @@ Matrix payload of `getTestResult` (`src/types/periodic-testing.ts`):
 ## Acceptance
 
 <Accordions>
-  <Accordion title="A player sees the matrix without controls">
-    A non-captain PLAYER sees the matrix, stats and date select only. No **Add
-    Result** / **Manage Types**; cells do not open an input.
+  <Accordion title="Players only look">
+    A PLAYER who isn't captain sees the grid but no **Add Result** or **Test
+    Types**, and cells don't open.
   </Accordion>
-  <Accordion title="Re-submitting a session updates rather than duplicates">
-    A second identical submit reports `0 created, N updated`; one value per
-    cell.
+  <Accordion title="Re-submitting updates instead of duplicating">
+    Sending the same session twice reports `0 created, N updated`.
   </Accordion>
-  <Accordion title="A type with results cannot be deleted">
-    Fails with “Type is being in use.”; the type stays listed.
-  </Accordion>
-  <Accordion title="A typed note is one per focus area">
-    Saving a second note for the same player and type updates the first; toast
-    “Note updated successfully”.
-  </Accordion>
-  <Accordion title="Notes cannot reach another team's players">
-    `saveTestNote` or `removeTestNote` for a player outside the caller's team
-    fails with “Note not found” and writes nothing.
+  <Accordion title="Notes can't reach another team">
+    A note for a player outside the team fails with “Note not found”.
   </Accordion>
 </Accordions>

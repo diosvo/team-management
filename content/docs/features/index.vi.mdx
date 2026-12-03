@@ -1,190 +1,211 @@
 ---
 title: Danh mục tính năng
-description: Tất cả các trang trong app, kèm route, khóa resource và đặc tả của từng trang.
+description: Mọi trang trong app, kèm route, nhóm menu, resource và đặc tả.
 ---
 
-- Đặc tả chia **theo từng trang**, giống hệt thứ tự trên thanh điều hướng
-  (`SIDEBAR_GROUP` trong `src/app/(protected)/_helpers/utils.ts`).
-- Route chính là khóa resource, thêm dấu `/` ở đầu.
-- Trước khi hiện trang, proxy đổi route về resource và kiểm tra bạn có quyền
-  `view` không.
-- Muốn xem các bảng liên kết với nhau ra sao: [Mô hình dữ liệu](/docs/vi/overview/data-model).
+- Xếp theo thứ tự trên menu (`SIDEBAR_GROUP` trong
+  `src/app/(protected)/_helpers/utils.ts`).
+- Route chính là tên resource có thêm dấu `/` ở đầu; proxy dựa vào đó để kiểm
+  tra quyền `view` trước khi hiển thị trang.
+- Các bảng liên quan với nhau thế nào: xem [Mô hình dữ liệu](/docs/vi/overview/data-model).
 
 <TypeTable
   type={{
-    Dashboard: {
+    'Bảng tổng quan': {
       type: '/dashboard',
       description: (
         <>
-          Overview · <code>dashboard</code> ·{' '}
+          Đầu menu · <code>dashboard</code> ·{' '}
           <a href="/docs/vi/features/dashboard">đặc tả</a>
         </>
       ),
       required: true,
     },
-    Achievements: {
-      type: '/achievements',
-      description: (
-        <>
-          Team · <code>achievements</code> ·{' '}
-          <a href="/docs/vi/features/achievements">đặc tả</a>
-        </>
-      ),
-      required: true,
-    },
-    Reports: {
+    'Báo cáo': {
       type: '/reports',
       description: (
         <>
-          Overview · <code>reports</code> ·{' '}
+          Đầu menu · <code>reports</code> ·{' '}
           <a href="/docs/vi/features/reports">đặc tả</a>
         </>
       ),
       required: true,
     },
-    'Team Rule': {
+    'Nội quy đội': {
       type: '/team-rule',
       description: (
         <>
-          Team · <code>team-rule</code> ·{' '}
+          Đội · <code>team-rule</code> ·{' '}
           <a href="/docs/vi/features/team-rule">đặc tả</a>
         </>
       ),
       required: true,
     },
-    Roster: {
+    'Danh sách đội': {
       type: '/roster',
       description: (
         <>
-          Team · <code>roster</code> ·{' '}
+          Đội · <code>roster</code> ·{' '}
           <a href="/docs/vi/features/team-management/roster">đặc tả</a>
         </>
       ),
       required: true,
     },
-    Training: {
-      type: '/training',
-      description: (
-        <>
-          Training & Games · <code>training</code> ·{' '}
-          <a href="/docs/vi/features/team-management/training">đặc tả</a>
-        </>
-      ),
-      required: true,
-    },
-    Attendance: {
+    'Điểm danh': {
       type: '/attendance',
       description: (
         <>
-          Team · <code>attendance</code> ·{' '}
+          Đội · <code>attendance</code> ·{' '}
           <a href="/docs/vi/features/team-management/attendance">đặc tả</a>
         </>
       ),
       required: true,
     },
-    Registration: {
+    'Đăng ký giải': {
       type: '/registration',
       description: (
         <>
-          Team · <code>registration</code> ·{' '}
+          Đội · <code>registration</code> ·{' '}
           <a href="/docs/vi/features/team-management/registration">đặc tả</a>
         </>
       ),
       required: true,
     },
-    Matches: {
-      type: '/matches',
+    'Thành tích': {
+      type: '/achievements',
       description: (
         <>
-          Training & Games · <code>matches</code> ·{' '}
+          Đội · <code>achievements</code> ·{' '}
+          <a href="/docs/vi/features/achievements">đặc tả</a>
+        </>
+      ),
+      required: true,
+    },
+    'Buổi tập': {
+      type: '/training',
+      description: (
+        <>
+          Tập luyện & Thi đấu · <code>training</code> ·{' '}
+          <a href="/docs/vi/features/team-management/training">đặc tả</a>
+        </>
+      ),
+      required: true,
+    },
+    'Trận đấu': {
+      type: '/matches · /matches/stats',
+      description: (
+        <>
+          Tập luyện & Thi đấu · <code>matches</code> ·{' '}
           <a href="/docs/vi/features/team-management/matches">đặc tả</a>
         </>
       ),
       required: true,
     },
-    'Periodic Testing': {
+    'Kiểm tra định kỳ': {
       type: '/periodic-testing',
       description: (
         <>
-          Training & Games · <code>periodic-testing</code> ·{' '}
+          Tập luyện & Thi đấu · <code>periodic-testing</code> ·{' '}
           <a href="/docs/vi/features/performance/periodic-testing">đặc tả</a>
         </>
       ),
       required: true,
     },
-    Assets: {
+    'Dụng cụ của đội': {
       type: '/assets',
       description: (
         <>
-          Club · <code>assets</code> ·{' '}
+          Câu lạc bộ · <code>assets</code> ·{' '}
           <a href="/docs/vi/features/resources/assets">đặc tả</a>
         </>
       ),
       required: true,
     },
-    Emails: {
-      type: '/emails',
+    'Tài liệu': {
+      type: '/documents',
       description: (
         <>
-          Club › Administration · <code>emails</code> ·{' '}
-          <a href="/docs/vi/features/resources/emails">đặc tả</a>
+          Câu lạc bộ · <code>documents</code> ·{' '}
+          <a href="/docs/vi/features/resources/documents">đặc tả</a>
         </>
       ),
       required: true,
     },
-    Documents: {
-      type: '/documents',
-      description: (
-        <>
-          Club · <code>documents</code> · Sắp làm, chưa có route hay bảng
-        </>
-      ),
-    },
-    Teams: {
+    'Đội bóng': {
       type: '/teams',
       description: (
         <>
-          Club · <code>teams</code> ·{' '}
+          Câu lạc bộ · <code>teams</code> ·{' '}
           <a href="/docs/vi/features/settings/teams">đặc tả</a>
         </>
       ),
       required: true,
     },
-    Leagues: {
+    'Giải đấu': {
       type: '/leagues',
       description: (
         <>
-          Club · <code>leagues</code> ·{' '}
+          Câu lạc bộ · <code>leagues</code> ·{' '}
           <a href="/docs/vi/features/settings/leagues">đặc tả</a>
         </>
       ),
       required: true,
     },
-    Locations: {
+    'Sân tập': {
       type: '/locations',
       description: (
         <>
-          Club · <code>locations</code> ·{' '}
+          Câu lạc bộ · <code>locations</code> ·{' '}
           <a href="/docs/vi/features/settings/locations">đặc tả</a>
         </>
       ),
       required: true,
     },
-    Profile: {
+    Email: {
+      type: '/emails',
+      description: (
+        <>
+          Câu lạc bộ › Quản trị · <code>emails</code> ·{' '}
+          <a href="/docs/vi/features/resources/emails">đặc tả</a>
+        </>
+      ),
+      required: true,
+    },
+    'Tài khoản': {
+      type: '/accounts',
+      description: (
+        <>
+          Câu lạc bộ › Quản trị · <code>accounts</code> ·{' '}
+          <a href="/docs/vi/features/settings/accounts">đặc tả</a>
+        </>
+      ),
+      required: true,
+    },
+    'Hồ sơ': {
       type: '/profile/[id]',
       description: (
         <>
-          Menu tài khoản · <code>profile</code> ·{' '}
+          Menu ảnh đại diện · <code>profile</code> ·{' '}
           <a href="/docs/vi/features/profile">đặc tả</a>
         </>
       ),
       required: true,
     },
-    'Sign-in Pages': {
+    'Phong độ cầu thủ': {
+      type: '/performance/[id]',
+      description: (
+        <>
+          Hồ sơ, Danh sách đội · <code>performance</code> ·{' '}
+          <a href="/docs/vi/features/performance/performance">đặc tả</a>
+        </>
+      ),
+      required: true,
+    },
+    'Trang đăng nhập': {
       type: '/login · /forgot-password · /new-password',
       description: (
         <>
-          Ai cũng mở được · không có resource ·{' '}
+          Công khai · không có resource ·{' '}
           <a href="/docs/vi/features/sign-in">đặc tả</a>
         </>
       ),
@@ -195,12 +216,10 @@ description: Tất cả các trang trong app, kèm route, khóa resource và đ�
 
 <Callout type="info" title="Route con">
 
-- **Hồ sơ cá nhân (Profile):** mở từ menu tài khoản hoặc từ một dòng trong
-  Danh sách đội (Roster), không có trên thanh điều hướng.
-- **Kiểm tra thể lực định kỳ (Periodic Testing):** quản luôn
-  `/periodic-testing/test-types`, `/periodic-testing/add-result` và
-  `/periodic-testing/progression`.
-- **Bảng tổng quan (Dashboard):** gồm cả API xuất PDF `/api/reports/dashboard`.
-- **Báo cáo (Reports):** gồm các route cron, tải file và webhook Resend.
+- **Trận đấu:** `/matches/stats` là nơi nhập thống kê cầu thủ.
+- **Kiểm tra định kỳ:** gồm thêm `/periodic-testing/test-types`,
+  `/periodic-testing/add-result` và `/periodic-testing/progression`.
+- **Dashboard:** gồm cả route xuất PDF `/api/reports/dashboard`.
+- **Báo cáo:** gồm các route cron, tải file và webhook của Resend.
 
 </Callout>
