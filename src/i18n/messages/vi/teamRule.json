@@ -1,9 +1,9 @@
 {
   "metadata": {
-    "description": "Nội quy áp dụng cho tất cả thành viên trong đội.",
+    "description": "Nội quy chung mà mọi người trong đội cùng giữ.",
     "title": "Nội quy"
   },
-  "placeholder": "Vui lòng chờ quản trị viên thiết lập nội quy.",
+  "placeholder": "Quản trị viên đang soạn nội quy. Mọi người quay lại sau nhé.",
   "title": "Nội quy đội",
   "updating": "Đang cập nhật nội quy..."
 }

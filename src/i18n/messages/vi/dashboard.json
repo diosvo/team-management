@@ -7,9 +7,9 @@
   },
   "analytics": "Phân tích",
   "attendanceRanking": {
-    "description": "Những ngôi sao chuyên cần và đồng đội cần cố gắng hơn",
+    "description": "Những ngôi sao chuyên cần và đồng đội cần thêm chút động lực",
     "empty": "Chưa có dữ liệu điểm danh cầu thủ",
-    "needBoost": "Cần cố gắng hơn",
+    "needBoost": "Cần thêm động lực",
     "sessions": "{count} buổi",
     "stars": "Ngôi sao chuyên cần",
     "title": "Xếp hạng điểm danh cầu thủ"
@@ -25,7 +25,7 @@
     "downloadFailed": "Tải xuống thất bại",
     "failed": "Gửi email thất bại",
     "helper": "Báo cáo {period} sẽ được gửi tới {count} người nhận.",
-    "noRecipients": "Chưa chọn người nhận. Vui lòng chọn ít nhất một người.",
+    "noRecipients": "Chưa chọn người nhận. Bạn chọn ít nhất một người nhé.",
     "sending": "Đang gửi...",
     "sent": "Đã gửi email",
     "sentDescription": "Đã gửi báo cáo tới {count} người nhận.",
@@ -71,7 +71,7 @@
   },
   "upcomingMatches": {
     "description": "3 trận đấu tiếp theo",
-    "emptyDescription": "Tập trung tập luyện và sẵn sàng cho trận đấu tiếp theo!",
+    "emptyDescription": "Cùng tập chăm và sẵn sàng cho trận đấu tiếp theo nhé!",
     "emptyTitle": "Chưa có gì",
     "title": "Trận sắp tới",
     "today": "Hôm nay"
