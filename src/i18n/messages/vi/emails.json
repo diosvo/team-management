@@ -1,18 +1,18 @@
 {
   "error": "Lỗi: {message}",
   "metadata": {
-    "description": "Bản xem trước (chỉ đọc) của các mẫu Email hệ thống.",
-    "title": "Xem trước Email"
+    "description": "Bản xem trước (chỉ đọc) của các mẫu email hệ thống.",
+    "title": "Xem trước email"
   },
-  "previewTitle": "Xem trước Email",
+  "previewTitle": "Xem trước email",
   "samples": {
-    "analyticsReport": "Báo cáo thống kê",
+    "analyticsReport": "Báo cáo phân tích",
     "resetPassword": "Đặt lại mật khẩu"
   },
   "sentTitle": "Email đã gửi",
   "table": {
     "createdAt": "Ngày tạo",
-    "empty": "Chưa gửi Email nào.",
+    "empty": "Chưa gửi email nào.",
     "status": "Trạng thái",
     "subject": "Tiêu đề",
     "to": "Người nhận"

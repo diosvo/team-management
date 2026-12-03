@@ -4,7 +4,7 @@
     "feedback": "Góp ý",
     "logout": "Đăng xuất",
     "performance": "Phong độ",
-    "profile": "Thông tin cá nhân",
+    "profile": "Hồ sơ",
     "socialLinks": "Mạng xã hội",
     "trigger": "Menu tài khoản",
     "vietnamese": "Tiếng Việt"
@@ -12,8 +12,8 @@
   "feedback": {
     "description": "Mô tả",
     "descriptionHelper": "Hỗ trợ Markdown.",
-    "descriptionPlaceholder": "Chuyện gì đã xảy ra, và bạn mong đợi điều gì?",
-    "filedForYou": "Góp ý của bạn sẽ được gửi kèm tên của bạn.",
+    "descriptionPlaceholder": "Chuyện gì đã xảy ra, và bạn mong muốn điều gì?",
+    "filedForYou": "Góp ý sẽ được gửi kèm tên của bạn.",
     "includePage": "Đính kèm trang tôi đang xem ({pathname})",
     "label": "Góp ý + phản hồi + ý tưởng",
     "send": "Gửi",
@@ -56,12 +56,12 @@
     "progression": "Tiến bộ",
     "registration": "Đăng ký",
     "reports": "Báo cáo",
-    "roster": "Đội hình",
+    "roster": "Danh sách đội",
     "stats": "Thống kê trận",
     "team-rule": "Nội quy đội",
     "teams": "Đội",
     "test-types": "Bài kiểm tra",
-    "training": "Tập luyện"
+    "training": "Buổi tập"
   },
   "search": {
     "account": "Tài khoản",

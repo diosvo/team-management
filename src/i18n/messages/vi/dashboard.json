@@ -12,11 +12,11 @@
     "needBoost": "Cần thêm động lực",
     "sessions": "{count} buổi",
     "stars": "Ngôi sao chuyên cần",
-    "title": "Xếp hạng điểm danh cầu thủ"
+    "title": "Xếp hạng chuyên cần"
   },
   "attendanceTrend": {
     "attended": "{attended}/{total} có mặt",
-    "description": "Tỉ lệ tham gia chung của đội",
+    "description": "Tỉ lệ có mặt chung của đội",
     "empty": "Chưa có dữ liệu điểm danh",
     "target": "Mục tiêu ({rate}%)",
     "title": "Xu hướng tỉ lệ điểm danh"
@@ -78,7 +78,7 @@
   },
   "upcomingSessions": {
     "description": "3 buổi tập tiếp theo",
-    "emptyDescription": "Các buổi tập sắp tới sẽ sớm được cập nhật.",
+    "emptyDescription": "Lịch tập mới sẽ sớm được cập nhật nhé.",
     "emptyTitle": "Chưa có gì",
     "title": "Buổi tập sắp tới",
     "today": "Hôm nay"

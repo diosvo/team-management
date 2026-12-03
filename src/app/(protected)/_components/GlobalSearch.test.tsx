@@ -313,10 +313,10 @@ describe('GlobalSearch', () => {
       const input = await screen.findByPlaceholderText(/Tìm trang/);
       await user.click(input);
 
-      await user.type(input, 'doi hinh nguyen');
+      await user.type(input, 'danh sach doi nguyen');
 
       expect(screen.getByText('Tìm “nguyen” trong…')).toBeInTheDocument();
-      expect(options()).toEqual(['Đội hìnhĐội']);
+      expect(options()).toEqual(['Danh sách độiĐội']);
 
       await user.keyboard('{Enter}');
       expect(mockPush).toHaveBeenCalledWith('/roster?q=nguyen');
