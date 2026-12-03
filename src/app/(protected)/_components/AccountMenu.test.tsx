@@ -267,7 +267,7 @@ describe('AccountMenu', () => {
     await openMenu(user);
 
     for (const name of [
-      'Thông tin cá nhân',
+      'Hồ sơ',
       'Phong độ',
       'Tài liệu',
       /mạng xã hội/i,

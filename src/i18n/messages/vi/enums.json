@@ -27,7 +27,7 @@
   "assetCondition": {
     "fair": "Khá",
     "good": "Tốt",
-    "obsolete": "Không dùng nữa",
+    "obsolete": "Ngưng sử dụng",
     "poor": "Kém"
   },
   "assetConditionHint": {
@@ -52,8 +52,8 @@
     "unknown": "Chưa rõ"
   },
   "coachPositionHint": {
-    "assistant_coach": "Trợ lý huấn luyện viên",
-    "head_coach": "Huấn luyện viên trưởng"
+    "assistant_coach": "Trợ lý HLV",
+    "head_coach": "HLV trưởng"
   },
   "documentType": {
     "album": "Album",
@@ -72,7 +72,7 @@
     "canceled": "Đã hủy",
     "clicked": "Đã nhấp",
     "complained": "Bị báo spam",
-    "delivered": "Đã gửi đến",
+    "delivered": "Đã đến hộp thư",
     "delivery_delayed": "Gửi chậm",
     "failed": "Thất bại",
     "opened": "Đã mở",
@@ -150,7 +150,7 @@
     "improving": "Tiến bộ",
     "insufficient": "Chưa đủ dữ liệu",
     "plateauing": "Chững lại",
-    "regressing": "Sa sút",
+    "regressing": "Đang giảm",
     "stable": "Ổn định"
   },
   "reportStatus": {
@@ -197,7 +197,7 @@
     "times": "Lần"
   },
   "userRole": {
-    "coach": "Huấn luyện viên",
+    "coach": "HLV",
     "guest": "Khách",
     "player": "Cầu thủ",
     "super_admin": "Quản trị viên"

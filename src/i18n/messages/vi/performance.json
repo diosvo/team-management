@@ -29,7 +29,7 @@
     "reasonsTitle": "Lý do vắng",
     "target": "Mục tiêu {rate}%",
     "team": "Đội",
-    "trendDescription": "Tỷ lệ điểm danh theo tháng so với cả đội",
+    "trendDescription": "Tỉ lệ điểm danh theo tháng so với cả đội",
     "trendSummary": "Tỷ lệ điểm danh theo tháng so với cả đội. <rate>{recent}%</rate> trong {weeks} tuần gần đây so với {previous}% trước đó.",
     "trendTitle": "Xu hướng điểm danh",
     "unknownReason": "Không rõ"
@@ -63,7 +63,7 @@
     "title": "Phong độ"
   },
   "notFound": {
-    "description": "Cầu thủ bạn đang tìm không tồn tại hoặc đã bị xoá.",
+    "description": "Cầu thủ bạn đang tìm không tồn tại hoặc đã bị xóa.",
     "title": "Không tìm thấy cầu thủ"
   },
   "page": {
@@ -84,7 +84,7 @@
   },
   "stats": {
     "allTime": "Từ trước đến nay",
-    "attendanceRate": "Tỷ lệ điểm danh",
+    "attendanceRate": "Tỉ lệ điểm danh",
     "attended": "{attended}/{total, plural, other {# buổi}}",
     "bestRun": "Chuỗi dài nhất: {count}",
     "currentStreak": "Chuỗi hiện tại",

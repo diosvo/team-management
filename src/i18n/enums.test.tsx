@@ -21,7 +21,7 @@ const translator = (locale: 'en' | 'vi') =>
 describe('enumLabel', () => {
   test.each([
     ['en', 'Coach'],
-    ['vi', 'Huấn luyện viên'],
+    ['vi', 'HLV'],
   ] as const)('labels an enum value in %s', (locale, label) => {
     expect(enumLabel(translator(locale), 'userRole', UserRole.COACH)).toBe(
       label,

@@ -1,6 +1,6 @@
 {
   "boxScore": {
-    "activeOnly": "Chỉ có thể thêm cầu thủ đang hoạt động; số liệu sẵn có của các cầu thủ khác vẫn được giữ lại.",
+    "activeOnly": "Chỉ thêm được cầu thủ đang hoạt động; số liệu đã có của các cầu thủ khác vẫn được giữ lại.",
     "activeQuery": "đang hoạt động",
     "cellLabel": "{stat} của {name}",
     "emptyDescription": "Chọn trận đấu, sau đó thêm các cầu thủ đã ra sân.",
@@ -91,8 +91,8 @@
   "upsertMatch": {
     "addTitle": "Thêm trận đấu",
     "lastUpdated": "Cập nhật lần cuối: {date}",
-    "leagueMatch": "Trận đấu giải",
-    "ourScore": "Điểm của đội",
+    "leagueMatch": "Trận giải đấu",
+    "ourScore": "Điểm đội nhà",
     "saving": "Đang lưu thông tin trận đấu...",
     "savingButton": "Đang lưu...",
     "theirScore": "Điểm đối thủ",
