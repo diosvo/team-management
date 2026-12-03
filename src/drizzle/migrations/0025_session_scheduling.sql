@@ -15,7 +15,7 @@
 
 CREATE TYPE "public"."session_repeat_unit" AS ENUM('day', 'week');--> statement-breakpoint
 CREATE TYPE "public"."session_type" AS ENUM('training', 'match_prep', 'fitness', 'recovery');--> statement-breakpoint
-ALTER TYPE "public"."session_status" ADD VALUE 'draft' BEFORE 'scheduled';--> statement-breakpoint
+ALTER TYPE "public"."session_status" ADD VALUE IF NOT EXISTS 'draft' BEFORE 'scheduled';--> statement-breakpoint
 CREATE TABLE "session_template" (
 	"template_id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"team_id" uuid NOT NULL,
