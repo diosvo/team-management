@@ -200,7 +200,8 @@ describe('Session Template Actions', () => {
     test('flags conflicts on each date', async () => {
       vi.mocked(selectScheduleContext).mockResolvedValue({
         ...EMPTY_SCHEDULE_CONTEXT,
-        roster_size: 8,
+        // Half of 1 needs 1 player, and An is away.
+        roster_size: 1,
         leaves: { '2026-11-09': [{ player_id: 'p1', name: 'An' }] },
       });
 

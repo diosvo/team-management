@@ -80,7 +80,9 @@ describe('UpsertTemplate', () => {
 
     expect(await screen.findByText('What changed?')).toBeInTheDocument();
     expect(
-      screen.getByText(/You changed: start time\. 2 upcoming sessions/),
+      screen.getByText(
+        /^2 upcoming sessions came from .* You changed: start time\./,
+      ),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /update/i }));
@@ -194,8 +196,13 @@ describe('UpsertTemplate', () => {
 
     await user.click(thursday);
     expect(thursday).toHaveAttribute('aria-pressed', 'true');
-    // The rhythm only shapes sessions generated next.
-    expect(screen.queryByText('What changed?')).not.toBeInTheDocument();
+    // The rhythm only shapes sessions generated next: a note, nothing to carry over.
+    expect(
+      await screen.findByText(/New days or repeat apply to sessions generated/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('checkbox', { name: 'Apply these changes to them' }),
+    ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /update/i }));
 

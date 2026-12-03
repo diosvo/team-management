@@ -18,7 +18,7 @@ import { withinRange } from './utils';
 
 /**
  * Loads the schedule context:
- * - All team sessions and matches
+ * - All sessions and matches in the range (across teams, for clash detection)
  * - Team leave requests and active player count
  * - Available locations
  *
