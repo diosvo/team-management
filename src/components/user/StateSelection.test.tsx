@@ -207,11 +207,12 @@ describe('ControlledStateSelection', () => {
     ).toBeInTheDocument();
     expect(screen.getByTestId('state-touched')).toHaveTextContent('false');
 
-    await clickOutside(user.click);
-
-    await waitFor(() =>
-      expect(screen.getByTestId('state-touched')).toHaveTextContent('true'),
-    );
+    // Zag starts listening for outside clicks a tick after opening; on a busy
+    // runner the first click can land before that, so click until it counts.
+    await waitFor(async () => {
+      await clickOutside(user.click);
+      expect(screen.getByTestId('state-touched')).toHaveTextContent('true');
+    });
     expect(screen.getByTestId('state-value')).toBeEmptyDOMElement();
   });
 
