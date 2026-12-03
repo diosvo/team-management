@@ -3,12 +3,13 @@ title: System context
 description: C4 level 1. Who uses the portal and which external systems it depends on.
 ---
 
-- One **Next.js 16 App Router** app on Vercel that a basketball club uses to
-  run its teams.
+- One **Next.js 16 App Router** app that a basketball club uses to run its
+  teams. It runs in Docker on a single VPS, behind Caddy.
 - Pages are React Server Components; PostgreSQL is reached through Drizzle.
 - Every write is a **server action** guarded by `withResource`.
 - No public sign-up: an admin or captain provisions accounts.
 - Invitees activate through a password-reset email.
+- The UI speaks English and Vietnamese (next-intl); so do these docs.
 
 Documented with the [C4 model](https://c4model.com), one level per page:
 
@@ -31,7 +32,7 @@ Documented with the [C4 model](https://c4model.com), one level per page:
   <Card
     href="/docs/architecture/deployment"
     title="Deployment"
-    description="Vercel, crons, environment variables and CI/CD."
+    description="The Docker stack on the VPS, cron jobs, environment variables and CI/CD."
   />
 </Cards>
 
@@ -47,14 +48,14 @@ System(portal, "Team Management Portal", "Rosters, training, attendance, matches
 Person(member, "Coach / Player / Guest", "Views and records team data")
 
 System_Ext(resend, "Resend", "Transactional email")
-System_Ext(github, "GitHub", "Feedback issues")
-System_Ext(vercel, "Vercel platform", "Hosting, cron")
+System_Ext(google, "Google Drive", "Albums, Sheets export")
+System_Ext(github, "GitHub", "Feedback issues, CI/CD")
 
 Rel(admin, portal, "Manages teams, accounts")
 Rel(member, portal, "Signs in, records")
 Rel(portal, resend, "Sends email, gets webhooks")
+Rel(portal, google, "Lists, streams media")
 Rel(portal, github, "Creates issues")
-Rel(vercel, portal, "Runs, triggers crons")
 
 UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 `}
@@ -76,18 +77,18 @@ UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
     Resend: {
       type: 'external',
       description:
-        'Setup emails, reports, failure notices. Status via /api/webhooks/resend.',
+        'Setup emails, reports, failure notices. Delivery status comes back on /api/webhooks/resend.',
       required: true,
+    },
+    'Google Drive': {
+      type: 'external',
+      description:
+        'The server lists public album folders and streams their videos (GOOGLE_API_KEY). The browser exports the jersey order to Google Sheets with the user’s own Google sign-in (GOOGLE_CLIENT_ID). Both are optional.',
     },
     GitHub: {
       type: 'external',
       description:
-        'submitFeedback files an issue in diosvo/team-management (GITHUB_TOKEN).',
-      required: true,
-    },
-    'Vercel platform': {
-      type: 'external',
-      description: 'Runs the app and fires vercel.json crons.',
+        'submitFeedback files an issue in diosvo/team-management (GITHUB_TOKEN). GitHub Actions also tests and deploys the app.',
       required: true,
     },
   }}
@@ -95,16 +96,21 @@ UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 
 ## Key decisions
 
-- **One deployable.** UI, actions, API routes and docs in one Next.js app.
+- **One deployable.** UI, actions, API routes and docs ship as one Next.js
+  image. Postgres, Caddy and cron sit beside it in the same Compose stack.
 - **Actions are the only write path.** Wrapped in `withResource(resource)`;
   the proxy only gates `view`. See
   [Roles & Permissions](/docs/access/roles-permissions).
 - **One permission function.** `can(role, resource, action, isCaptain?)` in
   `src/utils/permissions.ts`, shared by proxy, actions and client hook.
-- **Serverless-first.** `pg.Pool({ max: 1 })`, Chromium pack fetched at
-  runtime, crons under the 60 s limit.
+- **Self-hosted, small footprint.** One VM runs everything, so there is no
+  per-request bill and no cold start. The trade-off: backups, TLS and patching
+  are ours. Caddy handles TLS; the cron container takes a nightly `pg_dump`.
+- **Vietnam-only by default.** Caddy answers 403 to visitors outside
+  `ALLOWED_COUNTRIES` (default `VN`). Webhooks, cron routes and certificate
+  checks are exempt.
 - **Docs in the app.** Fumadocs serves `/docs` and `/docs/vi` from
-  `content/docs`.
+  `content/docs`, without a session.
 
 ## Glossary
 
@@ -118,7 +124,7 @@ UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
     Resource: {
       type: 'authorization',
       description:
-        'One of 17 permission scopes in RESOURCES (src/routes.ts), e.g. roster.',
+        'One of 19 permission scopes in RESOURCES (src/routes.ts), e.g. roster.',
       required: true,
     },
     Ability: {

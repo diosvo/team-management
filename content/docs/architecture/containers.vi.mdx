@@ -1,13 +1,12 @@
 ---
 title: Container
-description: C4 cấp 2. Portal gồm những phần nào khi chạy, dùng công nghệ gì và giao tiếp ra sao.
+description: C4 cấp 2. Portal gồm những phần chạy riêng nào, mỗi phần dùng công nghệ gì và nói chuyện với nhau ra sao.
 ---
 
-- Container là phần tự chạy riêng hoặc tự lưu dữ liệu riêng.
-- Giao diện, server action, API route và docs được deploy chung thành một app
-  Next.js.
-- Thật ra hệ thống chia thành: trình duyệt, server, Chromium headless và hai
-  nơi lưu dữ liệu.
+- Trong C4, container là thứ tự chạy được hoặc tự giữ dữ liệu. Ở đây phần lớn
+  chúng cũng là container Docker trong cùng một stack Compose (`compose.yaml`).
+- Giao diện, server action, API route và docs gói chung trong một app Next.js.
+- Từ internet chỉ vào được qua Caddy; Postgres chỉ nghe ở localhost.
 
 ## Sơ đồ container
 
@@ -17,125 +16,161 @@ C4Container
   title Sơ đồ container của Team Management Portal
 
 Person(user, "Người dùng đã đăng nhập", "Mọi vai trò")
-System_Ext(cron, "Vercel Cron", "Job hằng ngày")
 
 System_Boundary(portal, "Team Management Portal") {
+Container(caddy, "Reverse proxy", "Caddy 2", "TLS, lọc theo quốc gia")
 Container(client, "Client island", "React 19, Chakra UI", "Form, bảng, biểu đồ")
 Container(server, "Server Next.js", "Next.js 16, Node", "Trang, action, API route")
-Container(chromium, "Chromium headless", "puppeteer-core", "Xuất Dashboard ra PDF")
-ContainerDb(db, "PostgreSQL", "Neon, Drizzle", "22 bảng")
-ContainerDb(files, "File storage", "UPLOAD_DIR volume", "Ảnh đại diện, logo, PDF")
+Container(chromium, "Headless Chromium", "puppeteer-core", "Xuất dashboard ra PDF")
+Container(cron, "Cron", "busybox crond", "Báo cáo, backup")
+ContainerDb(db, "PostgreSQL", "Postgres 17, Drizzle", "24 bảng")
+ContainerDb(files, "Lưu trữ file", "Volume uploads", "Avatar, logo, PDF")
 }
 
-Boundary(ext, "Hệ thống ngoài", "") {
+Boundary(ext, "Hệ thống bên ngoài", "") {
 System_Ext(resend, "Resend", "Email")
+System_Ext(google, "Google Drive", "Album, Sheets")
 System_Ext(github, "GitHub", "Issues API")
 }
 
-Rel(user, client, "Dùng")
+Rel(user, caddy, "HTTPS")
+Rel(caddy, server, "HTTP :3000")
 Rel(client, server, "Server action, RSC")
-Rel(cron, server, "GET /api/reports/\*")
+Rel(cron, caddy, "GET /api/reports/\*")
+Rel(cron, db, "pg_dump")
 Rel(server, chromium, "Render /dashboard")
 Rel(server, db, "SQL")
-Rel(server, files, "Tệp")
-Rel(server, resend, "Email")
-Rel(server, github, "Issue")
+Rel(server, files, "Đọc ghi file")
+Rel(server, resend, "Gửi email")
+Rel(server, google, "Drive API")
+Rel(server, github, "Tạo issue")
 
 UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 `}
 />
 
-<Callout type="info" title="Chromium chụp đúng trang thật">
-  Chromium mở `/dashboard` trên origin của app với cookie phiên được chuyển
-  tiếp, nên báo cáo luôn giống hệt những gì người dùng thấy.
+<Callout type="info" title="Chromium in lại đúng trang thật">
+  Chromium mở `/dashboard` bằng cookie đăng nhập của người gọi rồi in ra PDF,
+  nên báo cáo lúc nào cũng giống hệt những gì người dùng thấy. Trên VPS,
+  Chromium tải trang từ `RENDER_ORIGIN` (`http://127.0.0.1:3000`), tức gọi thẳng
+  vào app. Nếu đi vòng qua Caddy thì bộ lọc quốc gia sẽ chặn luôn IP public của
+  chính server.
 </Callout>
 
 ## Các container
 
 <TypeTable
   type={{
-    'Client islands': {
-      type: 'React 19 · Chakra UI 3 · Recharts · TipTap · react-hook-form · nuqs',
+    'Reverse proxy': {
+      type: 'Caddy 2 · caddy-maxmind-geolocation · DB-IP Lite',
       description:
-        "Component 'use client' trong _components của từng route; state URL ở src/lib/nuqs.ts.",
+        'deploy/Caddyfile. Tự cấp HTTPS, nén gzip/zstd, ghi access log dạng JSON, giới hạn body 12 MB, trả 403 cho nước không có trong ALLOWED_COUNTRIES. Mọi request đều chuyển tiếp tới app:3000.',
       required: true,
     },
-    'Next.js server': {
-      type: 'Next.js 16.2 · Better Auth 1.6 · Drizzle 0.45 · Zod 4',
+    'Client island': {
+      type: 'React 19 · Chakra UI 3 · Recharts · TipTap · react-hook-form · nuqs',
       description:
-        'src/proxy.ts, trang RSC, src/actions, src/app/api. Xem Component.',
+        "Các component 'use client' nằm trong _components của từng route; state trên URL quản lý ở src/lib/nuqs.ts.",
+      required: true,
+    },
+    'Server Next.js': {
+      type: 'Next.js 16.4 · Better Auth 1.7 · Drizzle 0.45 · Zod 4 · next-intl 4',
+      description:
+        'Bản build standalone (node server.js). Gồm src/proxy.ts, trang RSC, src/actions và src/app/api. Xem trang Component.',
       required: true,
     },
     'Headless Chromium': {
-      type: 'puppeteer-core 25 · @sparticuz/chromium-min',
+      type: 'puppeteer-core 25 · chromium của Debian',
       description:
-        'src/lib/puppeteer.ts. Prod: tải binary từ CHROMIUM_PACK_URL; dev: dùng Chrome trên máy.',
+        'src/lib/puppeteer.ts, chạy chung container với app. Trong Docker dùng CHROMIUM_PATH=/usr/bin/chromium; lúc dev dùng Chrome cài sẵn trên máy.',
+      required: true,
+    },
+    Cron: {
+      type: 'postgres:17-alpine · crond',
+      description:
+        'deploy/crontab. Gọi các route báo cáo qua domain public kèm CRON_SECRET, và mỗi đêm pg_dump ra thư mục ./backups.',
       required: true,
     },
     PostgreSQL: {
-      type: 'pg 8 · Pool({ max: 1 })',
+      type: 'postgres:17-alpine · pg 8 · Pool({ max: 10 })',
       description:
-        'Dev dùng Postgres trên máy, prod dùng Neon, chung một bộ migration. Xem Mô hình dữ liệu.',
+        'Volume pgdata, chỉ mở ở 127.0.0.1:5432. App đăng nhập bằng một role ít quyền; migration thì chạy bằng role chủ sở hữu. Xem Mô hình dữ liệu.',
       required: true,
     },
-    'File storage': {
+    'Lưu trữ file': {
       type: 'src/lib/storage · sharp',
       description:
-        'File riêng tư trong UPLOAD_DIR: users/<id>, teams/<team_id> (WebP, ≤ 512 px), reports. Báo cáo hết hạn sau 90 ngày (RETENTION_DAYS).',
+        'File riêng tư trên volume uploads (UPLOAD_DIR): users/<id>, teams/<team_id> (WebP, tối đa 512 px) và reports. Báo cáo tự hết hạn sau 90 ngày (RETENTION_DAYS).',
       required: true,
     },
   }}
 />
 
-**Ngoại lệ:** PDF đăng ký giải được tạo ngay trên trình duyệt bằng `pdf-lib`,
-chỉ tải qua `await import()` khi bạn bấm xuất.
+- **Hai container chạy một lần rồi thoát.** Mỗi lần deploy, `migrate` chạy
+  migration Drizzle trước, rồi `db-roles` cấp quyền cho role của app trên các
+  bảng mới. Chi tiết ở trang [Triển khai](/docs/vi/architecture/deployment).
+- **Vài việc làm ngay trên trình duyệt.** File PDF đăng ký giải được tạo
+  bằng `pdf-lib` phía client, và bảng đặt áo được đẩy thẳng từ trình duyệt
+  lên Google Drive. Cả hai chỉ tải code khi bạn thật sự dùng tới.
 
 ## Các API
 
 - Mọi thao tác ghi của người dùng đều đi qua server action.
-- Chỉ dùng route handler khi action không làm được: dịch vụ bên ngoài, dữ liệu
-  binary, cron.
+- Chỉ dùng route handler khi action không làm được: bên thứ ba gọi vào, trả
+  file binary, hoặc cron.
 
 <TypeTable
   type={{
     '/api/auth/[...all]': {
       type: 'Better Auth',
       description:
-        'Đăng nhập, đăng xuất, đặt lại mật khẩu. Các route nhận mật khẩu: tối đa 3 lần/phút mỗi IP.',
+        'Đăng nhập, đăng xuất, đặt lại mật khẩu. Các route nhập mật khẩu giới hạn 3 lần/phút mỗi IP.',
       required: true,
     },
     'POST /api/reports/dashboard': {
       type: 'session',
       description:
-        'Xuất PDF Bảng tổng quan ngay khi cần, theo { from, to, filename }. maxDuration 30 s.',
+        'Xuất PDF dashboard ngay theo { from, to, filename }. maxDuration 30 s.',
       required: true,
     },
     'GET /api/reports/download': {
       type: 'session + team',
       description:
-        'Stream PDF đã lưu từ kho file; trả 403 nếu là đội khác, trừ SUPER_ADMIN.',
+        'Trả về file PDF đã lưu. Đội khác gọi sẽ bị 403, trừ SUPER_ADMIN.',
       required: true,
     },
     'GET /api/reports/schedule': {
       type: 'CRON_SECRET',
-      description: 'Nhận các lịch gửi đã đến hạn rồi chạy. maxDuration 60 s.',
+      description:
+        'Nhận các lịch báo cáo đã tới hạn và chạy chúng, trong vòng 40 s.',
       required: true,
     },
     'GET /api/reports/retention': {
       type: 'CRON_SECRET',
       description:
-        'Xóa file báo cáo đã hết hạn và đánh dấu dòng tương ứng là expired.',
+        'Xóa file báo cáo đã hết hạn và đánh dấu bản ghi là expired.',
+      required: true,
+    },
+    'GET /api/drive/[id]': {
+      type: 'session',
+      description:
+        'Phát video album từ Drive, có hỗ trợ Range, để API key không lộ ra trình duyệt.',
       required: true,
     },
     'POST /api/webhooks/resend': {
-      type: 'Svix signature',
+      type: 'chữ ký Svix',
       description:
-        'Ghi delivered / bounced / complained vào lần chạy. Bỏ qua sự kiện cũ hơn 5 phút.',
+        'Ghi nhận trạng thái delivered / bounced / complained cho lần gửi. Bỏ qua sự kiện cũ hơn 5 phút.',
       required: true,
     },
     '/api/search': {
       type: 'public',
       description: 'Chỉ mục tìm kiếm tĩnh cho bộ docs này.',
+      required: true,
+    },
+    '/llms.txt · /llms-full.txt · /llms.mdx/docs/*': {
+      type: 'public',
+      description: 'Bộ docs ở dạng Markdown thuần, cho các công cụ AI đọc.',
       required: true,
     },
   }}

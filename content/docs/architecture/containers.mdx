@@ -3,9 +3,10 @@ title: Containers
 description: C4 level 2. The runtime pieces of the portal, what they are built with and how they talk.
 ---
 
-- A container runs or stores data on its own.
+- A C4 container runs or stores data on its own. Here most of them are also
+  Docker containers in one Compose stack (`compose.yaml`).
 - UI, server actions, API routes and docs are one Next.js deployable.
-- The real split: browser, server, headless Chromium and two data stores.
+- Caddy is the only door from the internet; Postgres listens on localhost only.
 
 ## Container diagram
 
@@ -15,28 +16,33 @@ C4Container
   title Container diagram for the Team Management Portal
 
 Person(user, "Signed-in user", "Any role")
-System_Ext(cron, "Vercel Cron", "Daily jobs")
 
 System_Boundary(portal, "Team Management Portal") {
+Container(caddy, "Reverse proxy", "Caddy 2", "TLS, country filter")
 Container(client, "Client islands", "React 19, Chakra UI", "Forms, tables, charts")
 Container(server, "Next.js server", "Next.js 16, Node", "Pages, actions, API routes")
 Container(chromium, "Headless Chromium", "puppeteer-core", "Dashboard to PDF")
-ContainerDb(db, "PostgreSQL", "Neon, Drizzle", "22 tables")
-ContainerDb(files, "File storage", "UPLOAD_DIR volume", "Avatars, logos, PDFs")
+Container(cron, "Cron", "busybox crond", "Reports, backups")
+ContainerDb(db, "PostgreSQL", "Postgres 17, Drizzle", "24 tables")
+ContainerDb(files, "File storage", "uploads volume", "Avatars, logos, PDFs")
 }
 
 Boundary(ext, "External systems", "") {
 System_Ext(resend, "Resend", "Email")
+System_Ext(google, "Google Drive", "Albums, Sheets")
 System_Ext(github, "GitHub", "Issues API")
 }
 
-Rel(user, client, "Uses")
+Rel(user, caddy, "HTTPS")
+Rel(caddy, server, "HTTP :3000")
 Rel(client, server, "Server actions, RSC")
-Rel(cron, server, "GET /api/reports/\*")
+Rel(cron, caddy, "GET /api/reports/\*")
+Rel(cron, db, "pg_dump")
 Rel(server, chromium, "Renders /dashboard")
 Rel(server, db, "SQL")
 Rel(server, files, "Files")
 Rel(server, resend, "Email")
+Rel(server, google, "Drive API")
 Rel(server, github, "Issues")
 
 UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
@@ -44,14 +50,23 @@ UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 />
 
 <Callout type="info" title="Chromium renders the real page">
-  Chromium screenshots `/dashboard` from the app's own origin with a forwarded
-  session cookie, so a report always matches what users see.
+  Chromium opens `/dashboard` with the caller's session cookie and prints it to
+  PDF, so a report always matches what users see. On the VPS it loads the page
+  from `RENDER_ORIGIN` (`http://127.0.0.1:3000`), straight from the app: going
+  through Caddy would hit the country filter, which blocks the server's own
+  public IP.
 </Callout>
 
 ## Containers
 
 <TypeTable
   type={{
+    'Reverse proxy': {
+      type: 'Caddy 2 · caddy-maxmind-geolocation · DB-IP Lite',
+      description:
+        'deploy/Caddyfile. Automatic HTTPS, gzip/zstd, JSON access log, 12 MB body limit, 403 outside ALLOWED_COUNTRIES. Forwards everything to app:3000.',
+      required: true,
+    },
     'Client islands': {
       type: 'React 19 · Chakra UI 3 · Recharts · TipTap · react-hook-form · nuqs',
       description:
@@ -59,34 +74,44 @@ UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
       required: true,
     },
     'Next.js server': {
-      type: 'Next.js 16.2 · Better Auth 1.6 · Drizzle 0.45 · Zod 4',
+      type: 'Next.js 16.4 · Better Auth 1.7 · Drizzle 0.45 · Zod 4 · next-intl 4',
       description:
-        'src/proxy.ts, RSC pages, src/actions, src/app/api. See Components.',
+        'Standalone build (node server.js). src/proxy.ts, RSC pages, src/actions, src/app/api. See Components.',
       required: true,
     },
     'Headless Chromium': {
-      type: 'puppeteer-core 25 · @sparticuz/chromium-min',
+      type: 'puppeteer-core 25 · Debian chromium',
       description:
-        'src/lib/puppeteer.ts. Prod: CHROMIUM_PACK_URL binary; dev: local Chrome.',
+        'src/lib/puppeteer.ts, inside the app container. Docker: CHROMIUM_PATH=/usr/bin/chromium; dev: local Chrome.',
+      required: true,
+    },
+    Cron: {
+      type: 'postgres:17-alpine · crond',
+      description:
+        'deploy/crontab. Calls the report routes through the public domain with CRON_SECRET, and writes a nightly pg_dump to ./backups.',
       required: true,
     },
     PostgreSQL: {
-      type: 'pg 8 · Pool({ max: 1 })',
+      type: 'postgres:17-alpine · pg 8 · Pool({ max: 10 })',
       description:
-        'Local Postgres in dev, Neon in prod, same migrations. See Data model.',
+        'Volume pgdata, bound to 127.0.0.1:5432. The app logs in as a least-privilege role; migrations run as the owner. See Data model.',
       required: true,
     },
     'File storage': {
       type: 'src/lib/storage · sharp',
       description:
-        'Private files under UPLOAD_DIR: users/<id>, teams/<team_id> (WebP, ≤ 512 px), reports. Reports expire in 90 days (RETENTION_DAYS).',
+        'Private files on the uploads volume (UPLOAD_DIR): users/<id>, teams/<team_id> (WebP, ≤ 512 px), reports. Reports expire in 90 days (RETENTION_DAYS).',
       required: true,
     },
   }}
 />
 
-**Exception:** the registration PDF is built in the browser with `pdf-lib`,
-loaded by `await import()` only on export.
+- **Two one-shot containers** run before `app` on every deploy: `migrate`
+  applies Drizzle migrations, then `db-roles` grants the app role access to
+  any new tables. Details on [Deployment](/docs/architecture/deployment).
+- **Browser-only exceptions.** The registration PDF is built in the browser
+  with `pdf-lib`, and the jersey sheet is uploaded to Google Drive straight
+  from the browser. Both load lazily, only when used.
 
 ## API surface
 
@@ -115,12 +140,18 @@ loaded by `await import()` only on export.
     },
     'GET /api/reports/schedule': {
       type: 'CRON_SECRET',
-      description: 'Claims due schedules and runs them. maxDuration 60 s.',
+      description: 'Claims due schedules and runs them within a 40 s budget.',
       required: true,
     },
     'GET /api/reports/retention': {
       type: 'CRON_SECRET',
       description: 'Deletes expired report files and marks their rows expired.',
+      required: true,
+    },
+    'GET /api/drive/[id]': {
+      type: 'session',
+      description:
+        'Streams an album video from Drive with Range support, so the API key stays on the server.',
       required: true,
     },
     'POST /api/webhooks/resend': {
@@ -132,6 +163,11 @@ loaded by `await import()` only on export.
     '/api/search': {
       type: 'public',
       description: 'Static search index for these docs.',
+      required: true,
+    },
+    '/llms.txt · /llms-full.txt · /llms.mdx/docs/*': {
+      type: 'public',
+      description: 'The docs as plain Markdown, for AI tools.',
       required: true,
     },
   }}

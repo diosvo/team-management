@@ -104,7 +104,7 @@ description: Báo cáo thống kê theo lịch hằng tháng, hằng năm, gửi
 <Mermaid
   chart={`
 flowchart TD
-    cron([Vercel Cron · mỗi ngày 08:00 ICT]) -->|Bearer CRON_SECRET| claim[Nhận các lịch đang bật<br/>có next_run_at ≤ now]
+    cron([Container cron · mỗi ngày 08:00 ICT]) -->|Bearer CRON_SECRET| claim[Nhận các lịch đang bật<br/>có next_run_at ≤ now]
     claim -->|không có| idle[Xong · chưa tới hạn]
     claim -->|tới hạn| session[Đăng nhập bằng tài khoản dịch vụ]
     session --> run[Thêm dòng lịch sử · pending<br/>không trùng lịch + lần chạy]

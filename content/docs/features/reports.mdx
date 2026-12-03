@@ -99,7 +99,7 @@ description: Scheduled monthly and yearly analytics reports, emailed as a link, 
 <Mermaid
   chart={`
 flowchart TD
-    cron([Vercel Cron · daily 08:00 ICT]) -->|Bearer CRON_SECRET| claim[Claim enabled schedules<br/>where next_run_at ≤ now]
+    cron([Cron container · daily 08:00 ICT]) -->|Bearer CRON_SECRET| claim[Claim enabled schedules<br/>where next_run_at ≤ now]
     claim -->|none| idle[Done · nothing due]
     claim -->|due| session[Sign in as the service account]
     session --> run[Insert history row · pending<br/>unique schedule + occurrence]

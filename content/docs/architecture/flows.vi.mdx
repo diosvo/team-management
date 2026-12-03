@@ -104,19 +104,22 @@ sequenceDiagram
 - Báo cáo tháng gửi ngày 1 hằng tháng, báo cáo năm gửi ngày 1/1, đều lúc
   08:00 ICT.
 - Nút "Run now" ở `/reports` cũng gọi chính `executeSchedule`.
+- Container cron gọi qua domain public chứ không gọi thẳng vào app, để link
+  trong email mang đúng địa chỉ thật. Bộ lọc quốc gia của Caddy chừa
+  `/api/reports/*` ra; các route này đã có `CRON_SECRET` bảo vệ.
 
 <Mermaid
   chart={`
 sequenceDiagram
     autonumber
-    participant V as Vercel Cron
+    participant V as Container cron
     participant R as GET /api/reports/schedule
     participant E as executeSchedule
     participant DB as PostgreSQL
     participant C as Chromium
     participant B as File storage
     participant M as Resend
-    V->>R: Bearer CRON_SECRET (01:00 UTC)
+    V->>R: Bearer CRON_SECRET qua Caddy (01:00 UTC)
     R->>DB: selectDueSchedulesForUpdate(20)
     R->>R: getServiceSession()
     loop mỗi lịch đến hạn, tối đa 40 s
@@ -140,7 +143,7 @@ Chi tiết hơn về lần chạy báo cáo theo lịch.
 
     - Bước 5 chèn `report_history` trước tiên, unique theo `(schedule_id, scheduled_for)`.
     - Cron chạy lại hoặc chạy chồng lên nhau sẽ dính lỗi unique và bỏ qua.
-    - Lần chạy bị treo quá `maxDuration` sẽ được nhận lại, không bị bỏ qua.
+    - Lần chạy nào kẹt ở trạng thái `running` quá 10 phút sẽ được chạy lại, không bị bỏ qua.
     - `scheduled_for` là lượt theo lịch, không phải `now()`: chạy lại vẫn khớp đúng lượt.
 
   </Accordion>
@@ -148,8 +151,8 @@ Chi tiết hơn về lần chạy báo cáo theo lịch.
 
     - Mỗi bước tự thử lại ngay trong tiến trình; PDF đã lưu thì không render lại.
     - Thử hết vẫn lỗi thì lần chạy bị đánh dấu failed; lịch gửi **vẫn dời sang kỳ sau**.
-    - Huấn luyện viên và admin nhận email báo lỗi, kèm link tới lịch sử gửi.
-    - Cách xử lý: bấm "Run now".
+    - HLV và admin nhận email báo lỗi, kèm link tới lịch sử gửi.
+    - Muốn gửi lại thì bấm "Run now".
 
   </Accordion>
   <Accordion title="Vì sao mỗi service account chỉ dùng cho một đội?">

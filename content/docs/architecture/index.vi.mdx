@@ -1,37 +1,40 @@
 ---
 title: Bối cảnh hệ thống
-description: C4 cấp 1. Ai dùng portal và portal dựa vào những hệ thống bên ngoài nào.
+description: C4 cấp 1. Ai dùng portal, và portal cần tới những hệ thống bên ngoài nào.
 ---
 
-- Một app **Next.js 16 App Router** chạy trên Vercel, giúp câu lạc bộ bóng rổ
-  quản lý các đội của mình.
-- Các trang là React Server Component; app đọc ghi PostgreSQL qua Drizzle.
-- Mọi thao tác ghi đều là **server action**, có `withResource` canh cửa.
-- Không ai tự đăng ký được: admin hoặc đội trưởng tạo tài khoản cho thành viên.
-- Người được mời kích hoạt tài khoản qua email đặt lại mật khẩu.
+- Portal là một app **Next.js 16 App Router** giúp CLB bóng rổ quản lý các
+  đội. App chạy bằng Docker trên một VPS duy nhất, đứng sau Caddy.
+- Trang là React Server Component, đọc ghi PostgreSQL qua Drizzle.
+- Muốn ghi dữ liệu thì phải qua **server action**, và action nào cũng có
+  `withResource` gác cổng.
+- Không có chỗ tự đăng ký: admin hoặc đội trưởng tạo tài khoản cho từng người.
+- Người được mời sẽ nhận email đặt mật khẩu để kích hoạt tài khoản.
+- Giao diện có cả tiếng Anh lẫn tiếng Việt (next-intl), bộ docs này cũng vậy.
 
-Kiến trúc được mô tả theo [mô hình C4](https://c4model.com), mỗi trang một cấp:
+Phần kiến trúc viết theo [mô hình C4](https://c4model.com), mỗi trang là một
+cấp:
 
 <Cards>
   <Card
     href="/docs/vi/architecture/containers"
     title="Container"
-    description="Cấp 2: các phần deploy riêng, công nghệ và nơi lưu dữ liệu."
+    description="Cấp 2: app được chia thành những phần chạy riêng nào, dùng công nghệ gì, lưu dữ liệu ở đâu."
   />
   <Card
     href="/docs/vi/architecture/components"
     title="Component"
-    description="Cấp 3: bên trong ứng dụng Next.js, từ proxy tới cơ sở dữ liệu."
+    description="Cấp 3: bên trong app Next.js, từ proxy tới database."
   />
   <Card
     href="/docs/vi/architecture/flows"
     title="Luồng xử lý"
-    description="Các luồng request theo từng bước: chuyển trang, action, báo cáo."
+    description="Từng bước của một request: chuyển trang, gọi action, xuất báo cáo."
   />
   <Card
     href="/docs/vi/architecture/deployment"
     title="Triển khai"
-    description="Vercel, cron, biến môi trường và CI/CD."
+    description="Bộ Docker trên VPS, cron, biến môi trường và CI/CD."
   />
 </Cards>
 
@@ -44,17 +47,17 @@ C4Context
 
 Person(admin, "Admin / Đội trưởng", "Tạo tài khoản, quản lý CLB")
 System(portal, "Team Management Portal", "Danh sách đội, buổi tập, điểm danh, trận đấu, báo cáo")
-Person(member, "Coach / Player / Guest", "Xem và ghi dữ liệu đội")
+Person(member, "HLV / Cầu thủ / Khách", "Xem và nhập dữ liệu đội")
 
-System_Ext(resend, "Resend", "Email hệ thống")
-System_Ext(github, "GitHub", "Issue góp ý")
-System_Ext(vercel, "Nền tảng Vercel", "Lưu trữ, cron")
+System_Ext(resend, "Resend", "Gửi email")
+System_Ext(google, "Google Drive", "Album, xuất Google Sheets")
+System_Ext(github, "GitHub", "Issue góp ý, CI/CD")
 
 Rel(admin, portal, "Quản lý đội, tài khoản")
-Rel(member, portal, "Đăng nhập, ghi nhận")
+Rel(member, portal, "Đăng nhập, nhập liệu")
 Rel(portal, resend, "Gửi email, nhận webhook")
+Rel(portal, google, "Lấy danh sách, phát video")
 Rel(portal, github, "Tạo issue")
-Rel(vercel, portal, "Chạy app, gọi cron")
 
 UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 `}
@@ -62,51 +65,57 @@ UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 
 <TypeTable
   type={{
-    'Admin / Captain': {
+    'Admin / Đội trưởng': {
       type: 'person',
       description:
-        'SUPER_ADMIN hoặc cầu thủ đội trưởng. Thêm người dùng, sửa cài đặt, đặt lịch báo cáo.',
+        'SUPER_ADMIN, hoặc cầu thủ làm đội trưởng. Thêm người dùng, chỉnh cài đặt, đặt lịch báo cáo.',
       required: true,
     },
-    'Coach / Player / Guest': {
+    'HLV / Cầu thủ / Khách': {
       type: 'person',
       description:
-        'Các vai trò còn lại sau khi đăng nhập. Xem Vai trò & Quyền.',
+        'Những vai trò còn lại sau khi đăng nhập. Chi tiết ở trang Vai trò & Quyền.',
       required: true,
     },
     Resend: {
       type: 'external',
       description:
-        'Email đặt mật khẩu, báo cáo, báo lỗi. Trạng thái gửi về qua /api/webhooks/resend.',
+        'Gửi email đặt mật khẩu, báo cáo và thông báo lỗi. Trạng thái gửi được báo về /api/webhooks/resend.',
       required: true,
+    },
+    'Google Drive': {
+      type: 'external',
+      description:
+        'Server lấy danh sách ảnh, video trong các thư mục album công khai và phát video (GOOGLE_API_KEY). Trình duyệt xuất đơn đặt áo sang Google Sheets bằng chính tài khoản Google của người dùng (GOOGLE_CLIENT_ID). Cả hai đều không bắt buộc.',
     },
     GitHub: {
       type: 'external',
       description:
-        'submitFeedback tạo issue trong diosvo/team-management (GITHUB_TOKEN).',
-      required: true,
-    },
-    'Vercel platform': {
-      type: 'external',
-      description: 'Chạy app và gọi các cron trong vercel.json.',
+        'submitFeedback tạo issue trong diosvo/team-management (GITHUB_TOKEN). GitHub Actions lo phần test và deploy.',
       required: true,
     },
   }}
 />
 
-## Quyết định chính
+## Những quyết định chính
 
-- **Chỉ deploy một app.** Giao diện, action, API route và docs nằm chung
-  trong một app Next.js.
-- **Chỉ ghi dữ liệu qua action.** Action được bọc trong
-  `withResource(resource)`; proxy chỉ kiểm tra quyền `view`. Xem
+- **Chỉ một app để deploy.** Giao diện, action, API route và docs đóng chung
+  một image Next.js. Postgres, Caddy và cron chạy kế bên trong cùng một stack
+  Compose.
+- **Ghi dữ liệu chỉ qua action.** Action được bọc trong
+  `withResource(resource)`, còn proxy chỉ kiểm tra quyền `view`. Xem thêm
   [Vai trò & Quyền](/docs/vi/access/roles-permissions).
-- **Một hàm phân quyền duy nhất.** `can(role, resource, action, isCaptain?)`
-  trong `src/utils/permissions.ts`, dùng chung cho proxy, action và hook client.
-- **Ưu tiên serverless.** `pg.Pool({ max: 1 })`, gói Chromium chỉ tải khi chạy,
-  cron chạy xong trong giới hạn 60 s.
-- **Docs nằm ngay trong app.** Fumadocs phục vụ `/docs` và `/docs/vi` từ
-  `content/docs`.
+- **Một hàm phân quyền cho tất cả.** `can(role, resource, action, isCaptain?)`
+  trong `src/utils/permissions.ts`; proxy, action và hook phía client đều gọi
+  chung hàm này.
+- **Tự host, gọn nhẹ.** Mọi thứ chạy trên một VM nên không tính tiền theo
+  request và không bị cold start. Bù lại, backup, TLS và cập nhật bảo mật là
+  việc của mình. Caddy lo TLS, còn container cron dump database mỗi đêm.
+- **Mặc định chỉ mở cho Việt Nam.** Truy cập từ nước không có trong
+  `ALLOWED_COUNTRIES` (mặc định `VN`) sẽ nhận lỗi 403. Riêng webhook, route
+  cron và bước xác minh chứng chỉ thì vẫn được cho qua.
+- **Docs nằm ngay trong app.** Fumadocs phục vụ `/docs` và `/docs/vi` từ thư
+  mục `content/docs`, không cần đăng nhập.
 
 ## Thuật ngữ
 
@@ -114,31 +123,31 @@ UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
   type={{
     'Server action': {
       type: 'rendering',
-      description: "Hàm 'use server'; cách duy nhất để ghi dữ liệu.",
+      description: "Hàm có 'use server'; con đường duy nhất để ghi dữ liệu.",
       required: true,
     },
     Resource: {
       type: 'authorization',
       description:
-        'Một trong 17 nhóm quyền trong RESOURCES (src/routes.ts), ví dụ roster.',
+        'Một trong 19 nhóm quyền khai báo ở RESOURCES (src/routes.ts), ví dụ roster.',
       required: true,
     },
     Ability: {
       type: 'authorization',
       description:
-        'Đối tượng { can, canAll, canAny } do defineAbility(role, isCaptain) trả về.',
+        'Object { can, canAll, canAny } mà defineAbility(role, isCaptain) trả về.',
       required: true,
     },
     Captain: {
       type: 'authorization',
       description:
-        'Cầu thủ (PLAYER) có is_captain = true, được cộng thêm quyền từ CAPTAIN_PERMISSIONS.',
+        'Cầu thủ (PLAYER) có is_captain = true, được cộng thêm quyền trong CAPTAIN_PERMISSIONS.',
       required: true,
     },
     'Cookie cache': {
       type: 'auth',
       description:
-        'Bản sao phiên đăng nhập có ký của Better Auth; proxy kiểm tra mà không cần gọi DB.',
+        'Bản chụp phiên đăng nhập có chữ ký của Better Auth, nhờ nó proxy kiểm tra được mà không cần hỏi DB.',
       required: true,
     },
     'Service account': {
@@ -149,7 +158,8 @@ UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
     },
     SGR: {
       type: 'naming',
-      description: 'Saigon Rovers: tiền tố của cookie và của tiêu đề email.',
+      description:
+        'Viết tắt của Saigon Rovers, dùng làm tiền tố cookie và tiền tố tiêu đề email.',
       required: true,
     },
   }}

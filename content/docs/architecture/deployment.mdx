@@ -3,6 +3,12 @@ title: Deployment
 description: Where each container runs in production, plus scheduled jobs, environment variables and CI/CD.
 ---
 
+- Production is one Linux VM (a Google Cloud instance) running a Docker
+  Compose stack named `team-portal`.
+- GitHub Actions builds the images; the VM never sees the source or builds
+  anything. It only loads images and restarts the stack.
+- Secrets live only in `~/team-portal/.env.production` on the VM.
+
 ## Deployment diagram
 
 <Mermaid
@@ -14,43 +20,74 @@ Deployment_Node(browser, "User browser", "Chrome, Safari, mobile") {
 Container(client, "Client islands", "React 19", "Portal UI")
 }
 
-Deployment_Node(vercel, "Vercel", "Production project") {
-Deployment_Node(fn, "Serverless functions", "Node.js") {
-Container(server, "Next.js server", "Next.js 16", "Pages, actions, API routes")
-Container(chromium, "Headless Chromium", "chromium-min pack", "Report rendering")
+Deployment_Node(vm, "VPS", "Linux VM, Docker Compose") {
+Deployment_Node(caddyc, "caddy", "caddy-geo image") {
+Container(caddy, "Reverse proxy", "Caddy 2", ":80, :443")
 }
-Deployment_Node(cron, "Vercel Cron", "vercel.json") {
-Container(jobs, "Report jobs", "2 daily schedules", "schedule, retention")
+Deployment_Node(appc, "app", "app image, node:26 slim") {
+Container(server, "Next.js server", "Next.js 16 standalone", ":3000")
+Container(chromium, "Headless Chromium", "Debian chromium", "Report rendering")
 }
-Deployment_Node(store, "Persistent volume", "UPLOAD_DIR") {
+Deployment_Node(cronc, "cron", "postgres:17-alpine") {
+Container(jobs, "Cron", "crond", "Reports, backups")
+}
+Deployment_Node(dbc, "db", "postgres:17-alpine") {
+ContainerDb(db, "PostgreSQL", "Volume pgdata", "App data")
+}
+Deployment_Node(vol, "uploads volume", "/data/uploads") {
 ContainerDb(files, "File storage", "node:fs, sharp", "Avatars, logos, PDFs")
 }
 }
 
-Deployment_Node(neon, "Neon", "Serverless Postgres") {
-ContainerDb(db, "PostgreSQL", "Drizzle migrations", "App data")
-}
-
-Rel(client, server, "HTTPS")
-Rel(jobs, server, "GET /api/reports/\*")
-Rel(server, db, "SQL, Pool max 1")
+Rel(client, caddy, "HTTPS")
+Rel(caddy, server, "HTTP")
+Rel(jobs, caddy, "GET /api/reports/\*")
+Rel(server, db, "SQL, Pool max 10")
 Rel(server, files, "Read, write")
 Rel(server, chromium, "Launch per PDF")
 
-UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="2")
+UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 `}
 />
 
-**Development:** `pnpm dev`, local Postgres, system Chrome instead of the pack.
+**Development:** `pnpm dev`, local Postgres, system Chrome. No Docker needed.
+
+## Start order
+
+Every `docker compose up` brings services up in this order
+(`compose.yaml`):
+
+<Mermaid
+  chart={`
+flowchart LR
+    db["db<br/>wait until healthy"] --> migrate["migrate<br/>node migrate.cjs, owner role"]
+    migrate --> roles["db-roles<br/>app-role.sql"]
+    roles --> app["app<br/>Next.js :3000, app role"]
+    app --> caddy["caddy<br/>:80 / :443"]
+    caddy --> cron["cron<br/>crond"]
+`}
+/>
+
+- **Two database logins.** Migrations and backups use the owner
+  (`POSTGRES_USER`). The app runs as `APP_DB_USER`, which can only read and
+  write rows. If the app is ever compromised, it still can't drop tables.
+- **`db-roles` runs after every migration** so new tables are granted to the
+  app role straight away.
+- **`app` limits.** 2 GB memory, 256 MB `/dev/shm` for Chromium, and
+  `init: true` to reap Chromium's child processes.
+- **Postgres** is bound to `127.0.0.1:5432`: reachable over SSH or from
+  aaPanel on the host, never from the internet.
 
 ## Scheduled jobs
+
+Defined in `deploy/crontab`, run by the `cron` container. Times are UTC.
 
 <TypeTable
   type={{
     '/api/reports/schedule': {
       type: '0 1 * * * (08:00 ICT)',
       description:
-        'Runs due schedules. maxDuration 60 s (Hobby cap); stops at 40 s, rest waits a tick.',
+        'Runs due schedules. Stops starting new ones after 40 s; the rest wait for the next tick.',
       required: true,
     },
     '/api/reports/retention': {
@@ -58,55 +95,84 @@ UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="2")
       description: 'Deletes report PDFs older than 90 days.',
       required: true,
     },
+    'backup.sh': {
+      type: '30 19 * * * (02:30 ICT)',
+      description:
+        'Gzipped pg_dump into ./backups on the VM. Keeps BACKUP_KEEP_DAYS days (default 14).',
+      required: true,
+    },
   }}
 />
 
-- Both require `Authorization: Bearer $CRON_SECRET`; Vercel adds it to crons.
+- `call.sh` sends `Authorization: Bearer $CRON_SECRET` to the public domain.
 - An empty `CRON_SECRET` rejects everything.
+- busybox `crond` doesn't pass the container's environment to jobs, so the
+  entrypoint saves it to `/run/cron.env` first and each script sources it.
 
 ## Environment variables
 
 - `env.config.ts` parses `process.env` with Zod; import it as `@env`.
 - Every variable has a default: builds never fail, the feature fails at runtime.
 - Better Auth reads `BETTER_AUTH_URL` and `BETTER_AUTH_SECRET` directly.
+- On the VM, `compose.yaml` sets the ones marked _Compose_ below; the rest
+  come from `.env.production`.
 
 <TypeTable
   type={{
     DATABASE_URL: {
-      type: 'string',
-      description: 'Postgres connection string.',
+      type: 'string · Compose',
+      description:
+        'Postgres connection string. Compose builds it from APP_DB_USER / APP_DB_PASSWORD for the app, and from the owner for migrate and cron.',
       required: true,
+    },
+    DATABASE_POOL_MAX: {
+      type: 'number · Compose',
+      description: 'Pool size: 10 on the VM. Keep 1 on serverless hosts.',
+      default: '1',
+    },
+    'PRODUCTION_URL / BETTER_AUTH_URL': {
+      type: 'url · Compose',
+      description:
+        'Built from PUBLIC_SCHEME and DOMAIN. Base URL and trusted origin.',
+      default: 'http://localhost:3000',
     },
     DEV_URL: {
       type: 'url',
       description: 'Dev base URL, trusted origin, Playwright baseURL.',
       default: 'http://localhost:3000',
     },
-    PRODUCTION_URL: {
+    RENDER_ORIGIN: {
+      type: 'url · Compose',
+      description:
+        'Where Chromium loads pages for PDFs. http://127.0.0.1:3000 on the VM, to skip the country filter.',
+    },
+    UPLOAD_DIR: {
+      type: 'path · Compose',
+      description:
+        'Where images and reports are stored. /data/uploads (the uploads volume) on the VM, uploads/ in dev.',
+    },
+    CHROMIUM_PATH: {
+      type: 'path',
+      description:
+        'System Chromium. Set to /usr/bin/chromium in the Docker image.',
+    },
+    CHROMIUM_PACK_URL: {
       type: 'url',
-      description: 'Production base URL and trusted origin.',
-      default: 'http://localhost:3000',
+      description:
+        'Brotli Chromium pack for serverless hosts. Unused when CHROMIUM_PATH is set.',
     },
     CRON_SECRET: {
       type: 'string',
       description: 'Bearer token for the cron routes.',
     },
-    RESEND_API_KEY: {
+    'RESEND_API_KEY / RESEND_WEBHOOK_SECRET': {
       type: 'string',
-      description: 'Resend client key.',
+      description: 'Resend client key and webhook signing secret (whsec_…).',
     },
-    RESEND_WEBHOOK_SECRET: {
-      type: 'whsec_…',
-      description: 'Verifies Resend delivery webhooks.',
-    },
-    UPLOAD_DIR: {
-      type: 'path',
+    GOOGLE_API_KEY: {
+      type: 'string',
       description:
-        'Where images and reports are stored (default uploads/). Mount a persistent volume here.',
-    },
-    CHROMIUM_PACK_URL: {
-      type: 'url',
-      description: 'Brotli pack of the Chromium binary, production only.',
+        'Drive API key. Lists album folders and streams videos; without it albums fall back to Drive’s embedded view.',
     },
     GOOGLE_CLIENT_ID: {
       type: 'string',
@@ -122,11 +188,14 @@ UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="2")
       description:
         'Playwright admin login; also the report cron service account.',
     },
-    'NODE_ENV / CI': {
-      type: 'enum / boolean',
+    'DOMAIN · PUBLIC_SCHEME · ALLOWED_COUNTRIES': {
+      type: 'Compose only',
       description:
-        'Chromium launch path, error verbosity; CI switches Playwright reporting.',
-      default: 'development / false',
+        'Site address for Caddy and the app, and the countries Caddy lets in (default VN).',
+    },
+    'POSTGRES_* · APP_DB_* · BACKUP_KEEP_DAYS': {
+      type: 'Compose only',
+      description: 'Database owner, app login and backup retention.',
     },
   }}
 />
@@ -136,15 +205,28 @@ UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="2")
 <Mermaid
   chart={`
 flowchart LR
-    pr["Pull request → main"] --> preview["preview.yaml"]
-    preview --> tad["test-and-deploy.yaml<br/>test:coverage · typecheck · audit"]
-    tad --> vp["Vercel preview<br/>+ PR comment"]
-    push["Push → main"] --> prod["production.yaml"]
-    prod --> tad2["test-and-deploy.yaml<br/>run-unit-test: false"]
-    tad2 --> vprod["vercel build --prod<br/>deploy --prod"]
+    pr["Pull request → main"] --> checks["pull-request.yaml"]
+    checks --> test["test.yaml<br/>lint · test:coverage · typecheck · audit"]
+    test --> comment["PR comment<br/>pr-report.js"]
+    pr --> prod["production.yaml<br/>(trial trigger)"]
+    manual["Manual run"] --> prod
+    prod --> build["Build app + caddy-geo images"]
+    build --> ship["package.sh → ship.sh<br/>SSH to the VM"]
+    ship --> release["release.sh<br/>compose up, wait for /login"]
     pr -.-> e2e["playwright.yaml<br/>skipped (if: false)"]
 `}
 />
+
+- **Build.** Buildx with the GitHub Actions cache. The Caddy image is rebuilt
+  with the current month as a build arg, so it picks up a fresh DB-IP
+  country database.
+- **Ship.** `package.sh` saves both images and the stack files to `dist/`
+  (kept 3 days as the `vps-release` artifact, for rollbacks). `ship.sh`
+  copies them over SSH with a pinned host key.
+- **Release.** `release.sh` loads the images, points an `*.sslip.io` domain
+  at the VM's current IP (`sync-domain.sh`), runs
+  `docker compose up -d --no-build --remove-orphans`, then waits for `/login`
+  to answer and prints logs if it doesn't.
 
 <TypeTable
   type={{
@@ -160,7 +242,8 @@ flowchart LR
     },
     'db:generate · db:migrate · db:reset': {
       type: 'drizzle-kit · tsx',
-      description: 'Schema diff, migrate, reset (src/drizzle/scripts).',
+      description:
+        'Schema diff, migrate, reset (src/drizzle/scripts). The image bundles migrate.ts as migrate.cjs.',
       required: true,
     },
     'test · e2e': {
@@ -172,12 +255,54 @@ flowchart LR
   }}
 />
 
+## Operating the VM
+
+Scripts in `deploy/scripts`, all safe to re-run:
+
+<TypeTable
+  type={{
+    'harden-vm.sh': {
+      type: 'once, as root',
+      description: 'SSH, password and file permission hardening.',
+      required: true,
+    },
+    'setup-monitoring.sh · traffic-report.sh': {
+      type: 'once · on demand',
+      description:
+        'Installs GoAccess and builds a traffic report from Caddy’s JSON access log.',
+      required: true,
+    },
+    'cleanup.sh': {
+      type: 'after a release',
+      description:
+        'Frees disk space. Never touches volumes, backups or aaPanel files.',
+      required: true,
+    },
+    'sync-domain.sh': {
+      type: 'every boot and release',
+      description:
+        'Keeps an sslip.io DOMAIN pointing at the VM’s ephemeral IP.',
+      required: true,
+    },
+  }}
+/>
+
 ## Known gaps
 
 <Accordions>
-  <Accordion title="Production deploys run no tests">
-    `production.yaml` sets `run-unit-test: false`; a direct push to `main`
-    skips the PR gate.
+  <Accordion title="Every pull request deploys to production">
+    While the VPS setup is on trial, `production.yaml` runs on pull requests
+    into `main`, in parallel with the tests and not gated by them. The plan is
+    to switch to deploys on push to `main` plus a monthly rebuild once the
+    setup is stable.
+  </Accordion>
+  <Accordion title="Backups stay on the same VM">
+    `./backups` is a folder on the VM itself. Losing the disk loses the
+    database and its backups together.
+  </Accordion>
+  <Accordion title="The .env template isn't in the repo">
+    `compose.yaml` and `DEVELOPMENT.md` point to `deploy/.env.example`, but
+    `.gitignore` ignores `.env*`, so the file was never committed.
   </Accordion>
   <Accordion title="E2E is disabled in CI">
     `playwright.yaml` is skipped until CI has an isolated test database.
@@ -193,9 +318,5 @@ flowchart LR
   <Accordion title="Misspelled enum asset_catogory">
     `asset_catogory` in `src/drizzle/schema/asset.ts`; renaming needs a
     migration.
-  </Accordion>
-  <Accordion title="Scaffolded documents resource">
-    `documents` is in `RESOURCES` and the sidebar (`disabled: true`) but has
-    no route or table.
   </Accordion>
 </Accordions>

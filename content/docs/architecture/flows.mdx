@@ -103,19 +103,22 @@ sequenceDiagram
 - A daily cron runs every schedule whose `next_run_at` has passed.
 - Monthly on the 1st, yearly on 1 January, both at 08:00 ICT.
 - "Run now" on `/reports` calls the same `executeSchedule`.
+- The cron container calls the public domain, not the app directly, so the
+  links in the email use the real origin. Caddy's country filter skips
+  `/api/reports/*`; `CRON_SECRET` guards those routes instead.
 
 <Mermaid
   chart={`
 sequenceDiagram
     autonumber
-    participant V as Vercel Cron
+    participant V as Cron container
     participant R as GET /api/reports/schedule
     participant E as executeSchedule
     participant DB as PostgreSQL
     participant C as Chromium
     participant B as File storage
     participant M as Resend
-    V->>R: Bearer CRON_SECRET (01:00 UTC)
+    V->>R: Bearer CRON_SECRET via Caddy (01:00 UTC)
     R->>DB: selectDueSchedulesForUpdate(20)
     R->>R: getServiceSession()
     loop each due schedule, 40 s budget
@@ -139,7 +142,7 @@ The scheduled report run, in more depth.
 
     - Step 5 inserts `report_history` first, unique on `(schedule_id, scheduled_for)`.
     - A replayed or overlapping tick hits the unique violation and skips.
-    - A run stuck past `maxDuration` is reclaimed, not skipped.
+    - A run left `running` for over 10 minutes is reclaimed, not skipped.
     - `scheduled_for` is the planned occurrence, not `now()`: retries match.
 
   </Accordion>
