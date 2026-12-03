@@ -1,25 +1,23 @@
 ---
 title: Sân tập
-description: Các sân được chọn khi lên lịch buổi tập hoặc trận đấu.
+description: Danh sách địa điểm để chọn khi lên lịch buổi tập hoặc trận đấu.
 ---
 
 <Callout title="Route /locations">
-  Nhóm **Settings** · Resource `locations` · Trạng thái **Đã phát hành**
+  Menu **Câu lạc bộ** · Resource `locations` · Trạng thái **Đã phát hành**
 </Callout>
 
 ## Mục đích
 
-- Sân tập (**Locations**) là danh sách địa điểm dùng chung.
-- Buổi tập và trận đấu lưu `location_id`: thêm sân một lần, chọn lại ở mọi
-  nơi.
+- Một danh sách địa điểm dùng chung. Buổi tập và trận đấu chỉ lưu
+  `location_id`, nên mỗi sân chỉ cần nhập một lần rồi chọn ở mọi nơi.
 
 ## Quyền truy cập
 
 <PermissionMatrix resource="locations" />
 
-- Mọi vai trò đều xem được; admin (`SUPER_ADMIN`) làm được mọi thao tác.
-- Bấm vào dòng chỉ có tác dụng khi `can('locations', 'edit')`; người chỉ xem
-  không mở được hộp thoại.
+- Vai trò nào cũng xem được. Chỉ SUPER_ADMIN được thêm, sửa, xóa; người khác
+  bấm vào dòng sẽ không có gì xảy ra.
 
 ## Luồng
 
@@ -27,27 +25,24 @@ description: Các sân được chọn khi lên lịch buổi tập hoặc trậ
   <Step>
     ### Xem danh sách
 
-    - Các cột: tên, địa chỉ, lần cập nhật cuối; xếp theo tên.
-    - `q` tìm theo tên và địa chỉ.
-    - Bấm vào tên sân để mở Google Maps tìm đúng sân đó.
+    - Tên, địa chỉ và lần cập nhật gần nhất, xếp theo tên; `q` tìm theo tên và
+      địa chỉ.
+    - Bấm vào tên sẽ mở Google Maps tìm đúng sân đó.
 
   </Step>
   <Step>
     ### Thêm hoặc cập nhật
 
-    - Bấm **+ Add** hoặc bấm vào một dòng đều mở cùng một hộp thoại; bắt buộc
-      nhập tên và địa chỉ.
-    - **Add** xóa form và giữ hộp thoại mở; **Update** thì đóng lại.
-    - Lưu xong sẽ làm mới `/locations` và mutate SWR key `locations` (form buổi
-      tập và form trận đấu dùng key này).
+    - Bấm **+ Add** hay bấm vào dòng đều mở cùng một hộp thoại; tên và địa chỉ
+      là bắt buộc.
+    - Sân mới hiện ngay trong hộp thoại của Buổi tập và Trận đấu mà không cần
+      tải lại trang (key SWR `locations` được làm mới).
 
   </Step>
   <Step>
     ### Xóa
 
-    - Chọn các dòng cần xóa rồi bấm xóa.
-    - `removeLocation` chạy cho từng id; một toast tổng kết báo số sân đã xóa
-      được.
+    Chọn các dòng rồi xóa.
 
   </Step>
 </Steps>
@@ -55,20 +50,16 @@ description: Các sân được chọn khi lên lịch buổi tập hoặc trậ
 ## Quy tắc
 
 - **Kiểm tra dữ liệu** (`UpsertLocationSchema`): tên 3–128 ký tự, địa chỉ
-  3–256 ký tự; cả hai đều `NOT NULL`.
-- **Dùng chung, không tách theo đội.** `location` không có `team_id`; mọi đội
-  dùng chung một danh sách.
-- **Xóa sân không làm mất buổi tập hay trận đấu.**
-  `training_session.location_id` và `match.location_id` đặt
-  `onDelete: 'set null'`.
-- **Lỗi khi xóa chỉ báo chung chung** là “Failed to delete location”; thông
-  báo lỗi từ DB được ẩn đi.
+  3–256 ký tự.
+- **Mọi đội dùng chung.** Bảng `location` không có `team_id`.
+- **Xóa sân không làm mất buổi tập hay trận đấu.** `training_session.location_id`
+  và `match.location_id` chỉ bị đặt về null.
+- **Lỗi khi xóa chỉ báo chung chung** (“Failed to delete location”), không lộ
+  thông báo lỗi của database.
 
 ## Dữ liệu
 
 <AutoTypeTable path="src/drizzle/schema/location.ts" name="Location" />
-
-### Tham số URL
 
 <TypeTable
   type={{
@@ -79,42 +70,25 @@ description: Các sân được chọn khi lên lịch buổi tập hoặc trậ
 
 ## API
 
-Server action trong `src/actions/location.ts`, được kiểm tra quyền bằng `withResource('locations')`.
+Server action nằm trong `src/actions/location.ts`, được bọc bởi
+`withResource('locations')`.
 
 <TypeTable
   type={{
     'getLocations()': {
       type: 'Array<Location>',
-      description:
-        'Tất cả sân, xếp theo tên. Chỉ cần đăng nhập; proxy kiểm tra quyền view.',
+      description: 'Mọi địa điểm, xếp theo tên. Ai đăng nhập cũng gọi được.',
       required: true,
     },
     'upsertLocation(location_id, values)': {
       type: 'Response',
-      description:
-        'location_id rỗng thì tạo mới, có rồi thì cập nhật. Cần quyền create và edit.',
+      description: 'location_id rỗng thì thêm mới, có thì cập nhật.',
       required: true,
     },
     'removeLocation(location_id)': {
       type: 'Response',
-      description: 'Xóa một sân. Cần quyền delete.',
+      description: 'Xóa một địa điểm.',
       required: true,
     },
   }}
 />
-
-## Tiêu chí chấp nhận
-
-<Accordions>
-  <Accordion title="Người chỉ xem không chỉnh sửa được">
-    Mọi vai trò trừ admin thấy mọi sân; không có nút **+ Add**, không có
-    checkbox, bấm vào dòng không có gì xảy ra.
-  </Accordion>
-  <Accordion title="Sân mới chọn được ngay ở nơi khác">
-    Sân vừa thêm hiện ngay trong hộp thoại Buổi tập và Trận đấu, không cần tải
-    lại trang.
-  </Accordion>
-  <Accordion title="Bắt buộc nhập địa chỉ">
-    Để trống địa chỉ thì form báo lỗi và không cho lưu.
-  </Accordion>
-</Accordions>

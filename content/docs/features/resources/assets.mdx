@@ -1,88 +1,77 @@
 ---
 title: Assets
-description: The team's equipment inventory, with condition metrics and admin-only editing.
+description: The team's equipment list, with condition counts and editing for coaches and admins.
 ---
 
 <Callout title="Route /assets">
-  Nav group **Resources** · Resource `assets` · Status **Shipped**
+  Sidebar **Club** · Resource `assets` · Status **Shipped**
 </Callout>
 
 ## Purpose
 
-- Inventory of what the club owns: balls, cones, jerseys, …
-- Tracks quantity, condition and the player holding each item.
-- Admins and coaches maintain it from a single dialog.
+- What the team owns (balls, cones, jerseys…), how many, what shape it's in,
+  and which player is holding it.
 
 ## Access
 
 <PermissionMatrix resource="assets" />
 
 - COACH adds and edits; only SUPER_ADMIN deletes.
-- PLAYER, GUEST and captains have no `view`; the proxy redirects to `/forbidden`.
+- PLAYER and GUEST (captains included) can't open the page.
 
 ## Flows
 
 <Steps>
   <Step>
-    ### Read the metrics
+    ### Read the counts
 
-    Three tiles from `getAssets().stats`:
-
-    - **Total Quantity**: sum of `quantity`; click clears every param.
-    - **Need Replacement**: `condition = poor`.
-    - **Outdated**: `condition = obsolete`.
-    - Clicking a condition tile sets the `condition` filter.
+    - **Total Quantity** sums `quantity`; a click clears every filter.
+    - **Need Replacement** (`poor`) and **Outdated** (`obsolete`) filter the
+      table by condition.
 
   </Step>
   <Step>
     ### Filter
 
-    - Search by name; narrow by category and condition checkbox groups.
-    - State lives in the URL: `q`, `category`, `condition`, `page`.
-    - Filtering and paging run client-side over the team's full list.
+    Search by name, and filter by category and condition. Everything is in
+    the URL and runs in the browser over the team's full list.
 
   </Step>
   <Step>
     ### Add or update
 
-    - **+ Add** and row click open the same dialog.
-    - Fields: name, quantity, acquired date, owner (`assigned_to`, one player),
-      category, condition, rich-text note.
-    - **Add** keeps the dialog open and resets it for the next item.
-    - **Update** closes it. A failed submit keeps the entered values.
+    - **+ Add** and a row click open the same dialog: name, quantity, date
+      acquired, holder (`assigned_to`), category, condition and a rich-text
+      note.
+    - **Add** keeps the dialog open for the next item; **Update** closes it.
 
   </Step>
   <Step>
     ### Delete
 
-    - SUPER_ADMIN selects rows and deletes them.
-    - `removeAsset` runs once per id; a summary toast reports the successes.
+    SUPER_ADMIN selects rows and deletes them.
 
   </Step>
 </Steps>
 
 ## Rules
 
-- **Scoped to the caller's team.** `getAssets` filters on `team_id`;
-  `upsertAsset` overwrites `team_id` with the caller's.
-- **Unique names per team.** Unique index `team_asset_name` on
-  `(team_id, name)`; two teams can each own a “Ball pump”.
-- **Validation** (`UpsertAssetSchema`):
-  - Name 3–64 characters; quantity 1–100 (default 1); note ≤ 128 characters.
-  - Defaults: category `equipment`, condition `good`, acquired date today.
-  - `obsolete` is hidden when adding; set it by editing.
-- **Order.** Acquired date descending, then name. `NULL` sorts first on
-  `DESC`, so undated assets lead.
-- **Soft owner link.** `assigned_to` is `onDelete: 'set null'`; deleting a
-  user keeps the asset. Deleting the team cascades.
+- **Scoped to the caller's team.** `getAssets` filters on `team_id`, and
+  `upsertAsset` always writes the caller's `team_id`.
+- **Names are unique per team** (`team_asset_name`), so two teams can each
+  own a “Ball pump”.
+- **Validation** (`UpsertAssetSchema`): name 3–64 characters; quantity 1–100
+  (default 1); the note is at most 128 visible characters. Defaults:
+  `equipment`, `good`, acquired today. `obsolete` is only offered when
+  editing.
+- **Order:** newest acquired date first, then name; undated items come first.
+- **Deleting a holder keeps the asset** (`assigned_to` is set to null).
 
 ## Data
 
-`Asset` is the `asset` row plus the owner's name (`src/drizzle/schema/asset.ts`):
+`Asset` is the row plus the holder's name:
 
 <AutoTypeTable path="src/drizzle/schema/asset.ts" name="Asset" />
-
-### Query params
 
 <TypeTable
   type={{
@@ -107,19 +96,17 @@ Server actions in `src/actions/asset.ts`, gated by `withResource('assets')`.
   type={{
     'getAssets()': {
       type: '{ stats, data: Array<Asset> }',
-      description:
-        'The caller’s team assets with the three tile counts. Auth only; the proxy enforces view.',
+      description: 'The team’s assets and the tile counts.',
       required: true,
     },
     'upsertAsset(asset_id, values)': {
       type: 'Response',
-      description:
-        'Inserts when asset_id is empty, otherwise updates. Requires create and edit.',
+      description: 'Inserts when asset_id is empty, otherwise updates.',
       required: true,
     },
     'removeAsset(asset_id)': {
       type: 'Response',
-      description: 'Deletes one asset. Requires delete.',
+      description: 'Deletes one asset.',
       required: true,
     },
   }}
@@ -128,13 +115,11 @@ Server actions in `src/actions/asset.ts`, gated by `withResource('assets')`.
 ## Acceptance
 
 <Accordions>
-  <Accordion title="A coach edits but cannot delete">
-    A COACH gets **+ Add** and the row dialog, but no selection checkboxes.
-  </Accordion>
-  <Accordion title="Filters are reflected in the URL">
-    “net” + Equipment + Good gives `?q=net&category=equipment&condition=good`.
+  <Accordion title="A coach edits but can't delete">
+    A COACH gets **+ Add** and the row dialog, but no checkboxes.
   </Accordion>
   <Accordion title="A duplicate name on the same team is rejected">
-    A second “Ball pump” fails with an error toast; another team can add one.
+    A second “Ball pump” fails with an error toast; another team can still add
+    one.
   </Accordion>
 </Accordions>

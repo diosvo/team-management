@@ -1,30 +1,28 @@
 ---
 title: Dashboard
-description: Landing page with team analytics for a chosen date range, exportable as a PDF or emailed to members.
+description: The landing page, with team analytics for a chosen date range that you can download as a PDF or email.
 ---
 
 <Callout title="Route /dashboard">
-  Nav group **Overview** · Resource `dashboard` · Status **Shipped** (analytics,
-  PDF download, email). Scheduled reports: [Reports](/docs/features/reports).
+  Sidebar top · Resource `dashboard` · Status **Shipped**. Scheduled reports
+  live on [Reports](/docs/features/reports).
 </Callout>
 
 ## Purpose
 
-- Post-login redirect (`DEFAULT_LOGIN_REDIRECT`).
-- One-screen team health for every role: upcoming sessions and games, this
-  year's win rate.
-- Four attendance/match analytics for a date range (`?from=&to=`).
-- The PDF report captures this same grid; no separate print route.
+- Where everyone lands after signing in (`DEFAULT_LOGIN_REDIRECT`).
+- Team health at a glance for every role, plus four attendance and match
+  charts for a date range (`?from=&to=`).
+- The PDF report is a print of this same grid; there's no separate print page.
 
 ## Access
 
 <PermissionMatrix resource="dashboard" />
 
 - Every role can view.
-- Export and email do **not** check the `reports` resource:
-  - `POST /api/reports/dashboard` only needs a session (`verifySession`).
-  - `getReportRecipients` / `sendReportEmail` are plain `withAuth` actions.
-- So anyone who sees the dashboard can export or email it.
+- Download and email don't check the `reports` resource: the PDF route only
+  needs a session, and `getReportRecipients` / `sendReportEmail` are plain
+  `withAuth` actions. Anyone who sees the dashboard can export it.
 
 ## Layout
 
@@ -32,41 +30,24 @@ description: Landing page with team analytics for a chosen date range, exportabl
   type={{
     Overview: {
       type: 'getOverviewStats',
-      description: (
-        <ul>
-          <li>Days to the next scheduled game.</li>
-          <li>Active players.</li>
-          <li>Win rate: this year, completed 5x5 matches.</li>
-          <li>Honours count.</li>
-        </ul>
-      ),
+      description:
+        'Days to the next game, active players, this year’s win rate (completed 5x5 matches), honours count.',
       required: true,
     },
     'Quick Actions': {
       type: 'client only',
-      description: (
-        <ul>
-          <li>All: Schedule, Matches.</li>
-          <li>
-            <code>PLAYER</code>: My Stats, Submit Leave.
-          </li>
-          <li>
-            <code>SUPER_ADMIN</code>: Mark Attendance.
-          </li>
-        </ul>
-      ),
+      description:
+        'Everyone: Schedule, Matches. PLAYER: My Stats, Submit Leave. SUPER_ADMIN: Mark Attendance.',
       required: true,
     },
     'Upcoming Sessions / Matches': {
       type: 'getUpcomingSessions / getUpcomingMatches',
-      description:
-        'Next 3 scheduled sessions; next 3 scheduled home games from today.',
+      description: 'The next 3 scheduled sessions and home games.',
       required: true,
     },
     'Analytics grid (#reports-dashboard)': {
-      type: 'getMatchesRate, getAttendanceHistory, getAttendanceSummary, getMostAbsenceReasons',
-      description:
-        'Scoped by the from/to range; this is what the PDF captures.',
+      type: 'getMatchesRate · getAttendanceHistory · getAttendanceSummary · getMostAbsenceReasons',
+      description: 'Uses the from/to range. This is what the PDF captures.',
       required: true,
     },
   }}
@@ -76,55 +57,41 @@ description: Landing page with team analytics for a chosen date range, exportabl
 
 <Steps>
   <Step>
-    ### Filter
+    ### Pick a range
 
-    - `DateRangePicker` (label "Time", earliest day `ESTABLISHED_DATE`).
-    - Writes `from` / `to` as ISO days via `useDashboardFilters`; resets `page`
-      to 1; `shallow: false` re-renders the Server Component.
-    - Presets: this/last week, month, year.
-    - No params: `loadDashboardFilters` falls back to `thisYear()`.
+    - The **Time** picker (presets: this/last week, month, year) writes
+      `from` / `to` to the URL and re-renders the server components.
+    - No range in the URL means this year.
 
   </Step>
   <Step>
     ### Download
 
-    - **Actions → Download** posts `{ from, to, filename }` to
-      `POST /api/reports/dashboard`.
-    - Saves `sgr-report-<period>.pdf`: `formatDateRange` digits joined by
-      dashes (e.g. `sgr-report-01-01-2026-31-12-2026.pdf`).
-    - Errors show a toast; nothing is stored.
+    **Actions → Download** posts `{ from, to, filename }` to
+    `POST /api/reports/dashboard` and saves
+    `sgr-report-<period>.pdf`, e.g. `sgr-report-01-01-2026-31-12-2026.pdf`.
 
   </Step>
   <Step>
     ### Send to...
 
-    - `EmailReport` dialog: lazy, mounted only when opened.
-    - Recipients come from `getReportRecipients`.
-    - Posts `{ from, to, filename }` to the same route; base64-encodes the PDF.
-    - `sendReportEmail` sends it as a Resend attachment with the
-      `AnalyticsReport` HTML body.
+    Pick recipients from the team; the same PDF goes out as a Resend
+    attachment with the `AnalyticsReport` email body.
 
   </Step>
 </Steps>
 
 ## Rules
 
-- **One Suspense boundary per card.** Each card is its own async Server
-  Component (`_components/AnalyticsSections.tsx`); a slow query delays only it.
-- **Shared reads once per request.** `fetchGameMatches` / `getUpcomingMatches`
-  use React `cache()` keyed on primitives (`team_id`, plus `from`, `to` for
-  `fetchGameMatches`).
-- **Shared query by default.** On this-year range, the win-rate tile and
-  matches chart share one query.
-- **Completed matches only.** The win-rate tile and matches chart read 5x5
-  matches through `getMatches`, so scheduled and cancelled matches carry no
-  result and are not counted.
-- **Client-only charts.** Each Recharts chart is `next/dynamic` with
-  `ssr: false` (`LazyCharts.tsx`).
-- **Lazy dialogs.** The two Quick Actions dialogs (mutually exclusive roles)
-  also load lazily.
-- **Empty means empty.** No data renders `EmptyState`; the attendance trend
-  omits its average line instead of `0.0%`.
+- **Each card streams on its own.** Every card is a separate async server
+  component in its own `<Suspense>`, so one slow query only delays that card.
+- **Shared reads run once per request** (React `cache()`); with the default
+  range, the win-rate tile and the matches chart share one query.
+- **Only completed matches count** toward results.
+- **Charts and dialogs load lazily** (Recharts via `next/dynamic`,
+  `ssr: false`).
+- **Empty means empty.** No data shows an empty state; the attendance chart
+  drops its average line instead of showing `0.0%`.
 
 ## PDF report
 
@@ -133,35 +100,24 @@ description: Landing page with team analytics for a chosen date range, exportabl
 flowchart LR
     A["Download / Send to..."] --> B["POST /api/reports/dashboard<br/>{ from, to, filename }"]
     B --> C["verifySession"]
-    C --> D["Chromium via puppeteer-core<br/>cookies forwarded, 1200px viewport"]
-    D --> E["goto dashboardPath(range)<br/>/dashboard?from=…&to=…<br/>wait #reports-dashboard, skeletons clear"]
-    E --> F["Replace body with title + meta + grid<br/>force 2 columns"]
-    F --> G["page.pdf → stream as attachment"]
+    C --> D["Chromium via puppeteer-core<br/>session cookies, 1200px wide"]
+    D --> E["open /dashboard?from=…&to=…<br/>wait for #reports-dashboard"]
+    E --> F["keep title + grid, 2 columns"]
+    F --> G["page.pdf → download"]
 `}
 />
 
-- **Browser.** `getBrowser()`: system Chrome in dev; `@sparticuz/chromium-min`
-  in production, binary from `CHROMIUM_PACK_URL`.
-- **Lifetime.** Route `maxDuration` is 30 s; browser closed in `finally`.
-- **Waits.** `#reports-dashboard` must appear within 3 s.
-- **Skeletons.** Waiting for `.chakra-skeleton` to clear is best effort (5 s,
-  timeout swallowed); empty dashboards show empty states, not skeletons.
-- **Page.** 210 mm wide, as tall as the body, `printBackground`.
-- **Response.** `application/pdf` with
-  `Content-Disposition: attachment; filename=...`.
-
-<Callout type="info" title="The range travels with the request">
-
-- Opens `dashboardPath(range)` (`/dashboard?from=…&to=…`,
-  `src/lib/report.ts`), so charts match the picker.
-- `Duration:` is derived on the server via `formatDateRange`, never from the
-  client.
-
-</Callout>
+- **Browser:** `getBrowser()` uses the Docker image's Chromium
+  (`CHROMIUM_PATH`) in production and your local Chrome in dev.
+- **Timing:** the route allows 30 s; `#reports-dashboard` must appear within
+  3 s, and the wait for skeletons to clear is best effort (5 s).
+- **Page:** 210 mm wide, as tall as the content, backgrounds printed.
+- **The range is the server's.** `Duration:` comes from `formatDateRange` on
+  the server, never from the client.
+- **Nothing is stored.** Ad-hoc exports never touch file storage or
+  `report_history`.
 
 ## Data
-
-Generated from `src/types/analytics.ts`:
 
 <AutoTypeTable path="src/types/analytics.ts" name="AttendanceHistoryRecord" />
 <AutoTypeTable path="src/types/analytics.ts" name="MatchesRateRecord" />
@@ -180,70 +136,34 @@ Server actions in `src/actions/analytics.ts` and `src/actions/report.ts`, all
     },
     'getMatchesRate({ from, to })': {
       type: 'Array<MatchesRateRecord>',
-      description:
-        'Win/draw/loss counts of completed 5x5 matches, split by league vs friendly.',
+      description: 'Wins, draws and losses, league vs friendly.',
       required: true,
     },
     'getAttendanceHistory({ from, to })': {
       type: 'Array<AttendanceHistoryRecord>',
-      description: 'Per-date totals and present rate, newest first.',
+      description: 'Totals and present rate per date.',
       required: true,
     },
     'getAttendanceSummary({ from, to })': {
       type: '{ top_performers, need_attention }',
-      description: 'Top 3 at 80 % or more and bottom 3 below 50 % attendance.',
+      description: 'Top 3 at 80 % or more; bottom 3 under 50 %.',
       required: true,
     },
     'getMostAbsenceReasons({ from, to })': {
       type: 'Array<AbsenceReason>',
-      description: 'Top 5 reasons behind absent/late marks, with share.',
+      description: 'Top 5 reasons for absent or late, with their share.',
       required: true,
     },
     'getReportRecipients() / sendReportEmail(payload)': {
       type: 'Array<{ id, name, email, role }> / void',
-      description:
-        'Caller’s team members (empty without a team); thin wrapper over Resend sendEmail.',
+      description: 'Team members to email, and the send itself.',
       required: true,
     },
     'POST /api/reports/dashboard': {
       type: 'application/pdf',
-      description: (
-        <ul>
-          <li>
-            Body <code>{'{ from, to, filename }'}</code>.
-          </li>
-          <li>401 without a session.</li>
-          <li>500 with a generic message outside development.</li>
-        </ul>
-      ),
+      description:
+        'Body { from, to, filename }. 401 without a session; a generic 500 outside dev.',
       required: true,
     },
   }}
 />
-
-<Callout type="info" title="Ad-hoc exports are not stored">
-  Download and Send to... never write to file storage or `report_history`.
-  Stored PDFs, schedules and delivery: [Reports](/docs/features/reports).
-</Callout>
-
-## Acceptance
-
-<Accordions>
-  <Accordion title="Cards stream independently">
-    With one slow query, other cards render behind their own skeletons.
-  </Accordion>
-  <Accordion title="The range lives in the URL">
-
-    - Picking a range updates `?from=&to=` and re-renders the grid.
-    - Reloading or sharing the URL keeps the range.
-    - A PDF exported from it covers the same days.
-
-  </Accordion>
-  <Accordion title="Download yields a finished PDF">
-
-    - PDF titled Analytics Overview Report, charts rendered, no skeletons.
-    - A failing route shows a toast and saves nothing.
-    - Generate and Email stays disabled until a recipient is picked.
-
-  </Accordion>
-</Accordions>

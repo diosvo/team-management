@@ -4,7 +4,7 @@ description: Scheduled monthly and yearly analytics reports, emailed as a link, 
 ---
 
 <Callout title="Route /reports">
-  Nav group **Overview** · Resource `reports` · Status **Shipped**
+  Sidebar top · Resource `reports` · Status **Shipped**
 </Callout>
 
 ## Purpose
@@ -199,7 +199,7 @@ Route handlers:
     'GET /api/reports/schedule': {
       type: 'cron 0 1 * * * (UTC)',
       description:
-        'Claims up to 20 due schedules; runs them in turn within a 40 s budget (maxDuration 60).',
+        'Claims up to 20 due schedules; runs them in turn within a 40 s budget.',
       required: true,
     },
     'GET /api/reports/retention': {

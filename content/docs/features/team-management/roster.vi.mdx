@@ -1,196 +1,128 @@
 ---
 title: Danh sách đội
-description: Danh sách thành viên của đội, admin và đội trưởng có thể mời thêm, xoá người và tạo form đặt áo.
+description: Ai đang ở trong đội, kèm link tới hồ sơ từng người và form đặt áo đấu.
 ---
 
 <Callout title="Route /roster">
-  Nhóm **Team Management** · Resource `roster` · Trạng thái **Đã phát hành**
+  Menu **Đội** · Resource `roster` · Trạng thái **Đã phát hành**
 </Callout>
 
 ## Mục đích
 
-- Danh sách đội (**Roster**) là nơi duy nhất cho biết ai đang trong đội: vai
-  trò, trạng thái và số áo.
-- Admin và đội trưởng quản lý thành viên ngay tại đây.
-- Admin và đội trưởng cũng tạo form đặt áo tại đây.
-- Thông tin cá nhân thì sửa trên [hồ sơ cá nhân](/docs/vi/features/profile) của
-  từng người.
+- Danh sách thành viên hiện tại: số áo, tên, email, trạng thái, vai trò và vị
+  trí.
+- Bấm vào dòng là mở [hồ sơ](/docs/vi/features/profile) của người đó. Việc
+  thêm và xóa thành viên đã chuyển sang trang
+  [Tài khoản](/docs/vi/features/settings/accounts).
+- Admin và đội trưởng làm form đặt áo đấu ở đây.
 
 ## Quyền truy cập
 
 <PermissionMatrix resource="roster" />
 
-- Ai cũng xem được.
-- Huấn luyện viên và đội trưởng (`roster:edit`) thấy thêm cột **Verified** và bộ
-  lọc vai trò.
-- Đội trưởng có mọi quyền của cầu thủ (`PLAYER`), cộng thêm toàn quyền quản lý:
-  mời và xoá thành viên giống hệt admin (`SUPER_ADMIN`).
-- Nút **Jersey form** chỉ hiện với admin và đội trưởng (`isAdmin ||
-isCaptain`), tách biệt với quyền `roster:create` của nút **+ Add**.
+- Vai trò nào cũng xem được. GUEST chỉ thấy tên và email đã che bớt, bấm vào
+  dòng cũng không mở gì.
+- Có `roster:edit` (HLV, đội trưởng, SUPER_ADMIN) thì thấy thêm cột
+  **Verified** và bộ lọc vai trò.
+- SUPER_ADMIN có thêm cột thao tác, dẫn tới hồ sơ và (với cầu thủ) trang
+  phong độ.
+- Nút **Jersey form** chỉ hiện với SUPER_ADMIN và đội trưởng.
 
 ## Luồng
 
 <Steps>
   <Step>
-    ### Mời thành viên
+    ### Xem danh sách
 
-    - Bấm **+ Add** để mở hộp thoại mời.
-    - `createUser` tạo tài khoản (kèm mật khẩu tạm) và bản ghi `player` hoặc
-      `coach`.
-    - Đồng thời mở một lần gia nhập trong `user_team` từ ngày vào đội; không
-      nhập thì lấy ngày thành lập CLB (`ESTABLISHED_DATE`).
-    - Resend gửi email "Create a new password" cho người được mời.
-    - Người được mời kích hoạt tài khoản tại `/new-password`; không cần bước xác
-      minh nào khác.
+    Tìm theo tên hoặc email; lọc theo trạng thái (và vai trò, nếu có
+    `roster:edit`). Bộ lọc nằm trên URL.
 
   </Step>
   <Step>
-    ### Lọc danh sách
+    ### Đặt áo đấu
 
-    - Tìm theo tên hoặc email; lọc theo vai trò và trạng thái.
-    - Bộ lọc được lưu trên URL: gửi link cho người khác được, tải lại trang vẫn
-      giữ nguyên.
-
-  </Step>
-  <Step>
-    ### Đặt áo
-
-    - Bấm **Jersey form** để mở hộp thoại: chọn nhà cung cấp đồ (Hoops, Versus,
-      Khác) và đơn giá mặc định mỗi bộ.
-    - **Download** tạo file `[Rovers] Đặt đồ - <năm>.xlsx` ngay trên trình duyệt.
-      - exceljs chỉ được tải khi bạn bấm.
-    - **Open in Google Sheets** mở một tab mới ngay khi bấm.
-      - Tab đăng nhập Google (quyền `drive.file`, chuyển cả trang, không pop-up).
-      - Tab chờ ở `/google-callback` trong lúc hộp thoại tải file lên.
-      - Xong thì tab chuyển thẳng tới Google Sheet mới trong Drive của bạn.
-      - Link được chia sẻ ở chế độ "ai có link đều sửa được", để cầu thủ tự
-        điền dòng của mình; nếu chia sẻ lỗi sẽ có toast cảnh báo.
-      - Trong vòng một giờ, token được dùng lại nên bỏ qua bước đăng nhập.
-    - Sheet được ghi nhớ trên đội (`team.uniform_order_spreadsheet_id`) cho
-      năm hiện tại.
-      - Lần sau, hộp thoại cho biết ngày tạo và nút **Open sheet** mở thẳng
-        sheet đó.
-      - **Create new** tạo sheet mới và thay link đã lưu; sheet cũ vẫn nằm
-        trong Drive.
-    - Chỉ hiện khi đã đặt `GOOGLE_CLIENT_ID`; xem
-      [Triển khai](/docs/vi/architecture/deployment).
-
-  </Step>
-  <Step>
-    ### Xoá thành viên
-
-    - Chọn nhiều dòng rồi xoá một lần.
-    - Xoá thành viên thì lịch sử gia nhập đội của người đó cũng bị xoá.
-    - Xoá xong, một toast tổng kết sẽ báo kết quả.
+    - **Jersey form** hỏi nhà may (Hoops, Versus, Others) và giá mỗi bộ.
+    - **Download** tạo file `[Rovers] Đặt đồ - <năm>.xlsx` ngay trên trình
+      duyệt (exceljs chỉ tải khi bấm).
+    - **Mở bằng Google Sheets** mở một tab mới để đăng nhập Google (quyền
+      `drive.file`), chờ ở `/google-callback` trong lúc file được tải lên, rồi
+      chuyển thẳng tới sheet mới. Sheet được chia sẻ ở chế độ “ai có link cũng
+      sửa được” để từng cầu thủ tự điền dòng của mình.
+    - Sheet của năm nay được ghi nhớ trên đội
+      (`team.uniform_order_spreadsheet_id`): lần sau bấm **Open sheet** là mở
+      lại đúng sheet đó, còn **Create new** thì tạo sheet khác thay vào (sheet
+      cũ vẫn nằm trên Drive).
+    - Lựa chọn Google chỉ hiện khi đã cấu hình `GOOGLE_CLIENT_ID`.
 
   </Step>
 </Steps>
 
 ## Quy tắc
 
-- **Chỉ lấy đúng phần cần hiển thị.** Danh sách chỉ đọc `RosterUser`.
-  - Ngày sinh, số điện thoại và CCCD không bao giờ ra khỏi Server Component;
-    trang hồ sơ hiển thị chúng theo quy tắc sở hữu riêng.
-- **Chỉ hiện thành viên hiện tại.** Danh sách lọc theo `user.team_id`, con
-  trỏ tới lần gia nhập đang mở của mỗi người trong `user_team`.
-- **Mỗi số áo chỉ một người trong đội.** `isJerseyNumberTaken` kiểm tra trong
-  action chứ không phải ở DB, vì `player` chỉ liên kết với đội thông qua `user`.
-  - Số áo được đặt ở tab Team trong hồ sơ; form mời không có ô số áo.
-  - Số áo chỉ có thể trùng trong file đặt áo, không bao giờ trùng trong app.
-- **Admin (`SUPER_ADMIN`) không hiện** trong danh sách.
-- **Gửi link là thấy đúng bộ lọc.** `q`, `role` và `state` là tham số trên URL.
+- **Chỉ lấy đúng thứ danh sách cần.** Trang đọc kiểu `RosterUser`; ngày
+  sinh, số điện thoại và CCCD không bao giờ tới trình duyệt.
+- **Chỉ thành viên hiện tại**, và không hiện tài khoản SUPER_ADMIN.
+- **Số áo không trùng trong đội**, do `isJerseyNumberTaken` kiểm tra lúc lưu
+  hồ sơ (database không kiểm tra được, vì `player` chỉ biết đội của mình qua
+  `user`).
 
 ### Form đặt áo
 
-Được tạo bởi
-`src/app/(protected)/(team-management)/roster/_helpers/jersey-order.ts`.
+Tạo bởi `roster/_helpers/jersey-order.ts`.
 
-- **Các tab.**
-  - **Đội**: cầu thủ đang hoạt động, xếp theo số áo, thêm 5 dòng trống.
-  - **Ngoài đội**: 30 dòng trống cho fan và bạn bè.
-  - **Bảng size**: bảng size của nhà cung cấp.
-  - **Mẫu đồ**: để trống.
-- **Các cột.** STT, Tên, Số áo, Tên trên áo, Size áo, Size quần, Loại quần,
-  Đã thu tiền, Note.
-  - Tên, số áo, tên trên áo, hai size và Loại quần lấy từ
-    [hồ sơ cá nhân](/docs/vi/features/profile) của từng cầu thủ.
-- **Ô chọn.** Size từ XS tới 4XL; Loại quần là Form ngắn hoặc Form tiêu chuẩn.
-  - Mỗi cột dùng một vùng kiểm tra dữ liệu, nên Google Sheets hiện thành chip.
-- **Số áo trùng.** Chỉ ở tab **Đội**: số áo bị trùng sẽ tô cam nhạt cả tên lẫn
-  số.
-  - Màu tự cập nhật mỗi lần sửa: một người đổi số là dòng còn lại hết tô.
-  - Banner nhắc các bạn trao đổi với nhau rồi cập nhật sau. Tab **Ngoài đội**
-    cho phép trùng số.
-- **Đã thu tiền.** Lưu TRUE/FALSE, mặc định chưa tick; tick rồi thì ô chuyển
-  xanh.
-  - Google Sheets: checkbox thật, được thêm sau khi tải lên qua Sheets API.
-  - Google Sheets: cột bị khoá, chỉ admin và các đội trưởng của đội (cùng
-    chủ sheet) mới tick được; người khác có link chỉ xem được.
-  - File Excel không khoá theo email được, nên cột này vẫn sửa được.
-  - Excel: ô chọn TRUE/FALSE, vì exceljs không ghi được ô checkbox.
-  - Chưa bật Sheets API thì sheet vẫn mở, kèm một toast cảnh báo.
-- **Giá cố định.** Không có cột giá từng dòng. Bảng tổng ở tab **Đội** gồm Đơn
-  giá, Số bộ (số dòng có tên ở cả hai tab), Tổng tiền đồ, Đã thu (số ô đã
-  tick × đơn giá) và Còn lại.
-- **Bảng size.** Ảnh lấy từ `assets/providers/<nhà cung cấp>/`, chuyển từ WebP
-  sang PNG, mỗi ảnh có tiêu đề viết hoa phía trên.
-  - Hoops: SIZE ĐỒ, SIZE QUẦN NGẮN, SIZE QUẦN DÀI.
-  - Nhà cung cấp chưa có ảnh thì hiện một dòng ghi chú.
-- **Định dạng.** Toàn bộ dùng Arial 10; tiêu đề cột theo màu sheet của CLB.
+- **Các tab:** **Đội** (cầu thủ đang hoạt động theo số áo, thêm 5 dòng trống),
+  **Ngoài đội** (30 dòng trống cho fan và bạn bè), **Bảng size** (bảng size
+  của nhà may) và **Mẫu đồ** (để trống).
+- **Các cột:** STT, Tên, Số áo, Tên trên áo, Size áo, Size quần, Loại quần,
+  Đã thu tiền, Note. Thông tin cầu thủ lấy từ [hồ sơ](/docs/vi/features/profile)
+  của từng người. Size và Loại quần là danh sách chọn.
+- **Trùng số áo** ở tab **Đội** sẽ tô cam nhạt, một người đổi số là hết; tab
+  **Ngoài đội** thì trùng thoải mái.
+- **Cột đã thu tiền.** Trên Google Sheets là ô checkbox thật, bị khóa để chỉ
+  super admin và đội trưởng của đội tick được. Excel không làm được hai việc
+  này, nên ở đó là danh sách chọn TRUE/FALSE ai cũng sửa được.
+- **Một giá cho mỗi bộ.** Phần tổng kết ở tab **Đội** hiện đơn giá, số bộ,
+  tổng tiền, đã thu và còn lại.
 
 ## Dữ liệu
 
-Sinh tự động từ `src/db/user.ts`:
-
 <AutoTypeTable path="src/db/user.ts" name="RosterUser" />
-
-### Tham số URL
 
 <TypeTable
   type={{
     q: { type: 'string', description: 'Tìm theo tên hoặc email.' },
-    role: { type: 'UserRole', description: 'Lọc theo vai trò.' },
-    state: {
-      type: 'UserState',
-      description: 'Lọc theo đang hoạt động / ngưng hoạt động.',
+    role: {
+      type: 'UserRole',
+      description: 'Lọc theo vai trò (cần roster:edit).',
     },
+    state: { type: 'UserState', description: 'Lọc đang hoạt động / nghỉ.' },
   }}
 />
 
 ## API
 
-Server action trong `src/actions/user.ts`, được bảo vệ bởi
-`withResource('roster')`.
-
 <TypeTable
   type={{
     'getRoster()': {
       type: 'Array<RosterUser>',
+      description:
+        'Thành viên hiện tại trong đội của người gọi, trừ SUPER_ADMIN (src/actions/user.ts).',
       required: true,
-      description: 'Mọi thành viên trong đội của bạn, trừ SUPER_ADMIN.',
     },
-    'createUser(values)': {
-      type: 'Response',
+    'getJerseyOrderSheet()': {
+      type: 'JerseyOrderSheetLink | null',
+      description: 'Sheet của năm nay, chỉ admin và đội trưởng mới nhận được.',
       required: true,
-      description: (
-        <ul>
-          <li>Tạo tài khoản, bản ghi theo vai trò và lần gia nhập đội.</li>
-          <li>Rồi gửi email kích hoạt.</li>
-        </ul>
-      ),
     },
-    'removeUser(id)': {
-      type: 'Response',
+    'getPaymentEditors()': {
+      type: 'Array<string>',
+      description: 'Những email được tick cột Đã thu tiền.',
       required: true,
-      description: (
-        <ul>
-          <li>Xoá một thành viên.</li>
-          <li>
-            Session, account, lịch sử gia nhập và bản ghi theo vai trò bị xoá
-            theo.
-          </li>
-        </ul>
-      ),
+    },
+    'saveJerseyOrderSheet(spreadsheet_id)': {
+      type: 'Response',
+      description: 'Ghi nhớ sheet vừa tạo. Cần quyền roster:create.',
+      required: true,
     },
   }}
 />
@@ -198,36 +130,14 @@ Server action trong `src/actions/user.ts`, được bảo vệ bởi
 ## Tiêu chí chấp nhận
 
 <Accordions>
-  <Accordion title="Người chỉ xem không thấy nút quản lý">
-    Khách, cầu thủ không phải đội trưởng và huấn luyện viên thấy toàn bộ thành
-    viên, nhưng không có nút **+ Add** hay ô chọn dòng. Huấn luyện viên vẫn thấy
-    cột **Verified**.
-  </Accordion>
-  <Accordion title="Không cho trùng số áo">
-    Lưu hồ sơ với số áo đã có người dùng trong đội sẽ báo lỗi: “Jersey number
-    `<n>` is already taken”.
+  <Accordion title="Khách thấy danh sách đã che bớt">
+    GUEST thấy tên và email bị che một phần, bấm vào dòng không mở gì.
   </Accordion>
   <Accordion title="Chỉ admin và đội trưởng đặt áo">
-    Nút **Jersey form** bị ẩn với mọi thành viên khác.
+    Người khác không thấy nút **Jersey form**.
   </Accordion>
-  <Accordion title="Số áo trùng được tô màu trong form">
-    Hai cầu thủ ở tab **Đội** trùng số áo thì cả hai dòng tô cam nhạt; sửa một
-    người là cả hai hết tô.
-  </Accordion>
-  <Accordion title="Xuất lần hai sẽ mở lại đúng sheet cũ">
-    Khi sheet năm nay đã có, **Open sheet** mở lại sheet đó thay vì tạo thêm;
-    **Create new** sẽ thay thế nó.
-  </Accordion>
-  <Accordion title="Google Sheets mở trong một tab">
-    **Open in Google Sheets** chỉ mở một tab và dừng ở sheet mới, cột Đã thu
-    tiền là checkbox, ai có link đều sửa được. Không pop-up, không phải bấm
-    thêm.
-  </Accordion>
-  <Accordion title="Thông tin cá nhân chỉ nằm trên server">
-    Dữ liệu gửi xuống trang không có ngày sinh, số điện thoại hay CCCD.
-  </Accordion>
-  <Accordion title="Email kích hoạt">
-    Mời thành công sẽ gửi email “Create a new password” có link tới
-    `/new-password`.
+  <Accordion title="Lần xuất thứ hai mở lại đúng sheet cũ">
+    Khi sheet năm nay đã có, **Open sheet** dẫn tới nó; **Create new** thì tạo
+    sheet khác thay vào.
   </Accordion>
 </Accordions>

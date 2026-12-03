@@ -1,64 +1,54 @@
 ---
 title: Team Rule
-description: One rich-text rules page per team, editable in place by admins.
+description: One rich-text rules page per team, edited in place.
 ---
 
 <Callout title="Route /team-rule">
-  Nav group **Overview** · Resource `team-rule` · Status **Shipped**
+  Sidebar **Team** · Resource `team-rule` · Status **Shipped**
 </Callout>
 
 ## Purpose
 
-- Single source of truth for the team's policies.
-- Members read it; admins edit it in place, with no export or re-upload.
-- Stored as HTML from the TipTap editor, on the team row itself.
+- The one place for the team's policies. Members read it; coaches, captains
+  and admins edit it right on the page.
 
 ## Access
 
 <PermissionMatrix resource="team-rule" />
 
-GUEST has no `view`, so the proxy redirects `/team-rule` to `/forbidden`.
-
-<Callout type="info" title="One right for a singleton">
-
-- The rule is two columns on the team row, which always exists.
-- So `upsertRule` is a plain update needing only `team-rule:edit`.
-- Requiring `create` too would lock captains out.
-
-</Callout>
+- GUEST can't open the page.
+- Saving needs only `team-rule:edit`. The rule lives on the team row, which
+  always exists, so it's always an update; asking for `create` as well would
+  lock captains out.
 
 ## Flows
 
 <Steps>
   <Step>
-    ### View
+    ### Read
 
-    - `getRule` reads `rule_content` and `rule_updated_at` from the team row.
-    - No content yet: "Please wait for admin to set up the rule."
-    - **Copy** copies HTML + plain text, with the last-updated line as footer.
+    - Shows the rule and “Last updated on …”, or “Please wait for admin to set
+      up the rule.” when it's empty.
+    - **Copy** copies HTML and plain text, with the last-updated line at the
+      end.
 
   </Step>
   <Step>
     ### Edit
 
-    - **Edit** / **Preview** toggle the same `RichTextEditor.Root` (no remount).
+    - **Edit** and **Preview** switch the same TipTap editor.
     - Unsaved changes show **Save changes?**, which calls `upsertRule(html)`.
-    - The toast reads "Added rule successfully" the first time, "Updated rule
-      successfully" after that.
 
   </Step>
 </Steps>
 
 ## Rules
 
-- **One rule per team.** Stored in `team.rule_content` (null until first
-  save); there is no separate `rule` table, so it goes with the team.
-- **Client-only editor.** `next/dynamic` with `ssr: false`; TipTap uses
-  `immediatelyRender: false`.
-- **Revalidation.** Save calls `revalidatePath('/team-rule')`.
-- **Timestamp.** `rule_updated_at` shows as "Last updated on …".
-  - Only `upsertRule` sets it, so renaming the team or changing its logo is
-    not a rule revision.
+- **One rule per team**, stored in `team.rule_content` (null until the first
+  save). No separate table.
+- **Only `upsertRule` sets `rule_updated_at`**, so renaming the team or
+  changing its logo doesn't count as a rule change.
+- **The editor runs only in the browser** (`next/dynamic` with `ssr: false`).
 
 ## Data
 
@@ -72,14 +62,12 @@ Server actions in `src/actions/rule.ts`.
   type={{
     'getRule()': {
       type: 'NullishTeamRule',
-      description:
-        'withAuth; rule_content and rule_updated_at of the caller’s team, or null.',
+      description: 'The caller’s team rule, or null. Any signed-in user.',
       required: true,
     },
     'upsertRule(content)': {
       type: 'Response',
-      description:
-        'withResource(team-rule) with edit; updates the team row and stamps rule_updated_at.',
+      description: 'Saves the rule and stamps rule_updated_at. Needs edit.',
       required: true,
     },
   }}
@@ -88,15 +76,11 @@ Server actions in `src/actions/rule.ts`.
 ## Acceptance
 
 <Accordions>
-  <Accordion title="Guests are redirected">
-    A GUEST navigating to `/team-rule` lands on `/forbidden`.
+  <Accordion title="Players read but don't edit">
+    A PLAYER who isn't captain sees the rule and **Copy**, but no **Edit**.
   </Accordion>
-  <Accordion title="Readers see no edit control">
-    A non-captain PLAYER sees the content and the Copy button, but no Edit
-    button.
-  </Accordion>
-  <Accordion title="Admin save is visible to all">
-    After a SUPER_ADMIN, COACH or captain saves, every permitted role sees the
-    new content and timestamp on next load.
+  <Accordion title="A save shows for everyone">
+    After a save, every role that can view sees the new rule and date on the
+    next load.
   </Accordion>
 </Accordions>

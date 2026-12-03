@@ -1,27 +1,26 @@
 ---
 title: Teams
-description: The directory of opponent teams used as home and away sides in Matches, with private logo storage.
+description: The list of opponent teams that Matches picks from, with private logos.
 ---
 
 <Callout title="Route /teams">
-  Nav group **Settings** · Resource `teams` · Status **Shipped**
+  Sidebar **Club** · Resource `teams` · Status **Shipped**
 </Callout>
 
 ## Purpose
 
-- Reference list of opponents (`is_external = true`): name, contact email,
-  founding year, logo.
-- Picked as the home or away side when a match is recorded.
-- The club's own team (`is_default = true`) is never external, so it never
-  shows here and can't be edited here.
+- The opponents (`is_external = true`) a match can be played against: name,
+  email, founding year and logo.
+- The club's own team (`is_default = true`) never appears here, so nobody can
+  edit or delete it from this page.
 
 ## Access
 
 <PermissionMatrix resource="teams" />
 
-- Every role views, GUEST included.
-- Only SUPER_ADMIN creates, edits, uploads logos or deletes.
-- Row click is bound to `can('teams', 'edit')`; viewers never open the dialog.
+- Every role can view, GUEST included.
+- Only SUPER_ADMIN adds, edits, uploads logos or deletes. Viewers see no
+  buttons, and clicking a row does nothing.
 
 ## Flows
 
@@ -30,66 +29,52 @@ description: The directory of opponent teams used as home and away sides in Matc
     ### Browse
 
     - Sorted by name; `q` searches name and email.
-    - The name cell shows the logo as a rounded avatar, initials as fallback.
-    - `useTeamLogo` fetches via `getLogo`; SWR-cached by storage path.
+    - The logo shows as an avatar, with initials as a fallback.
 
   </Step>
   <Step>
     ### Add or update
 
-    - **+ Add** and row click open the same dialog: name, email, establish year.
-    - **Add** stays open and resets the form; **Update** closes it.
-    - Saving revalidates `/teams` and the `opponents` SWR key (match form).
+    - **+ Add** and a row click open the same dialog: name, email, founding
+      year.
+    - **Add** keeps the dialog open with a fresh form; **Update** closes it.
 
   </Step>
   <Step>
     ### Upload a logo
 
-    - Only in **Update**, because the file path is `teams/{team_id}/…`.
-    - A PNG or JPEG under 10 MB calls `uploadLogo` at once, apart from Save.
-    - Other files are rejected client-side with a toast.
+    - Only when updating, because the file is stored under `teams/<team_id>/`.
+    - The logo saves as soon as you pick it, separately from **Save**.
 
   </Step>
   <Step>
     ### Delete
 
-    - Select rows and delete.
-    - `removeTeam` runs per id; the toast lists any failure message.
+    Select rows and delete. A team that played a recorded match is kept, and
+    the toast says how many matches use it.
 
   </Step>
 </Steps>
 
 ## Rules
 
-- **The default team is untouchable.**
-  - `insertTeam` forces `is_default: false` and `is_external: true`.
-  - `updateTeam` / `deleteTeam` add `is_external = true` to `WHERE`; a forged
-    `team_id` is a no-op.
-  - Partial unique index `default_team` allows one default row.
-  - Check `default_team_not_external` forbids a team being both.
-- **Validation** (`UpsertTeamSchema`):
-  - Name 3–128 characters.
-  - Email optional, valid, ≤ 128 characters, unique across teams (DB).
-  - Establish year: integer 2000 to current year (default), also a `CHECK`.
-- **Logos are private files.**
-  - `uploadImage` checks the bytes are PNG/JPEG, fixes EXIF orientation and
-    stores a WebP (≤ 512 px, quality 80) as `teams/<team_id>/<uuid>.webp`.
-  - The row stores the returned `pathname` in `image`.
-  - `getLogo` reads it server-side as a base64 data URL; no public URL.
-  - The previous file is deleted after the row updates.
-- **Teams in a match cannot be deleted.**
-  - `match.home_team` / `away_team` are `ON DELETE restrict`.
-  - `removeTeam` counts those matches first and returns a plain message: "This
-    team appears in N match(es). Delete those matches first, or keep the team
-    to preserve the record."
-- **Cascades.** League entries of a deleted team go with it; external teams
-  carry no members.
+- **The default team can't be touched.** `insertTeam` forces
+  `is_external: true`; `updateTeam` and `deleteTeam` add `is_external = true`
+  to the `WHERE`, so a forged `team_id` does nothing. The database also allows
+  only one default team, and never one that is both default and external.
+- **Validation** (`UpsertTeamSchema`): name 3–128 characters; email optional,
+  valid, ≤ 128 and unique; founding year from 2000 to this year (default).
+- **Logos are private.** `uploadImage` accepts PNG or JPEG up to 10 MB (read
+  from the bytes, not the file name), applies EXIF rotation and stores a WebP
+  of at most 512 px. `getLogo` returns it as a base64 data URL; there is no
+  public URL. The old file is deleted after the row updates.
+- **Teams with matches stay.** `match.home_team` / `away_team` are
+  `ON DELETE restrict`, so `removeTeam` counts matches first and returns a
+  readable message instead of a foreign-key error.
 
 ## Data
 
 <AutoTypeTable path="src/drizzle/schema/team.ts" name="Team" />
-
-### Query params
 
 <TypeTable
   type={{
@@ -100,38 +85,33 @@ description: The directory of opponent teams used as home and away sides in Matc
 
 ## API
 
-- Server actions in `src/actions/team.ts`, gated by `withResource('teams')`.
-- File storage helpers in `src/lib/storage/`.
+Server actions in `src/actions/team.ts`, gated by `withResource('teams')`.
 
 <TypeTable
   type={{
     'getTeams()': {
       type: 'Array<Team>',
-      description: 'Opponent teams (is_external = true) by name. Auth only.',
+      description: 'Opponent teams by name. Any signed-in user.',
       required: true,
     },
     'upsertTeam(team_id, values)': {
       type: 'Response',
-      description:
-        'Inserts an external team when team_id is empty, otherwise updates one.',
+      description: 'Inserts when team_id is empty, otherwise updates.',
       required: true,
     },
     'uploadLogo(team_id, old_path, file)': {
       type: 'Response<{ image }>',
-      description:
-        'Stores the file under teams/{team_id}, saves its path, deletes old_path.',
+      description: 'Stores the logo, saves its path, deletes old_path.',
       required: true,
     },
     'getLogo(image)': {
       type: 'string | null',
-      description:
-        'Base64 data URL of the private file at that path. Requires view.',
+      description: 'Base64 data URL of the stored logo. Needs view.',
       required: true,
     },
     'removeTeam(team_id)': {
       type: 'Response',
-      description:
-        'Deletes an external team; returns the match count as an error while matches reference it.',
+      description: 'Deletes an opponent, or explains which matches block it.',
       required: true,
     },
   }}
@@ -140,21 +120,16 @@ description: The directory of opponent teams used as home and away sides in Matc
 ## Acceptance
 
 <Accordions>
-  <Accordion title="Viewers see the list without controls">
-    A GUEST, PLAYER or COACH sees every opponent; no **+ Add**, no checkboxes, rows
-    do nothing on click.
-  </Accordion>
-  <Accordion title="A duplicate email is rejected">
-    An email already used by another team fails with an error toast.
+  <Accordion title="Viewers get a read-only list">
+    GUEST, PLAYER and COACH see every opponent, with no **+ Add**, no checkboxes
+    and no dialog on row click.
   </Accordion>
   <Accordion title="A team with matches is kept">
     Deleting a team that played a recorded match shows the match count in an
-    error toast; the team stays.
+    error toast, and the team stays.
   </Accordion>
-  <Accordion title="Logo upload is validated">
-
-    - PNG/JPEG under 10 MB replaces the logo and removes the old file.
-    - A larger or non-image file shows an error toast; the logo is unchanged.
-
+  <Accordion title="Bad logos are rejected">
+    A file over 10 MB, or one that isn't PNG/JPEG, shows an error toast and the
+    logo stays the same.
   </Accordion>
 </Accordions>

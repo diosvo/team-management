@@ -1,88 +1,73 @@
 ---
 title: Buổi tập
-description: Lịch tập của đội, kèm tỉ lệ có mặt từng buổi tính từ dữ liệu điểm danh.
+description: Lịch tập của đội, kèm số người có mặt ở mỗi buổi tính từ dữ liệu điểm danh.
 ---
 
 <Callout title="Route /training">
-  Nhóm **Team Management** · Resource `training` · Trạng thái **Đã phát hành**
+  Menu **Tập luyện & Thi đấu** · Resource `training` · Trạng thái **Đã phát
+  hành**
 </Callout>
 
 ## Mục đích
 
-- Trang Buổi tập (**Training**) là lịch tập của đội: tập khi nào, ở sân nào, bao
-  lâu và bao nhiêu người đến.
-- Tỉ lệ có mặt ở mỗi dòng tính từ dữ liệu điểm danh của buổi tập đó.
-- Trang này để xem tổng quan;
-  [Điểm danh](/docs/vi/features/team-management/attendance) là phần chi tiết.
+- Đội tập khi nào, ở đâu, bao lâu và có bao nhiêu người tới.
+- Trang này là phần tổng quát; chi tiết từng người nằm ở
+  [Điểm danh](/docs/vi/features/team-management/attendance).
 
 ## Quyền truy cập
 
 <PermissionMatrix resource="training" />
 
-- Khách (`GUEST`) không vào được.
-- Huấn luyện viên (`COACH`) tạo và sửa buổi tập; chỉ admin (`SUPER_ADMIN`) được
-  xoá.
-- Đội trưởng không có thêm quyền gì: `CAPTAIN_PERMISSIONS` không có mục
-  `training`.
+- HLV (COACH) tạo và sửa được; chỉ SUPER_ADMIN được xóa. GUEST không vào được
+  trang này, đội trưởng cũng không có thêm quyền gì.
 
 ## Luồng
 
 <Steps>
   <Step>
-    ### Xem lịch tập
+    ### Xem lịch
 
-    - Mặc định hiện các buổi tập trong tháng này.
-    - Đổi `interval` hoặc `status` sẽ tải lại dữ liệu từ server (`shallow: false`).
-    - Tìm theo sân tập (`q`) và phân trang được lọc ngay trên trình duyệt.
-    - Các chỉ số:
-      - **Completed Sessions**: số buổi đã tập xong, bấm vào để lọc `completed`.
-      - **Average Attendance**: số lượt điểm danh trung bình mỗi buổi.
-      - **Total Hours**: tổng `end_time - start_time`.
+    - Mặc định hiện cả năm nay. Đổi khoảng ngày (`from` / `to`) hay `status`
+      thì tải lại từ server; tìm theo sân và chia trang chạy ngay trên trình
+      duyệt.
+    - Số liệu: **Completed Sessions** (bấm vào để lọc), **Average Attendance**
+      và **Total Hours**.
 
   </Step>
   <Step>
-    ### Tạo / sửa buổi tập
+    ### Tạo hoặc sửa
 
-    - Bấm **New Session** để mở `UpsertSession`; bấm vào một dòng để mở lại với
-      thông tin có sẵn.
-    - Các trường: ngày, giờ bắt đầu, giờ kết thúc, sân tập.
-    - `UpsertSessionSchema`: mặc định 20:00–22:00; kiểm tra `end_time > start_time`.
-    - Không có ô chọn trạng thái: buổi mới là `scheduled`, sửa thì giữ nguyên
-      trạng thái cũ.
+    - **New Session**, hay bấm vào một dòng, đều mở hộp thoại: ngày, giờ bắt
+      đầu, giờ kết thúc, sân. Mặc định 20:00–22:00.
+    - Buổi tập mới có trạng thái `scheduled`; sửa thì giữ nguyên trạng thái.
 
   </Step>
   <Step>
-    ### Mở điểm danh
+    ### Sang trang điểm danh
 
-    Bấm vào ô ngày sẽ mở `/attendance?date=<date>`, trang điểm danh theo ngày của
-    buổi tập đó.
+    Bấm vào ngày sẽ mở `/attendance?from=<ngày>&to=<ngày>`.
 
   </Step>
   <Step>
-    ### Xoá buổi tập
+    ### Xóa
 
-    - Admin chọn nhiều dòng rồi xoá một lần.
-    - Dữ liệu điểm danh của buổi tập cũng bị xoá theo.
+    SUPER_ADMIN xóa nhiều buổi cùng lúc; dữ liệu điểm danh của buổi đó cũng
+    bị xóa theo.
 
   </Step>
 </Steps>
 
 ## Quy tắc
 
-- **Đội phải có huấn luyện viên.** `upsertSession` gọi `selectTeamHeadCoach` cả khi
-  tạo lẫn khi sửa.
-  - Đội chưa có ai là huấn luyện viên thì báo lỗi "No coach assigned to the
-    team".
-  - Lấy người đầu tiên có `role = coach`; không xét `coach.position`.
-- **Tỉ lệ có mặt** = `(on_time + late) / attendances × 100`, làm tròn một chữ số
-  thập phân; bằng `0` nếu chưa có ai được điểm danh.
-- **`(session_id, date)` không được trùng** (`training_session_id_date_unique`).
-  - Đây là đích của khoá ngoại kép từ `attendance`, nên đổi ngày buổi tập thì
-    dữ liệu điểm danh cũng chuyển theo.
-- **Tham chiếu có thể để trống.** Xoá huấn luyện viên hoặc sân tập thì cột đó
-  thành `NULL`; xoá đội thì buổi tập bị xoá theo.
-- **Khoảng thời gian** lấy từ `TIME_DURATION[interval]`, chỉ tính một lần lúc
-  nạp module.
+- **Đội phải có HLV.** `upsertSession` lấy HLV đầu tiên của đội
+  (`selectTeamHeadCoach`) làm `coach_id`; không có ai thì báo lỗi “No coach
+  assigned to the team”.
+- **Giờ kết thúc phải sau giờ bắt đầu** (`UpsertSessionSchema`).
+- **Tỉ lệ có mặt** = (đúng giờ + đi trễ) ÷ số lượt điểm danh × 100, lấy một
+  chữ số thập phân; chưa ai điểm danh thì là 0.
+- **`(session_id, date)` không trùng.** Điểm danh trỏ vào cặp này, nên dời
+  ngày buổi tập thì điểm danh cũng dời theo.
+- **Xóa HLV hay sân** thì tham chiếu tương ứng về null.
 
 ## Dữ liệu
 
@@ -104,69 +89,49 @@ description: Lịch tập của đội, kèm tỉ lệ có mặt từng buổi t
   </Tab>
 </Tabs>
 
-### Tham số URL
-
 <TypeTable
   type={{
-    interval: {
-      type: 'Interval',
-      description: 'Lọc theo khoảng thời gian, xử lý trên server.',
-      default: 'this_month',
+    'from / to': {
+      type: 'ISO date',
+      description: 'Khoảng ngày, lọc trên server.',
+      default: 'năm nay',
     },
     status: {
       type: 'Array<SessionStatus>',
-      description:
-        'Lọc theo trạng thái, xử lý trên server. Để trống là lấy tất cả.',
+      description: 'Trạng thái, lọc trên server. Để trống là lấy hết.',
     },
-    q: {
-      type: 'string',
-      description: 'Tìm theo tên sân tập, trên trình duyệt.',
-    },
+    q: { type: 'string', description: 'Tìm theo sân, lọc trên trình duyệt.' },
     page: { type: 'number', description: 'Trang hiện tại.', default: '1' },
   }}
 />
 
 ## API
 
-- Server action trong `src/actions/training-session.ts`.
-- Đọc dùng `withAuth`; ghi dùng `withResource('training')`.
+Server action nằm trong `src/actions/training-session.ts`. Đọc dùng
+`withAuth`; ghi dùng `withResource('training')`.
 
 <TypeTable
   type={{
     'getSessions(params)': {
       type: 'DataWithStats<TrainingSessionWithDetails, TrainingSessionStats>',
+      description:
+        'Các buổi tập của đội trong khoảng ngày, mới nhất trước, kèm số liệu.',
       required: true,
-      description: (
-        <ul>
-          <li>
-            Các buổi tập của đội bạn trong khoảng thời gian, mới nhất trước.
-          </li>
-          <li>Kèm số liệu từng buổi và chỉ số tổng.</li>
-        </ul>
-      ),
     },
     'getCoach()': {
       type: 'Nullable<{ id, name }>',
+      description: 'HLV đầu tiên của đội.',
       required: true,
-      description: 'Huấn luyện viên (COACH) đầu tiên của đội bạn.',
     },
     'upsertSession(id, values)': {
       type: 'Response',
+      description: 'id rỗng thì tạo mới, có thì cập nhật.',
       required: true,
-      description: (
-        <ul>
-          <li>Tạo (id rỗng) hoặc cập nhật một buổi tập.</li>
-          <li>
-            Gán <code>coach_id</code> khi tạo.
-          </li>
-          <li>Báo lỗi nếu đội chưa có huấn luyện viên.</li>
-        </ul>
-      ),
     },
     'removeSession(id)': {
       type: 'Response',
+      description: 'Xóa buổi tập cùng dữ liệu điểm danh.',
       required: true,
-      description: 'Xoá một buổi tập; dữ liệu điểm danh cũng bị xoá theo.',
     },
   }}
 />
@@ -174,19 +139,11 @@ description: Lịch tập của đội, kèm tỉ lệ có mặt từng buổi t
 ## Tiêu chí chấp nhận
 
 <Accordions>
-  <Accordion title="Cầu thủ chỉ xem lịch">
-    Cầu thủ, dù có là đội trưởng hay không, thấy bảng và chỉ số nhưng không có
-    nút **New Session** hay ô chọn dòng.
+  <Accordion title="Cầu thủ chỉ xem">
+    PLAYER, dù có là đội trưởng hay không, thấy bảng và số liệu nhưng không có
+    **New Session** hay ô chọn.
   </Accordion>
-  <Accordion title="Chưa có HLV thì chưa tạo được buổi tập">
-    Đội chưa có huấn luyện viên thì tạo hoặc sửa buổi tập đều báo "No coach
-    assigned to the team".
-  </Accordion>
-  <Accordion title="Giờ kết thúc phải sau giờ bắt đầu">
-    Giờ kết thúc bằng hoặc sớm hơn giờ bắt đầu sẽ bị chặn ngay trên form: "End
-    time must be after start time".
-  </Accordion>
-  <Accordion title="Bấm ngày là mở điểm danh">
-    Bấm vào ngày sẽ mở `/attendance?date=<date>`, không mở hộp thoại sửa.
+  <Accordion title="Không có HLV thì không tạo được buổi tập">
+    Đội chưa có COACH nào thì lưu sẽ báo “No coach assigned to the team”.
   </Accordion>
 </Accordions>

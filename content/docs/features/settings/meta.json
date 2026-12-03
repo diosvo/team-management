@@ -1,4 +1,4 @@
 {
   "title": "Settings",
-  "pages": ["teams", "leagues", "locations"]
+  "pages": ["teams", "leagues", "locations", "accounts"]
 }

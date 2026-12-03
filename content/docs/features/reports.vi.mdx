@@ -4,7 +4,7 @@ description: Báo cáo thống kê theo lịch hằng tháng, hằng năm, gửi
 ---
 
 <Callout title="Route /reports">
-  Nhóm **Overview** · Resource `reports` · Trạng thái **Đã phát hành**
+  Đầu menu · Resource `reports` · Trạng thái **Đã phát hành**
 </Callout>
 
 ## Mục đích
@@ -38,7 +38,7 @@ description: Báo cáo thống kê theo lịch hằng tháng, hằng năm, gửi
 
 <PermissionMatrix resource="reports" />
 
-- Admin (`SUPER_ADMIN`) và đội trưởng làm được mọi thao tác; huấn luyện viên
+- SUPER_ADMIN và đội trưởng làm được mọi thao tác; huấn luyện viên
   (`COACH`) và cầu thủ (`PLAYER`) chỉ xem.
 - Khách (`GUEST`) không có quyền `view`, nên khi mở `/reports` bạn sẽ được
   chuyển tới `/forbidden`.
@@ -208,7 +208,7 @@ Route handler:
     'GET /api/reports/schedule': {
       type: 'cron 0 1 * * * (UTC)',
       description:
-        'Nhận tối đa 20 lịch tới hạn và chạy lần lượt trong giới hạn 40 giây (maxDuration 60).',
+        'Nhận tối đa 20 lịch tới hạn, chạy lần lượt trong vòng 40 giây.',
       required: true,
     },
     'GET /api/reports/retention': {

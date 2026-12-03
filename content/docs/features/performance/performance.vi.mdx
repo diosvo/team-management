@@ -1,0 +1,155 @@
+---
+title: Phong độ cầu thủ
+description: Mọi con số của một cầu thủ ở một chỗ: điểm danh, kết quả kiểm tra, nhật ký hoạt động và box score.
+---
+
+<Callout title="Route /performance/[id]">
+  Menu avatar **Phong độ** · Resource `performance` · Trạng thái **Đã phát
+  hành**
+</Callout>
+
+## Mục đích
+
+- Cho cầu thủ lý do để mở app: mình đi tập có đều không, có tiến bộ không, đặt
+  cạnh số liệu chung của đội.
+- Trang này không sửa gì; chỉ gom lại dữ liệu đã được ghi ở các trang khác.
+
+## Quyền truy cập
+
+<PermissionMatrix resource="performance" />
+
+- Cầu thủ (kể cả đội trưởng) mở trang của mình từ menu avatar.
+- SUPER_ADMIN mở trang của bất kỳ cầu thủ nào từ cột thao tác ở Danh sách đội.
+- Mọi người khác, hoặc cầu thủ thử đổi sang id của người khác, đều bị chặn.
+  Action nào cũng chạy `resolveTarget` trước: không phải admin thì id phải
+  trùng với người đang đăng nhập (`forbidden()`), id không tồn tại thì
+  `notFound()`.
+
+## Luồng
+
+<Steps>
+  <Step>
+    ### Phần đầu trang và số liệu
+
+    - Tên, số áo, vị trí và nhãn Captain. Trang của chính bạn có tiêu đề
+      **My Performance**.
+    - Khoảng ngày (`from` / `to`, mặc định năm nay) áp dụng cho điểm danh,
+      hoạt động và trận đấu. Kết quả kiểm tra thì luôn lấy toàn bộ.
+    - Hàng số liệu: **Attendance Rate** (so với mục tiêu 80 %), **Current
+      Streak** (kèm chuỗi dài nhất), **Tests Taken** và **Individual Honors**.
+
+  </Step>
+  <Step>
+    ### Tab Điểm danh
+
+    Tỉ lệ đi tập theo tháng so với cả đội, số lần đúng giờ / đi trễ / vắng, 4
+    tuần gần nhất so với 4 tuần trước đó, và các lý do đi trễ hay vắng của
+    chính cầu thủ.
+
+  </Step>
+  <Step>
+    ### Tab Kiểm tra
+
+    - **Latest Results** cho từng bài: kết quả mới nhất, thay đổi so với lần
+      trước (số dương luôn là tốt lên), trung bình đội hôm đó và tỉ lệ đồng
+      đội mình vượt qua.
+    - **Progress Over Time** cho một bài, kèm đường trung bình của đội.
+    - **Team Standing**: biểu đồ radar theo phần trăm vị trí, hoặc thanh ngang
+      nếu có ít hơn ba bài.
+
+  </Step>
+  <Step>
+    ### Tab Hoạt động và Trận đấu
+
+    - **Activity**: mọi buổi tập, ngày kiểm tra và trận đấu trong khoảng ngày,
+      mới nhất trước, lọc được theo loại. Buổi tập chưa có điểm danh hiện “Not
+      recorded”.
+    - **Matches**: điểm, rebound và kiến tạo từng trận, số trung bình và box
+      score đầy đủ lấy từ [Trận đấu](/docs/vi/features/team-management/matches).
+
+  </Step>
+</Steps>
+
+## Quy tắc
+
+- **Chỉ tính điểm danh gắn với buổi tập** (`session_id IS NOT NULL`); đơn xin
+  nghỉ không tính.
+- **Xu hướng 4 tuần không theo khoảng ngày**; luôn tính từ hôm nay.
+- **Tốt hay không tùy đơn vị.** `seconds` thì càng thấp càng tốt; mọi đơn vị
+  khác thì càng cao càng tốt.
+- **Phần trăm vị trí chỉ so với đồng đội làm cùng bài, cùng ngày.**
+- **Nhật ký hoạt động bỏ qua buổi tập đã hủy và buổi chưa diễn ra.**
+- **Trận đấu chỉ tính trận đã đấu**, của đội hiện tại của cầu thủ.
+- **Người được xem không phải cầu thủ** (ví dụ admin mở trang của HLV) thì chỉ
+  thấy phần đầu trang và dòng “players only”.
+- Thẻ nào cũng có trạng thái trống, nên cầu thủ mới vào vẫn thấy trang gọn
+  gàng.
+
+## Dữ liệu
+
+Không có bảng riêng. Trang đọc từ `attendance`, `training_session`,
+`test_result` + `test_type`, `match` + `match_player_stats` và `achievement`.
+
+<TypeTable
+  type={{
+    'from / to': {
+      type: 'ISO date',
+      description: 'Khoảng ngày cho điểm danh, hoạt động và trận đấu.',
+      default: 'năm nay',
+    },
+    tab: {
+      type: "'attendance' | 'testing' | 'activity' | 'matches'",
+      description: 'Tab đang mở.',
+      default: 'attendance',
+    },
+    test: { type: 'string', description: 'Bài kiểm tra đang vẽ biểu đồ.' },
+    kind: {
+      type: 'Array<ActivityKind>',
+      description: 'Lọc nhật ký hoạt động.',
+    },
+    page: { type: 'number', description: 'Trang của bảng.', default: '1' },
+  }}
+/>
+
+## API
+
+Server action nằm trong `src/actions/player-performance.ts`, được bọc bởi
+`withResource('performance')`, nhận id của người được xem làm tham số đầu.
+Truy vấn nằm ở `src/db/player-performance.ts`.
+
+<TypeTable
+  type={{
+    'getPerformanceIdentity(id)': {
+      type: 'PerformanceIdentity',
+      description:
+        'Thông tin phần đầu trang, và đây có phải trang của bạn không.',
+      required: true,
+    },
+    'getPerformanceSummary(id, range)': {
+      type: 'PerformanceSummary',
+      description: 'Hàng số liệu.',
+      required: true,
+    },
+    'getPlayerAttendance · getPlayerTesting · getPlayerActivity · getPlayerMatches':
+      {
+        type: '(id, range?)',
+        description: 'Mỗi tab một hàm. Riêng Testing không nhận khoảng ngày.',
+        required: true,
+      },
+  }}
+/>
+
+## Tiêu chí chấp nhận
+
+<Accordions>
+  <Accordion title="Cầu thủ không xem trang của nhau được">
+    Đổi id trên URL sang của đồng đội sẽ nhận `forbidden()`.
+  </Accordion>
+  <Accordion title="Tiến bộ tính theo đúng đơn vị">
+    Beep test từ 10.8 lên 11.5 hiện +6.5 % màu xanh; chạy nước rút từ 5.0 s lên
+    5.2 s hiện −4 % màu đỏ.
+  </Accordion>
+  <Accordion title="Chưa có box score thì không hiện số 0">
+    Chưa có box score nào thì tab Matches hiện trạng thái trống.
+  </Accordion>
+</Accordions>

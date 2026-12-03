@@ -1,27 +1,26 @@
 ---
 title: Đội bóng
-description: Danh sách đội đối thủ, làm đội sân nhà hoặc sân khách trong Trận đấu; logo lưu riêng tư.
+description: Danh sách đội đối thủ để chọn khi ghi trận đấu, kèm logo lưu riêng tư.
 ---
 
 <Callout title="Route /teams">
-  Nhóm **Settings** · Resource `teams` · Trạng thái **Đã phát hành**
+  Menu **Câu lạc bộ** · Resource `teams` · Trạng thái **Đã phát hành**
 </Callout>
 
 ## Mục đích
 
-- Đội bóng (**Teams**) là danh sách các đội đối thủ (`is_external = true`): tên, email liên hệ, năm thành lập, logo.
-- Khi ghi một trận đấu, bạn chọn đội từ danh sách này làm đội sân nhà hoặc sân khách.
-- Đội của chính CLB (`is_default = true`) không bao giờ là đội đối thủ, nên không có trong danh sách và không sửa được ở đây.
+- Đây là các đội đối thủ (`is_external = true`) mà CLB có thể gặp trong một
+  trận đấu: tên, email, năm thành lập và logo.
+- Đội của chính CLB (`is_default = true`) không bao giờ hiện ở đây, nên không
+  ai sửa hay xóa nhầm được.
 
 ## Quyền truy cập
 
 <PermissionMatrix resource="teams" />
 
-- Mọi vai trò đều xem được, kể cả khách (`GUEST`).
-- Chỉ admin được thêm, sửa, tải logo hoặc xóa.
-- Bấm vào dòng chỉ có tác dụng khi `can('teams', 'edit')`; người chỉ xem không
-  mở được hộp thoại.
-- Khách (`GUEST`) không có quyền `view`; mở trang sẽ được chuyển tới `/forbidden`.
+- Vai trò nào cũng xem được, kể cả GUEST.
+- Chỉ SUPER_ADMIN được thêm, sửa, tải logo hay xóa. Người chỉ xem sẽ không
+  thấy nút nào, bấm vào dòng cũng không mở gì.
 
 ## Luồng
 
@@ -30,73 +29,55 @@ description: Danh sách đội đối thủ, làm đội sân nhà hoặc sân k
     ### Xem danh sách
 
     - Xếp theo tên; `q` tìm theo tên và email.
-    - Cột tên hiện logo trong avatar tròn; chưa có logo thì hiện chữ cái đầu.
-    - `useTeamLogo` lấy logo qua `getLogo`; SWR cache theo đường dẫn file.
+    - Logo hiện dạng avatar, chưa có logo thì hiện chữ cái đầu.
 
   </Step>
   <Step>
     ### Thêm hoặc cập nhật
 
-    - Bấm **+ Add** hoặc bấm vào một dòng đều mở cùng một hộp thoại: tên, email,
-      năm thành lập.
-    - **Add** giữ hộp thoại mở và xóa form; **Update** thì đóng lại.
-    - Lưu xong sẽ làm mới `/teams` và SWR key `opponents` (dùng trong form trận
-      đấu).
+    - Bấm **+ Add** hay bấm vào một dòng đều mở cùng một hộp thoại: tên,
+      email, năm thành lập.
+    - **Add** giữ hộp thoại mở với form trống để nhập tiếp; **Update** thì
+      đóng lại.
 
   </Step>
   <Step>
     ### Tải logo
 
-    - Chỉ có khi **Update**, vì đường dẫn file là `teams/{team_id}/…`.
-    - Chọn file PNG hoặc JPEG dưới 10 MB là `uploadLogo` chạy ngay, không cần
-      bấm Save.
-    - File khác bị chặn ngay trên trình duyệt, kèm toast báo lỗi.
+    - Chỉ làm được khi cập nhật, vì file nằm trong `teams/<team_id>/`.
+    - Chọn file xong là logo được lưu ngay, không cần bấm **Save**.
 
   </Step>
   <Step>
     ### Xóa
 
-    - Chọn các dòng cần xóa rồi bấm xóa.
-    - `removeTeam` chạy cho từng id; nếu có lỗi, toast sẽ liệt kê thông báo lỗi.
+    Chọn các dòng rồi xóa. Đội nào đã có trận đấu được ghi lại thì vẫn được
+    giữ, và thông báo sẽ cho biết đội đó nằm trong bao nhiêu trận.
 
   </Step>
 </Steps>
 
 ## Quy tắc
 
-- **Không ai đụng được vào đội mặc định.**
-  - `insertTeam` luôn đặt `is_default: false` và `is_external: true`.
-  - `updateTeam` / `deleteTeam` thêm `is_external = true` vào `WHERE`; dù gửi
-    `team_id` giả cũng không có tác dụng.
-  - Partial unique index `default_team` chỉ cho phép một dòng mặc định.
-  - Check `default_team_not_external` không cho một đội vừa mặc định vừa là
-    đối thủ.
-- **Kiểm tra dữ liệu** (`UpsertTeamSchema`):
-  - Tên 3–128 ký tự.
-  - Email không bắt buộc; nếu có thì phải hợp lệ, tối đa 128 ký tự và không
-    trùng với đội khác (DB kiểm tra).
-  - Năm thành lập: số nguyên từ 2000 đến năm nay (mặc định), DB cũng có
-    `CHECK`.
-- **Logo được lưu riêng tư.**
-  - `uploadImage` kiểm tra nội dung file là PNG/JPEG, xoay ảnh theo EXIF và
-    lưu bản WebP (≤ 512 px, chất lượng 80) tại `teams/<team_id>/<uuid>.webp`.
-  - Dòng dữ liệu lưu `pathname` trả về vào cột `image`.
-  - `getLogo` đọc file trên server thành data URL base64; không có URL công
-    khai.
-  - File cũ bị xóa sau khi dòng dữ liệu đã cập nhật.
-- **Đội đã có trận đấu thì không xóa được.**
-  - `match.home_team` / `away_team` là `ON DELETE restrict`.
-  - `removeTeam` đếm số trận trước và trả về thông báo dễ hiểu: "This team
-    appears in N match(es). Delete those matches first, or keep the team to
-    preserve the record."
-- **Xóa kéo theo (cascade).** Xóa một đội thì các lượt tham gia giải đấu của
-  đội đó cũng bị xóa theo; đội đối thủ không có thành viên.
+- **Không đụng được vào đội mặc định.** `insertTeam` luôn đặt
+  `is_external: true`; `updateTeam` và `deleteTeam` thêm điều kiện
+  `is_external = true` vào `WHERE`, nên có giả `team_id` cũng không làm gì
+  được. Database cũng chỉ cho phép một đội mặc định, và đội đó không thể đồng
+  thời là đội đối thủ.
+- **Kiểm tra dữ liệu** (`UpsertTeamSchema`): tên 3–128 ký tự; email không bắt
+  buộc, phải hợp lệ, tối đa 128 ký tự và không trùng; năm thành lập từ 2000 tới
+  năm nay (mặc định là năm nay).
+- **Logo là file riêng tư.** `uploadImage` nhận PNG hoặc JPEG tối đa 10 MB
+  (xét theo nội dung file chứ không theo tên), xoay ảnh theo EXIF rồi lưu
+  thành WebP, cạnh dài nhất 512 px. `getLogo` trả về data URL base64; không có
+  URL công khai nào. File cũ bị xóa sau khi dòng dữ liệu đã cập nhật.
+- **Đội đã có trận thì không xóa được.** `match.home_team` / `away_team` dùng
+  `ON DELETE restrict`, nên `removeTeam` đếm số trận trước rồi báo lại bằng
+  câu dễ hiểu, thay vì lỗi khóa ngoại khó đọc.
 
 ## Dữ liệu
 
 <AutoTypeTable path="src/drizzle/schema/team.ts" name="Team" />
-
-### Tham số URL
 
 <TypeTable
   type={{
@@ -107,39 +88,35 @@ description: Danh sách đội đối thủ, làm đội sân nhà hoặc sân k
 
 ## API
 
-- Server action trong `src/actions/team.ts`, được kiểm tra quyền bằng `withResource('teams')`.
-- Các hàm lưu file trong `src/lib/storage/`.
+Server action nằm trong `src/actions/team.ts`, được bọc bởi
+`withResource('teams')`.
 
 <TypeTable
   type={{
     'getTeams()': {
       type: 'Array<Team>',
-      description:
-        'Các đội đối thủ (is_external = true), xếp theo tên. Chỉ cần đăng nhập.',
+      description: 'Các đội đối thủ, xếp theo tên. Ai đăng nhập cũng gọi được.',
       required: true,
     },
     'upsertTeam(team_id, values)': {
       type: 'Response',
-      description:
-        'team_id rỗng thì tạo đội đối thủ mới, có rồi thì cập nhật đội đối thủ đó.',
+      description: 'team_id rỗng thì thêm mới, có thì cập nhật.',
       required: true,
     },
     'uploadLogo(team_id, old_path, file)': {
       type: 'Response<{ image }>',
-      description:
-        'Lưu file vào teams/{team_id}, ghi lại đường dẫn, xóa file ở old_path.',
+      description: 'Lưu logo, ghi lại đường dẫn, xóa file ở old_path.',
       required: true,
     },
     'getLogo(image)': {
       type: 'string | null',
-      description:
-        'Data URL base64 của file riêng tư tại đường dẫn đó. Cần quyền view.',
+      description: 'Data URL base64 của logo đã lưu. Cần quyền view.',
       required: true,
     },
     'removeTeam(team_id)': {
       type: 'Response',
       description:
-        'Xóa một đội đối thủ; còn trận đấu dùng đội đó thì báo lỗi kèm số trận.',
+        'Xóa đội đối thủ, hoặc cho biết những trận nào đang giữ nó lại.',
       required: true,
     },
   }}
@@ -148,21 +125,16 @@ description: Danh sách đội đối thủ, làm đội sân nhà hoặc sân k
 ## Tiêu chí chấp nhận
 
 <Accordions>
-  <Accordion title="Người chỉ xem không chỉnh sửa được">
-    Khách, cầu thủ hoặc huấn luyện viên thấy mọi đội đối thủ; không có **+ Add**, không
-    có checkbox, bấm vào dòng không có gì xảy ra.
+  <Accordion title="Người chỉ xem thấy danh sách nhưng không sửa được">
+    GUEST, PLAYER và COACH thấy mọi đội đối thủ, nhưng không có nút **+ Add**,
+    không có ô chọn, bấm vào dòng cũng không mở hộp thoại.
   </Accordion>
-  <Accordion title="Không dùng được email trùng">
-    Nhập email mà đội khác đã dùng sẽ báo lỗi bằng toast.
+  <Accordion title="Đội đã có trận thì được giữ lại">
+    Xóa một đội đã từng thi đấu sẽ hiện thông báo lỗi kèm số trận, và đội đó vẫn
+    còn nguyên.
   </Accordion>
-  <Accordion title="Đội đã thi đấu thì được giữ lại">
-    Xóa một đội đã có trận đấu được ghi lại sẽ báo lỗi bằng toast kèm số trận;
-    đội vẫn còn đó.
-  </Accordion>
-  <Accordion title="Logo được kiểm tra trước khi tải lên">
-
-    - File PNG/JPEG dưới 10 MB sẽ thay logo và xóa file cũ.
-    - File lớn hơn hoặc không phải ảnh sẽ báo lỗi bằng toast; logo giữ nguyên.
-
+  <Accordion title="Logo không hợp lệ bị từ chối">
+    File lớn hơn 10 MB, hoặc không phải PNG/JPEG, sẽ hiện thông báo lỗi và logo
+    giữ nguyên như cũ.
   </Accordion>
 </Accordions>

@@ -1,0 +1,144 @@
+---
+title: Accounts
+description: Where an admin invites members and manages how they sign in.
+---
+
+<Callout title="Route /accounts">
+  Sidebar **Club › Administration** · Resource `accounts` · Status **Shipped**
+</Callout>
+
+## Purpose
+
+- The app has no sign-up page. Every member is added here, and gets an email
+  link to set their own password.
+- Shows how far each member got with signing in, and lets an admin resend a
+  link or sign someone out everywhere.
+- Role, state and team details live on [Profile](/docs/features/profile);
+  this page only handles the sign-in identity.
+
+## Access
+
+<PermissionMatrix resource="accounts" />
+
+- SUPER_ADMIN only. Captains no longer add members.
+- Your own row is read-only: you can't edit, sign out or delete yourself here.
+- Every action checks the target is on the admin's team, else 404.
+
+## Flows
+
+<Steps>
+  <Step>
+    ### Check the status
+
+    - Stat cards count members per status; a click filters the table.
+    - Columns: name, email, role, status, active sessions, last sign-in and
+      IP, date added.
+
+  </Step>
+  <Step>
+    ### Add a member
+
+    - **Add** asks for name, email (optional), date of birth, role, state,
+      join date and position.
+    - A warning lists members with the same name, with an **Open** button, so
+      you add an email to the existing account instead of making a duplicate.
+    - With an email, they get a password link right away. Without one, they're
+      saved as **No email** and can be invited later.
+
+  </Step>
+  <Step>
+    ### Correct a name or email
+
+    - A row click opens **Update**. Changing the email cancels links sent to
+      the old one; if they haven't set a password yet, the new address gets a
+      fresh link.
+    - Adding an email to a **No email** member is how you invite them.
+
+  </Step>
+  <Step>
+    ### Bulk actions
+
+    - **Send password link**: a re-invite or a reset.
+    - **Sign out everywhere**: deletes their sessions.
+    - **Delete**: only for members added by mistake.
+
+  </Step>
+</Steps>
+
+## Rules
+
+- **Status is computed** (`toAccountStatus`):
+  - `no_email`: a placeholder address; nothing can be sent.
+  - `activated`: a password is set.
+  - `invited`: no password, and the latest link hasn't expired.
+  - `link_expired`: no password, and every link has expired.
+- **Created without a password.** `createAccount` uses Better Auth's
+  `internalAdapter.createUser`, then adds the team membership and the
+  `player` or `coach` row. Nobody can sign in until the member sets a
+  password from the email.
+- **Links last 1 hour** (`PASSWORD_LINK_TTL`). Members can also request one
+  from **Forgot password**.
+- **A real email can't be removed**, only replaced. Emails are unique.
+- **Sign-out takes effect on the next server check.** `verifySession` reads
+  the session table, so pages and actions stop working at once; the proxy's
+  1-hour cookie cache may still let a page start loading.
+- **Members with history can't be deleted.** `removeAccount` refuses anyone
+  with attendance, match stats, test results or notes, league entries,
+  achievements or coached sessions. Set them Inactive on Profile instead.
+
+## Data
+
+<AutoTypeTable path="src/db/account.ts" name="Account" />
+
+<TypeTable
+  type={{
+    q: { type: 'string', description: 'Name or email search.' },
+    status: {
+      type: 'Array<AccountStatus>',
+      description: 'no_email, invited, link_expired, activated.',
+    },
+    page: { type: 'number', description: 'Current page.', default: '1' },
+  }}
+/>
+
+## API
+
+Server actions in `src/actions/account.ts`, gated by
+`withResource('accounts')`.
+
+<TypeTable
+  type={{
+    'getAccounts()': {
+      type: 'Array<Account>',
+      description: 'Members of the admin’s team with their sign-in status.',
+      required: true,
+    },
+    'createAccount(values)': {
+      type: 'Response',
+      description:
+        'Adds a member without a password and emails a link when there is an email.',
+      required: true,
+    },
+    'updateAccount(user_id, values)': {
+      type: 'Response',
+      description:
+        'Changes name or email; a new email voids old links and may send a new one.',
+      required: true,
+    },
+    'sendPasswordLink(user_id)': {
+      type: 'Response',
+      description: 'Emails a fresh “Create a new password” link.',
+      required: true,
+    },
+    'removeSessions(user_id)': {
+      type: 'Response',
+      description: 'Signs a member out of every device.',
+      required: true,
+    },
+    'removeAccount(user_id)': {
+      type: 'Response',
+      description: 'Deletes a member who has no recorded history.',
+      required: true,
+    },
+  }}
+/>

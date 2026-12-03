@@ -1,65 +1,56 @@
 ---
 title: Nội quy đội
-description: Mỗi đội có một trang nội quy, admin sửa ngay trên trang.
+description: Mỗi đội có một trang nội quy dạng rich text, sửa ngay trên trang.
 ---
 
 <Callout title="Route /team-rule">
-  Nhóm **Overview** · Resource `team-rule` · Trạng thái **Đã phát hành**
+  Menu **Đội** · Resource `team-rule` · Trạng thái **Đã phát hành**
 </Callout>
 
 ## Mục đích
 
-- Nơi duy nhất ghi nội quy của đội (trang **Team Rule** trong app).
-- Cả đội cùng đọc; admin sửa ngay trên trang, không cần gửi file qua lại.
-- Nội dung lưu dạng HTML từ trình soạn thảo TipTap, ngay trên dòng dữ liệu của đội.
+- Nơi duy nhất ghi nội quy của đội. Thành viên đọc ở đây; HLV, đội trưởng và
+  admin sửa ngay trên trang.
 
 ## Quyền truy cập
 
 <PermissionMatrix resource="team-rule" />
 
-Khách (`GUEST`) không có quyền `view`, nên khi mở `/team-rule` bạn sẽ được
-chuyển tới `/forbidden`.
-
-<Callout type="info" title="Vì sao chỉ cần quyền sửa">
-
-- Nội quy là hai cột trên dòng dữ liệu của đội, mà dòng này luôn có sẵn.
-- Nên `upsertRule` chỉ là một lần cập nhật, chỉ cần `team-rule:edit`.
-- Nếu đòi thêm `create`, đội trưởng sẽ không sửa được.
-
-</Callout>
+- GUEST không vào được trang này.
+- Lưu chỉ cần quyền `team-rule:edit`. Nội quy nằm luôn trên dòng dữ liệu của
+  đội, mà dòng này lúc nào cũng có sẵn, nên lưu luôn là cập nhật; nếu đòi thêm
+  quyền `create` thì đội trưởng sẽ bị chặn.
 
 ## Luồng
 
 <Steps>
   <Step>
-    ### Xem nội quy
+    ### Đọc
 
-    - `getRule` đọc `rule_content` và `rule_updated_at` từ dòng dữ liệu của đội bạn.
-    - Chưa có nội dung thì bạn sẽ thấy "Please wait for admin to set up the rule."
-    - Bấm **Copy** để chép nội dung (HTML + chữ thường), kèm dòng cập nhật lần cuối.
+    - Hiện nội quy kèm dòng “Last updated on …”, hoặc “Please wait for admin
+      to set up the rule.” nếu chưa có gì.
+    - **Copy** chép cả HTML lẫn chữ thường, kèm dòng cập nhật lần cuối ở cuối.
 
   </Step>
   <Step>
-    ### Sửa nội quy
+    ### Sửa
 
-    - **Edit** / **Preview** chuyển qua lại trên cùng một trình soạn thảo, không tải lại.
-    - Có thay đổi chưa lưu, nút **Save changes?** sẽ hiện ra và gọi `upsertRule(html)`.
-    - Lưu xong, toast báo "Added rule successfully" ở lần đầu và "Updated rule
-      successfully" ở các lần sau.
+    - **Edit** và **Preview** chuyển qua lại trên cùng một trình soạn thảo
+      TipTap.
+    - Có thay đổi chưa lưu thì hiện **Save changes?**, bấm vào sẽ gọi
+      `upsertRule(html)`.
 
   </Step>
 </Steps>
 
 ## Quy tắc
 
-- **Mỗi đội một bản nội quy.** Lưu ở `team.rule_content` (null cho tới lần
-  lưu đầu tiên); không còn bảng `rule` riêng, nên xóa đội là nội quy đi theo.
-- **Trình soạn thảo chỉ chạy trên trình duyệt.** `next/dynamic` với
-  `ssr: false`; TipTap dùng `immediatelyRender: false`.
-- **Làm mới trang.** Lưu xong sẽ gọi `revalidatePath('/team-rule')`.
-- **Thời gian cập nhật.** `rule_updated_at` hiện thành "Last updated on …".
-  - Chỉ `upsertRule` ghi cột này, nên đổi tên đội hay đổi logo không bị tính
-    là sửa nội quy.
+- **Mỗi đội một bản nội quy**, lưu trong `team.rule_content` (null cho tới lần
+  lưu đầu tiên). Không có bảng riêng.
+- **Chỉ `upsertRule` mới ghi `rule_updated_at`**, nên đổi tên đội hay đổi logo
+  không bị tính là sửa nội quy.
+- **Trình soạn thảo chỉ chạy trên trình duyệt** (`next/dynamic` với
+  `ssr: false`).
 
 ## Dữ liệu
 
@@ -67,20 +58,19 @@ chuyển tới `/forbidden`.
 
 ## API
 
-Server action trong `src/actions/rule.ts`.
+Server action nằm trong `src/actions/rule.ts`.
 
 <TypeTable
   type={{
     'getRule()': {
       type: 'NullishTeamRule',
       description:
-        'withAuth; rule_content và rule_updated_at của đội bạn, hoặc null.',
+        'Nội quy của đội người gọi, hoặc null. Ai đăng nhập cũng gọi được.',
       required: true,
     },
     'upsertRule(content)': {
       type: 'Response',
-      description:
-        'withResource(team-rule) với edit; cập nhật dòng của đội và ghi rule_updated_at.',
+      description: 'Lưu nội quy và ghi lại rule_updated_at. Cần quyền edit.',
       required: true,
     },
   }}
@@ -89,15 +79,12 @@ Server action trong `src/actions/rule.ts`.
 ## Tiêu chí chấp nhận
 
 <Accordions>
-  <Accordion title="Khách không vào được">
-    Khách mở `/team-rule` sẽ được chuyển tới `/forbidden`.
-  </Accordion>
-  <Accordion title="Cầu thủ chỉ đọc">
-    Cầu thủ không phải đội trưởng thấy nội dung và nút **Copy**, nhưng không có
+  <Accordion title="Cầu thủ đọc được nhưng không sửa được">
+    PLAYER không phải đội trưởng thấy nội quy và nút **Copy**, nhưng không có
     nút **Edit**.
   </Accordion>
-  <Accordion title="Lưu xong là cả đội thấy">
-    Sau khi admin, huấn luyện viên hoặc đội trưởng lưu, ai có quyền xem cũng
-    thấy nội dung và thời gian cập nhật mới ở lần mở trang tiếp theo.
+  <Accordion title="Lưu xong ai cũng thấy">
+    Sau khi lưu, mọi vai trò được xem đều thấy nội quy và ngày cập nhật mới ở
+    lần tải trang kế tiếp.
   </Accordion>
 </Accordions>

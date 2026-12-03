@@ -1,32 +1,30 @@
 ---
 title: Đăng ký giải
-description: Làm ngay trên trình duyệt, từ cầu thủ đang hoạt động ra hồ sơ đăng ký giải PDF hoặc CSV.
+description: Công cụ từng bước chạy trên trình duyệt, biến danh sách cầu thủ đang hoạt động thành file PDF hoặc CSV đăng ký giải.
 ---
 
 <Callout title="Route /registration">
-  Nhóm **Team Management** · Resource `registration` · Trạng thái **Đã phát
-  hành**
+  Menu **Đội** · Resource `registration` · Trạng thái **Đã phát hành**
 </Callout>
 
 ## Mục đích
 
-- Đăng ký giải (**Registration**) giúp bạn làm hồ sơ gửi ban tổ chức giải mà
-  không phải gõ lại thông tin cầu thủ.
-- Chọn cầu thủ và giải đấu, có thể tải lên mẫu PDF có ô điền sẵn, rồi xuất file.
-- Mọi thứ chạy trên trình duyệt bằng `pdf-lib`; không ghi gì vào cơ sở dữ liệu.
+- Làm hồ sơ đăng ký mà ban tổ chức giải yêu cầu, khỏi phải gõ lại thông tin
+  từng cầu thủ.
+- Chọn cầu thủ, chọn giải, tải lên file PDF có sẵn ô điền của ban tổ chức
+  (nếu có), rồi xuất file. Mọi thứ chạy trên trình duyệt bằng `pdf-lib`; không
+  có gì được lưu vào database.
 
 ## Quyền truy cập
 
 <PermissionMatrix resource="registration" />
 
-- Cầu thủ (`PLAYER`), huấn luyện viên (`COACH`) và admin (`SUPER_ADMIN`) đều mở
-  được trang; admin, huấn luyện viên và đội trưởng dùng được.
-- Mọi nút và ô nhập bị khoá khi không có quyền `registration:create`.
-- **Ô chọn cầu thủ không chứa dữ liệu nhạy cảm.** `getActivePlayers` trả về
-  `PlayerOption` (id, tên, ảnh, player) cho mọi thành viên đã đăng nhập.
-- **Dữ liệu nhạy cảm có kiểm quyền.** Ngày sinh, số điện thoại và CCCD lấy từ
-  `getRegistrationPlayers(ids)`: cần quyền `registration:create` (admin, huấn luyện
-  viên hoặc đội trưởng) và chỉ trả về các cầu thủ đang hoạt động đã chọn trong đội của bạn.
+- PLAYER, COACH và SUPER_ADMIN đều mở được trang; nhưng chỉ SUPER_ADMIN, HLV
+  và đội trưởng (`registration:create`) mới dùng được các nút.
+- **Ô chọn cầu thủ không chứa thông tin cá nhân.** `getActivePlayers` chỉ trả
+  tên và ảnh. Ngày sinh, số điện thoại và CCCD lấy qua
+  `getRegistrationPlayers(ids)`, cần quyền `registration:create` và chỉ trả về
+  những cầu thủ đang hoạt động được chọn trong đội của bạn.
 
 ## Luồng
 
@@ -34,124 +32,92 @@ description: Làm ngay trên trình duyệt, từ cầu thủ đang hoạt độ
   <Step>
     ### Chọn cầu thủ
 
-    - Chọn nhiều người trong số thành viên của đội có `role = player`,
-      `state = active`.
-    - Có nút chọn tất cả và bỏ chọn.
+    Chọn trong số cầu thủ đang hoạt động của đội; có nút chọn hết và bỏ chọn.
 
   </Step>
   <Step>
-    ### Chọn giải đấu
+    ### Chọn giải
 
-    - Chọn một giải, danh sách lấy từ `getLeagues`.
-    - Tên giải được dùng làm tiêu đề PDF và tạo slug cho tên file.
+    Tên giải dùng làm tiêu đề PDF và nằm trong tên file.
 
   </Step>
   <Step>
     ### Đính kèm PDF (không bắt buộc)
 
-    - Một file `application/pdf`, tối đa 10 MB.
-    - Popover hướng dẫn liệt kê các tên trường ở bên dưới.
-    - Không có mẫu, hoặc mẫu không có ô nào điền được: app tự tạo danh sách cầu
-      thủ mặc định.
+    Một file PDF tối đa 10 MB. Bấm vào dấu hỏi để xem những tên ô mà app hiểu
+    được. Không có mẫu dùng được thì app tự tạo danh sách mặc định.
 
   </Step>
   <Step>
-    ### Xem lại & xuất file
+    ### Xem lại và xuất
 
-    - Xem trước: bảng có phân trang (khi không có mẫu) hoặc PDF đã điền trong
-      iframe.
-    - Ghi chú: tối đa 256 ký tự.
-    - Bấm **CSV** hoặc **PDF** để tải xuống; **Save** lưu lại PDF để tải lại sau.
+    - Xem trước bảng, hoặc file PDF đã điền.
+    - Thêm ghi chú (tối đa 256 ký tự), rồi tải **CSV**, **PDF**, hoặc **Save**
+      để lưu lại PDF và tải lần sau.
 
   </Step>
 </Steps>
 
 ## Quy tắc
 
-### Ghép trường AcroForm
+### Điền form PDF
 
-- Chỉ điền các `PDFTextField`.
-- Tên trường được chuẩn hoá: NFD, bỏ dấu, `đ → d`, viết thường, bỏ mọi ký tự
-  không phải chữ hoặc số.
-- Mỗi cột có một regex, chỉ cần chứa chuỗi đó là khớp: `Họ và tên`, `hoTen`,
-  `full_name` → tên.
-- Thứ tự cầu thủ = nhóm chữ số đầu tiên trong tên trường (`hoTen2` → cầu thủ thứ
-  hai); không có số → cầu thủ đầu tiên.
+- Chỉ điền các ô chữ. Tên ô được chuẩn hóa (bỏ dấu, `đ → d`, chữ thường, chỉ
+  giữ chữ và số) rồi so theo mẫu, nên `Họ và tên`, `hoTen` hay `full_name`
+  đều được hiểu là tên.
+- Con số đầu tiên trong tên ô cho biết cầu thủ thứ mấy: `hoTen2` là người thứ
+  hai; không có số thì là người đầu tiên.
 
 <TypeTable
   type={{
     'Họ tên': {
       type: 'hoTen | fullName | name',
-      required: true,
       description: 'Khớp hoten, hovaten, name.',
+      required: true,
     },
     'Năm sinh': {
       type: 'namSinh | dob | birth',
-      required: true,
       description: 'Khớp ngaysinh, dob, birth, nam.',
+      required: true,
     },
     CCCD: {
       type: 'cccd | cmnd | citizen',
-      required: true,
       description: 'Khớp cmnd, cccd, citizen, cancuoc.',
+      required: true,
     },
     'Điện thoại': {
       type: 'dienThoai | sdt | phone',
-      required: true,
       description: 'Khớp dienthoai, sdt, phone, tel, mobile.',
+      required: true,
     },
     'Số áo': {
       type: 'soAo | jersey | number',
-      required: true,
       description: 'Khớp soao, jersey, number.',
+      required: true,
     },
   }}
 />
 
-- `FIELD_GUIDE` (`_components/main.tsx`) phải khớp với `FIELD_PATTERNS`
+- `FIELD_GUIDE` (`RegistrationPageClient.tsx`) phải khớp với `FIELD_PATTERNS`
   (`_helpers/pdf.ts`); sửa cái này thì sửa luôn cái kia.
-- `updateFieldAppearances` vẽ lại các ô bằng font GoogleSans đã nhúng, để chữ
-  tiếng Việt hiện đúng và form vẫn điền tiếp được.
+- Các ô được vẽ lại bằng font GoogleSans nhúng sẵn, để tiếng Việt hiện đúng
+  và form vẫn điền tiếp được.
+- Mẫu không khớp ô nào thì vẫn tải về được, kèm cảnh báo “No fields matched”.
+  PDF không có ô điền nào thì app xuất danh sách mặc định.
 
-### Danh sách cầu thủ mặc định
+### Danh sách mặc định
 
-Được tạo khi không có mẫu nào dùng được:
+Khổ A4, có tên giải, phần thông tin đội (đội trưởng lấy từ
+`player.is_captain`) và thẻ cầu thủ xếp hai cột, có chỗ dán ảnh.
 
-- Khổ A4, có tiêu đề và tên giải.
-- Phần thông tin đội: dòng huấn luyện viên để trống, đội trưởng lấy từ
-  `player.is_captain`.
-- Thẻ cầu thủ xếp hai cột, có khung ảnh 3:4 để dán ảnh.
+### Tải code và lưu file
 
-Mẫu có ô nhưng không ô nào khớp vẫn tải xuống được, kèm cảnh báo "No fields
-matched".
-
-### Tách module
-
-<Tabs items={['roster.ts', 'pdf.ts']}>
-  <Tab value="roster.ts">
-
-    - Các cột, `toRow`, tạo CSV (BOM, đặt ngoặc kép theo RFC 4180), các hàm tải xuống.
-    - Không dùng `pdf-lib`, nên bảng xem trước, xuất CSV và danh sách đã lưu import tĩnh được.
-
-  </Tab>
-  <Tab value="pdf.ts">
-
-    - `buildRegistrationPdf` và toàn bộ code `pdf-lib` / `@pdf-lib/fontkit` (~400 KB).
-    - Dùng `await import()` ở ba chỗ: xuất PDF, effect xem trước PDF, lưu.
-    - Sau lần gọi đầu, bundler cache lại chunk này.
-
-  </Tab>
-</Tabs>
-
-### Hồ sơ đã lưu
-
-- `useSavedRegistrations` dùng khoá `localStorage` `registration:saved`, lưu
-  riêng trên từng trình duyệt, không đảm bảo giữ mãi.
-- Mỗi mục lưu PDF dạng base64 để tải lại.
-- Tên trùng sẽ được thêm đuôi ` (2)`, ` (3)`.
-- Ghi chú chỉ nằm trong mục đã lưu, không bao giờ có trong PDF.
-- Tên file: khi xuất là `sgr-<league-slug>`, khi lưu là
-  `saigon-rovers-<league-slug>`.
+- `roster.ts` lo phần cột và tạo CSV (có UTF-8 BOM, đặt ngoặc kép đúng chuẩn)
+  và không dùng `pdf-lib`. Toàn bộ code `pdf-lib` nằm ở `pdf.ts` (~400 KB),
+  chỉ tải bằng `await import()` khi cần.
+- Hồ sơ đã lưu nằm trong `localStorage` (`registration:saved`) của từng trình
+  duyệt, PDF lưu dạng base64. Ghi chú chỉ đi kèm hồ sơ đã lưu, không nằm trong
+  PDF.
 
 ## Dữ liệu
 
@@ -170,47 +136,34 @@ matched".
 
 ## API
 
-Các helper chạy trên trình duyệt trong `registration/_helpers`, cùng hai hàm đọc
-`withAuth`.
-
 <TypeTable
   type={{
     'buildRegistrationPdf(options)': {
       type: 'Promise<FillResult>',
+      description: 'Điền vào mẫu, hoặc tạo danh sách mặc định (pdf.ts).',
       required: true,
-      description: (
-        <ul>
-          <li>Điền vào mẫu nếu mẫu có ô chữ.</li>
-          <li>Nếu không thì tạo danh sách cầu thủ mặc định.</li>
-          <li>
-            <code>pdf.ts</code>, chỉ import động.
-          </li>
-        </ul>
-      ),
     },
     'buildRosterCsv(players)': {
       type: 'string',
+      description: 'Dòng tiêu đề và mỗi cầu thủ một dòng (roster.ts).',
       required: true,
-      description:
-        'Một dòng tiêu đề cộng mỗi cầu thủ một dòng đã escape. roster.ts.',
     },
     'getActivePlayers()': {
       type: 'Array<PlayerOption>',
-      required: true,
       description:
-        'Cầu thủ đang hoạt động của đội bạn, không có dữ liệu nhạy cảm. src/actions/user.ts.',
+        'Cầu thủ đang hoạt động, không kèm thông tin cá nhân (src/actions/user.ts).',
+      required: true,
     },
     'getRegistrationPlayers(ids)': {
       type: 'Array<User & { player }>',
-      required: true,
       description:
-        'Đủ thông tin của các cầu thủ đã chọn; cần registration:create. Dùng cho xem trước, CSV, PDF và lưu. src/actions/user.ts.',
+        'Đầy đủ thông tin của những cầu thủ được chọn. Cần registration:create.',
+      required: true,
     },
     'getLeagues()': {
       type: 'Array<League>',
+      description: 'Mọi giải đấu (src/actions/league.ts).',
       required: true,
-      description:
-        'Tất cả giải đấu, kèm trạng thái tính sẵn. src/actions/league.ts.',
     },
   }}
 />
@@ -218,24 +171,15 @@ Các helper chạy trên trình duyệt trong `registration/_helpers`, cùng hai
 ## Tiêu chí chấp nhận
 
 <Accordions>
-  <Accordion title="Cầu thủ không phải đội trưởng chỉ xem, không xuất được">
-    Các ô chọn cầu thủ, giải, tải lên và ghi chú đều bị khoá; phần xem trước để
-    trống.
+  <Accordion title="Cầu thủ không phải đội trưởng chỉ xem được">
+    Mọi nút đều bị khóa và phần xem trước để trống.
   </Accordion>
-  <Accordion title="Ô có đánh số được điền theo từng cầu thủ">
-
-    - `hoTen1`…`hoTen5` nhận tên của năm cầu thủ đã chọn, theo đúng thứ tự.
-    - `soAo3` nhận số áo của cầu thủ thứ ba.
-
+  <Accordion title="Ô có số được điền theo từng người">
+    `hoTen1`…`hoTen5` nhận tên của năm người được chọn theo thứ tự; `soAo3` nhận
+    số áo của người thứ ba.
   </Accordion>
-  <Accordion title="PDF không có ô điền thì dùng danh sách mặc định">
-    PDF không có ô form sẽ xuất ra danh sách cầu thủ mặc định, không phải file
-    bạn tải lên.
-  </Accordion>
-  <Accordion title="CSV mở đúng trong Excel">
-
-    - Bắt đầu bằng BOM UTF-8 và tiêu đề tiếng Việt lấy từ `COLUMNS`.
-    - Giá trị có dấu phẩy, ngoặc kép hoặc xuống dòng được đặt trong ngoặc kép.
-
+  <Accordion title="File CSV mở bằng Excel không lỗi font">
+    File bắt đầu bằng UTF-8 BOM và tiêu đề tiếng Việt; giá trị có dấu phẩy,
+    ngoặc kép hay xuống dòng đều được đặt trong ngoặc kép.
   </Accordion>
 </Accordions>

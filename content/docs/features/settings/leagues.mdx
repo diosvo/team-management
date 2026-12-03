@@ -1,25 +1,24 @@
 ---
 title: Leagues
-description: Competitions the club enters, each with its own player roster and a status derived from its dates.
+description: The competitions the club enters, each with its own player list and a status worked out from its dates.
 ---
 
 <Callout title="Route /leagues">
-  Nav group **Settings** · Resource `leagues` · Status **Shipped**
+  Sidebar **Club** · Resource `leagues` · Status **Shipped**
 </Callout>
 
 ## Purpose
 
-- Registers the competitions the club enters and each one's player roster.
-- Matches and achievements reference a league.
-- The roster decides who counts as a participant.
+- Lists the competitions the club enters and which players are registered for
+  each.
+- Matches and achievements point to a league.
 
 ## Access
 
 <PermissionMatrix resource="leagues" />
 
-- Every role views; SUPER_ADMIN holds every action.
-- Row click is bound to `can('leagues', 'edit')`; viewers never open the
-  dialog.
+- Every role can view. Only SUPER_ADMIN adds, edits or deletes; for everyone
+  else a row click does nothing.
 
 ## Flows
 
@@ -27,63 +26,53 @@ description: Competitions the club enters, each with its own player roster and a
   <Step>
     ### Browse
 
-    - Columns: name, player count, dates, status badge; end date descending.
-    - Search by name (`q`), filter by status.
-    - Ended league with an achievement: icon to
-      `/achievements?record=<league_id>` (needs `achievements:create`).
+    - Name, player count, dates and a status badge, latest end date first.
+    - Search by name (`q`) and filter by status.
+    - An ended league with an achievement links to
+      `/achievements?record=<league_id>`.
 
   </Step>
   <Step>
     ### Add or update
 
-    - **+ Add** and row click open the same dialog.
-    - Fields: name, start and end date, description, player picker.
-    - League and roster are saved in one `upsertLeague` call.
-    - `ongoing` / `ended` leagues are read-only: disabled fields, no picker,
-      players cannot be removed, no Save.
+    - **+ Add** and a row click open the same dialog: name, dates,
+      description and a player picker.
+    - The league and its players save together in one `upsertLeague` call.
+    - Ongoing and ended leagues open read-only.
 
   </Step>
   <Step>
     ### Delete
 
-    - Only `upcoming` rows are selectable (`isSelectable`).
-    - `removeLeague` runs per id; a summary toast reports the outcome.
+    Only upcoming leagues can be selected and deleted.
 
   </Step>
 </Steps>
 
 ## Rules
 
-- **Status is derived, not stored.** No status column; `getLeagues` and
-  `selectLeagueById` use `deriveDateStatus`:
-  - `upcoming` while `start_date` is in the future.
-  - `ended` once `end_date` is past; otherwise `ongoing`.
-- **Read-only after kick-off, on both sides.**
-  - Client: the dialog and row selection disable ongoing and ended leagues.
-  - Server: `upsertLeague` (update) and `removeLeague` re-derive the status,
-    else “Only upcoming leagues can be changed”.
-- **Validation** (`UpsertLeagueSchema`): name 3–64 characters, unique (DB);
+- **Status comes from the dates, not a column.** `deriveDateStatus` returns
+  `upcoming` before `start_date`, `ended` after `end_date`, and `ongoing` in
+  between.
+- **Locked once it starts.** The dialog disables ongoing and ended leagues,
+  and the server checks again: `upsertLeague` (update) and `removeLeague`
+  reject anything that isn't upcoming.
+- **Validation** (`UpsertLeagueSchema`): name 3–64 characters and unique;
   `end_date` after `start_date`; description ≤ 128 characters.
-- **Roster sync** in `upsertLeague`:
-  - Enters the caller's team in `league_team` (`onConflictDoNothing`); roster
-    rows have a composite FK to that pair.
-  - Diffs submitted `player_ids` against the stored roster.
-  - Drops ids not on the caller's team via `selectTeamPlayerIds` (`player`
-    inherits its team from `user`).
-  - Runs adds and removes with `Promise.allSettled`; one line per failure.
-- **Partial roster failure is not rolled back.**
-  - The league row and successful roster changes stand.
-  - The response lists failed players; `/leagues` is not revalidated.
+- **Player sync.** `upsertLeague` first enters the caller's team in
+  `league_team`, then compares the submitted `player_ids` with the stored
+  list. Players from another team are refused. Adds and removes run in
+  parallel, and each failure comes back as its own line.
+- **No rollback on partial failure.** The league and the player changes that
+  worked are kept; the error lists the rest.
 - **Deleting cascades** to `league_team`, `league_team_roster` and the
   league's matches.
 
 ## Data
 
-`League` is the row plus the derived status (`src/drizzle/schema/league.ts`):
+`League` is the row plus the derived status:
 
 <AutoTypeTable path="src/drizzle/schema/league.ts" name="League" />
-
-### Query params
 
 <TypeTable
   type={{
@@ -104,29 +93,23 @@ Server actions in `src/actions/league.ts`, gated by `withResource('leagues')`.
   type={{
     'getLeagues()': {
       type: 'Array<League & { player_count, achievement_type }>',
-      description:
-        'All leagues by end date, with roster size and achievement types. Auth only.',
+      description: 'All leagues by end date. Any signed-in user.',
       required: true,
     },
     'getPlayersInLeague(league_id)': {
       type: 'Array<User>',
-      description: 'The caller’s team roster for one league. Auth only.',
+      description: 'The caller’s players in one league. Any signed-in user.',
       required: true,
     },
     'upsertLeague(league_id, values, player_ids?)': {
       type: 'Response',
-      description: (
-        <ul>
-          <li>Creates or updates the league and registers the team.</li>
-          <li>Syncs the roster.</li>
-          <li>Requires create and edit.</li>
-        </ul>
-      ),
+      description:
+        'Creates or updates the league, enters the team and syncs players.',
       required: true,
     },
     'removeLeague(league_id)': {
       type: 'Response',
-      description: 'Deletes a league and its cascades. Requires delete.',
+      description: 'Deletes an upcoming league and everything under it.',
       required: true,
     },
   }}
@@ -136,14 +119,13 @@ Server actions in `src/actions/league.ts`, gated by `withResource('leagues')`.
 
 <Accordions>
   <Accordion title="Status follows the dates">
-    Future start shows `upcoming`, then `ongoing` between the dates, then
-    `ended`, with no write.
+    A league moves from `upcoming` to `ongoing` to `ended` on its own, with no
+    write.
   </Accordion>
-  <Accordion title="An ongoing league is read-only">
-    Readonly badge, disabled fields, no Save; clicking a selected player keeps
-    them in the roster.
+  <Accordion title="A started league is read-only">
+    Fields are disabled, there's no Save, and players can't be removed.
   </Accordion>
-  <Accordion title="Roster errors are reported per player">
-    Other changes apply; the error toast names the player that failed.
+  <Accordion title="Player errors are listed one by one">
+    The other changes still apply; the toast names each player that failed.
   </Accordion>
 </Accordions>

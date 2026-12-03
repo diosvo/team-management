@@ -1,0 +1,148 @@
+---
+title: Tài khoản
+description: Nơi admin mời thành viên và quản lý việc đăng nhập của họ.
+---
+
+<Callout title="Route /accounts">
+  Menu **Câu lạc bộ › Quản trị** · Resource `accounts` · Trạng thái **Đã phát
+  hành**
+</Callout>
+
+## Mục đích
+
+- App không có trang đăng ký. Mọi thành viên đều được thêm ở đây, rồi nhận
+  email có link để tự đặt mật khẩu.
+- Cho admin thấy mỗi người đã đăng nhập tới đâu, gửi lại link, hoặc đăng xuất
+  ai đó trên mọi thiết bị.
+- Vai trò, trạng thái và thông tin trong đội nằm ở
+  [Hồ sơ cá nhân](/docs/vi/features/profile); trang này chỉ lo phần đăng nhập.
+
+## Quyền truy cập
+
+<PermissionMatrix resource="accounts" />
+
+- Chỉ SUPER_ADMIN. Đội trưởng giờ không còn thêm thành viên nữa.
+- Dòng của chính bạn chỉ xem được: bạn không tự sửa, tự đăng xuất hay tự xóa
+  mình ở đây.
+- Thao tác nào cũng kiểm tra người được chọn có cùng đội với admin không,
+  không thì trả 404.
+
+## Luồng
+
+<Steps>
+  <Step>
+    ### Xem trạng thái
+
+    - Các thẻ thống kê đếm số người theo từng trạng thái; bấm vào là lọc bảng.
+    - Các cột: tên, email, vai trò, trạng thái, số phiên đang mở, lần đăng
+      nhập gần nhất kèm IP, ngày thêm.
+
+  </Step>
+  <Step>
+    ### Thêm thành viên
+
+    - **Add** hỏi tên, email (không bắt buộc), ngày sinh, vai trò, trạng thái,
+      ngày vào đội và vị trí.
+    - Nếu đã có người trùng tên, app hiện cảnh báo kèm nút **Open**, để bạn
+      thêm email vào tài khoản cũ thay vì tạo thêm một người nữa.
+    - Có email thì họ nhận link đặt mật khẩu ngay. Không có thì tài khoản được
+      lưu với trạng thái **Chưa có email**, mời sau cũng được.
+
+  </Step>
+  <Step>
+    ### Sửa tên hoặc email
+
+    - Bấm vào dòng để mở **Update**. Đổi email sẽ hủy các link đã gửi tới địa
+      chỉ cũ; nếu họ chưa đặt mật khẩu thì địa chỉ mới nhận được link mới.
+    - Thêm email cho người đang **Chưa có email** chính là cách mời họ.
+
+  </Step>
+  <Step>
+    ### Thao tác hàng loạt
+
+    - **Send password link**: mời lại hoặc đặt lại mật khẩu.
+    - **Sign out everywhere**: xóa mọi phiên đăng nhập của họ.
+    - **Delete**: chỉ dành cho người lỡ tay thêm nhầm.
+
+  </Step>
+</Steps>
+
+## Quy tắc
+
+- **Trạng thái được tính ra** (`toAccountStatus`):
+  - `no_email`: email chỉ là địa chỉ giữ chỗ, chưa gửi được gì.
+  - `activated`: đã có mật khẩu.
+  - `invited`: chưa có mật khẩu, link mới nhất vẫn còn hạn.
+  - `link_expired`: chưa có mật khẩu, mọi link đều đã hết hạn.
+- **Tạo tài khoản không kèm mật khẩu.** `createAccount` gọi
+  `internalAdapter.createUser` của Better Auth, rồi thêm thông tin thành viên
+  trong đội và dòng `player` hoặc `coach`. Chưa ai đăng nhập được cho tới khi
+  chính người đó đặt mật khẩu từ email.
+- **Link có hạn 1 giờ** (`PASSWORD_LINK_TTL`). Thành viên cũng tự xin link
+  được ở **Forgot password**.
+- **Email thật thì không xóa được**, chỉ thay bằng email khác. Email không
+  được trùng.
+- **Đăng xuất có hiệu lực từ lần kiểm tra kế tiếp trên server.**
+  `verifySession` đọc bảng session, nên trang và action ngừng chạy ngay; riêng
+  cookie cache 1 giờ của proxy có thể vẫn cho trang bắt đầu tải.
+- **Không xóa được người đã có dữ liệu.** `removeAccount` từ chối bất kỳ ai
+  đã có điểm danh, thống kê trận, kết quả hay ghi chú kiểm tra, có tên trong
+  giải, có thành tích hoặc từng dạy buổi tập. Hãy chuyển họ sang Inactive
+  trong Hồ sơ.
+
+## Dữ liệu
+
+<AutoTypeTable path="src/db/account.ts" name="Account" />
+
+<TypeTable
+  type={{
+    q: { type: 'string', description: 'Tìm theo tên hoặc email.' },
+    status: {
+      type: 'Array<AccountStatus>',
+      description: 'no_email, invited, link_expired, activated.',
+    },
+    page: { type: 'number', description: 'Trang hiện tại.', default: '1' },
+  }}
+/>
+
+## API
+
+Server action nằm trong `src/actions/account.ts`, được bọc bởi
+`withResource('accounts')`.
+
+<TypeTable
+  type={{
+    'getAccounts()': {
+      type: 'Array<Account>',
+      description: 'Thành viên trong đội của admin, kèm trạng thái đăng nhập.',
+      required: true,
+    },
+    'createAccount(values)': {
+      type: 'Response',
+      description:
+        'Thêm thành viên chưa có mật khẩu, có email thì gửi link luôn.',
+      required: true,
+    },
+    'updateAccount(user_id, values)': {
+      type: 'Response',
+      description:
+        'Đổi tên hoặc email; email mới hủy link cũ và có thể gửi link mới.',
+      required: true,
+    },
+    'sendPasswordLink(user_id)': {
+      type: 'Response',
+      description: 'Gửi link “Create a new password” mới qua email.',
+      required: true,
+    },
+    'removeSessions(user_id)': {
+      type: 'Response',
+      description: 'Đăng xuất thành viên khỏi mọi thiết bị.',
+      required: true,
+    },
+    'removeAccount(user_id)': {
+      type: 'Response',
+      description: 'Xóa thành viên chưa có dữ liệu nào.',
+      required: true,
+    },
+  }}
+/>

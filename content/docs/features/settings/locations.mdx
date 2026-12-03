@@ -1,25 +1,23 @@
 ---
 title: Locations
-description: The venues picked when scheduling a training session or a match.
+description: The venues you pick when scheduling training or a match.
 ---
 
 <Callout title="Route /locations">
-  Nav group **Settings** · Resource `locations` · Status **Shipped**
+  Sidebar **Club** · Resource `locations` · Status **Shipped**
 </Callout>
 
 ## Purpose
 
-- The shared list of venues.
-- Training sessions and matches store a `location_id`: define once, pick
-  everywhere.
+- One shared list of venues. Training sessions and matches store a
+  `location_id`, so a venue is typed once and picked everywhere.
 
 ## Access
 
 <PermissionMatrix resource="locations" />
 
-- Every role views; SUPER_ADMIN holds every action.
-- Row click is bound to `can('locations', 'edit')`; viewers never open the
-  dialog.
+- Every role can view. Only SUPER_ADMIN adds, edits or deletes; for everyone
+  else a row click does nothing.
 
 ## Flows
 
@@ -27,44 +25,41 @@ description: The venues picked when scheduling a training session or a match.
   <Step>
     ### Browse
 
-    - Columns: name, address, last update; sorted by name.
-    - `q` searches name and address.
-    - The name links to a Google Maps search for the venue.
+    - Name, address and last update, sorted by name; `q` searches name and
+      address.
+    - The name opens a Google Maps search for the venue.
 
   </Step>
   <Step>
     ### Add or update
 
-    - **+ Add** and row click open the same dialog; name and address required.
-    - **Add** resets the form and stays open; **Update** closes it.
-    - Saving revalidates `/locations` and mutates the `locations` SWR key
-      (read by the session and match forms).
+    - **+ Add** and a row click open the same dialog; name and address are
+      required.
+    - A new venue shows up in the Training and Matches dialogs without a
+      reload (the `locations` SWR key is refreshed).
 
   </Step>
   <Step>
     ### Delete
 
-    - Select rows and delete.
-    - `removeLocation` runs per id; a summary toast reports the successes.
+    Select rows and delete.
 
   </Step>
 </Steps>
 
 ## Rules
 
-- **Validation** (`UpsertLocationSchema`): name 3–128, address 3–256
-  characters; both `NOT NULL`.
-- **Global, not team-scoped.** `location` has no `team_id`; all teams share it.
+- **Validation** (`UpsertLocationSchema`): name 3–128 and address 3–256
+  characters.
+- **Shared by every team.** `location` has no `team_id`.
 - **Deleting a venue keeps its events.** `training_session.location_id` and
-  `match.location_id` are `onDelete: 'set null'`.
-- **Delete errors are flattened** to “Failed to delete location”; the DB
-  message is hidden.
+  `match.location_id` are set to null.
+- **Delete errors stay generic** (“Failed to delete location”); the database
+  message is not shown.
 
 ## Data
 
 <AutoTypeTable path="src/drizzle/schema/location.ts" name="Location" />
-
-### Query params
 
 <TypeTable
   type={{
@@ -75,40 +70,25 @@ description: The venues picked when scheduling a training session or a match.
 
 ## API
 
-Server actions in `src/actions/location.ts`, gated by `withResource('locations')`.
+Server actions in `src/actions/location.ts`, gated by
+`withResource('locations')`.
 
 <TypeTable
   type={{
     'getLocations()': {
       type: 'Array<Location>',
-      description: 'All venues by name. Auth only; the proxy enforces view.',
+      description: 'All venues by name. Any signed-in user.',
       required: true,
     },
     'upsertLocation(location_id, values)': {
       type: 'Response',
-      description:
-        'Inserts when location_id is empty, otherwise updates. Requires create and edit.',
+      description: 'Inserts when location_id is empty, otherwise updates.',
       required: true,
     },
     'removeLocation(location_id)': {
       type: 'Response',
-      description: 'Deletes one venue. Requires delete.',
+      description: 'Deletes one venue.',
       required: true,
     },
   }}
 />
-
-## Acceptance
-
-<Accordions>
-  <Accordion title="Viewers see the list without controls">
-    Any role but SUPER_ADMIN sees every venue; no **+ Add**, no checkboxes, rows
-    do nothing on click.
-  </Accordion>
-  <Accordion title="A new venue is selectable elsewhere">
-    A new location appears in the Training and Matches dialogs without reload.
-  </Accordion>
-  <Accordion title="Address is required">
-    An empty address is blocked by validation.
-  </Accordion>
-</Accordions>

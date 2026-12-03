@@ -1,29 +1,30 @@
 ---
 title: Registration
-description: A browser-side wizard that turns the active roster into a league registration PDF or CSV.
+description: A step-by-step tool in the browser that turns the active roster into a league registration PDF or CSV.
 ---
 
 <Callout title="Route /registration">
-  Nav group **Team Management** · Resource `registration` · Status **Shipped**
+  Sidebar **Team** · Resource `registration` · Status **Shipped**
 </Callout>
 
 ## Purpose
 
-- Produces the league organiser's document without retyping player data.
-- Pick players and a league, optionally upload a fillable PDF, then export.
-- Runs in the browser with `pdf-lib`; nothing is written to the database.
+- Builds the document a league organiser asks for, without retyping player
+  details.
+- Pick players and a league, optionally upload the organiser's fillable PDF,
+  then export. It all runs in the browser with `pdf-lib`; nothing is saved to
+  the database.
 
 ## Access
 
 <PermissionMatrix resource="registration" />
 
-- PLAYER, COACH and SUPER_ADMIN can open it; SUPER_ADMIN, COACH and captains use it.
-- Every control is disabled without `registration:create`.
-- **Picker carries no PII.** `getActivePlayers` returns `PlayerOption` (id,
-  name, image, player) to any signed-in member.
-- **Sensitive data is gated.** Date of birth, phone and citizen ID come from
-  `getRegistrationPlayers(ids)`, which requires `registration:create` (SUPER_ADMIN,
-  COACH or captain) and only returns the selected active players of the caller's team.
+- PLAYER, COACH and SUPER_ADMIN can open it; only SUPER_ADMIN, COACH and
+  captains (`registration:create`) can use the controls.
+- **The picker has no personal data.** `getActivePlayers` returns names and
+  photos only. Date of birth, phone and citizen ID come from
+  `getRegistrationPlayers(ids)`, which needs `registration:create` and only
+  returns the selected active players of your team.
 
 ## Flows
 
@@ -31,118 +32,92 @@ description: A browser-side wizard that turns the active roster into a league re
   <Step>
     ### Choose players
 
-    - Multi-select over the team's `role = player`, `state = active` users.
-    - Select-all and clear.
+    Pick from the team's active players, with select-all and clear.
 
   </Step>
   <Step>
-    ### Pick league
+    ### Pick a league
 
-    - Single league picker fed by `getLeagues`.
-    - The league name titles the PDF and slugs the file name.
-
-  </Step>
-  <Step>
-    ### Attach PDF (optional)
-
-    - One `application/pdf` file, up to 10 MB.
-    - A help popover lists the field names below.
-    - No template, or no fillable fields: the default roster is generated.
+    Its name titles the PDF and goes into the file name.
 
   </Step>
   <Step>
-    ### Review & Export
+    ### Attach a PDF (optional)
 
-    - Preview: paged table (no template) or filled PDF in an iframe.
-    - Notes: up to 256 characters.
-    - **CSV** and **PDF** download; **Save** stores the PDF for re-download.
+    One PDF up to 10 MB. A help popover lists the field names it understands.
+    Without a usable template, a default roster is generated instead.
+
+  </Step>
+  <Step>
+    ### Review and export
+
+    - Preview the table, or the filled PDF.
+    - Add notes (≤ 256 characters), then download **CSV** or **PDF**, or
+      **Save** the PDF to download again later.
 
   </Step>
 </Steps>
 
 ## Rules
 
-### AcroForm field mapping
+### Filling a PDF form
 
-- Only `PDFTextField`s are filled.
-- Names are normalised: NFD, strip diacritics, `đ → d`, lowercase, drop
-  non-alphanumerics.
-- One regex per column, substring match: `Họ và tên`, `hoTen`, `full_name` →
-  name.
-- Player row = first digit group (`hoTen2` → second player); none → first.
+- Only text fields are filled. Field names are normalised (accents removed,
+  `đ → d`, lowercase, letters and digits only) and matched by pattern, so
+  `Họ và tên`, `hoTen` and `full_name` all mean name.
+- The first number in a field name picks the player: `hoTen2` is the second
+  player; no number means the first.
 
 <TypeTable
   type={{
     'Họ tên': {
       type: 'hoTen | fullName | name',
-      required: true,
       description: 'Matches hoten, hovaten, name.',
+      required: true,
     },
     'Năm sinh': {
       type: 'namSinh | dob | birth',
-      required: true,
       description: 'Matches ngaysinh, dob, birth, nam.',
+      required: true,
     },
     CCCD: {
       type: 'cccd | cmnd | citizen',
-      required: true,
       description: 'Matches cmnd, cccd, citizen, cancuoc.',
+      required: true,
     },
     'Điện thoại': {
       type: 'dienThoai | sdt | phone',
-      required: true,
       description: 'Matches dienthoai, sdt, phone, tel, mobile.',
+      required: true,
     },
     'Số áo': {
       type: 'soAo | jersey | number',
-      required: true,
       description: 'Matches soao, jersey, number.',
+      required: true,
     },
   }}
 />
 
-- `FIELD_GUIDE` (`_components/main.tsx`) mirrors `FIELD_PATTERNS`
+- `FIELD_GUIDE` (`RegistrationPageClient.tsx`) mirrors `FIELD_PATTERNS`
   (`_helpers/pdf.ts`); change both together.
-- `updateFieldAppearances` re-renders fields with embedded GoogleSans, so
-  Vietnamese glyphs display and the form stays interactive.
+- Fields are redrawn with the embedded GoogleSans font so Vietnamese shows
+  correctly and the form stays fillable.
+- A template where nothing matches still downloads, with a “No fields
+  matched” warning. A PDF with no form fields gets the default roster.
 
 ### Default roster
 
-Generated when there is no usable template:
+A4 with the league name, a team block (captain from `player.is_captain`) and
+two columns of player cards with a photo placeholder.
 
-- A4, title, league name.
-- Team block: coach line blank, captain from `player.is_captain`.
-- Two-column player cards with a 3:4 photo placeholder.
+### Loading and saving
 
-A template whose fields match nothing still downloads, with a "No fields
-matched" warning.
-
-### Module split
-
-<Tabs items={['roster.ts', 'pdf.ts']}>
-  <Tab value="roster.ts">
-
-    - Columns, `toRow`, CSV building (BOM, RFC 4180 quoting), download triggers.
-    - No `pdf-lib`, so preview table, CSV export and saved list import it statically.
-
-  </Tab>
-  <Tab value="pdf.ts">
-
-    - `buildRegistrationPdf` and all `pdf-lib` / `@pdf-lib/fontkit` code (~400 KB).
-    - `await import()` at three sites: PDF export, PDF preview effect, save.
-    - The bundler caches the chunk after the first call.
-
-  </Tab>
-</Tabs>
-
-### Saved registrations
-
-- `useSavedRegistrations` uses `localStorage` key `registration:saved`, per
-  browser, best-effort.
-- Each entry stores the PDF as base64 for re-download.
-- Duplicate names get a ` (2)`, ` (3)` suffix.
-- Notes live only in the saved entry, never in the PDF.
-- File names: export `sgr-<league-slug>`, saved `saigon-rovers-<league-slug>`.
+- `roster.ts` holds columns and CSV building (UTF-8 BOM, proper quoting) and
+  has no `pdf-lib`. All `pdf-lib` code lives in `pdf.ts` (~400 KB) and loads
+  with `await import()` only when needed.
+- Saved registrations live in `localStorage` (`registration:saved`), per
+  browser, with the PDF as base64. Notes are kept with the saved entry, never
+  in the PDF.
 
 ## Data
 
@@ -161,44 +136,33 @@ matched" warning.
 
 ## API
 
-Browser helpers under `registration/_helpers`, plus two `withAuth` reads.
-
 <TypeTable
   type={{
     'buildRegistrationPdf(options)': {
       type: 'Promise<FillResult>',
+      description: 'Fills the template, or builds the default roster (pdf.ts).',
       required: true,
-      description: (
-        <ul>
-          <li>Fills the template when it has text fields.</li>
-          <li>Otherwise generates the default roster.</li>
-          <li>
-            <code>pdf.ts</code>, dynamic import only.
-          </li>
-        </ul>
-      ),
     },
     'buildRosterCsv(players)': {
       type: 'string',
+      description: 'Header plus one row per player (roster.ts).',
       required: true,
-      description: 'Header row plus one escaped row per player. roster.ts.',
     },
     'getActivePlayers()': {
       type: 'Array<PlayerOption>',
+      description: 'Active players, no personal data (src/actions/user.ts).',
       required: true,
-      description:
-        'Active players of the caller’s team, without PII. src/actions/user.ts.',
     },
     'getRegistrationPlayers(ids)': {
       type: 'Array<User & { player }>',
-      required: true,
       description:
-        'Full rows for the selected players; registration:create. Feeds the preview, CSV, PDF and save. src/actions/user.ts.',
+        'Full rows for the selected players. Needs registration:create.',
+      required: true,
     },
     'getLeagues()': {
       type: 'Array<League>',
+      description: 'All leagues (src/actions/league.ts).',
       required: true,
-      description: 'All leagues with derived status. src/actions/league.ts.',
     },
   }}
 />
@@ -206,22 +170,15 @@ Browser helpers under `registration/_helpers`, plus two `withAuth` reads.
 ## Acceptance
 
 <Accordions>
-  <Accordion title="A non-captain PLAYER can look but not export">
-    Player, league, upload and notes controls are disabled; preview stays empty.
+  <Accordion title="A player who isn't captain can look but not export">
+    Every control is disabled and the preview stays empty.
   </Accordion>
-  <Accordion title="Numbered fields fill per player">
-
-    - `hoTen1`…`hoTen5` get the five selected players' names, in order.
-    - `soAo3` gets the third player's jersey number.
-
+  <Accordion title="Numbered fields fill player by player">
+    `hoTen1`…`hoTen5` get the five selected names in order; `soAo3` gets the
+    third player's number.
   </Accordion>
-  <Accordion title="A flat PDF falls back to the generated roster">
-    A PDF with no form fields exports the default roster, not the upload.
-  </Accordion>
-  <Accordion title="CSV opens correctly in Excel">
-
-    - Starts with a UTF-8 BOM and the Vietnamese headers from `COLUMNS`.
-    - Values with commas, quotes or newlines are quoted.
-
+  <Accordion title="The CSV opens cleanly in Excel">
+    It starts with a UTF-8 BOM and Vietnamese headers; values with commas,
+    quotes or line breaks are quoted.
   </Accordion>
 </Accordions>

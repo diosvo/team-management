@@ -1,28 +1,26 @@
 ---
 title: Achievements
-description: The club's trophy cabinet, recorded by hand for leagues that have ended.
+description: The club's trophy cabinet, recorded by hand once a league has ended.
 ---
 
 <Callout title="Route /achievements">
-  Nav group **Overview** · Resource `achievements` · Status **Shipped**
+  Sidebar **Team** · Resource `achievements` · Status **Shipped**
 </Callout>
 
 ## Purpose
 
-- The club's honours, grouped by year on a timeline.
-- **Recorded manually:** only our own matches are stored, so final placement
-  can't be computed.
-- Only once a league has ended, derived from `end_date` on every read (no
-  stored status).
-- Cups not tracked as leagues become standalone honours (no league).
-- MVP and Top Scorer reference a player.
+- The club's honours on a timeline, one row per year.
+- **Recorded by hand.** The app only stores our own matches, so it can't work
+  out final placings.
+- An honour belongs to an ended league, or stands alone for cups the app
+  doesn't track. MVP and Top Scorer also name a player.
 
 ## Access
 
 <PermissionMatrix resource="achievements" />
 
-- COACH records and edits; only SUPER_ADMIN deletes.
-- Captains gain nothing here.
+- COACH records and edits; only SUPER_ADMIN deletes. Captains get nothing
+  extra here.
 
 ## Flows
 
@@ -30,69 +28,50 @@ description: The club's trophy cabinet, recorded by hand for leagues that have e
   <Step>
     ### View
 
-    - Hero banner, then one row per year (descending), a plain `Grid`.
-    - Each row: tagline, honour cards, and a quote from the first honour with a
-      description.
-    - The founding year closes the list when it has no honour.
-    - Empty: "The trophy cabinet awaits its first honor".
+    - A banner, then one row per year (newest first) with honour cards and a
+      quote taken from the first honour that has a description.
+    - The founding year closes the list.
 
   </Step>
   <Step>
     ### Record
 
-    - **Record** opens `UpsertAchievement`.
-    - The type sets the default title until the title is edited.
-    - League picker: **ended leagues only** (`isPast(end_date)`).
-    - Year: locked to the league's `end_date`; standalone honours pick between
-      the founding year and today.
-    - MVP / Top Scorer require a player.
-    - With a league selected, the top 5 scorers from `match_player_stats` show
-      as one-click chips ("Name — 18.2 ppg").
+    - **Record** opens the dialog. The type fills in a default title until you
+      change it.
+    - Only ended leagues can be picked; their end date sets the year.
+      Standalone honours pick any year from the founding year to today.
+    - For MVP / Top Scorer, a player is required, and the top 5 scorers in that
+      league show as one-click chips (“Name — 18.2 ppg”).
+    - `/achievements?record=<league_id>` (linked from Leagues) opens the dialog
+      with that league picked.
 
   </Step>
   <Step>
-    ### Edit / delete
+    ### Edit or delete
 
-    - Hover icons on each card (hidden below `md`).
-    - Delete runs `removeAchievement` with a loading toast.
-    - Both revalidate `/achievements`.
+    Icons appear when you hover a card (hidden on small screens).
 
   </Step>
 </Steps>
 
 ## Rules
 
-- **Ended leagues only.** `upsertAchievement` rejects unless
-  `isPast(league.end_date)`; the client filter is convenience.
-- **One honour per type per league.** Partial unique index
-  `achievement_team_league_type_idx` (team, league, type) skips `custom` and standalone rows.
-- **Honours outlive references.** `league_id` / `player_id` are
-  `ON DELETE SET NULL`; a deleted league leaves a standalone honour.
-- **Player only for individual types.** Required for MVP / Top Scorer; `null`
-  for team honours.
-- **Team-scoped.** `achievement.team_id` is set from the session on insert;
-  reads, updates and deletes filter on it, so another team's rows are never
-  returned or changed.
-- **Backfill.** Migration `0020` assigns existing rows to the default team.
+- **Ended leagues only.** `upsertAchievement` checks `isPast(end_date)` on
+  the server; the picker filter is just a convenience.
+- **One honour per type per league**, except `custom`
+  (`achievement_team_league_type_idx`).
+- **Honours outlive what they point to.** `league_id` and `player_id` are set
+  to null on delete, so a deleted league leaves a standalone honour.
+- **Team-scoped.** `team_id` comes from the session; reads, updates and
+  deletes filter on it.
 
 ## Data
 
 <AutoTypeTable path="src/drizzle/schema/achievement.ts" name="Achievement" />
 
-Card styling comes from `ACHIEVEMENT_STYLE` (`src/utils/constants/achievement.ts`):
-
-<AutoTypeTable path="src/types/achievements.ts" name="AchievementStyle" />
-
-<TypeTable
-  type={{
-    champion: { type: 'yellow', description: 'Trophy icon.', required: true },
-    runner_up: { type: 'gray', description: 'Medal icon.', required: true },
-    third_place: { type: 'orange', description: 'Award icon.', required: true },
-    mvp: { type: 'purple', description: 'Crown icon.', required: true },
-    top_scorer: { type: 'teal', description: 'Flame icon.', required: true },
-    custom: { type: 'red', description: 'Sparkles icon.', required: true },
-  }}
-/>
+Each type has its own color and icon in `ACHIEVEMENT_STYLE`
+(`src/utils/constants/achievement.ts`): champion, runner_up, third_place, mvp,
+top_scorer, custom.
 
 ## API
 
@@ -104,24 +83,22 @@ Server actions in `src/actions/achievement.ts`; writes use
     'getAchievements()': {
       type: 'Array<AchievementWithRelations>',
       description:
-        'All honours with league and player, ordered by year desc, type, created_at desc.',
+        'The team’s honours with league and player, newest year first.',
       required: true,
     },
     'getPlayerLeagueStatSuggestions(league_id)': {
       type: 'Array<{ player_id, player_name, games_played, avg_points }>',
-      description:
-        'Top 5 by average points in that league. Needs create or edit.',
+      description: 'Top 5 by average points in that league.',
       required: true,
     },
     'upsertAchievement(id, values)': {
       type: 'Response',
-      description:
-        'Insert when id is empty, else update. Rejects a league that has not ended.',
+      description: 'Inserts or updates; rejects a league that hasn’t ended.',
       required: true,
     },
     'removeAchievement(id)': {
       type: 'Response',
-      description: 'Deletes the row. Requires delete (SUPER_ADMIN).',
+      description: 'Deletes the honour.',
       required: true,
     },
   }}
@@ -130,21 +107,11 @@ Server actions in `src/actions/achievement.ts`; writes use
 ## Acceptance
 
 <Accordions>
-  <Accordion title="An active league is rejected">
-    A league with a future end_date fails with "Achievements can only be
-    recorded for ended leagues".
+  <Accordion title="An unfinished league is rejected">
+    A league that hasn't ended fails with “Achievements can only be recorded for
+    ended leagues”.
   </Accordion>
-  <Accordion title="Duplicate placement is rejected">
-
-    - A second champion for the same league fails on the unique index.
-    - A second custom honour succeeds.
-
-  </Accordion>
-  <Accordion title="Leagues link pre-fills the dialog">
-
-    - `/achievements?record=<league_id>` with `achievements:create` opens the
-      dialog with that league selected.
-    - Other roles just see the page.
-
+  <Accordion title="No duplicate placings">
+    A second champion for the same league fails; a second custom honour is fine.
   </Accordion>
 </Accordions>

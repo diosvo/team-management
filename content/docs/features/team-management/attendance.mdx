@@ -1,80 +1,75 @@
 ---
 title: Attendance
-description: Per-player, per-date attendance; players file leave, admins and coaches bulk-mark.
+description: Who came on time, late or not at all. Players file leave; coaches and admins mark a whole day.
 ---
 
 <Callout title="Route /attendance">
-  Nav group **Team Management** · Resource `attendance` · Status **Shipped**
+  Sidebar **Team** · Resource `attendance` · Status **Shipped**
 </Callout>
 
 ## Purpose
 
-- Records who was on time, late or absent on a given date.
-- Players file leave in advance; admins and coaches mark a whole session in one dialog.
-- Rates feed the per-session present rate on
-  [Training](/docs/features/team-management/training) and the Dashboard.
+- Records whether each player was on time, late or absent on a date.
+- Players file leave ahead of time; coaches and admins mark everyone in one
+  dialog.
+- Feeds the present rate on [Training](/docs/features/team-management/training)
+  and the Dashboard.
 
 ## Access
 
 <PermissionMatrix resource="attendance" />
 
-- PLAYER's `create` is leave for themselves only (see Rules).
-- **Mark Attendance** and row checkboxes are gated on `can('attendance', 'edit')`.
-- COACH and SUPER_ADMIN see them, matching the server. Captains gain nothing.
+- A PLAYER's `create` only covers leave for themselves.
+- **Mark Attendance** and row checkboxes need `attendance:edit` (COACH and
+  SUPER_ADMIN). Captains get nothing extra.
 
 ## Flows
 
 <Steps>
   <Step>
-    ### Pick a date
+    ### Browse
 
-    - `date` defaults to today and is the only param the server reads.
-    - `getAttendanceByDate` joins `user` for team scope; returns records + stats.
-    - `q` (player name) and `status` filter in the client.
-    - Clicking a stat tile sets the status filter.
+    - Shows today by default; the date range (`from` / `to`) reloads from the
+      server. Name search and status filter run in the browser.
+    - Stat tiles count on time, late and absent; a click filters by status.
 
   </Step>
   <Step>
     ### Submit leave (PLAYER)
 
-    - **Submit Leave Request** captures a date and a reason (≤ 128 chars).
-    - `UpsertAttendanceSchema` defaults `status` to `absent`.
-    - `player_id` is the session user; the server checks it again.
+    **Submit Leave Request** takes a date and a reason (≤ 128 characters) and
+    saves an `absent` record for yourself.
 
   </Step>
   <Step>
-    ### Mark attendance (SUPER_ADMIN, COACH)
+    ### Mark attendance (COACH, SUPER_ADMIN)
 
-    - **Mark Attendance** opens the bulk dialog: pick a date and players.
-    - Tick **Absent**, or leave unticked for `late`; reasons are optional.
-    - Submit calls `submitLeave` once per selected player.
-    - No player selected: every active player is written as `on_time`.
+    - **Mark Attendance** opens the bulk dialog: pick a date and the players
+      who missed out. Each starts as absent; untick to make it late. Reasons
+      are optional.
+    - Pick nobody, and every active player is saved as on time.
 
   </Step>
   <Step>
-    ### Update / delete
+    ### Update or delete
 
-    - Select rows, then **On Time**, **Late** or **Absent** → `updateStatus`.
-    - **Delete** → `removeAttendance`.
-    - A summary toast reports the outcome.
+    Select rows, then **On Time**, **Late**, **Absent** or **Delete**.
 
   </Step>
 </Steps>
 
 ## Rules
 
-- **Ownership.** A PLAYER (captain included) with `values.player_id !== user.id`
-  gets `forbidden()`. COACH and SUPER_ADMIN may file for anyone.
-- **One record per player per session or per date.** Two partial unique indexes:
-  - `unique_player_per_session` on `(player_id, session_id)`, session set.
-  - `unique_player_per_date` on `(player_id, date)`, `session_id IS NULL`.
-  - No UI sets `session_id` today, so the date index is the one that fires.
-  - Either violation shows "`<id>`: Already submitted".
-- **Date is bound to the session.** Composite FK `(session_id, date)` →
-  `training_session` cascades; a `NULL` session skips the check.
-- **No `team_id` column.** Scope comes from `player → user.team_id`.
-- **Defaults differ by layer.** Column: `on_time`; leave form: `absent`.
-- **Present rate** = `(on_time + late) / total × 100`, two decimals.
+- **Players only file for themselves.** A PLAYER (captain included) sending
+  another `player_id` gets `forbidden()`.
+- **One record per player per date** (`unique_player_per_date`, when there's
+  no session), or per session (`unique_player_per_session`). The UI doesn't
+  link sessions yet, so the date rule is the one that applies. A duplicate
+  shows “`<id>`: Already submitted”.
+- **Date follows the session.** `(session_id, date)` points at
+  `training_session` and cascades.
+- **No `team_id` column.** The team comes from `player → user.team_id`.
+- **Present rate** = (on time + late) ÷ total × 100, two decimals.
 
 ## Data
 
@@ -91,19 +86,17 @@ description: Per-player, per-date attendance; players file leave, admins and coa
   </Tab>
 </Tabs>
 
-### Query params
-
 <TypeTable
   type={{
-    date: {
-      type: 'string',
-      description: 'ISO date, applied on the server.',
+    'from / to': {
+      type: 'ISO date',
+      description: 'Date range, applied on the server.',
       default: 'today',
     },
-    q: { type: 'string', description: 'Player name search, client-side.' },
+    q: { type: 'string', description: 'Player name search, in the browser.' },
     status: {
       type: 'Array<AttendanceStatus>',
-      description: 'Status filter, client-side. Empty means all.',
+      description: 'Status filter, in the browser. Empty means all.',
     },
     page: { type: 'number', description: 'Current page.', default: '1' },
   }}
@@ -111,40 +104,31 @@ description: Per-player, per-date attendance; players file leave, admins and coa
 
 ## API
 
-- Server actions in `src/actions/attendance.ts`.
-- Read uses `withAuth`; writes use `withResource('attendance')`.
+Server actions in `src/actions/attendance.ts`. The read uses `withAuth`;
+writes use `withResource('attendance')`.
 
 <TypeTable
   type={{
-    'getAttendanceByDate(date)': {
+    'getAttendances({ from, to })': {
       type: 'DataWithStats<AttendanceWithPlayer, AttendanceStats>',
+      description: 'The team’s records in the range, with counts and rate.',
       required: true,
-      description:
-        'Records of the caller’s team for one date, with counts and present rate.',
     },
     'submitLeave(values)': {
       type: 'Response',
+      description:
+        'Inserts one record; a PLAYER must be filing for themselves.',
       required: true,
-      description: (
-        <ul>
-          <li>Inserts one record.</li>
-          <li>
-            A <code>PLAYER</code> caller must match{' '}
-            <code>values.player_id</code>.
-          </li>
-          <li>Duplicates return "Already submitted".</li>
-        </ul>
-      ),
     },
     'updateStatus(id, status)': {
       type: 'Response',
+      description: 'Changes one record’s status.',
       required: true,
-      description: 'Sets the status of one record.',
     },
     'removeAttendance(id)': {
       type: 'Response',
-      required: true,
       description: 'Deletes one record.',
+      required: true,
     },
   }}
 />
@@ -152,22 +136,13 @@ description: Per-player, per-date attendance; players file leave, admins and coa
 ## Acceptance
 
 <Accordions>
-  <Accordion title="Leave creates an absent record">
-    A PLAYER's leave creates one `absent` row for the date, with their reason
-    and their own `player_id`.
+  <Accordion title="Leave for someone else is blocked">
+    A PLAYER sending another `player_id` is forbidden, and nothing is saved.
   </Accordion>
-  <Accordion title="Leave for someone else is forbidden">
-    A PLAYER calling `submitLeave` with another `player_id` gets forbidden; no
-    row is created.
+  <Accordion title="No double records">
+    A second record for the same player and date returns “Already submitted”.
   </Accordion>
-  <Accordion title="Duplicates are rejected, per session or per date">
-
-    - Second session-less record, same player and date: "Already submitted".
-    - Same date with distinct `session_id` values: both accepted.
-
-  </Accordion>
-  <Accordion title="Bulk marking fills the day">
-    Bulk submit with no player selected creates an `on_time` row for every
-    active player on that date.
+  <Accordion title="An empty bulk mark fills the day">
+    Submitting with no player picked saves every active player as on time.
   </Accordion>
 </Accordions>

@@ -1,25 +1,23 @@
 ---
 title: Dụng cụ của đội
-description: Danh sách dụng cụ của đội, kèm số liệu về tình trạng; chỉ admin được chỉnh sửa.
+description: Danh sách dụng cụ của đội, có thống kê tình trạng; HLV và admin chỉnh sửa được.
 ---
 
 <Callout title="Route /assets">
-  Nhóm **Resources** · Resource `assets` · Trạng thái **Đã phát hành**
+  Menu **Câu lạc bộ** · Resource `assets` · Trạng thái **Đã phát hành**
 </Callout>
 
 ## Mục đích
 
-- Dụng cụ của đội (**Assets**) liệt kê những gì CLB đang có: bóng, cọc tiêu, áo đấu, …
-- Theo dõi số lượng, tình trạng và cầu thủ đang giữ từng món.
-- Admin và huấn luyện viên cập nhật ngay trong một hộp thoại.
+- Đội đang có những gì (bóng, cọc, áo…), bao nhiêu cái, tình trạng ra sao và
+  cầu thủ nào đang giữ.
 
 ## Quyền truy cập
 
 <PermissionMatrix resource="assets" />
 
-- Huấn luyện viên (`COACH`) thêm và sửa được; chỉ admin (`SUPER_ADMIN`) xoá được.
-- Cầu thủ (`PLAYER`), khách (`GUEST`) và đội trưởng không có quyền `view`; mở
-  trang này bạn sẽ được chuyển tới `/forbidden`.
+- HLV (COACH) thêm và sửa được; chỉ SUPER_ADMIN được xóa.
+- PLAYER và GUEST (kể cả đội trưởng) không vào được trang này.
 
 ## Luồng
 
@@ -27,65 +25,53 @@ description: Danh sách dụng cụ của đội, kèm số liệu về tình tr
   <Step>
     ### Xem số liệu
 
-    Ba ô thống kê lấy từ `getAssets().stats`:
-
-    - **Total Quantity**: tổng `quantity`; bấm vào sẽ xóa hết bộ lọc.
-    - **Need Replacement** (cần thay): `condition = poor`.
-    - **Outdated** (đã cũ, không dùng nữa): `condition = obsolete`.
-    - Bấm vào ô tình trạng sẽ lọc theo `condition` tương ứng.
+    - **Total Quantity** cộng tổng `quantity`; bấm vào là xóa hết bộ lọc.
+    - **Need Replacement** (`poor`) và **Outdated** (`obsolete`) lọc bảng theo
+      tình trạng.
 
   </Step>
   <Step>
     ### Lọc
 
-    - Tìm theo tên; lọc thêm bằng các checkbox loại dụng cụ và tình trạng.
-    - Bộ lọc được lưu trên URL: `q`, `category`, `condition`, `page`.
-    - Lọc và phân trang chạy trên trình duyệt, trên toàn bộ danh sách của đội.
+    Tìm theo tên, lọc theo loại và tình trạng. Mọi bộ lọc nằm trên URL và chạy
+    ngay trên trình duyệt với toàn bộ danh sách của đội.
 
   </Step>
   <Step>
     ### Thêm hoặc cập nhật
 
-    - Bấm **+ Add** hoặc bấm vào một dòng đều mở cùng một hộp thoại.
-    - Các trường: tên, số lượng, ngày nhận, người giữ (`assigned_to`, một cầu
-      thủ), loại, tình trạng, ghi chú (có định dạng).
-    - **Add** giữ hộp thoại mở và xóa form để bạn nhập món tiếp theo.
-    - **Update** thì đóng hộp thoại. Lưu không thành công thì dữ liệu bạn đã
-      nhập vẫn còn nguyên.
+    - Bấm **+ Add** hay bấm vào dòng đều mở cùng một hộp thoại: tên, số lượng,
+      ngày nhận, người giữ (`assigned_to`), loại, tình trạng và ghi chú dạng
+      rich text.
+    - **Add** giữ hộp thoại mở để nhập món tiếp theo; **Update** thì đóng lại.
 
   </Step>
   <Step>
     ### Xóa
 
-    - Admin chọn các dòng cần xóa rồi bấm xóa.
-    - `removeAsset` chạy một lần cho mỗi id; một toast tổng kết báo số món đã
-      xóa được.
+    SUPER_ADMIN chọn các dòng rồi xóa.
 
   </Step>
 </Steps>
 
 ## Quy tắc
 
-- **Chỉ trong đội của bạn.** `getAssets` lọc theo `team_id`; `upsertAsset`
-  luôn ghi `team_id` là đội của người đang thao tác.
-- **Tên không trùng trong đội.** Unique index `team_asset_name` trên
-  `(team_id, name)`; hai đội khác nhau vẫn có thể cùng có một “Ball pump”.
-- **Kiểm tra dữ liệu** (`UpsertAssetSchema`):
-  - Tên 3–64 ký tự; số lượng 1–100 (mặc định 1); ghi chú tối đa 128 ký tự.
-  - Mặc định: loại `equipment`, tình trạng `good`, ngày nhận là hôm nay.
-  - Khi thêm mới không có lựa chọn `obsolete`; muốn đặt thì phải sửa sau.
-- **Thứ tự.** Ngày nhận mới nhất trước, rồi theo tên. Với `DESC`, `NULL` xếp
-  trước, nên dụng cụ chưa có ngày nằm trên cùng.
-- **Người giữ có thể để trống.** `assigned_to` đặt `onDelete: 'set null'`; xóa
-  người dùng thì dụng cụ vẫn còn. Xóa đội thì dụng cụ bị xóa theo (cascade).
+- **Chỉ trong đội của người gọi.** `getAssets` lọc theo `team_id`, còn
+  `upsertAsset` luôn ghi `team_id` của người gọi.
+- **Tên không trùng trong cùng một đội** (`team_asset_name`), nên hai đội vẫn
+  có thể cùng có một cái “Ball pump”.
+- **Kiểm tra dữ liệu** (`UpsertAssetSchema`): tên 3–64 ký tự; số lượng 1–100
+  (mặc định 1); ghi chú tối đa 128 ký tự hiển thị. Mặc định là `equipment`,
+  `good`, ngày nhận là hôm nay. `obsolete` chỉ chọn được khi sửa.
+- **Thứ tự:** ngày nhận mới nhất lên trước, rồi tới tên; món nào chưa có ngày
+  thì nằm đầu tiên.
+- **Xóa người giữ thì dụng cụ vẫn còn** (`assigned_to` về null).
 
 ## Dữ liệu
 
-`Asset` là một dòng `asset` cộng thêm tên người giữ (`src/drizzle/schema/asset.ts`):
+`Asset` gồm dòng dữ liệu cộng với tên người đang giữ:
 
 <AutoTypeTable path="src/drizzle/schema/asset.ts" name="Asset" />
-
-### Tham số URL
 
 <TypeTable
   type={{
@@ -104,25 +90,24 @@ description: Danh sách dụng cụ của đội, kèm số liệu về tình tr
 
 ## API
 
-Server action trong `src/actions/asset.ts`, được kiểm tra quyền bằng `withResource('assets')`.
+Server action nằm trong `src/actions/asset.ts`, được bọc bởi
+`withResource('assets')`.
 
 <TypeTable
   type={{
     'getAssets()': {
       type: '{ stats, data: Array<Asset> }',
-      description:
-        'Dụng cụ của đội bạn, kèm số liệu ba ô thống kê. Chỉ cần đăng nhập; proxy kiểm tra view.',
+      description: 'Dụng cụ của đội cùng các con số trên thẻ thống kê.',
       required: true,
     },
     'upsertAsset(asset_id, values)': {
       type: 'Response',
-      description:
-        'asset_id rỗng thì tạo mới, có rồi thì cập nhật. Cần quyền create và edit.',
+      description: 'asset_id rỗng thì thêm mới, có thì cập nhật.',
       required: true,
     },
     'removeAsset(asset_id)': {
       type: 'Response',
-      description: 'Xóa một dụng cụ. Cần quyền delete.',
+      description: 'Xóa một dụng cụ.',
       required: true,
     },
   }}
@@ -131,15 +116,10 @@ Server action trong `src/actions/asset.ts`, được kiểm tra quyền bằng `
 ## Tiêu chí chấp nhận
 
 <Accordions>
-  <Accordion title="HLV sửa được nhưng không xoá được">
-    Huấn luyện viên có nút **+ Add** và hộp thoại sửa, nhưng không có checkbox
-    chọn dòng.
+  <Accordion title="HLV sửa được nhưng không xóa được">
+    COACH thấy nút **+ Add** và mở được hộp thoại, nhưng không có ô chọn dòng.
   </Accordion>
-  <Accordion title="Bộ lọc hiện trên URL">
-    Tìm “net” + Equipment + Good sẽ ra
-    `?q=net&category=equipment&condition=good`.
-  </Accordion>
-  <Accordion title="Không thêm được tên trùng trong cùng đội">
-    Thêm “Ball pump” lần thứ hai sẽ báo lỗi bằng toast; đội khác vẫn thêm được.
+  <Accordion title="Trùng tên trong cùng đội bị từ chối">
+    Thêm cái “Ball pump” thứ hai sẽ báo lỗi; đội khác thì vẫn thêm được.
   </Accordion>
 </Accordions>
