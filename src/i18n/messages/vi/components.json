@@ -23,7 +23,7 @@
     }
   },
   "emptyState": {
-    "description": "Hãy thử điều chỉnh bộ lọc"
+    "description": "Bạn thử điều chỉnh bộ lọc nhé"
   },
   "filters": {
     "advancedFilters": "Bộ lọc nâng cao",
@@ -43,7 +43,7 @@
   },
   "pagination": {
     "nextPage": "Trang sau",
-    "pageText": "{start} - {end} trên {count}",
+    "pageText": "{start} - {end} / {count}",
     "previousPage": "Trang trước"
   },
   "passwordInput": {
@@ -61,7 +61,7 @@
   "richTextEditor": {
     "blockquote": "Trích dẫn",
     "bold": "In đậm",
-    "bulletList": "Danh sách dấu chấm",
+    "bulletList": "Danh sách gạch đầu dòng",
     "code": "Mã",
     "divider": "Đường phân cách",
     "enterUrl": "Nhập URL",
@@ -123,7 +123,7 @@
     "entities": {
       "account": "{count} tài khoản",
       "asset": "{count} tài sản",
-      "attendanceRecord": "{count} bản ghi điểm danh",
+      "attendanceRecord": "{count} lượt điểm danh",
       "document": "{count} tài liệu",
       "league": "{count} giải đấu",
       "location": "{count} địa điểm",
@@ -133,7 +133,7 @@
       "testType": "{count} bài kiểm tra",
       "user": "{count} người dùng"
     },
-    "partial": "Đã xóa {deleted}/{items}; {failed} thất bại.",
+    "partial": "Đã xóa {deleted} trong {items}; {failed} mục bị lỗi.",
     "success": "Đã xóa {items}."
   },
   "textEditor": {

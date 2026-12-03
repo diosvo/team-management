@@ -107,7 +107,7 @@ describe('authErrorMessage', () => {
     const error = context({}, 429, { 'X-Retry-After': '60' });
 
     expect(authErrorMessage(error, t('vi'))).toBe(
-      'Bạn thử quá nhiều lần. Vui lòng thử lại lúc 10:01:00.',
+      'Bạn thử nhiều lần quá rồi. Thử lại lúc 10:01:00 nhé.',
     );
     expect(authErrorMessage(error, t('en'))).toBe(
       'Rate limit exceeded. Retry at 10:01:00',
@@ -116,7 +116,7 @@ describe('authErrorMessage', () => {
 
   test('localizes the rate limit without a retry time', () => {
     expect(authErrorMessage(context({}, 429), t('vi'))).toBe(
-      'Bạn thử quá nhiều lần. Vui lòng thử lại sau.',
+      'Bạn thử nhiều lần quá rồi. Thử lại sau một chút nhé.',
     );
   });
 });

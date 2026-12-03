@@ -36,11 +36,11 @@
     "lastWeeks": "{weeks} tuần gần đây",
     "notEnough": "Chưa đủ buổi tập trong {weeks} tuần qua để so sánh.",
     "pointsDiff": "{diff} điểm %",
-    "reasonsTitle": "Lý do vắng và đi trễ",
+    "reasonsTitle": "Lý do vắng và đi muộn",
     "target": "Mục tiêu {rate}%",
     "team": "Đội",
     "trendCompare": "{recent}% so với {previous}% trước đó",
-    "trendDescription": "Tỷ lệ điểm danh theo tháng so với cả đội",
+    "trendDescription": "Tỉ lệ điểm danh theo tháng so với cả đội",
     "trendTitle": "Xu hướng điểm danh",
     "unknownReason": "Không rõ"
   },
@@ -69,7 +69,7 @@
     "description": "Điểm danh, kết quả kiểm tra và thống kê trận đấu của cầu thủ"
   },
   "notFound": {
-    "description": "Cầu thủ bạn đang tìm không tồn tại hoặc đã bị xoá.",
+    "description": "Cầu thủ bạn đang tìm không tồn tại hoặc đã bị xóa.",
     "title": "Không tìm thấy cầu thủ"
   },
   "page": {
@@ -91,7 +91,7 @@
   },
   "stats": {
     "allTime": "Từ trước đến nay",
-    "attendanceRate": "Tỷ lệ điểm danh",
+    "attendanceRate": "Tỉ lệ điểm danh",
     "attended": "{attended}/{total, plural, other {# buổi}}",
     "bestRun": "Chuỗi dài nhất: {count}",
     "currentStreak": "Chuỗi hiện tại",
@@ -123,7 +123,7 @@
     "percentile": "Phân vị",
     "progressDescription": "{name} ({unit}) · {direction, select, lower {càng thấp càng tốt} other {càng cao càng tốt}} · đường nét đứt là trung bình của đội cùng ngày",
     "progressTitle": "Tiến bộ theo thời gian",
-    "standingDescription": "Tỷ lệ đồng đội bạn vượt qua ở lần kiểm tra gần nhất, theo từng bài",
+    "standingDescription": "Tỉ lệ đồng đội bạn vượt qua ở lần kiểm tra gần nhất, theo từng bài",
     "standingTitle": "Vị trí trong đội",
     "teamAverage": "Trung bình đội",
     "teamAvg": "TB đội {value}",

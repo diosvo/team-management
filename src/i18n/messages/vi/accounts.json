@@ -14,12 +14,12 @@
     "trigger": "Thêm"
   },
   "guide": {
-    "invite": "<b>{add}</b> gửi email chứa liên kết đặt mật khẩu. Ứng dụng không có trang đăng ký.",
+    "invite": "<b>{add}</b> sẽ gửi email kèm liên kết để họ đặt mật khẩu. Ứng dụng không có trang tự đăng ký.",
     "links": "Liên kết hết hạn sau {hours} giờ. Gửi lại bằng <b>{sendLink}</b>, hoặc thành viên tự đặt lại ở trang đăng nhập.",
     "noEmail": "Chưa có email? Cứ để trống và bổ sung sau; dữ liệu vẫn nằm trong tài khoản.",
-    "profile": "Đổi vai trò hoặc trạng thái trong hồ sơ cá nhân. Thành viên đã có dữ liệu không thể xóa; hãy chuyển sang Inactive.",
-    "signOut": "<b>{signOut}</b> đăng xuất họ ngay lập tức trên mọi thiết bị.",
-    "title": "Cách đăng nhập hoạt động"
+    "profile": "Đổi vai trò hoặc trạng thái trong hồ sơ. Thành viên đã có dữ liệu thì không xóa được; bạn chuyển họ sang Ngừng hoạt động nhé.",
+    "signOut": "<b>{signOut}</b> sẽ đăng xuất họ ngay trên mọi thiết bị.",
+    "title": "Thành viên đăng nhập thế nào"
   },
   "metadata": {
     "description": "Mời thành viên và quản lý việc đăng nhập.",
@@ -53,11 +53,11 @@
     "noLink": "Chưa gửi liên kết nào",
     "role": "Vai trò",
     "sendingLinks": "Đang gửi liên kết đặt mật khẩu...",
-    "sendLink": "Gửi liên kết mật khẩu",
+    "sendLink": "Gửi liên kết đặt mật khẩu",
     "sessions": "Phiên đăng nhập",
     "signedOutCount": "Đã đăng xuất {count} thành viên khỏi mọi thiết bị",
     "signingOut": "Đang đăng xuất...",
-    "signOut": "Đăng xuất mọi thiết bị",
+    "signOut": "Đăng xuất khỏi mọi thiết bị",
     "status": "Trạng thái",
     "viewProfile": "Xem hồ sơ",
     "you": "Bạn"
@@ -66,7 +66,7 @@
   "update": {
     "email": "Email",
     "emailHint": "Từ giờ thành viên đăng nhập bằng email mới.",
-    "emailInviteHint": "Lưu email sẽ gửi cho họ liên kết đặt mật khẩu. Mọi dữ liệu đã ghi nhận vẫn thuộc tài khoản này.",
+    "emailInviteHint": "Khi lưu email, hệ thống sẽ gửi cho họ liên kết đặt mật khẩu. Mọi dữ liệu đã ghi nhận vẫn được giữ trong tài khoản này.",
     "name": "Họ và tên",
     "saving": "Đang lưu...",
     "savingToast": "Đang lưu tài khoản...",

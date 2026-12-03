@@ -165,7 +165,8 @@ export type SearchTarget = { entry: IndexedEntry; term: string };
 /**
  * Pages to search a non-empty term in via `?q=`. A query that starts with a
  * page name (_e.g.,_ "roster nguyen") is scoped to that page, the longest name
- * winning so "đội hình x" means Roster ("Đội hình"), not Teams ("Đội").
+ * winning, so a name that extends a shorter one (_e.g.,_ "Đội hình" over
+ * "Đội") takes the query.
  * Otherwise every searchable page is offered, the matching ones first.
  */
 export function searchTargets(

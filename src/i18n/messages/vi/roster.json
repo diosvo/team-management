@@ -4,7 +4,7 @@
     "state": "Trạng thái"
   },
   "jerseyOrder": {
-    "checkboxesFailed": "Đã mở, nhưng cột “Đã thu tiền” chưa thành checkbox: hãy bật Google Sheets API cho ứng dụng.",
+    "checkboxesFailed": "Đã mở, nhưng cột “Đã thu tiền” chưa thành checkbox: bạn cần bật Google Sheets API cho ứng dụng.",
     "createNew": "Tạo mới",
     "existing": "Sheet năm nay đã được tạo ngày {date}. Bạn có thể mở lại, hoặc tạo sheet mới để thay thế.",
     "exporting": "Đang xuất...",
@@ -16,20 +16,20 @@
     "preparing": "Đang tạo Google Sheet…",
     "price": "Đơn giá mặc định mỗi bộ (VND)",
     "priceHelper": "Mỗi bộ có cùng giá này; sheet tự tính tổng theo số dòng đã điền.",
-    "protectFailed": "Đã mở, nhưng cột “Đã thu tiền” chưa được khoá: hãy bật Google Sheets API cho ứng dụng.",
+    "protectFailed": "Đã mở, nhưng cột “Đã thu tiền” chưa được khóa: bạn cần bật Google Sheets API cho ứng dụng.",
     "provider": "Nhà cung cấp đồ",
     "providerHelper": "Bảng size của nhà cung cấp sẽ được thêm vào tab “Bảng size”.",
-    "shareFailed": "Đã mở, nhưng link chưa công khai: hãy chia sẻ sheet trong Google Sheets.",
+    "shareFailed": "Đã mở, nhưng link chưa công khai: bạn chia sẻ sheet trong Google Sheets nhé.",
     "sheetFailed": "Không thể mở form bằng Google Sheets.",
     "submit": "Tải xuống",
-    "tabBlocked": "Trình duyệt đã chặn tab mới. Hãy cho phép pop-up cho trang này rồi thử lại.",
+    "tabBlocked": "Trình duyệt đã chặn tab mới. Bạn cho phép pop-up cho trang này rồi thử lại nhé.",
     "tabFailed": "Không thể tạo Google Sheet. Bạn có thể đóng tab này.",
     "title": "Form đặt áo",
     "trigger": "Form đặt áo"
   },
   "metadata": {
-    "description": "Xem đội hình của đội",
-    "title": "Đội hình"
+    "description": "Xem danh sách đội",
+    "title": "Danh sách đội"
   },
   "table": {
     "actions": "Thao tác",
@@ -44,7 +44,7 @@
     "state": "Trạng thái",
     "verified": "Đã xác minh",
     "viewPerformance": "Xem phong độ",
-    "viewProfile": "Xem hồ sơ cá nhân"
+    "viewProfile": "Xem hồ sơ"
   },
-  "title": "Đội hình"
+  "title": "Danh sách đội"
 }
