@@ -1,16 +1,18 @@
 ---
 title: Buổi tập
-description: Lịch tập của đội, kèm tỉ lệ có mặt từng buổi tính từ dữ liệu điểm danh.
+description: Lịch tập của đội, lên kế hoạch từ mẫu lặp lại, kiểm tra xung đột, công bố từ bản nháp, kèm tỉ lệ có mặt từng buổi tính từ dữ liệu điểm danh.
 ---
 
-<Callout title="Route /training">
+<Callout title="Route /training · /training/templates">
   Nhóm **Team Management** · Resource `training` · Trạng thái **Đã phát hành**
 </Callout>
 
 ## Mục đích
 
-- Trang Buổi tập (**Training**) là lịch tập của đội: tập khi nào, ở sân nào, bao
-  lâu và bao nhiêu người đến.
+- Trang Buổi tập (**Training**) là lịch tập của đội: tập khi nào, ở sân nào,
+  loại buổi gì, bao lâu và bao nhiêu người đến.
+- Ban huấn luyện lên kế hoạch dưới dạng bản nháp, tạo buổi tập từ **mẫu** hằng
+  tuần, kiểm tra xung đột rồi công bố cho đội.
 - Tỉ lệ có mặt ở mỗi dòng tính từ dữ liệu điểm danh của buổi tập đó.
 - Trang này để xem tổng quan;
   [Điểm danh](/docs/vi/features/team-management/attendance) là phần chi tiết.
@@ -20,10 +22,13 @@ description: Lịch tập của đội, kèm tỉ lệ có mặt từng buổi t
 <PermissionMatrix resource="training" />
 
 - Khách (`GUEST`) không vào được.
-- Huấn luyện viên (`COACH`) tạo và sửa buổi tập; chỉ admin (`SUPER_ADMIN`) được
-  xoá.
+- Huấn luyện viên (`COACH`) tạo, sửa, tạo lịch từ mẫu và công bố; chỉ admin
+  (`SUPER_ADMIN`) được xoá buổi tập và mẫu.
 - Đội trưởng không có thêm quyền gì: `CAPTAIN_PERMISSIONS` không có mục
   `training`.
+- Ai không có quyền `training:edit` (cầu thủ, kể cả đội trưởng) chỉ thấy buổi
+  tập đã công bố: `getSessions` không trả về buổi nháp, mục kiểm tra xung đột,
+  sân gợi ý hay lý do ghi đè. Bấm vào dòng cũng không mở form sửa.
 
 ## Luồng
 
@@ -31,9 +36,15 @@ description: Lịch tập của đội, kèm tỉ lệ có mặt từng buổi t
   <Step>
     ### Xem lịch tập
 
-    - Mặc định hiện các buổi tập trong tháng này.
-    - Đổi `interval` hoặc `status` sẽ tải lại dữ liệu từ server (`shallow: false`).
-    - Tìm theo sân tập (`q`) và phân trang được lọc ngay trên trình duyệt.
+    - Nút trên đầu trang chuyển giữa **List view** (danh sách) và
+      **Calendar view** (lịch tuần) (`view`).
+    - Danh sách mặc định hiện năm nay; đổi `from`/`to`, `status` hoặc `type` sẽ
+      tải lại dữ liệu từ server (`shallow: false`).
+    - Lịch tuần có nút chuyển tuần riêng, nên bộ lọc khoảng ngày chỉ có ở danh
+      sách.
+    - Tìm theo sân tập (`q`, cả danh sách lẫn lịch) và phân trang được lọc ngay trên trình duyệt.
+    - Các cột: ngày, giờ, loại, sân tập, trạng thái, **Checks** (kiểm tra), tỉ
+      lệ có mặt.
     - Các chỉ số:
       - **Completed Sessions**: số buổi đã tập xong, bấm vào để lọc `completed`.
       - **Average Attendance**: số lượt điểm danh trung bình mỗi buổi.
@@ -45,51 +56,200 @@ description: Lịch tập của đội, kèm tỉ lệ có mặt từng buổi t
 
     - Bấm **New Session** để mở `UpsertSession`; bấm vào một dòng để mở lại với
       thông tin có sẵn.
-    - Các trường: ngày, giờ bắt đầu, giờ kết thúc, sân tập.
+    - Các trường: ngày, giờ bắt đầu/kết thúc, sân tập, loại (tập luyện, chuẩn
+      bị trận đấu, thể lực, hồi phục), trạng thái, số cầu thủ tối thiểu, ghi chú
+      / mục tiêu.
+    - Buổi mới bắt đầu ở trạng thái **Draft** (nháp). HLV được gán theo đội.
     - `UpsertSessionSchema`: mặc định 20:00–22:00; kiểm tra `end_time > start_time`.
-    - Không có ô chọn trạng thái: buổi mới là `scheduled`, sửa thì giữ nguyên
-      trạng thái cũ.
+
+  </Step>
+  <Step>
+    ### Tạo lịch từ mẫu
+
+    - Bấm **Training › Templates** trong sidebar để mở `/training/templates`.
+    - **Generate** biến một mẫu thành các buổi tập nháp. Vì sao cần và cách hoạt
+      động: [Mẫu buổi tập](#mẫu-buổi-tập).
+
+  </Step>
+  <Step>
+    ### Kiểm tra xung đột
+
+    - Mỗi buổi nháp hoặc đã lên lịch được so với buổi tập và trận đấu của mọi
+      đội, cùng đơn xin nghỉ của đội bạn. Xem [Quy tắc](#quy-tắc).
+    - Cột **Checks** hiện huy hiệu đỏ, vàng hoặc xám (hoặc **Clear**); bấm vào
+      để xem **Why is this conflicting?** (vì sao bị xung đột).
+    - Trên lịch, màu chấm cạnh buổi tập là trạng thái (xem chú thích
+      phía trên lịch), biểu tượng đỏ hoặc vàng báo có xung đột, còn tên sân mở Google Maps.
+      Chọn một buổi để mở bảng xung đột với các mục kiểm tra và cách xử lý ngay: **Use &lt;venue&gt;** (sân
+      còn trống giờ đó), **Move or edit**, **Publish** / **Publish anyway...**
+      và **Cancel session**.
+    - Kéo buổi nháp hoặc đã lên lịch sang ngày khác để dời buổi tập; dữ liệu điểm
+      danh chuyển theo.
+
+  </Step>
+  <Step>
+    ### Công bố
+
+    - Công bố chuyển buổi nháp sang **Scheduled** (đã lên lịch): từ bảng xung
+      đột, **Publish week** trên lịch, hoặc **Publish** khi chọn dòng trong
+      bảng.
+    - Nếu buổi nháp được chọn có xung đột chặn, hộp thoại yêu cầu
+      **Override reason** (lý do bỏ qua). Lý do được lưu trên buổi tập và hiện
+      trong hộp thoại sửa và bảng xung đột.
 
   </Step>
   <Step>
     ### Mở điểm danh
 
-    Bấm vào ô ngày sẽ mở `/attendance?date=<date>`, trang điểm danh theo ngày của
-    buổi tập đó.
+    Bấm vào ô ngày sẽ mở `/attendance?from=<date>&to=<date>`, trang điểm danh
+    theo ngày của buổi tập đó.
 
   </Step>
   <Step>
-    ### Xoá buổi tập
+    ### Xoá
 
     - Admin chọn nhiều dòng rồi xoá một lần.
-    - Dữ liệu điểm danh của buổi tập cũng bị xoá theo.
+    - Dữ liệu điểm danh của buổi tập cũng bị xoá theo. Xoá mẫu thì các buổi tập
+      vẫn còn, chỉ xoá `template_id`.
 
   </Step>
 </Steps>
 
+## Mẫu buổi tập
+
+### Vì sao cần
+
+- Đội thường tập cố định ngày, giờ và sân. Không có mẫu thì ban huấn luyện phải
+  nhập tay từng buổi.
+- Một mẫu chỉ cần khai báo khung giờ một lần, rồi lấp đầy lịch nhiều tuần chỉ với
+  một thao tác.
+- Mọi ngày đều được kiểm tra trùng lịch **trước khi** tạo.
+- Buổi tập bắt đầu ở dạng nháp, nên cầu thủ chưa thấy gì cho tới khi được công
+  bố.
+- Khi khung giờ thay đổi, bạn sửa mẫu một lần là có thể đổi luôn các buổi sắp
+  tới.
+
+### Cách hoạt động
+
+<Mermaid
+  chart={`
+flowchart TD
+    A["Thêm mẫu<br/>lặp lại, các thứ, giờ, sân"] --> B["Generate<br/>chọn số tuần tới"]
+    B --> C["Xem trước từng ngày<br/>kèm kết quả kiểm tra"]
+    C --> D{"Tuần này đã<br/>được tạo?"}
+    D -->|Rồi| E["Bỏ qua"]
+    D -->|Chưa| F["Buổi tập nháp<br/>liên kết qua template_id"]
+    F --> G["Xử lý xung đột<br/>dời, đổi sân, huỷ"]
+    G --> H["Công bố"]
+    H --> I["Đã lên lịch<br/>cầu thủ nhìn thấy"]
+    J["Sửa mẫu"] --> K{"Áp dụng cho<br/>buổi sắp tới?"}
+    K -->|Có| L["Cập nhật buổi nháp<br/>và đã lên lịch"]
+    K -->|Không| M["Chỉ đổi các lần<br/>tạo sau"]
+`}
+/>
+
+<Steps>
+  <Step>
+    #### Thêm mẫu
+
+    - Bấm **Add** rồi nhập tên, loại, lặp lại mỗi N ngày hoặc tuần (**Repeat
+      every**), các thứ trong tuần (**Repeat on**, chỉ khi lặp theo tuần, chọn
+      ít nhất một), giờ bắt đầu/kết thúc và sân tập.
+    - Tắt **Active** là tạm dừng mẫu: nút **Generate** ẩn đi, các buổi đã có vẫn
+      giữ nguyên.
+
+  </Step>
+  <Step>
+    #### Tạo buổi nháp
+
+    - **Generate** hỏi số tuần tới (mặc định 8, tối đa 26) và cho xem trước từng
+      ngày kèm kết quả kiểm tra.
+    - **Create N drafts** lưu tất cả một lần. Mỗi buổi chép loại, giờ, sân tập từ
+      mẫu, cần tối thiểu một nửa số cầu thủ trong đội (làm tròn lên), và được
+      gán HLV trưởng của đội.
+    - Xung đột chặn không ngăn việc tạo nháp; bạn cần xử lý, hoặc ghi lý do bỏ
+      qua, khi công bố.
+
+  </Step>
+  <Step>
+    #### Xem lại và công bố
+
+    - Buổi nháp chỉ hiện với ban huấn luyện, trong danh sách và lịch tuần.
+    - Mỗi buổi là một buổi tập bình thường: bạn dời, sửa hay huỷ đều không ảnh
+      hưởng đến mẫu.
+
+  </Step>
+  <Step>
+    #### Sửa mẫu về sau
+
+    - Nếu mẫu có buổi nháp hoặc đã lên lịch sắp tới, khi sửa sẽ hiện
+      **What changed?** (có gì thay đổi) với các trường và ngày bị ảnh hưởng.
+    - Ô **Apply these changes to them** được chọn sẵn. Bỏ chọn thì chỉ các buổi
+      tạo sau này theo giá trị mới.
+
+  </Step>
+</Steps>
+
+### Cần lưu ý
+
+- **Không bao giờ tạo ngày đã qua.** Tuần 1 là tuần hiện tại.
+- **Mỗi ngày chỉ tạo một lần.** Tuần tính là đã tạo khi có đủ số buổi từ mẫu
+  bằng số thứ đã chọn, kể cả khi một buổi dời sang ngày khác hay bị huỷ. Xoá
+  buổi đó nếu muốn tạo lại ngày ấy.
+- **Mỗi N ngày hoặc tuần tính từ lúc tạo mẫu**, nên bấm tạo lại không làm lệch
+  nhịp lặp.
+- **Áp dụng thay đổi sẽ ghi đè chỉnh sửa riêng.** Mỗi buổi sắp tới nhận giờ,
+  loại, sân tập của mẫu, và giữ nguyên ngày. Thứ hoặc nhịp lặp mới chỉ áp dụng
+  cho các buổi tạo sau: **What changed?** (Có gì thay đổi?) sẽ nhắc, hãy xem lại
+  hoặc xoá các buổi cũ. Buổi đã qua không bao giờ thay đổi.
+- **Xoá mẫu thì các buổi tập vẫn còn**, chỉ mất `template_id`.
+
 ## Quy tắc
 
-- **Đội phải có huấn luyện viên.** `upsertSession` gọi `selectTeamHeadCoach` cả khi
-  tạo lẫn khi sửa.
+- **Đội phải có huấn luyện viên.** `upsertSession` và
+  `createSessionsFromTemplate` gọi `selectTeamHeadCoach`.
   - Đội chưa có ai là huấn luyện viên thì báo lỗi "No coach assigned to the
     team".
   - Lấy người đầu tiên có `role = coach`; không xét `coach.position`.
+- **Kiểm tra xung đột** là các hàm thuần trong `src/lib/schedule.ts`; dữ liệu
+  lịch để so sánh do `selectScheduleContext` trong `src/db/schedule.ts` nạp.
+  Buổi đã xong hoặc đã huỷ không bị kiểm tra, và hai buổi nối tiếp nhau không
+  tính là trùng.
+
+| Mức độ    | Kiểm tra                                                                    |
+| --------- | --------------------------------------------------------------------------- |
+| Chặn      | Trùng giờ với buổi khác của cùng đội (cầu thủ và HLV bị trùng lịch)         |
+| Chặn      | Đội có trận đấu trùng giờ (một trận được tính là kéo dài 2 tiếng)           |
+| Chặn      | HLV đang dẫn buổi tập của đội khác cùng giờ                                 |
+| Chặn      | Sân tập đã có buổi tập khác hoặc trận đấu cùng giờ                          |
+| Cảnh báo  | Có cầu thủ xin nghỉ hôm đó (liệt kê tên)                                    |
+| Cảnh báo  | Số cầu thủ đang hoạt động trừ người xin nghỉ ít hơn số tối thiểu của buổi   |
+| Cảnh báo  | Chưa chọn sân tập                                                           |
+| Thông tin | Bản nháp chưa công bố / tuần đã được tạo (chỉ trong phần xem trước của mẫu) |
+
+- **Nội dung xung đột** được lưu dưới dạng mã và giá trị, rồi
+  `useConflictMessage` hiển thị theo ngôn ngữ của người xem.
+- **Tạo lịch không bao giờ trùng tuần.** Tuần đã có buổi tập từ mẫu sẽ bị bỏ qua,
+  và không tạo ngày nào trước hôm nay.
 - **Tỉ lệ có mặt** = `(on_time + late) / attendances × 100`, làm tròn một chữ số
   thập phân; bằng `0` nếu chưa có ai được điểm danh.
 - **`(session_id, date)` không được trùng** (`training_session_id_date_unique`).
   - Đây là đích của khoá ngoại kép từ `attendance`, nên đổi ngày buổi tập thì
     dữ liệu điểm danh cũng chuyển theo.
-- **Tham chiếu có thể để trống.** Xoá huấn luyện viên hoặc sân tập thì cột đó
-  thành `NULL`; xoá đội thì buổi tập bị xoá theo.
-- **Khoảng thời gian** lấy từ `TIME_DURATION[interval]`, chỉ tính một lần lúc
-  nạp module.
+- **Tham chiếu có thể để trống.** Xoá huấn luyện viên, sân tập hoặc mẫu thì cột
+  đó thành `NULL`; xoá đội thì buổi tập bị xoá theo.
 
 ## Dữ liệu
 
-<Tabs items={['TrainingSession', 'TrainingSessionWithDetails', 'TrainingSessionStats']}>
+<Tabs items={['TrainingSession', 'SessionTemplate', 'TrainingSessionWithDetails', 'TrainingSessionStats']}>
   <Tab value="TrainingSession">
 
     <AutoTypeTable path="src/drizzle/schema/training.ts" name="TrainingSession" />
+
+  </Tab>
+  <Tab value="SessionTemplate">
+
+    <AutoTypeTable path="src/drizzle/schema/training.ts" name="SessionTemplate" />
 
   </Tab>
   <Tab value="TrainingSessionWithDetails">
@@ -108,15 +268,31 @@ description: Lịch tập của đội, kèm tỉ lệ có mặt từng buổi t
 
 <TypeTable
   type={{
-    interval: {
-      type: 'Interval',
-      description: 'Lọc theo khoảng thời gian, xử lý trên server.',
-      default: 'this_month',
+    from: {
+      type: 'string',
+      description:
+        'Ngày ISO, xử lý trên server. Ở dạng lịch là tuần chứa ngày này.',
+      default: 'Đầu năm nay',
+    },
+    to: {
+      type: 'string',
+      description: 'Ngày ISO, xử lý trên server.',
+      default: 'Cuối năm nay',
     },
     status: {
       type: 'Array<SessionStatus>',
       description:
         'Lọc theo trạng thái, xử lý trên server. Để trống là lấy tất cả.',
+    },
+    type: {
+      type: 'Array<SessionType>',
+      description:
+        'Lọc theo loại buổi tập, xử lý trên server. Để trống là lấy tất cả.',
+    },
+    view: {
+      type: "'list' | 'calendar'",
+      description: 'Dạng bảng hoặc lịch tuần.',
+      default: 'list',
     },
     q: {
       type: 'string',
@@ -128,7 +304,8 @@ description: Lịch tập của đội, kèm tỉ lệ có mặt từng buổi t
 
 ## API
 
-- Server action trong `src/actions/training-session.ts`.
+- Server action trong `src/actions/training-session.ts` và
+  `src/actions/session-template.ts`.
 - Đọc dùng `withAuth`; ghi dùng `withResource('training')`.
 
 <TypeTable
@@ -141,7 +318,7 @@ description: Lịch tập của đội, kèm tỉ lệ có mặt từng buổi t
           <li>
             Các buổi tập của đội bạn trong khoảng thời gian, mới nhất trước.
           </li>
-          <li>Kèm số liệu từng buổi và chỉ số tổng.</li>
+          <li>Kèm các xung đột và, khi trùng sân, các sân còn trống.</li>
         </ul>
       ),
     },
@@ -163,10 +340,55 @@ description: Lịch tập của đội, kèm tỉ lệ có mặt từng buổi t
         </ul>
       ),
     },
+    'updateSessionDetails(id, changes)': {
+      type: 'Response',
+      required: true,
+      description:
+        'Dời, đổi giờ, đổi sân hoặc huỷ một buổi tập; báo số xung đột chặn còn lại.',
+    },
+    'publishSessions(ids, overrideReason?)': {
+      type: 'Response',
+      required: true,
+      description:
+        'Công bố buổi nháp; xung đột chặn cần lý do, lưu ở override_reason.',
+    },
     'removeSession(id)': {
       type: 'Response',
       required: true,
       description: 'Xoá một buổi tập; dữ liệu điểm danh cũng bị xoá theo.',
+    },
+    'getTemplates()': {
+      type: 'Array<SessionTemplateWithDetails>',
+      required: true,
+      description: 'Các mẫu buổi tập của đội bạn.',
+    },
+    'upsertTemplate(id, values, { applyToUpcoming })': {
+      type: 'Response',
+      required: true,
+      description:
+        'Tạo hoặc cập nhật mẫu; có thể áp dụng thay đổi cho các buổi sắp tới.',
+    },
+    'getTemplateImpact(id)': {
+      type: 'Array<Partial<TrainingSession>>',
+      required: true,
+      description:
+        'Các buổi nháp hoặc đã lên lịch sắp tới mà thay đổi sẽ áp dụng.',
+    },
+    'getTemplatePreview(id, weeks)': {
+      type: 'Array<TemplateOccurrence>',
+      required: true,
+      description: 'Các ngày mẫu rơi vào, kèm kết quả kiểm tra.',
+    },
+    'createSessionsFromTemplate(id, weeks)': {
+      type: 'Response',
+      required: true,
+      description:
+        'Tạo các ngày đã xem trước thành bản nháp, bỏ qua tuần đã tạo.',
+    },
+    'removeTemplate(id)': {
+      type: 'Response',
+      required: true,
+      description: 'Xoá một mẫu; các buổi tập của mẫu vẫn còn.',
     },
   }}
 />
@@ -175,18 +397,31 @@ description: Lịch tập của đội, kèm tỉ lệ có mặt từng buổi t
 
 <Accordions>
   <Accordion title="Cầu thủ chỉ xem lịch">
-    Cầu thủ, dù có là đội trưởng hay không, thấy bảng và chỉ số nhưng không có
-    nút **New Session** hay ô chọn dòng.
+    Cầu thủ, dù có là đội trưởng hay không, thấy bảng, lịch và chỉ số nhưng
+    không có nút **New Session**, **Generate**, công bố hay ô chọn dòng.
   </Accordion>
   <Accordion title="Chưa có HLV thì chưa tạo được buổi tập">
-    Đội chưa có huấn luyện viên thì tạo hoặc sửa buổi tập đều báo "No coach
-    assigned to the team".
+    Đội chưa có huấn luyện viên thì tạo, sửa hoặc tạo lịch từ mẫu đều báo "No
+    coach assigned to the team".
   </Accordion>
   <Accordion title="Giờ kết thúc phải sau giờ bắt đầu">
-    Giờ kết thúc bằng hoặc sớm hơn giờ bắt đầu sẽ bị chặn ngay trên form: "End
-    time must be after start time".
+    Giờ kết thúc bằng hoặc sớm hơn giờ bắt đầu sẽ bị chặn: "End time must be
+    after start time".
+  </Accordion>
+  <Accordion title="Trùng sân được giải thích và gợi ý cách xử lý">
+    Đội khác đã đặt Sân A từ 19:00 đến 21:00; buổi tập ở Sân A từ 20:00 hiện
+    xung đột chặn "Venue is booked" và gợi ý các sân còn trống.
+  </Accordion>
+  <Accordion title="Buổi nháp có xung đột chặn cần lý do">
+    Công bố buổi nháp có xung đột chặn mà không có lý do sẽ bị từ chối; có lý
+    do thì được công bố và lý do được lưu lại.
+  </Accordion>
+  <Accordion title="Tạo lịch hai lần không tạo thêm gì">
+    Tạo 8 tuần từ một mẫu hai lần thì buổi nháp chỉ được tạo một lần;
+    lần thứ hai báo không có gì mới.
   </Accordion>
   <Accordion title="Bấm ngày là mở điểm danh">
-    Bấm vào ngày sẽ mở `/attendance?date=<date>`, không mở hộp thoại sửa.
+    Bấm vào ngày sẽ mở `/attendance?from=<date>&to=<date>`, không mở hộp thoại
+    sửa.
   </Accordion>
 </Accordions>

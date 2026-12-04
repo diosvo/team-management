@@ -1,6 +1,9 @@
+import { thisWeek } from '@/utils/datetime';
+
 import usePermissions from '@/hooks/use-permissions';
 import {
   createPermissionsMock,
+  mockUseQueryStates,
   renderWithUI,
   screen,
   setupTestLifecycle,
@@ -21,7 +24,10 @@ describe('SessionHeader', () => {
   const mockUsePermissions = vi.mocked(usePermissions);
   const mockOpen = vi.mocked(UpsertSession.open);
 
-  const setup = (canCreate = false) => {
+  const mockSetSearchParams = vi.fn();
+
+  const setup = (canCreate = false, view = 'list') => {
+    mockUseQueryStates({ view }, mockSetSearchParams);
     mockUsePermissions.mockReturnValue(
       createPermissionsMock({ can: () => canCreate }),
     );
@@ -61,6 +67,34 @@ describe('SessionHeader', () => {
     expect(mockOpen).toHaveBeenCalledWith('new-session', {
       action: 'Create',
       item: { session_id: '' },
+    });
+  });
+
+  test('switches to the calendar on the current week', async () => {
+    const { user } = setup();
+
+    await user.click(screen.getByRole('button', { name: 'Calendar view' }));
+
+    expect(mockSetSearchParams).toHaveBeenCalledWith({
+      view: 'calendar',
+      ...thisWeek(),
+      page: 1,
+    });
+  });
+
+  test('switches back to the list on the default window', async () => {
+    const { user } = setup(false, 'calendar');
+
+    expect(
+      screen.getByRole('button', { name: 'Calendar view' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('button', { name: 'List view' }));
+
+    expect(mockSetSearchParams).toHaveBeenCalledWith({
+      view: null,
+      from: null,
+      to: null,
+      page: 1,
     });
   });
 });

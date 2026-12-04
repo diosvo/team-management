@@ -24,6 +24,11 @@ vi.mock('./_components/SessionStats', () => ({
 vi.mock('./_components/SessionFilters', () => ({
   default: () => <div data-testid="filters" />,
 }));
+vi.mock('./_components/SessionCalendar', () => ({
+  default: ({ weekStart }: { weekStart: string }) => (
+    <div data-testid="calendar">{weekStart}</div>
+  ),
+}));
 vi.mock('./_components/SessionTable', () => ({
   default: ({ sessions }: { sessions: Array<unknown> }) => (
     <div data-testid="table">{sessions.length}</div>
@@ -72,5 +77,21 @@ describe('TrainingSessionsPage', () => {
     expect(screen.getByTestId('stats')).toHaveTextContent('5');
     expect(screen.getByTestId('filters')).toBeInTheDocument();
     expect(screen.getByTestId('table')).toHaveTextContent('1');
+  });
+
+  test('shows the whole week around `from` in the calendar view', async () => {
+    mockLoadFilters.mockResolvedValue({
+      view: 'calendar',
+      from: '2026-11-04',
+      to: '2026-12-31',
+    } as never);
+
+    await setup();
+
+    expect(mockGetSessions).toHaveBeenCalledWith(
+      expect.objectContaining({ from: '2026-11-02', to: '2026-11-08' }),
+    );
+    expect(screen.getByTestId('calendar')).toHaveTextContent('2026-11-02');
+    expect(screen.queryByTestId('table')).not.toBeInTheDocument();
   });
 });

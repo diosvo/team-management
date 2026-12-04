@@ -166,7 +166,14 @@
     "active": "Đang diễn ra",
     "cancelled": "Đã hủy",
     "completed": "Đã hoàn thành",
+    "draft": "Nháp",
     "scheduled": "Đã lên lịch"
+  },
+  "sessionType": {
+    "fitness": "Thể lực",
+    "match_prep": "Chuẩn bị trận đấu",
+    "recovery": "Hồi phục",
+    "training": "Tập luyện"
   },
   "shortForm": {
     "short": "Form ngắn",

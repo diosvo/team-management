@@ -1,6 +1,15 @@
 import { cache } from 'react';
 import { subDays } from 'date-fns';
-import { and, asc, desc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  notInArray,
+  sql,
+} from 'drizzle-orm';
 import { nth } from 'es-toolkit/compat';
 
 import {
@@ -477,7 +486,7 @@ export async function selectPlayerActivity(
   range: DateRange,
 ): Promise<Array<ActivityRecord>> {
   const { from: start, to: end } = range;
-  // Only what has happened: no scheduled or cancelled sessions.
+  // Only what has happened: no upcoming, cancelled or unpublished sessions.
   const today = toIsoDay(new Date());
   const until = end < today ? end : today;
 
@@ -508,7 +517,10 @@ export async function selectPlayerActivity(
         .where(
           and(
             eq(TrainingSessionTable.team_id, team_id),
-            ne(TrainingSessionTable.status, SessionStatus.CANCELLED),
+            notInArray(TrainingSessionTable.status, [
+              SessionStatus.CANCELLED,
+              SessionStatus.DRAFT,
+            ]),
             withinRange(TrainingSessionTable.date, { from: start, to: until }),
           ),
         ),

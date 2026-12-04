@@ -18,6 +18,7 @@
   "nonNegative": "Be a positive number.",
   "notInFuture": "Not be in the future.",
   "noteTooLarge": "Note is too large.",
+  "pickWeekday": "Pick at least one day.",
   "recipientsRequired": "Add at least one recipient.",
   "required": "This field is required.",
   "scoreRequiresCompleted": "Only a completed match can carry a score"

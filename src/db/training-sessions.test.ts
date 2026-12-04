@@ -1,6 +1,6 @@
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, ne } from 'drizzle-orm';
 
-import { SessionStatus } from '@/utils/enum';
+import { SessionStatus, SessionType } from '@/utils/enum';
 
 import type { TrainingSearchParams } from '@/lib/nuqs';
 
@@ -31,6 +31,7 @@ import {
   insertSession,
   selectSessions,
   updateSession,
+  updateSessions,
 } from './training-session';
 import { withinRange } from './utils';
 
@@ -68,6 +69,7 @@ vi.mock('@/drizzle/schema', () => ({
     date: 'date',
     start_time: 'start_time',
     status: 'status',
+    type: 'type',
   },
 }));
 
@@ -79,6 +81,8 @@ describe('selectSessions', () => {
   const mockParams: TrainingSearchParams = {
     ...MOCK_DATE_RANGE,
     status: [],
+    type: [],
+    view: 'list',
     page: 1,
     q: '',
   };
@@ -127,6 +131,27 @@ describe('selectSessions', () => {
           eq(TrainingSessionTable.team_id, MOCK_TEAM.team_id),
           withinRange(TrainingSessionTable.date, MOCK_DATE_RANGE),
           inArray(TrainingSessionTable.status, [SessionStatus.COMPLETED]),
+        ),
+      }),
+    );
+  });
+
+  test('applies type filter and leaves drafts out for viewers', async () => {
+    vi.mocked(db.query.TrainingSessionTable.findMany).mockResolvedValue([]);
+
+    await selectSessions(
+      MOCK_TEAM.team_id,
+      { ...mockParams, type: [SessionType.RECOVERY] },
+      { published: true },
+    );
+
+    expect(db.query.TrainingSessionTable.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: and(
+          eq(TrainingSessionTable.team_id, MOCK_TEAM.team_id),
+          withinRange(TrainingSessionTable.date, MOCK_DATE_RANGE),
+          ne(TrainingSessionTable.status, SessionStatus.DRAFT),
+          inArray(TrainingSessionTable.type, [SessionType.RECOVERY]),
         ),
       }),
     );
@@ -268,6 +293,30 @@ describe('updateSession', () => {
         MOCK_TRAINING_SESSION_INPUT,
       ),
     ).rejects.toThrow(message);
+  });
+});
+
+describe('updateSessions', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  test('skips the query without ids', async () => {
+    expect(await updateSessions([], {})).toEqual([]);
+    expect(db.update).not.toHaveBeenCalled();
+  });
+
+  test('updates every session at once', async () => {
+    mockUpdateReturningSuccess([MOCK_TRAINING_SESSION]);
+
+    expect(
+      await updateSessions([MOCK_TRAINING_SESSION.session_id], {
+        status: SessionStatus.SCHEDULED,
+      }),
+    ).toEqual([MOCK_TRAINING_SESSION]);
+    expect(inArray).toHaveBeenCalledWith(TrainingSessionTable.session_id, [
+      MOCK_TRAINING_SESSION.session_id,
+    ]);
   });
 });
 

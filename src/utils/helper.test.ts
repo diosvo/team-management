@@ -8,6 +8,7 @@ import {
   MatchResult,
   MatchStatus,
   SessionStatus,
+  SessionType,
   TestTypeUnit,
   UserState,
 } from './enum';
@@ -62,6 +63,12 @@ describe('getColor', () => {
     { value: SessionStatus.ACTIVE, expected: 'green' },
     { value: SessionStatus.COMPLETED, expected: 'gray' },
     { value: SessionStatus.CANCELLED, expected: 'red' },
+    { value: SessionStatus.DRAFT, expected: 'purple' },
+    // SessionType
+    { value: SessionType.TRAINING, expected: 'blue' },
+    { value: SessionType.MATCH_PREP, expected: 'pink' },
+    { value: SessionType.FITNESS, expected: 'cyan' },
+    { value: SessionType.RECOVERY, expected: 'teal' },
     // DocumentType
     { value: DocumentType.ALBUM, expected: 'blue' },
     { value: DocumentType.VIDEO, expected: 'purple' },

@@ -22,7 +22,7 @@ flowchart TD
         LG[Giải đấu: ghi danh đội, chọn cầu thủ] --> REG
     end
     subgraph CO["HLV"]
-        T[Buổi tập: lên lịch] --> A[Điểm danh: theo từng buổi tập]
+        T[Buổi tập: tạo từ mẫu, kiểm tra, công bố] --> A[Điểm danh: theo từng buổi tập]
         M[Trận đấu: lên lịch, rồi ghi kết quả]
         PT[Kiểm tra định kỳ]
     end
@@ -58,8 +58,14 @@ sequenceDiagram
     actor Player as Cầu thủ
     participant App
 
-    Coach->>App: upsertSession (training:create)
-    Note over App: báo lỗi nếu đội chưa có HLV trưởng<br/>buổi tập mới nhận coach_id = HLV trưởng
+    alt khung giờ hằng tuần
+        Coach->>App: createSessionsFromTemplate (training:create)
+    else buổi lẻ
+        Coach->>App: upsertSession (training:create, training:edit)
+    end
+    Note over App: báo lỗi nếu đội chưa có HLV trưởng<br/>buổi tập mới nhận coach_id = HLV trưởng và ở dạng nháp
+    Coach->>App: publishSessions (training:edit)
+    Note over App: xung đột chặn cần lý do bỏ qua
     App-->>Player: Buổi tập hiện trong trang Buổi tập
     opt không đi tập được
         Player->>App: submitLeave (attendance:create, chỉ player_id của mình)
@@ -69,6 +75,9 @@ sequenceDiagram
 
 `}
 />
+
+- Mẫu buổi tập: vì sao cần và cách hoạt động ở
+  [Mẫu buổi tập](/docs/vi/features/team-management/training#mẫu-buổi-tập).
 
 Ràng buộc trong database:
 

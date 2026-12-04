@@ -179,7 +179,12 @@ export const Interval = createEnum([
 ] as const);
 export type Interval = enumUnion<typeof Interval>;
 
+/**
+ * Lifecycle of a training session. `draft` is a planned session that is not
+ * yet visible as part of the schedule; publishing moves it to `scheduled`.
+ */
 export const SessionStatus = createEnum([
+  'draft',
   'scheduled',
   'active',
   'completed',
@@ -198,6 +203,19 @@ export const AccountStatus = createEnum([
   'activated',
 ] as const);
 export type AccountStatus = enumUnion<typeof AccountStatus>;
+
+/** What a training session is for. Matches live in their own table. */
+export const SessionType = createEnum([
+  'training',
+  'match_prep',
+  'fitness',
+  'recovery',
+] as const);
+export type SessionType = enumUnion<typeof SessionType>;
+
+/** What a session template's "repeat every N" counts in. */
+export const RepeatUnit = createEnum(['day', 'week'] as const);
+export type RepeatUnit = enumUnion<typeof RepeatUnit>;
 
 /** Lifecycle of a single report run: pending → success | failed, then expired. */
 export const ReportStatus = createEnum([

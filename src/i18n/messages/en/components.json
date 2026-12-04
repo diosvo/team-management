@@ -130,6 +130,7 @@
       "match": "{count, plural, one {# match} other {# matches}}",
       "session": "{count, plural, one {# session} other {# sessions}}",
       "team": "{count, plural, one {# team} other {# teams}}",
+      "template": "{count, plural, one {# template} other {# templates}}",
       "testType": "{count, plural, one {# test type} other {# test types}}",
       "user": "{count, plural, one {# user} other {# users}}"
     },

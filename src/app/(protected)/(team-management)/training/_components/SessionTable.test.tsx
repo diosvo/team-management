@@ -6,6 +6,7 @@ import usePermissions, {
 } from '@/hooks/use-permissions';
 import { MOCK_TRAINING_SESSION_RESPONSE } from '@/test/mocks/training-sessions';
 import {
+  act,
   createPermissionsMock,
   createToasterMock,
   enumText,
@@ -20,6 +21,7 @@ import {
 } from '@/test/utilities';
 import type { TrainingSessionWithDetails } from '@/types/training-session';
 
+import { PublishSessions } from './PublishSessions';
 import SessionTable from './SessionTable';
 import { UpsertSession } from './UpsertSession';
 
@@ -37,14 +39,20 @@ vi.mock('./UpsertSession', () => ({
   UpsertSession: { open: vi.fn(), Viewport: () => null },
 }));
 
+vi.mock('./PublishSessions', () => ({
+  PublishSessions: { open: vi.fn(), Viewport: () => null },
+}));
+
 describe('SessionTable', () => {
   const mockUsePermissions = vi.mocked(usePermissions);
   const mockRemoveSession = vi.mocked(removeSession);
   const mockOpen = vi.mocked(UpsertSession.open);
 
-  const COMPLETED_SESSION = head(
-    MOCK_TRAINING_SESSION_RESPONSE.data as Array<TrainingSessionWithDetails>,
-  )!;
+  const COMPLETED_SESSION: TrainingSessionWithDetails = {
+    ...head(MOCK_TRAINING_SESSION_RESPONSE.data)!,
+    conflicts: [],
+    suggested_venues: [],
+  };
 
   // Both fixtures share a location; give one its own so the search filter has
   // something to discriminate on.
@@ -57,16 +65,14 @@ describe('SessionTable', () => {
 
   const setup = ({
     sessions = [COMPLETED_SESSION, OTHER_SESSION],
-    can = () => false,
-    isGuest = false,
+    can = (_, action) => action === 'edit',
     params = {},
   }: Partial<{
     sessions: Array<TrainingSessionWithDetails>;
     can: PermissionsResult['can'];
-    isGuest: boolean;
     params: Record<string, unknown>;
   }> = {}) => {
-    mockUsePermissions.mockReturnValue(createPermissionsMock({ can, isGuest }));
+    mockUsePermissions.mockReturnValue(createPermissionsMock({ can }));
     mockUseQueryStates({ page: 1, q: '', ...params });
 
     return renderWithUI(<SessionTable sessions={sessions} />);
@@ -92,7 +98,15 @@ describe('SessionTable', () => {
   test('renders the column headers', () => {
     setup();
 
-    ['Date', 'Time', 'Location', 'Status', 'Present Rate'].forEach((header) => {
+    [
+      'Date',
+      'Time',
+      'Type',
+      'Location',
+      'Status',
+      'Checks',
+      'Present Rate',
+    ].forEach((header) => {
       expect(screen.getByText(header)).toBeInTheDocument();
     });
   });
@@ -100,14 +114,55 @@ describe('SessionTable', () => {
   test('renders the times, status and present rate of a session', () => {
     setup({ sessions: [COMPLETED_SESSION] });
 
-    expect(screen.getByText(COMPLETED_SESSION.start_time)).toBeInTheDocument();
-    expect(screen.getByText(COMPLETED_SESSION.end_time)).toBeInTheDocument();
+    // Seconds are trimmed: 09:00:00 reads as 09:00.
+    expect(screen.getByText('09:00')).toBeInTheDocument();
+    expect(screen.getByText('11:00')).toBeInTheDocument();
+    expect(screen.getByText('Training')).toBeInTheDocument();
     expect(
       screen.getByText(enumText('sessionStatus', COMPLETED_SESSION.status)),
     ).toBeInTheDocument();
     expect(
       screen.getByText(`${COMPLETED_SESSION.analytics.present_rate}%`),
     ).toBeInTheDocument();
+  });
+
+  test('keeps the checks from viewers', () => {
+    setup({ can: () => false });
+
+    expect(screen.queryByText('Checks')).not.toBeInTheDocument();
+  });
+
+  test('shows a clear check for a session without conflicts', () => {
+    setup({ sessions: [COMPLETED_SESSION] });
+
+    expect(screen.getByText('Clear')).toBeInTheDocument();
+  });
+
+  test('shows a blocking badge that explains the conflict', async () => {
+    const { user } = setup({
+      sessions: [
+        {
+          ...COMPLETED_SESSION,
+          conflicts: [
+            {
+              code: 'venue_clash',
+              severity: 'blocking',
+              values: { kind: 'session', team: 'U18', time: '09:00-11:00' },
+            },
+          ],
+        },
+      ],
+    });
+
+    await user.click(screen.getByRole('button', { name: /show why/i }));
+
+    expect(
+      await screen.findByText('Why is this conflicting?'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Venue is booked by U18 (09:00-11:00).'),
+    ).toBeInTheDocument();
+    expect(mockOpen).not.toHaveBeenCalled();
   });
 
   test('links the location out to a map', () => {
@@ -169,8 +224,8 @@ describe('SessionTable', () => {
       });
     });
 
-    test('does nothing for a guest', async () => {
-      const { user } = setup({ isGuest: true });
+    test('does nothing without edit permission', async () => {
+      const { user } = setup({ can: () => false });
 
       await user.click(
         rowOf(OTHER_SESSION).getByText(
@@ -233,6 +288,25 @@ describe('SessionTable', () => {
       expect(mockToaster.update).toHaveBeenCalledWith(
         'toast-id',
         expect.objectContaining({ type: 'success' }),
+      );
+    });
+
+    test('publishes the selected sessions, then clears the selection', async () => {
+      const { user } = setup({ can: () => true });
+
+      const [first] = screen.getAllByRole('checkbox', { name: 'Select row' });
+      await user.click(first!);
+      await user.click(screen.getByRole('button', { name: /publish/i }));
+
+      const [, { sessions, onPublished }] = vi.mocked(PublishSessions.open).mock
+        .calls[0]!;
+      expect(sessions).toHaveLength(1);
+
+      act(() => onPublished!());
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('button', { name: /publish/i }),
+        ).not.toBeInTheDocument(),
       );
     });
 

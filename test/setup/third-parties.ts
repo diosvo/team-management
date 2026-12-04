@@ -21,6 +21,7 @@ vi.mock('drizzle-orm', () => ({
   desc: vi.fn((field) => ({ field, direction: 'desc' })),
   eq: vi.fn((field, value) => ({ field, value, type: 'eq' })),
   inArray: vi.fn((field, values) => ({ field, values, type: 'in' })),
+  notInArray: vi.fn((field, values) => ({ field, values, type: 'notIn' })),
   isNull: vi.fn((field) => ({ field, type: 'isNull' })),
   isNotNull: vi.fn((field) => ({ field, type: 'isNotNull' })),
   like: vi.fn((field, value) => ({ field, value, type: 'like' })),

@@ -17,6 +17,7 @@ import {
   Medal,
   Package,
   PersonStanding,
+  Repeat,
   Settings,
   ShieldCheck,
   Swords,
@@ -143,7 +144,20 @@ export const SIDEBAR_GROUP: Array<SidebarGroup> = [
   {
     title: 'training-games',
     items: [
-      { icon: Dumbbell, resource: 'training', searchable: true },
+      {
+        icon: Dumbbell,
+        resource: 'training',
+        searchable: true,
+        children: [
+          {
+            icon: Repeat,
+            resource: 'training',
+            path: '/training/templates',
+            action: 'create',
+            namespace: 'training.templates',
+          },
+        ],
+      },
       { icon: GamepadDirectional, resource: 'matches', searchable: true },
       {
         icon: PersonStanding,

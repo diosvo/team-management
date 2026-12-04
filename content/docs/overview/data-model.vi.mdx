@@ -45,6 +45,9 @@ erDiagram
     team ||--o{ training_session : "lên lịch"
     coach |o--o{ training_session : "dẫn dắt"
     location |o--o{ training_session : "tổ chức tại"
+    team ||--o{ session_template : "lặp lại"
+    location |o--o{ session_template : "sân mặc định"
+    session_template |o--o{ training_session : "tạo ra"
     training_session |o--o{ attendance : "được điểm danh"
     player ||--o{ attendance : "mỗi buổi một dòng"
     team ||--o{ test_type : "định nghĩa"
@@ -209,11 +212,25 @@ không có trong sơ đồ.
       ),
       required: true,
     },
+    session_template: {
+      type: 'Buổi tập',
+      description: (
+        <ul>
+          <li>Khung giờ lặp lại: mỗi N ngày hoặc tuần, các thứ, giờ, loại, sân tập.</li>
+          <li>Tạo các buổi tập nháp, liên kết qua template_id.</li>
+        </ul>
+      ),
+      required: true,
+    },
     training_session: {
       type: 'Buổi tập',
       description: (
         <ul>
-          <li>HLV và sân tập không bắt buộc.</li>
+          <li>HLV, sân tập và mẫu không bắt buộc.</li>
+          <li>
+            Là bản nháp cho đến khi công bố; xung đột chặn mà vẫn công bố thì
+            lưu lại <code>override_reason</code>.
+          </li>
           <li>
             <code>(session_id, date)</code> là duy nhất, để khoá ngoại của
             attendance trỏ vào.
@@ -414,7 +431,12 @@ không có trong sơ đồ.
     'Xoá location hoặc coach': {
       type: 'set null',
       description:
-        'Buổi tập và trận đấu liên quan vẫn còn, chỉ cột đó bị để trống.',
+        'Buổi tập, mẫu và trận đấu liên quan vẫn còn, chỉ cột đó bị để trống.',
+      required: true,
+    },
+    'Xoá session_template': {
+      type: 'set null',
+      description: 'Các buổi tập đã tạo vẫn còn, chỉ template_id bị để trống.',
       required: true,
     },
     'Xoá report_schedule': {

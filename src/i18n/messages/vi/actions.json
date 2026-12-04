@@ -55,8 +55,8 @@
   },
   "league": {
     "added": "Đã thêm giải đấu",
-    "deleteFailed": "Không thể xóa giải đấu",
     "deleted": "Đã xóa giải đấu",
+    "deleteFailed": "Không thể xóa giải đấu",
     "notUpcoming": "Chỉ có thể sửa giải đấu sắp diễn ra",
     "playerNotOnTeam": "Cầu thủ (id: {id}) không thuộc đội này",
     "removePlayerFailed": "Không thể xóa cầu thủ (id: {id}) - {message}",
@@ -73,8 +73,8 @@
     "boxScoreInvalid": "Thống kê trận không hợp lệ. Vui lòng kiểm tra lại.",
     "boxScoreNotCompleted": "Chỉ trận đã kết thúc mới có thống kê trận.",
     "boxScoreSaved": "Đã lưu thống kê trận cho {count, plural, other {# cầu thủ}}",
-    "deleteFailed": "Không thể xóa trận đấu",
     "deleted": "Đã xóa trận đấu",
+    "deleteFailed": "Không thể xóa trận đấu",
     "updated": "Đã cập nhật trận đấu"
   },
   "report": {
@@ -96,6 +96,16 @@
   "rule": {
     "added": "Đã thêm nội quy",
     "updated": "Đã cập nhật nội quy"
+  },
+  "sessionTemplate": {
+    "created": "Đã tạo mẫu buổi tập",
+    "deleted": "Đã xóa mẫu buổi tập",
+    "generated": "Đã tạo {count} buổi tập nháp",
+    "generatedBlocking": "Đã tạo {count} buổi tập nháp, {blocked} buổi có xung đột chặn cần xử lý",
+    "notFound": "Không tìm thấy mẫu",
+    "nothingNew": "Không có gì mới để tạo trong các tuần này",
+    "updated": "Đã cập nhật mẫu buổi tập",
+    "updatedWithSessions": "Đã cập nhật mẫu và {count} buổi tập sắp tới"
   },
   "team": {
     "added": "Đã thêm đội",
@@ -121,9 +131,15 @@
     "updated": "Đã cập nhật bài kiểm tra"
   },
   "training": {
+    "blockedNeedReason": "{count} buổi tập vẫn còn xung đột chặn. Hãy xử lý hoặc công bố kèm lý do.",
     "created": "Đã tạo buổi tập",
     "deleted": "Đã xóa buổi tập",
+    "detailsUpdated": "Đã cập nhật buổi tập",
+    "detailsUpdatedBlocking": "Đã cập nhật buổi tập, còn {count} xung đột chặn",
     "noCoach": "Đội chưa có huấn luyện viên",
+    "noDrafts": "Không có buổi tập nháp để công bố",
+    "notFound": "Không tìm thấy buổi tập",
+    "published": "Đã công bố {count} buổi tập",
     "updated": "Đã cập nhật buổi tập"
   },
   "upload": {

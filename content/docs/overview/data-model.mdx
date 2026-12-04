@@ -46,6 +46,9 @@ erDiagram
     team ||--o{ training_session : "schedules"
     coach |o--o{ training_session : "leads"
     location |o--o{ training_session : "hosted at"
+    team ||--o{ session_template : "repeats"
+    location |o--o{ session_template : "default venue"
+    session_template |o--o{ training_session : "generates"
     training_session |o--o{ attendance : "tracked by"
     player ||--o{ attendance : "one per session"
     team ||--o{ test_type : "defines"
@@ -213,11 +216,25 @@ omitted from the diagram.
       ),
       required: true,
     },
+    session_template: {
+      type: 'Training',
+      description: (
+        <ul>
+          <li>Repeating slot: every N days or weeks, weekdays, times, type, venue.</li>
+          <li>Generates draft sessions linked by template_id.</li>
+        </ul>
+      ),
+      required: true,
+    },
     training_session: {
       type: 'Training',
       description: (
         <ul>
-          <li>Coach and location optional.</li>
+          <li>Coach, location and template optional.</li>
+          <li>
+            Draft until published; a blocking conflict published anyway keeps
+            its <code>override_reason</code>.
+          </li>
           <li>
             <code>(session_id, date)</code> unique; anchors the attendance FK.
           </li>
@@ -410,7 +427,12 @@ omitted from the diagram.
     'Delete location or coach': {
       type: 'set null',
       description:
-        'Referencing sessions and matches survive with the column cleared.',
+        'Referencing sessions, templates and matches survive with the column cleared.',
+      required: true,
+    },
+    'Delete session_template': {
+      type: 'set null',
+      description: 'Generated sessions stay with template_id cleared.',
       required: true,
     },
     'Delete report_schedule': {
