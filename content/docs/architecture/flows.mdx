@@ -1,168 +1,205 @@
 ---
 title: Flows
-description: 'Numbered request flows: page navigation, server actions and the report pipeline.'
+description: 'C4 dynamic diagrams: page navigation, server actions and the report pipeline.'
 ---
 
-- Four flows cover almost every request.
-- Sign-in, provisioning and password reset:
+- Four dynamic diagrams cover the main request paths. Steps are numbered in
+  call order.
+- Sign-in, account provisioning and password reset are documented in
   [Authentication](/docs/user-flows/authentication).
 
 ## Page navigation
 
-Three layers gate a page; only the server layer is authoritative.
+Three layers gate a page. Only the server layer is authoritative.
 
 <Mermaid
   chart={`
-sequenceDiagram
-    autonumber
-    actor U as Browser
-    participant MW as proxy.ts
-    participant L as (protected)/layout.tsx
-    participant BA as Better Auth
-    U->>MW: GET /roster
-    MW->>MW: getSessionCookie() – presence only, no DB
-    alt no cookie on a protected route
-        MW-->>U: redirect /login
-    else cookie on an auth route
-        MW-->>U: redirect /dashboard
-    else cookie on a protected route
-        MW->>MW: getCookieCache() – signed cache, no DB
-        MW->>MW: can(role, resolveResource(path), 'view')
-        MW-->>U: redirect /login if stale, /forbidden if denied
-        MW->>L: NextResponse.next()
-    end
-    L->>BA: verifySession() – cache(), auth.api.getSession()
-    L-->>U: redirect /login, or render inside SessionProvider(session.user)
+C4Dynamic
+  title Dynamic diagram for Team Management Portal - Page navigation
+
+Person(user, "User", "Any role")
+Container(browser, "Browser UI", "React 19", "Client components")
+Container_Boundary(app, "Web application") {
+Component(proxy, "Proxy", "Next.js proxy", "Cookie and view check")
+Component(authz, "Auth and permissions", "Better Auth, can()", "Session and ability checks")
+Component(layout, "Protected layout", "React Server Component", "Session gate")
+Component(page, "Page", "React Server Component", "Reads and renders")
+}
+
+Rel(user, browser, "Opens /roster")
+Rel(browser, proxy, "GET /roster", "HTTPS")
+Rel(proxy, authz, "Reads cookie cache, checks view")
+Rel(proxy, layout, "Forwards request")
+Rel(layout, authz, "verifySession()")
+Rel(layout, page, "Renders inside SessionProvider")
+Rel(page, browser, "Streams RSC payload", "HTTPS")
+
+UpdateRelStyle(proxy, authz, $offsetY="-25")
+UpdateRelStyle(layout, page, $offsetY="-25")
+UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
 `}
 />
 
-- Session and signed cookie cache both last **1 hour** (cookie prefix `sgr`).
-- The cookie cache lets the proxy decide without a query.
-- `resolveResource` matches by path prefix: a new route under a resource
+| Step | Condition                              | Result                   |
+| ---- | -------------------------------------- | ------------------------ |
+| 3    | No session cookie on a protected route | Redirect to `/login`     |
+| 3    | Session cookie on `/` or an auth route | Redirect to `/dashboard` |
+| 3    | Cookie cache expired                   | Redirect to `/login`     |
+| 3    | `can(role, resource, 'view')` is false | Redirect to `/forbidden` |
+| 5    | No session in the database             | Redirect to `/login`     |
+
+- Session and signed cookie cache both expire after **1 hour** (cookie prefix
+  `sgr`). The cookie cache lets the proxy decide without a database query.
+- `resolveResource` matches by path prefix. A new route under a resource
   prefix inherits its gate.
 
 ## Server actions
 
-Requests with a `next-action` header skip the proxy; the action authorizes
-itself.
+Requests with a `next-action` header skip the proxy. The action performs its
+own authorization.
+
+| Step | Condition                    | Result                                   |
+| ---- | ---------------------------- | ---------------------------------------- |
+| 2    | No session                   | Redirect to `/login`                     |
+| 2    | `canAll(actions)` is false   | `forbidden()`, 403 boundary              |
+| 3    | Zod or ownership check fails | `ResponseFactory.error` or `forbidden()` |
 
 <Mermaid
   chart={`
-sequenceDiagram
-    autonumber
-    participant C as Client component
-    participant SA as withResource(resource)(actions, fn)
-    participant DB as PostgreSQL
-    C->>SA: POST with next-action header
-    SA->>SA: withAuth → verifySession()
-    alt no session
-        SA-->>C: redirect /login
-    else session
-        SA->>SA: defineAbility(role, is_captain).canAll(actions)
-        alt denied
-            SA-->>C: forbidden() → 403 boundary
-        else allowed
-            SA->>SA: Zod parse, record-level checks
-            SA->>DB: src/db/* through Drizzle
-            SA->>SA: revalidate.<entity>()
-            SA-->>C: ResponseFactory.success / error
-        end
-    end
+C4Dynamic
+  title Dynamic diagram for Team Management Portal - Server action
+
+Container(browser, "Browser UI", "React 19", "Client components")
+ContainerDb(db, "Database", "PostgreSQL 17", "App data")
+Container_Boundary(app, "Web application") {
+Component(action, "Server action", "withResource", "Validates and writes")
+Component(dal, "Data access", "Drizzle ORM", "Queries per domain")
+Component(authz, "Auth and permissions", "Better Auth, can()", "Session and ability checks")
+}
+
+Rel(browser, action, "POST with next-action header", "HTTPS")
+Rel(action, authz, "verifySession(), canAll(actions)")
+Rel(action, dal, "Writes after Zod and ownership checks")
+Rel(dal, db, "Executes query", "SQL/TCP")
+Rel(action, browser, "Returns Response, revalidates path", "HTTPS")
+
+UpdateRelStyle(browser, action, $offsetX="70", $offsetY="-20")
+UpdateRelStyle(action, browser, $offsetX="-170", $offsetY="20")
+UpdateRelStyle(action, dal, $offsetY="-45")
+UpdateRelStyle(action, authz, $offsetX="-80")
+UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
 `}
 />
 
 ## On-demand dashboard PDF
 
-**Dashboard → Actions → Download** renders the current date range.
+**Dashboard → Actions → Download** renders the selected date range.
 
 <Mermaid
   chart={`
-sequenceDiagram
-    autonumber
-    actor U as User on /dashboard
-    participant R as POST /api/reports/dashboard
-    participant C as Headless Chromium
-    participant D as /dashboard page
-    U->>R: { from, to, filename }
-    R->>R: verifySession(), build Duration label
-    R->>C: launch, forward session cookies
-    C->>D: open dashboardPath(range)
-    D-->>C: rendered grid
-    C->>C: keep only #reports-dashboard, page.pdf()
-    R-->>U: application/pdf attachment
+C4Dynamic
+  title Dynamic diagram for Team Management Portal - On-demand dashboard PDF
+
+Person(user, "User", "On /dashboard")
+Container(browser, "Browser UI", "React 19", "Client components")
+Container_Boundary(app, "Web application") {
+Component(route, "Dashboard PDF route", "POST /api/reports/dashboard", "Builds the PDF")
+Component(page, "Dashboard page", "React Server Component", "Report layout")
+}
+Container(chromium, "PDF renderer", "Headless Chromium", "Prints pages")
+
+Rel(user, browser, "Clicks Download")
+Rel(browser, route, "Sends from, to, filename", "HTTPS/JSON")
+Rel(route, chromium, "Launches with session cookies", "CDP")
+Rel(chromium, page, "Loads dashboard for the range", "HTTP :3000")
+Rel(route, browser, "Returns PDF attachment", "application/pdf")
+
+UpdateRelStyle(browser, route, $offsetX="-150", $offsetY="-20")
+UpdateRelStyle(route, browser, $offsetX="130", $offsetY="-10")
+UpdateRelStyle(route, chromium, $offsetX="40", $offsetY="-60")
+UpdateRelStyle(chromium, page, $offsetX="60", $offsetY="30")
+UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 `}
 />
 
-- `Duration:` comes from `formatDateRange` on the server, so it matches the
-  rendered window.
-- Nothing is stored.
-- **Send to...** emails the same PDF through Resend.
+- Chromium keeps only `#reports-dashboard` before `page.pdf()`.
+- The `Duration:` label is computed by `formatDateRange` on the server and
+  matches the rendered range.
+- The PDF is not stored. **Send to...** emails the same PDF through Resend.
 
 ## Scheduled report
 
-- A daily cron runs every schedule whose `next_run_at` has passed.
-- Monthly on the 1st, yearly on 1 January, both at 08:00 ICT.
-- "Run now" on `/reports` calls the same `executeSchedule`.
-- The cron container calls the public domain, not the app directly, so the
-  links in the email use the real origin. Caddy's country filter skips
-  `/api/reports/*`; `CRON_SECRET` guards those routes instead.
+- A daily job runs every schedule whose `next_run_at` has passed. Monthly
+  schedules fire on the 1st, yearly schedules on 1 January, at 08:00 ICT.
+- **Run now** on `/reports` calls the same `executeSchedule`.
+- The scheduler calls the public domain rather than the app, so email links
+  use the public origin. Caddy's country filter exempts `/api/reports/*`;
+  `CRON_SECRET` protects those routes.
+- Delivery status returns from Resend on `/api/webhooks/resend`.
 
 <Mermaid
   chart={`
-sequenceDiagram
-    autonumber
-    participant V as Cron container
-    participant R as GET /api/reports/schedule
-    participant E as executeSchedule
-    participant DB as PostgreSQL
-    participant C as Chromium
-    participant B as File storage
-    participant M as Resend
-    V->>R: Bearer CRON_SECRET via Caddy (01:00 UTC)
-    R->>DB: selectDueSchedulesForUpdate(20)
-    R->>R: getServiceSession()
-    loop each due schedule, 40 s budget
-        R->>E: run occurrence (scheduled_for = next_run_at)
-        E->>DB: insert report_history (unique per occurrence)
-        E->>C: render dashboard PDF
-        E->>B: store PDF (90 days)
-        E->>M: email download link
-        E->>DB: complete run, advance next_run_at
-    end
-    Note over M: status → /api/webhooks/resend
+C4Dynamic
+  title Dynamic diagram for Team Management Portal - Scheduled report
+
+Container(cron, "Scheduler", "busybox crond", "01:00 UTC daily")
+Container(caddy, "Reverse proxy", "Caddy 2", "TLS")
+Container(chromium, "PDF renderer", "Headless Chromium", "Prints pages")
+ContainerDb(db, "Database", "PostgreSQL 17", "Schedules, history")
+ContainerDb(files, "File storage", "Docker volume", "Report PDFs")
+System_Ext(resend, "Resend", "Transactional email")
+Container_Boundary(app, "Web application") {
+Component(route, "Schedule route", "GET /api/reports/schedule", "Claims due schedules")
+Component(exec, "executeSchedule", "src/lib/report-schedule.ts", "One report run")
+}
+
+Rel(cron, caddy, "Calls with CRON_SECRET", "HTTPS, Bearer")
+Rel(caddy, route, "Forwards", "HTTP :3000")
+Rel(route, db, "Locks due schedules", "SQL")
+Rel(route, exec, "Runs each within 40 s")
+Rel(exec, db, "Records run, advances next_run_at", "SQL")
+Rel(exec, chromium, "Renders dashboard PDF", "CDP")
+Rel(exec, files, "Stores PDF for 90 days", "node:fs")
+Rel(exec, resend, "Emails download link", "HTTPS/JSON")
+
+UpdateRelStyle(cron, caddy, $offsetY="-40")
+UpdateRelStyle(route, exec, $offsetY="-30")
+UpdateRelStyle(exec, db, $offsetX="-40", $offsetY="-60")
+UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 `}
 />
 
-## Q&A
-
-The scheduled report run, in more depth.
+## Scheduled report details
 
 <Accordions>
-  <Accordion title="Why does it never double-send?">
+  <Accordion title="Idempotency">
 
-    - Step 5 inserts `report_history` first, unique on `(schedule_id, scheduled_for)`.
-    - A replayed or overlapping tick hits the unique violation and skips.
-    - A run left `running` for over 10 minutes is reclaimed, not skipped.
-    - `scheduled_for` is the planned occurrence, not `now()`: retries match.
-
-  </Accordion>
-  <Accordion title="What happens on failure?">
-
-    - Each step retries in-process; a stored PDF is not re-rendered.
-    - Final failure marks the run failed; the schedule **still advances**.
-    - Coaches and admins get a failure email linking to the history.
-    - Recovery: "Run now".
+    - Step 5 inserts `report_history` first, unique on
+      `(schedule_id, scheduled_for)`.
+    - A replayed or overlapping run hits the unique constraint and is skipped.
+    - A run left `running` for more than 10 minutes is reclaimed.
+    - `scheduled_for` is the planned occurrence, not `now()`, so retries
+      resolve to the same row.
 
   </Accordion>
-  <Accordion title="Why only one team per service account?">
-    Chromium renders as `PW_USERNAME`, so it sees only that account's team.
-    Other teams' schedules fail rather than get wrong data.
+  <Accordion title="Failure handling">
+
+    - Each step retries in-process. A stored PDF is not re-rendered.
+    - A final failure marks the run `failed`; the schedule still advances.
+    - Coaches and admins receive a failure email linking to the history.
+    - Recovery is manual, through **Run now**.
+
   </Accordion>
-  <Accordion title="How are old reports cleaned up?">
+  <Accordion title="Single-team limitation">
+    Chromium renders as the `PW_USERNAME` service account and can only see
+    that account's team. Schedules for other teams fail instead of producing
+    another team's data.
+  </Accordion>
+  <Accordion title="Retention">
 
     - `GET /api/reports/retention` runs at 02:00 UTC.
-    - Deletes files past `expires_at` and marks their rows expired.
-    - Failed deletes retry the next day.
+    - Deletes files past `expires_at` and marks their rows `expired`.
+    - Failed deletions are retried on the next run.
 
   </Accordion>
 </Accordions>

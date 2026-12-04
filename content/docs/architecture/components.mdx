@@ -3,47 +3,52 @@ title: Components
 description: C4 level 3. The Next.js server's building blocks and where each lives in the source tree.
 ---
 
-- Every request passes through the same small set of components.
-- Pages read, actions write; both reach the database only through `src/db`.
+- All requests pass through the same set of components.
+- Pages read and actions write. Both access the database only through
+  `src/db`.
 
 ## Component diagram
 
 <Mermaid
   chart={`
 C4Component
-  title Component diagram for the Next.js server
+  title Component diagram for Team Management Portal - Web application
 
-Container(client, "Client islands", "React 19", "Browser UI")
-Container(cron, "Cron", "crond", "Daily jobs")
+Container(client, "Browser UI", "React 19", "Client components")
+Container(cron, "Scheduler", "busybox crond", "Report jobs")
+ContainerDb(db, "Database", "PostgreSQL 17", "App data")
 
-Container_Boundary(server, "Next.js server") {
-Component(proxy, "Proxy", "src/proxy.ts", "Cookie + view gate")
-Component(pages, "Pages", "RSC", "Read, render")
-Component(actions, "Server actions", "src/actions", "Validate, write")
-Component(routes, "Route handlers", "src/app/api", "PDF, cron, webhook")
-Component(authz, "Auth + permissions", "Better Auth, can()", "verifySession, withResource")
-Component(dal, "Data access", "src/db, Drizzle", "Queries per domain")
-Component(i18n, "i18n", "next-intl, src/i18n", "Locale, messages")
-Component(integrations, "Integrations", "src/lib", "Storage, Resend, Puppeteer, Drive, GitHub")
+Container_Boundary(server, "Web application") {
+Component(proxy, "Proxy", "Next.js proxy", "Cookie and view check")
+Component(pages, "Pages", "React Server Components", "Read and render")
+Component(actions, "Server actions", "Next.js actions", "Validate and write")
+Component(routes, "Route handlers", "Next.js route handlers", "PDF, cron, webhooks")
+Component(authz, "Auth and permissions", "Better Auth, can()", "Session and ability checks")
+Component(dal, "Data access", "Drizzle ORM", "Queries per domain")
+Component(i18n, "i18n", "next-intl", "Locale and messages")
+Component(integrations, "Integrations", "Node modules", "Storage, email, PDF, Drive")
 }
 
-Boundary(data, "Data", "") {
-ContainerDb(db, "PostgreSQL", "Postgres 17", "App data")
-}
+Rel(client, proxy, "Navigates through", "HTTPS")
+Rel(client, actions, "Calls", "HTTP POST")
+Rel(cron, routes, "Triggers", "HTTPS, Bearer")
+Rel(proxy, authz, "Checks view permission with")
+Rel(proxy, pages, "Forwards to")
+Rel(pages, authz, "Verifies session with")
+Rel(actions, authz, "Checks write permission with")
+Rel(pages, dal, "Reads through")
+Rel(actions, dal, "Writes through")
+Rel(actions, integrations, "Stores files and sends email with")
+Rel(routes, dal, "Records report runs through")
+Rel(routes, integrations, "Renders and stores PDFs with")
+Rel(pages, i18n, "Translates with")
+Rel(dal, db, "Queries", "SQL/TCP")
 
-Rel(client, proxy, "Navigates")
-Rel(client, actions, "Calls")
-Rel(cron, routes, "Triggers via Caddy")
-Rel(proxy, pages, "Forwards")
-Rel(proxy, authz, "view")
-Rel(actions, authz, "create/edit/delete")
-Rel(pages, dal, "Reads")
-Rel(actions, dal, "Writes")
-Rel(routes, dal, "Records runs")
-Rel(routes, integrations, "Render, store")
-Rel(pages, i18n, "Translates")
-Rel(dal, db, "SQL")
-
+UpdateRelStyle(actions, authz, $offsetX="-170", $offsetY="-45")
+UpdateRelStyle(actions, dal, $offsetY="-30")
+UpdateRelStyle(pages, i18n, $offsetY="25")
+UpdateRelStyle(routes, integrations, $offsetX="40", $offsetY="-30")
+UpdateRelStyle(actions, integrations, $offsetY="20")
 UpdateLayoutConfig($c4ShapeInRow="4", $c4BoundaryInRow="1")
 `}
 />
@@ -72,11 +77,11 @@ UpdateLayoutConfig($c4ShapeInRow="4", $c4BoundaryInRow="1")
       type: 'src/app/(protected)/**/page.tsx',
       description: (
         <ul>
-          <li>RSC, one route group per nav group.</li>
+          <li>React Server Components, organised in route groups.</li>
           <li>
-            <code>(overview)</code>, <code>(team-management)</code>,{' '}
-            <code>(performance)</code>, <code>(resources)</code>,{' '}
-            <code>(settings)</code>.
+            Folder groups (<code>(team-management)</code>,{' '}
+            <code>(resources)</code>, …) predate the current sidebar groups and
+            do not match them.
           </li>
           <li>
             Layout passes the <code>verifySession()</code> user to{' '}

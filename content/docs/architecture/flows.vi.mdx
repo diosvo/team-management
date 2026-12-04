@@ -1,169 +1,206 @@
 ---
 title: Luồng xử lý
-description: 'Các luồng request theo từng bước: chuyển trang, server action và quy trình báo cáo.'
+description: 'Sơ đồ C4 dynamic: chuyển trang, server action và quy trình báo cáo.'
 ---
 
-- Bốn luồng dưới đây gần như gói gọn mọi request.
-- Đăng nhập, tạo tài khoản và đặt lại mật khẩu xem ở
-  [Đăng nhập & tài khoản](/docs/vi/user-flows/authentication).
+- Bốn sơ đồ dynamic mô tả các đường đi chính của request. Các bước được đánh
+  số theo thứ tự gọi.
+- Đăng nhập, tạo tài khoản và đặt lại mật khẩu được mô tả ở trang
+  [Xác thực](/docs/vi/user-flows/authentication).
 
 ## Chuyển trang
 
-Mỗi trang có ba lớp kiểm tra; chỉ lớp trên server mới có tiếng nói cuối cùng.
+Mỗi trang có ba lớp kiểm tra. Chỉ lớp phía server là lớp quyết định.
 
 <Mermaid
   chart={`
-sequenceDiagram
-    autonumber
-    actor U as Trình duyệt
-    participant MW as proxy.ts
-    participant L as (protected)/layout.tsx
-    participant BA as Better Auth
-    U->>MW: GET /roster
-    MW->>MW: getSessionCookie() – chỉ xem có hay không, không gọi DB
-    alt không có cookie trên route bảo vệ
-        MW-->>U: redirect /login
-    else có cookie trên route xác thực
-        MW-->>U: redirect /dashboard
-    else có cookie trên route bảo vệ
-        MW->>MW: getCookieCache() – cache có ký, không gọi DB
-        MW->>MW: can(role, resolveResource(path), 'view')
-        MW-->>U: /login nếu hết hạn, /forbidden nếu bị từ chối
-        MW->>L: NextResponse.next()
-    end
-    L->>BA: verifySession() – cache(), auth.api.getSession()
-    L-->>U: redirect /login, hoặc render trong SessionProvider(session.user)
+C4Dynamic
+  title Sơ đồ dynamic của Team Management Portal - Chuyển trang
+
+Person(user, "Người dùng", "Mọi vai trò")
+Container(browser, "Giao diện trình duyệt", "React 19", "Client component")
+Container_Boundary(app, "Ứng dụng web") {
+Component(proxy, "Proxy", "Next.js proxy", "Kiểm tra cookie và quyền view")
+Component(authz, "Xác thực và phân quyền", "Better Auth, can()", "Kiểm tra phiên và quyền")
+Component(layout, "Layout cần đăng nhập", "React Server Component", "Chặn khi không có phiên")
+Component(page, "Trang", "React Server Component", "Đọc và render")
+}
+
+Rel(user, browser, "Mở /roster")
+Rel(browser, proxy, "GET /roster", "HTTPS")
+Rel(proxy, authz, "Đọc cookie cache, kiểm tra view")
+Rel(proxy, layout, "Chuyển tiếp request")
+Rel(layout, authz, "verifySession()")
+Rel(layout, page, "Render trong SessionProvider")
+Rel(page, browser, "Stream RSC payload", "HTTPS")
+
+UpdateRelStyle(proxy, authz, $offsetY="-25")
+UpdateRelStyle(layout, page, $offsetY="-25")
+UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
 `}
 />
 
-- Phiên đăng nhập và cookie cache có ký đều sống **1 giờ** (tiền tố cookie
-  `sgr`).
-- Nhờ cookie cache, proxy quyết định được mà không cần query database.
-- `resolveResource` so theo tiền tố đường dẫn: route mới nằm dưới tiền tố của
-  một resource sẽ tự áp dụng luôn kiểm tra của resource đó.
+| Bước | Điều kiện                                      | Kết quả                   |
+| ---- | ---------------------------------------------- | ------------------------- |
+| 3    | Không có cookie phiên trên route cần đăng nhập | Redirect tới `/login`     |
+| 3    | Có cookie phiên trên `/` hoặc route đăng nhập  | Redirect tới `/dashboard` |
+| 3    | Cookie cache đã hết hạn                        | Redirect tới `/login`     |
+| 3    | `can(role, resource, 'view')` trả về false     | Redirect tới `/forbidden` |
+| 5    | Database không còn phiên                       | Redirect tới `/login`     |
+
+- Phiên đăng nhập và cookie cache có chữ ký đều hết hạn sau **1 giờ** (tiền tố
+  cookie `sgr`). Nhờ cookie cache, proxy quyết định mà không cần truy vấn
+  database.
+- `resolveResource` so khớp theo tiền tố đường dẫn. Route mới nằm dưới tiền tố
+  của một resource sẽ áp dụng cùng kiểm tra của resource đó.
 
 ## Server action
 
-Request có header `next-action` không đi qua proxy; action tự kiểm tra quyền.
+Request có header `next-action` không đi qua proxy. Action tự kiểm tra quyền.
 
 <Mermaid
   chart={`
-sequenceDiagram
-    autonumber
-    participant C as Client component
-    participant SA as withResource(resource)(actions, fn)
-    participant DB as PostgreSQL
-    C->>SA: POST kèm header next-action
-    SA->>SA: withAuth → verifySession()
-    alt không có phiên
-        SA-->>C: redirect /login
-    else có phiên
-        SA->>SA: defineAbility(role, is_captain).canAll(actions)
-        alt bị từ chối
-            SA-->>C: forbidden() → trang 403
-        else được phép
-            SA->>SA: parse Zod, kiểm tra từng dòng
-            SA->>DB: src/db/* qua Drizzle
-            SA->>SA: revalidate.<entity>()
-            SA-->>C: ResponseFactory.success / error
-        end
-    end
+C4Dynamic
+  title Sơ đồ dynamic của Team Management Portal - Server action
+
+Container(browser, "Giao diện trình duyệt", "React 19", "Client component")
+ContainerDb(db, "Database", "PostgreSQL 17", "Dữ liệu ứng dụng")
+Container_Boundary(app, "Ứng dụng web") {
+Component(action, "Server action", "withResource", "Kiểm tra và ghi dữ liệu")
+Component(dal, "Truy cập dữ liệu", "Drizzle ORM", "Truy vấn theo domain")
+Component(authz, "Xác thực và phân quyền", "Better Auth, can()", "Kiểm tra phiên và quyền")
+}
+
+Rel(browser, action, "POST kèm header next-action", "HTTPS")
+Rel(action, authz, "verifySession(), canAll(actions)")
+Rel(action, dal, "Ghi sau khi kiểm tra Zod và quyền sở hữu")
+Rel(dal, db, "Chạy truy vấn", "SQL/TCP")
+Rel(action, browser, "Trả Response, revalidate trang", "HTTPS")
+
+UpdateRelStyle(browser, action, $offsetX="70", $offsetY="-20")
+UpdateRelStyle(action, browser, $offsetX="-170", $offsetY="20")
+UpdateRelStyle(action, dal, $offsetY="-45")
+UpdateRelStyle(action, authz, $offsetX="-80")
+UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
 `}
 />
 
-## Tải PDF Bảng tổng quan
+| Bước | Điều kiện                                | Kết quả                                    |
+| ---- | ---------------------------------------- | ------------------------------------------ |
+| 2    | Không có phiên                           | Redirect tới `/login`                      |
+| 2    | `canAll(actions)` trả về false           | `forbidden()`, trang 403                   |
+| 3    | Kiểm tra Zod hoặc quyền sở hữu không đạt | `ResponseFactory.error` hoặc `forbidden()` |
 
-Bấm **Dashboard → Actions → Download** để xuất đúng khoảng ngày đang xem.
+## Xuất PDF dashboard theo yêu cầu
+
+**Dashboard → Actions → Download** xuất PDF cho khoảng ngày đang chọn.
 
 <Mermaid
   chart={`
-sequenceDiagram
-    autonumber
-    actor U as Người dùng trên /dashboard
-    participant R as POST /api/reports/dashboard
-    participant C as Chromium headless
-    participant D as Trang /dashboard
-    U->>R: { from, to, filename }
-    R->>R: verifySession(), tạo nhãn Duration
-    R->>C: khởi chạy, gửi kèm cookie phiên
-    C->>D: mở dashboardPath(range)
-    D-->>C: lưới đã render
-    C->>C: chỉ giữ #reports-dashboard, page.pdf()
-    R-->>U: file đính kèm application/pdf
+C4Dynamic
+  title Sơ đồ dynamic của Team Management Portal - Xuất PDF dashboard
+
+Person(user, "Người dùng", "Đang ở /dashboard")
+Container(browser, "Giao diện trình duyệt", "React 19", "Client component")
+Container_Boundary(app, "Ứng dụng web") {
+Component(route, "Route PDF dashboard", "POST /api/reports/dashboard", "Tạo file PDF")
+Component(page, "Trang dashboard", "React Server Component", "Bố cục báo cáo")
+}
+Container(chromium, "Bộ render PDF", "Headless Chromium", "In trang ra PDF")
+
+Rel(user, browser, "Bấm Download")
+Rel(browser, route, "Gửi from, to, filename", "HTTPS/JSON")
+Rel(route, chromium, "Khởi chạy kèm cookie phiên", "CDP")
+Rel(chromium, page, "Tải dashboard theo khoảng ngày", "HTTP :3000")
+Rel(route, browser, "Trả file PDF đính kèm", "application/pdf")
+
+UpdateRelStyle(browser, route, $offsetX="-150", $offsetY="-20")
+UpdateRelStyle(route, browser, $offsetX="130", $offsetY="-10")
+UpdateRelStyle(route, chromium, $offsetX="40", $offsetY="-60")
+UpdateRelStyle(chromium, page, $offsetX="60", $offsetY="30")
+UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 `}
 />
 
-- `Duration:` được tính bằng `formatDateRange` trên server, nên luôn khớp
-  khoảng ngày đã render.
-- Không lưu lại gì cả.
-- **Send to...** gửi chính file PDF đó qua email bằng Resend.
+- Chromium chỉ giữ lại `#reports-dashboard` trước khi gọi `page.pdf()`.
+- Nhãn `Duration:` do `formatDateRange` tính trên server và khớp với khoảng
+  ngày đã render.
+- File PDF không được lưu lại. **Send to...** gửi chính file đó qua Resend.
 
 ## Báo cáo theo lịch
 
-- Mỗi ngày một cron chạy tất cả lịch gửi có `next_run_at` đã tới.
-- Báo cáo tháng gửi ngày 1 hằng tháng, báo cáo năm gửi ngày 1/1, đều lúc
-  08:00 ICT.
-- Nút "Run now" ở `/reports` cũng gọi chính `executeSchedule`.
-- Container cron gọi qua domain public chứ không gọi thẳng vào app, để link
-  trong email mang đúng địa chỉ thật. Bộ lọc quốc gia của Caddy chừa
-  `/api/reports/*` ra; các route này đã có `CRON_SECRET` bảo vệ.
+- Tác vụ hằng ngày chạy mọi lịch có `next_run_at` đã qua. Lịch tháng chạy ngày
+  1 hằng tháng, lịch năm chạy ngày 1/1, đều lúc 08:00 ICT.
+- **Run now** ở `/reports` gọi cùng hàm `executeSchedule`.
+- Bộ lập lịch gọi qua domain public thay vì gọi thẳng vào app, để link trong
+  email dùng địa chỉ public. Bộ lọc quốc gia của Caddy miễn trừ
+  `/api/reports/*`; các route này được bảo vệ bằng `CRON_SECRET`.
+- Resend gửi trạng thái email về `/api/webhooks/resend`.
 
 <Mermaid
   chart={`
-sequenceDiagram
-    autonumber
-    participant V as Container cron
-    participant R as GET /api/reports/schedule
-    participant E as executeSchedule
-    participant DB as PostgreSQL
-    participant C as Chromium
-    participant B as File storage
-    participant M as Resend
-    V->>R: Bearer CRON_SECRET qua Caddy (01:00 UTC)
-    R->>DB: selectDueSchedulesForUpdate(20)
-    R->>R: getServiceSession()
-    loop mỗi lịch đến hạn, tối đa 40 s
-        R->>E: chạy lượt (scheduled_for = next_run_at)
-        E->>DB: chèn report_history (mỗi lượt một dòng)
-        E->>C: render PDF Dashboard
-        E->>B: lưu PDF (90 ngày)
-        E->>M: gửi email link tải
-        E->>DB: xong lượt, dời next_run_at
-    end
-    Note over M: trạng thái → /api/webhooks/resend
+C4Dynamic
+  title Sơ đồ dynamic của Team Management Portal - Báo cáo theo lịch
+
+Container(cron, "Bộ lập lịch", "busybox crond", "01:00 UTC hằng ngày")
+Container(caddy, "Reverse proxy", "Caddy 2", "TLS")
+Container(chromium, "Bộ render PDF", "Headless Chromium", "In trang ra PDF")
+ContainerDb(db, "Database", "PostgreSQL 17", "Lịch, lịch sử gửi")
+ContainerDb(files, "Lưu trữ file", "Docker volume", "File PDF báo cáo")
+System_Ext(resend, "Resend", "Dịch vụ email")
+Container_Boundary(app, "Ứng dụng web") {
+Component(route, "Route lịch báo cáo", "GET /api/reports/schedule", "Lấy các lịch đến hạn")
+Component(exec, "executeSchedule", "src/lib/report-schedule.ts", "Một lần chạy báo cáo")
+}
+
+Rel(cron, caddy, "Gọi kèm CRON_SECRET", "HTTPS, Bearer")
+Rel(caddy, route, "Chuyển tiếp", "HTTP :3000")
+Rel(route, db, "Khóa các lịch đến hạn", "SQL")
+Rel(route, exec, "Chạy từng lịch trong 40 s")
+Rel(exec, db, "Ghi lần chạy, cập nhật next_run_at", "SQL")
+Rel(exec, chromium, "Render PDF dashboard", "CDP")
+Rel(exec, files, "Lưu PDF trong 90 ngày", "node:fs")
+Rel(exec, resend, "Gửi email kèm link tải", "HTTPS/JSON")
+
+UpdateRelStyle(cron, caddy, $offsetY="-40")
+UpdateRelStyle(route, exec, $offsetY="-30")
+UpdateRelStyle(exec, db, $offsetX="-40", $offsetY="-60")
+UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 `}
 />
 
-## Hỏi đáp
-
-Chi tiết hơn về lần chạy báo cáo theo lịch.
+## Chi tiết báo cáo theo lịch
 
 <Accordions>
-  <Accordion title="Vì sao không bao giờ gửi trùng?">
+  <Accordion title="Tính idempotent">
 
-    - Bước 5 chèn `report_history` trước tiên, unique theo `(schedule_id, scheduled_for)`.
-    - Cron chạy lại hoặc chạy chồng lên nhau sẽ dính lỗi unique và bỏ qua.
-    - Lần chạy nào kẹt ở trạng thái `running` quá 10 phút sẽ được chạy lại, không bị bỏ qua.
-    - `scheduled_for` là lượt theo lịch, không phải `now()`: chạy lại vẫn khớp đúng lượt.
-
-  </Accordion>
-  <Accordion title="Nếu bị lỗi thì sao?">
-
-    - Mỗi bước tự thử lại ngay trong tiến trình; PDF đã lưu thì không render lại.
-    - Thử hết vẫn lỗi thì lần chạy bị đánh dấu failed; lịch gửi **vẫn dời sang kỳ sau**.
-    - HLV và admin nhận email báo lỗi, kèm link tới lịch sử gửi.
-    - Muốn gửi lại thì bấm "Run now".
+    - Bước 5 thêm `report_history` trước tiên, unique theo
+      `(schedule_id, scheduled_for)`.
+    - Lần chạy lặp lại hoặc chạy chồng sẽ vi phạm ràng buộc unique và bị bỏ
+      qua.
+    - Lần chạy ở trạng thái `running` quá 10 phút sẽ được lấy lại để chạy.
+    - `scheduled_for` là lượt theo lịch, không phải `now()`, nên lần thử lại
+      luôn trỏ tới cùng một dòng.
 
   </Accordion>
-  <Accordion title="Vì sao mỗi service account chỉ dùng cho một đội?">
-    Chromium render bằng tài khoản `PW_USERNAME`, nên chỉ thấy đội của tài khoản
-    đó. Lịch gửi của đội khác sẽ báo lỗi, thay vì gửi nhầm dữ liệu.
+  <Accordion title="Xử lý lỗi">
+
+    - Mỗi bước tự thử lại trong tiến trình. PDF đã lưu không được render lại.
+    - Khi hết số lần thử, lần chạy được đánh dấu `failed`; lịch vẫn chuyển sang
+      kỳ sau.
+    - HLV và admin nhận email báo lỗi kèm link tới lịch sử gửi.
+    - Khôi phục thủ công bằng **Run now**.
+
   </Accordion>
-  <Accordion title="Báo cáo cũ được dọn thế nào?">
+  <Accordion title="Giới hạn một đội">
+    Chromium render bằng service account `PW_USERNAME` và chỉ thấy đội của tài
+    khoản đó. Lịch của đội khác sẽ báo lỗi thay vì xuất dữ liệu của đội khác.
+  </Accordion>
+  <Accordion title="Dọn dẹp báo cáo cũ">
 
     - `GET /api/reports/retention` chạy lúc 02:00 UTC.
-    - Xóa các file đã quá `expires_at` và đánh dấu dòng tương ứng là expired.
-    - Xóa không được thì hôm sau thử lại.
+    - Xóa các file quá `expires_at` và đánh dấu dòng tương ứng là `expired`.
+    - Lần xóa thất bại được thử lại ở lần chạy sau.
 
   </Accordion>
 </Accordions>

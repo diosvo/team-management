@@ -1,49 +1,54 @@
 ---
 title: Component
-description: C4 cấp 3. Server Next.js gồm những khối nào và mỗi khối nằm ở đâu trong source code.
+description: C4 cấp 3. Các khối thành phần của ứng dụng Next.js và vị trí của chúng trong source code.
 ---
 
-- Request nào cũng đi qua vài component quen thuộc dưới đây.
-- Trang lo đọc, action lo ghi; cả hai chỉ vào database qua `src/db`.
+- Mọi request đều đi qua cùng một nhóm component.
+- Trang đọc dữ liệu, action ghi dữ liệu. Cả hai chỉ truy cập database qua
+  `src/db`.
 
 ## Sơ đồ component
 
 <Mermaid
   chart={`
 C4Component
-  title Sơ đồ component của server Next.js
+  title Sơ đồ component của Team Management Portal - Ứng dụng web
 
-Container(client, "Client island", "React 19", "Giao diện trình duyệt")
-Container(cron, "Cron", "crond", "Job hằng ngày")
+Container(client, "Giao diện trình duyệt", "React 19", "Client component")
+Container(cron, "Bộ lập lịch", "busybox crond", "Tác vụ báo cáo")
+ContainerDb(db, "Database", "PostgreSQL 17", "Dữ liệu ứng dụng")
 
-Container_Boundary(server, "Server Next.js") {
-Component(proxy, "Proxy", "src/proxy.ts", "Cookie + kiểm tra view")
-Component(pages, "Trang", "RSC", "Đọc, render")
-Component(actions, "Server action", "src/actions", "Kiểm tra, ghi")
-Component(routes, "Route handler", "src/app/api", "PDF, cron, webhook")
-Component(authz, "Xác thực + phân quyền", "Better Auth, can()", "verifySession, withResource")
-Component(dal, "Truy cập dữ liệu", "src/db, Drizzle", "Truy vấn theo domain")
-Component(i18n, "i18n", "next-intl, src/i18n", "Ngôn ngữ, bản dịch")
-Component(integrations, "Tích hợp", "src/lib", "Storage, Resend, Puppeteer, Drive, GitHub")
+Container_Boundary(server, "Ứng dụng web") {
+Component(proxy, "Proxy", "Next.js proxy", "Kiểm tra cookie và quyền view")
+Component(pages, "Trang", "React Server Component", "Đọc và render")
+Component(actions, "Server action", "Next.js action", "Kiểm tra và ghi dữ liệu")
+Component(routes, "Route handler", "Next.js route handler", "PDF, cron, webhook")
+Component(authz, "Xác thực và phân quyền", "Better Auth, can()", "Kiểm tra phiên và quyền")
+Component(dal, "Truy cập dữ liệu", "Drizzle ORM", "Truy vấn theo domain")
+Component(i18n, "i18n", "next-intl", "Ngôn ngữ và message")
+Component(integrations, "Tích hợp", "Node module", "File, email, PDF, Drive")
 }
 
-Boundary(data, "Dữ liệu", "") {
-ContainerDb(db, "PostgreSQL", "Postgres 17", "Dữ liệu app")
-}
+Rel(client, proxy, "Chuyển trang qua", "HTTPS")
+Rel(client, actions, "Gọi", "HTTP POST")
+Rel(cron, routes, "Kích hoạt", "HTTPS, Bearer")
+Rel(proxy, authz, "Kiểm tra quyền view bằng")
+Rel(proxy, pages, "Chuyển tiếp tới")
+Rel(pages, authz, "Xác minh phiên bằng")
+Rel(actions, authz, "Kiểm tra quyền ghi bằng")
+Rel(pages, dal, "Đọc qua")
+Rel(actions, dal, "Ghi qua")
+Rel(actions, integrations, "Lưu file, gửi email bằng")
+Rel(routes, dal, "Ghi lần chạy báo cáo qua")
+Rel(routes, integrations, "Render và lưu PDF bằng")
+Rel(pages, i18n, "Dịch bằng")
+Rel(dal, db, "Truy vấn", "SQL/TCP")
 
-Rel(client, proxy, "Điều hướng")
-Rel(client, actions, "Gọi")
-Rel(cron, routes, "Gọi qua Caddy")
-Rel(proxy, pages, "Chuyển tiếp")
-Rel(proxy, authz, "view")
-Rel(actions, authz, "create/edit/delete")
-Rel(pages, dal, "Đọc")
-Rel(actions, dal, "Ghi")
-Rel(routes, dal, "Ghi lần chạy")
-Rel(routes, integrations, "Render, lưu")
-Rel(pages, i18n, "Lấy bản dịch")
-Rel(dal, db, "SQL")
-
+UpdateRelStyle(actions, authz, $offsetX="-170", $offsetY="-45")
+UpdateRelStyle(actions, dal, $offsetY="-30")
+UpdateRelStyle(pages, i18n, $offsetY="25")
+UpdateRelStyle(routes, integrations, $offsetX="40", $offsetY="-30")
+UpdateRelStyle(actions, integrations, $offsetY="20")
 UpdateLayoutConfig($c4ShapeInRow="4", $c4BoundaryInRow="1")
 `}
 />
@@ -59,7 +64,7 @@ UpdateLayoutConfig($c4ShapeInRow="4", $c4BoundaryInRow="1")
           <li>
             Bỏ qua action và <code>/api</code>.
           </li>
-          <li>Thiếu cookie hoặc cookie hết hạn thì redirect.</li>
+          <li>Redirect khi thiếu cookie hoặc cookie đã hết hạn.</li>
           <li>
             Sau đó kiểm tra{' '}
             <code>can(role, resolveResource(path), 'view')</code>; không gọi DB.
@@ -72,11 +77,11 @@ UpdateLayoutConfig($c4ShapeInRow="4", $c4BoundaryInRow="1")
       type: 'src/app/(protected)/**/page.tsx',
       description: (
         <ul>
-          <li>RSC, mỗi nhóm menu một route group.</li>
+          <li>React Server Component, tổ chức theo route group.</li>
           <li>
-            <code>(overview)</code>, <code>(team-management)</code>,{' '}
-            <code>(performance)</code>, <code>(resources)</code>,{' '}
-            <code>(settings)</code>.
+            Tên các thư mục nhóm (<code>(team-management)</code>,{' '}
+            <code>(resources)</code>, …) có từ trước khi đổi nhóm menu và không
+            khớp với menu hiện tại.
           </li>
           <li>
             Layout truyền user từ <code>verifySession()</code> cho{' '}
@@ -89,13 +94,13 @@ UpdateLayoutConfig($c4ShapeInRow="4", $c4BoundaryInRow="1")
     'Server actions': {
       type: "src/actions/*.ts · 'use server'",
       description:
-        'Mỗi domain một file. withResource đưa user vào, kiểm tra ability rồi gọi src/db.',
+        'Mỗi domain một file. withResource truyền user vào, kiểm tra ability, sau đó gọi src/db.',
       required: true,
     },
     'Route handlers': {
       type: 'src/app/api/**/route.ts',
       description:
-        'Dành cho bên gọi không qua giao diện và response dạng binary. Danh sách ở trang Container.',
+        'Dùng cho bên gọi ngoài giao diện và response dạng binary. Danh sách ở trang Container.',
       required: true,
     },
     Auth: {
@@ -113,13 +118,13 @@ UpdateLayoutConfig($c4ShapeInRow="4", $c4BoundaryInRow="1")
     'Data access': {
       type: 'src/db/*.ts',
       description:
-        'Truy vấn Drizzle theo domain. pg-error.ts đổi mã SQLSTATE thành thông báo dễ hiểu.',
+        'Truy vấn Drizzle theo domain. pg-error.ts chuyển mã SQLSTATE thành thông báo lỗi.',
       required: true,
     },
     Integrations: {
       type: 'src/lib/*.ts',
       description:
-        'storage, resend, puppeteer, drive, github, report, report-schedule. Code phía server chỉ gọi dịch vụ bên ngoài từ đây.',
+        'storage, resend, puppeteer, drive, github, report, report-schedule. Đây là nơi duy nhất phía server gọi dịch vụ bên ngoài.',
       required: true,
     },
     i18n: {
@@ -128,11 +133,10 @@ UpdateLayoutConfig($c4ShapeInRow="4", $c4BoundaryInRow="1")
         <ul>
           <li>
             URL không chứa mã ngôn ngữ: <code>request.ts</code> đọc cookie{' '}
-            <code>NEXT_LOCALE</code> trước, không có thì xem{' '}
-            <code>Accept-Language</code>.
+            <code>NEXT_LOCALE</code>, sau đó tới <code>Accept-Language</code>.
           </li>
           <li>
-            Tiếng Anh là bản gốc; key nào tiếng Việt chưa có thì hiện tiếng Anh.
+            Tiếng Anh là bản gốc; key tiếng Việt còn thiếu sẽ dùng tiếng Anh.
           </li>
           <li>
             <code>setLocale()</code> (<code>src/actions/locale.ts</code>) ghi
@@ -158,7 +162,7 @@ UpdateLayoutConfig($c4ShapeInRow="4", $c4BoundaryInRow="1")
             <code>canAll(actions)</code>.
           </li>
           <li>Kiểm tra theo resource, không theo từng dòng.</li>
-          <li>Action đụng tới dữ liệu cá nhân tự kiểm tra lại user.</li>
+          <li>Action trên dữ liệu cá nhân kiểm tra thêm user.</li>
         </ul>
       ),
       required: true,
@@ -166,17 +170,17 @@ UpdateLayoutConfig($c4ShapeInRow="4", $c4BoundaryInRow="1")
     'withAuth(fn)': {
       type: '(...args) => fn(user, ...args)',
       description:
-        'Chưa đăng nhập thì redirect tới /login. Cho action ai cũng gọi được, như submitFeedback.',
+        'Redirect tới /login khi chưa đăng nhập. Dùng cho action mọi user đều gọi được, ví dụ submitFeedback.',
       required: true,
     },
     'verifySession()': {
       type: 'cache(() => Session | null)',
-      description: 'auth.api.getSession(), mỗi request chỉ gọi một lần.',
+      description: 'auth.api.getSession(), được gọi một lần cho mỗi request.',
       required: true,
     },
     'can(role, resource, action, isCaptain?)': {
       type: 'boolean',
-      description: 'Nơi duy nhất quyết định quyền. Xem bảng quyền.',
+      description: 'Hàm quyết định quyền duy nhất. Xem ma trận phân quyền.',
       required: true,
     },
     ResponseFactory: {
@@ -188,7 +192,7 @@ UpdateLayoutConfig($c4ShapeInRow="4", $c4BoundaryInRow="1")
             <code>src/utils/response.ts</code>).
           </li>
           <li>
-            Lối ra khác: <code>redirect()</code>, <code>forbidden()</code>.
+            Kết thúc khác: <code>redirect()</code>, <code>forbidden()</code>.
           </li>
         </ul>
       ),
@@ -203,7 +207,7 @@ UpdateLayoutConfig($c4ShapeInRow="4", $c4BoundaryInRow="1")
     'executeSchedule(options)': {
       type: 'src/lib/report-schedule.ts',
       description:
-        'Một lần chạy báo cáo: ghi, render, lưu, gửi email, dời kỳ. Dùng cho cron và "Run now".',
+        'Một lần chạy báo cáo: ghi nhận, render, lưu, gửi email, chuyển sang kỳ sau. Dùng cho cron và "Run now".',
       required: true,
     },
   }}
@@ -214,18 +218,18 @@ Bảng phân quyền đầy đủ: [Vai trò & Quyền](/docs/vi/access/roles-pe
 ## Quy ước
 
 - **Kiểm tra dữ liệu nhập.** Schema Zod trong `src/schemas` dùng cho
-  react-hook-form, rồi action parse lại lần nữa. `getDefaults()` /
-  `getMaxLength()` (`src/lib/zod.ts`) giúp form và action luôn khớp nhau.
+  react-hook-form; action parse lại một lần nữa. `getDefaults()` /
+  `getMaxLength()` (`src/lib/zod.ts`) giữ form và action đồng bộ.
 - **Phạm vi lấy từ phiên đăng nhập.** `team_id` và người thao tác lấy từ
   `user` được truyền vào, không lấy từ tham số.
 - **Không đọc trùng trong một request.** Các hàm đọc dùng chung được bọc React
   `cache()`, key là giá trị primitive.
 - **Streaming.** Mỗi phần của Bảng tổng quan có một `<Suspense>` riêng;
-  Recharts, TipTap, `pdf-lib` và các dialog theo vai trò chỉ tải khi cần.
+  Recharts, TipTap, `pdf-lib` và các dialog theo vai trò được lazy-load.
 
 ## Sơ đồ source code
 
-Route group không thêm phần nào vào URL: `(protected)/(team-management)/roster`
+Route group không thêm segment vào URL: `(protected)/(team-management)/roster`
 chính là `/roster`.
 
 <Files>

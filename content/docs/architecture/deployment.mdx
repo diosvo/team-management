@@ -1,82 +1,80 @@
 ---
 title: Deployment
-description: Where each container runs in production, plus scheduled jobs, environment variables and CI/CD.
+description: C4 level 4. Where each container runs in production, plus scheduled jobs, environment variables and CI/CD.
 ---
 
-- Production is one Linux VM (a Google Cloud instance) running a Docker
-  Compose stack named `team-portal`.
-- GitHub Actions builds the images; the VM never sees the source or builds
-  anything. It only loads images and restarts the stack.
-- Secrets live only in `~/team-portal/.env.production` on the VM.
+- Production is one Linux VM (Google Cloud instance) running a Docker Compose
+  stack named `team-portal`.
+- GitHub Actions builds the images. The VM holds no source code and runs no
+  builds; it loads images and restarts the stack.
+- Secrets are stored only in `~/team-portal/.env.production` on the VM.
 
 ## Deployment diagram
 
 <Mermaid
   chart={`
 C4Deployment
-  title Deployment diagram for production
+  title Deployment diagram for Team Management Portal - Production
 
-Deployment_Node(browser, "User browser", "Chrome, Safari, mobile") {
-Container(client, "Client islands", "React 19", "Portal UI")
+Deployment_Node(browser, "User device", "Web browser", "Chrome, Safari, mobile") {
+Container(client, "Browser UI", "React 19", "Client components")
 }
 
-Deployment_Node(vm, "VPS", "Linux VM, Docker Compose") {
-Deployment_Node(caddyc, "caddy", "caddy-geo image") {
-Container(caddy, "Reverse proxy", "Caddy 2", ":80, :443")
+Deployment_Node(vm, "VPS", "Linux VM, Docker Compose", "Google Cloud instance") {
+Deployment_Node(caddyc, "caddy", "Docker container", "caddy-geo image") {
+Container(caddy, "Reverse proxy", "Caddy 2", "Listens on :80, :443")
 }
-Deployment_Node(appc, "app", "app image, node:26 slim") {
-Container(server, "Next.js server", "Next.js 16 standalone", ":3000")
-Container(chromium, "Headless Chromium", "Debian chromium", "Report rendering")
+Deployment_Node(appc, "app", "Docker container", "node:26 slim") {
+Container(server, "Web application", "Next.js 16 standalone", "Listens on :3000")
+Container(chromium, "PDF renderer", "Debian Chromium", "Prints /dashboard")
 }
-Deployment_Node(cronc, "cron", "postgres:17-alpine") {
-Container(jobs, "Cron", "crond", "Reports, backups")
+Deployment_Node(cronc, "cron", "Docker container", "postgres:17-alpine") {
+Container(jobs, "Scheduler", "busybox crond", "Report and backup jobs")
 }
-Deployment_Node(dbc, "db", "postgres:17-alpine") {
-ContainerDb(db, "PostgreSQL", "Volume pgdata", "App data")
+Deployment_Node(dbc, "db", "Docker container", "postgres:17-alpine") {
+ContainerDb(db, "Database", "PostgreSQL 17", "Volume pgdata")
 }
-Deployment_Node(vol, "uploads volume", "/data/uploads") {
+Deployment_Node(vol, "uploads", "Docker volume", "/data/uploads") {
 ContainerDb(files, "File storage", "node:fs, sharp", "Avatars, logos, PDFs")
 }
 }
 
-Rel(client, caddy, "HTTPS")
-Rel(caddy, server, "HTTP")
-Rel(jobs, caddy, "GET /api/reports/\*")
-Rel(server, db, "SQL, Pool max 10")
-Rel(server, files, "Read, write")
-Rel(server, chromium, "Launch per PDF")
+Rel(client, caddy, "Sends requests to", "HTTPS")
+Rel(caddy, server, "Forwards requests to", "HTTP :3000")
+Rel(jobs, caddy, "Calls report routes via", "HTTPS, Bearer")
+Rel(jobs, db, "Backs up", "pg_dump")
+Rel(server, db, "Reads from and writes to", "SQL, pool max 10")
+Rel(server, files, "Reads and writes", "node:fs")
+Rel(server, chromium, "Launches per PDF", "CDP")
 
-UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+UpdateRelStyle(caddy, server, $offsetY="-35")
+UpdateRelStyle(client, caddy, $offsetX="-40", $offsetY="-30")
+UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="2")
 `}
 />
 
-**Development:** `pnpm dev`, local Postgres, system Chrome. No Docker needed.
+**Development:** `pnpm dev`, local Postgres and system Chrome. Docker is not required.
 
 ## Start order
 
-Every `docker compose up` brings services up in this order
-(`compose.yaml`):
+`docker compose up` starts services in this order (`compose.yaml`):
 
-<Mermaid
-  chart={`
-flowchart LR
-    db["db<br/>wait until healthy"] --> migrate["migrate<br/>node migrate.cjs, owner role"]
-    migrate --> roles["db-roles<br/>app-role.sql"]
-    roles --> app["app<br/>Next.js :3000, app role"]
-    app --> caddy["caddy<br/>:80 / :443"]
-    caddy --> cron["cron<br/>crond"]
-`}
-/>
+1. `db`: waits until the health check passes.
+2. `migrate`: runs `node migrate.cjs` as the owner role, then exits.
+3. `db-roles`: applies `app-role.sql`, then exits.
+4. `app`: Next.js on `:3000`, connected as the app role.
+5. `caddy`: listens on `:80` and `:443`.
+6. `cron`: starts `crond`.
 
 - **Two database logins.** Migrations and backups use the owner
-  (`POSTGRES_USER`). The app runs as `APP_DB_USER`, which can only read and
-  write rows. If the app is ever compromised, it still can't drop tables.
-- **`db-roles` runs after every migration** so new tables are granted to the
-  app role straight away.
+  (`POSTGRES_USER`). The app runs as `APP_DB_USER`, limited to row reads and
+  writes, so a compromised app cannot drop tables.
+- **`db-roles` runs after every migration** and grants new tables to the app
+  role.
 - **`app` limits.** 2 GB memory, 256 MB `/dev/shm` for Chromium, and
   `init: true` to reap Chromium's child processes.
-- **Postgres** is bound to `127.0.0.1:5432`: reachable over SSH or from
-  aaPanel on the host, never from the internet.
+- **Postgres** is bound to `127.0.0.1:5432`. It is reachable over SSH or from
+  aaPanel on the host, not from the internet.
 
 ## Scheduled jobs
 
@@ -106,13 +104,14 @@ Defined in `deploy/crontab`, run by the `cron` container. Times are UTC.
 
 - `call.sh` sends `Authorization: Bearer $CRON_SECRET` to the public domain.
 - An empty `CRON_SECRET` rejects everything.
-- busybox `crond` doesn't pass the container's environment to jobs, so the
-  entrypoint saves it to `/run/cron.env` first and each script sources it.
+- busybox `crond` does not pass the container environment to jobs. The
+  entrypoint writes it to `/run/cron.env`, and each script sources that file.
 
 ## Environment variables
 
 - `env.config.ts` parses `process.env` with Zod; import it as `@env`.
-- Every variable has a default: builds never fail, the feature fails at runtime.
+- Every variable has a default. A missing value does not fail the build; the
+  dependent feature fails at runtime.
 - Better Auth reads `BETTER_AUTH_URL` and `BETTER_AUTH_SECRET` directly.
 - On the VM, `compose.yaml` sets the ones marked _Compose_ below; the rest
   come from `.env.production`.
@@ -257,7 +256,7 @@ flowchart LR
 
 ## Operating the VM
 
-Scripts in `deploy/scripts`, all safe to re-run:
+Scripts in `deploy/scripts`. All are idempotent.
 
 <TypeTable
   type={{

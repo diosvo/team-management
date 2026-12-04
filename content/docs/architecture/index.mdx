@@ -3,15 +3,26 @@ title: System context
 description: C4 level 1. Who uses the portal and which external systems it depends on.
 ---
 
-- One **Next.js 16 App Router** app that a basketball club uses to run its
-  teams. It runs in Docker on a single VPS, behind Caddy.
-- Pages are React Server Components; PostgreSQL is reached through Drizzle.
-- Every write is a **server action** guarded by `withResource`.
-- No public sign-up: SUPER_ADMIN creates accounts on the Accounts page.
-- Invitees activate through a password-reset email.
-- The UI speaks English and Vietnamese (next-intl); so do these docs.
+- The portal is one **Next.js 16 App Router** application for managing a
+  basketball club's teams. It runs in Docker on a single VPS behind Caddy.
+- Pages are React Server Components. PostgreSQL is accessed through Drizzle.
+- All writes go through **server actions** guarded by `withResource`.
+- There is no public sign-up. SUPER_ADMIN creates accounts on the Accounts
+  page; members activate them through an emailed password link.
+- The UI and these docs are available in English and Vietnamese (next-intl).
 
-Documented with the [C4 model](https://c4model.com), one level per page:
+The section follows the [C4 model](https://c4model.com), one diagram level per
+page:
+
+| Level | Diagram      | Audience   | Page                                        |
+| ----- | ------------ | ---------- | ------------------------------------------- |
+| 1     | C4Context    | Everyone   | System context (this page)                  |
+| 2     | C4Container  | Technical  | [Containers](/docs/architecture/containers) |
+| 3     | C4Component  | Developers | [Components](/docs/architecture/components) |
+| –     | C4Dynamic    | Technical  | [Flows](/docs/architecture/flows)           |
+| 4     | C4Deployment | DevOps     | [Deployment](/docs/architecture/deployment) |
+
+Level 4 (code) is not drawn; the component pages link to source files instead.
 
 <Cards>
   <Card
@@ -27,12 +38,12 @@ Documented with the [C4 model](https://c4model.com), one level per page:
   <Card
     href="/docs/architecture/flows"
     title="Flows"
-    description="Numbered request flows: navigation, actions, reports."
+    description="Dynamic diagrams: navigation, server actions, report rendering."
   />
   <Card
     href="/docs/architecture/deployment"
     title="Deployment"
-    description="The Docker stack on the VPS, cron jobs, environment variables and CI/CD."
+    description="Infrastructure nodes, scheduled jobs, environment variables and CI/CD."
   />
 </Cards>
 
@@ -41,22 +52,28 @@ Documented with the [C4 model](https://c4model.com), one level per page:
 <Mermaid
   chart={`
 C4Context
-  title System context for the Team Management Portal
+  title System Context diagram for Team Management Portal
 
-Person(admin, "Admin / Captain", "Admin creates accounts; both run the club")
-System(portal, "Team Management Portal", "Rosters, training, attendance, matches, reports")
+Person(admin, "Admin / Captain", "Manages accounts, settings, reports")
+System(portal, "Team Management Portal", "Club roster, training, matches")
 Person(member, "Coach / Player / Guest", "Views and records team data")
 
-System_Ext(resend, "Resend", "Transactional email")
-System_Ext(google, "Google Drive", "Albums, Sheets export")
+System_Ext(resend, "Resend", "Transactional email service")
+System_Ext(google, "Google Drive", "Album media, Sheets export")
 System_Ext(github, "GitHub", "Feedback issues, CI/CD")
 
-Rel(admin, portal, "Manages teams, accounts")
-Rel(member, portal, "Signs in, records")
-Rel(portal, resend, "Sends email, gets webhooks")
-Rel(portal, google, "Lists, streams media")
-Rel(portal, github, "Creates issues")
+Rel(admin, portal, "Manages club data using", "HTTPS")
+Rel(member, portal, "Views and records data using", "HTTPS")
+Rel(portal, resend, "Sends email using", "HTTPS/JSON")
+Rel(resend, portal, "Posts delivery events to", "Webhook/HTTPS")
+Rel(portal, google, "Lists folders and streams video from", "Drive API")
+Rel(portal, github, "Creates feedback issues in", "REST/HTTPS")
 
+UpdateRelStyle(admin, portal, $offsetX="-50", $offsetY="-45")
+UpdateRelStyle(member, portal, $offsetX="40", $offsetY="-45")
+UpdateRelStyle(resend, portal, $offsetX="-90", $offsetY="30")
+UpdateRelStyle(portal, resend, $offsetX="40", $offsetY="-40")
+UpdateRelStyle(portal, github, $offsetX="60")
 UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 `}
 />
@@ -103,10 +120,10 @@ UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
   [Roles & Permissions](/docs/access/roles-permissions).
 - **One permission function.** `can(role, resource, action, isCaptain?)` in
   `src/utils/permissions.ts`, shared by proxy, actions and client hook.
-- **Self-hosted, small footprint.** One VM runs everything, so there is no
-  per-request bill and no cold start. The trade-off: backups, TLS and patching
-  are ours. Caddy handles TLS; the cron container takes a nightly `pg_dump`.
-- **Vietnam-only by default.** Caddy answers 403 to visitors outside
+- **Self-hosted on one VM.** No per-request billing and no cold starts.
+  Backups, TLS and OS patching are operated in-house: Caddy manages TLS and
+  the cron container runs a nightly `pg_dump`.
+- **Vietnam-only by default.** Caddy returns 403 to visitors outside
   `ALLOWED_COUNTRIES` (default `VN`). Webhooks, cron routes and certificate
   checks are exempt.
 - **Docs in the app.** Fumadocs serves `/docs` and `/docs/vi` from

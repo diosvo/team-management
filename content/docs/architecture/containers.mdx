@@ -3,58 +3,63 @@ title: Containers
 description: C4 level 2. The runtime pieces of the portal, what they are built with and how they talk.
 ---
 
-- A C4 container runs or stores data on its own. Here most of them are also
-  Docker containers in one Compose stack (`compose.yaml`).
-- UI, server actions, API routes and docs are one Next.js deployable.
-- Caddy is the only door from the internet; Postgres listens on localhost only.
+- A C4 container is a separately running or data-storing unit. Most map
+  one-to-one to Docker services in a single Compose stack (`compose.yaml`).
+- UI, server actions, API routes and docs ship as one Next.js deployable.
+- Caddy is the only internet-facing entry point. Postgres listens on
+  localhost only.
 
 ## Container diagram
 
 <Mermaid
   chart={`
 C4Container
-  title Container diagram for the Team Management Portal
+  title Container diagram for Team Management Portal
 
 Person(user, "Signed-in user", "Any role")
 
 System_Boundary(portal, "Team Management Portal") {
+Container(client, "Browser UI", "React 19, Chakra UI", "Client components")
 Container(caddy, "Reverse proxy", "Caddy 2", "TLS, country filter")
-Container(client, "Client islands", "React 19, Chakra UI", "Forms, tables, charts")
-Container(server, "Next.js server", "Next.js 16, Node", "Pages, actions, API routes")
-Container(chromium, "Headless Chromium", "puppeteer-core", "Dashboard to PDF")
-Container(cron, "Cron", "busybox crond", "Reports, backups")
-ContainerDb(db, "PostgreSQL", "Postgres 17, Drizzle", "24 tables")
-ContainerDb(files, "File storage", "uploads volume", "Avatars, logos, PDFs")
+Container(server, "Web application", "Next.js 16, Node", "Pages, actions, API routes")
+Container(cron, "Scheduler", "busybox crond", "Report and backup jobs")
+Container(chromium, "PDF renderer", "Headless Chromium", "Prints /dashboard to PDF")
+ContainerDb(db, "Database", "PostgreSQL 17", "24 tables")
+ContainerDb(files, "File storage", "Docker volume", "Avatars, logos, PDFs")
 }
 
 Boundary(ext, "External systems", "") {
-System_Ext(resend, "Resend", "Email")
+System_Ext(resend, "Resend", "Transactional email")
 System_Ext(google, "Google Drive", "Albums, Sheets")
 System_Ext(github, "GitHub", "Issues API")
 }
 
-Rel(user, caddy, "HTTPS")
-Rel(caddy, server, "HTTP :3000")
-Rel(client, server, "Server actions, RSC")
-Rel(cron, caddy, "GET /api/reports/\*")
-Rel(cron, db, "pg_dump")
-Rel(server, chromium, "Renders /dashboard")
-Rel(server, db, "SQL")
-Rel(server, files, "Files")
-Rel(server, resend, "Email")
-Rel(server, google, "Drive API")
-Rel(server, github, "Issues")
+Rel(user, client, "Uses", "Browser")
+Rel(client, caddy, "Sends requests to", "HTTPS")
+Rel(caddy, server, "Forwards requests to", "HTTP :3000")
+Rel(cron, caddy, "Calls report routes via", "HTTPS, Bearer")
+Rel(cron, db, "Backs up", "pg_dump")
+Rel(server, chromium, "Renders PDFs with", "CDP")
+Rel(server, db, "Reads from and writes to", "SQL/TCP")
+Rel(server, files, "Reads and writes", "node:fs")
+Rel(server, resend, "Sends email using", "HTTPS/JSON")
+Rel(server, google, "Streams media from", "Drive API")
+Rel(client, google, "Exports jersey order to", "Sheets API, OAuth")
+Rel(server, github, "Creates issues in", "REST/HTTPS")
 
+UpdateRelStyle(client, caddy, $offsetY="-45")
+UpdateRelStyle(caddy, server, $offsetY="-45")
+UpdateRelStyle(cron, db, $offsetX="60", $offsetY="25")
+UpdateRelStyle(server, files, $offsetX="-150", $offsetY="80")
 UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 `}
 />
 
-<Callout type="info" title="Chromium renders the real page">
+<Callout type="info" title="PDF rendering uses the live page">
   Chromium opens `/dashboard` with the caller's session cookie and prints it to
-  PDF, so a report always matches what users see. On the VPS it loads the page
-  from `RENDER_ORIGIN` (`http://127.0.0.1:3000`), straight from the app: going
-  through Caddy would hit the country filter, which blocks the server's own
-  public IP.
+  PDF, so a report matches the rendered page. On the VPS it loads the page from
+  `RENDER_ORIGIN` (`http://127.0.0.1:3000`) and bypasses Caddy, whose country
+  filter would block the server's own public IP.
 </Callout>
 
 ## Containers
@@ -67,31 +72,31 @@ UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
         'deploy/Caddyfile. Automatic HTTPS, gzip/zstd, JSON access log, 12 MB body limit, 403 outside ALLOWED_COUNTRIES. Forwards everything to app:3000.',
       required: true,
     },
-    'Client islands': {
+    'Browser UI': {
       type: 'React 19 · Chakra UI 3 · Recharts · TipTap · react-hook-form · nuqs',
       description:
         "'use client' components in each route's _components; URL state in src/lib/nuqs.ts.",
       required: true,
     },
-    'Next.js server': {
+    'Web application': {
       type: 'Next.js 16.4 · Better Auth 1.7 · Drizzle 0.45 · Zod 4 · next-intl 4',
       description:
         'Standalone build (node server.js). src/proxy.ts, RSC pages, src/actions, src/app/api. See Components.',
       required: true,
     },
-    'Headless Chromium': {
+    'PDF renderer': {
       type: 'puppeteer-core 25 · Debian chromium',
       description:
         'src/lib/puppeteer.ts, inside the app container. Docker: CHROMIUM_PATH=/usr/bin/chromium; dev: local Chrome.',
       required: true,
     },
-    Cron: {
+    Scheduler: {
       type: 'postgres:17-alpine · crond',
       description:
-        'deploy/crontab. Calls the report routes through the public domain with CRON_SECRET, and writes a nightly pg_dump to ./backups.',
+        'deploy/crontab. Calls the report routes through the public domain with CRON_SECRET and writes a nightly pg_dump to ./backups.',
       required: true,
     },
-    PostgreSQL: {
+    Database: {
       type: 'postgres:17-alpine · pg 8 · Pool({ max: 10 })',
       description:
         'Volume pgdata, bound to 127.0.0.1:5432. The app logs in as a least-privilege role; migrations run as the owner. See Data model.',
@@ -109,14 +114,15 @@ UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 - **Two one-shot containers** run before `app` on every deploy: `migrate`
   applies Drizzle migrations, then `db-roles` grants the app role access to
   any new tables. Details on [Deployment](/docs/architecture/deployment).
-- **Browser-only exceptions.** The registration PDF is built in the browser
-  with `pdf-lib`, and the jersey sheet is uploaded to Google Drive straight
-  from the browser. Both load lazily, only when used.
+- **Browser-side exceptions.** The registration PDF is generated in the
+  browser with `pdf-lib`, and the jersey order sheet is uploaded to Google
+  Drive from the browser. Both modules are lazy-loaded.
 
 ## API surface
 
-- Server actions handle every user write.
-- Route handlers only where an action can't: third parties, binary, cron.
+- Server actions handle all user writes.
+- Route handlers exist only where an action is not applicable: third-party
+  callers, binary responses and cron.
 
 <TypeTable
   type={{

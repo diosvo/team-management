@@ -1,85 +1,83 @@
 ---
 title: Triển khai
-description: Mỗi container chạy ở đâu trên production, kèm lịch cron, biến môi trường và CI/CD.
+description: C4 cấp 4. Vị trí chạy của từng container trên production, tác vụ định kỳ, biến môi trường và CI/CD.
 ---
 
-- Production chỉ là một VM Linux (máy ảo trên Google Cloud) chạy stack Docker
-  Compose tên `team-portal`.
-- GitHub Actions build image. VM không giữ source code và không tự build gì
-  cả, chỉ nạp image rồi khởi động lại stack.
-- Secret chỉ nằm trong `~/team-portal/.env.production` trên VM.
+- Production là một VM Linux (máy ảo Google Cloud) chạy stack Docker Compose
+  tên `team-portal`.
+- GitHub Actions build image. VM không chứa source code và không build; VM
+  chỉ nạp image và khởi động lại stack.
+- Secret chỉ được lưu trong `~/team-portal/.env.production` trên VM.
 
 ## Sơ đồ triển khai
 
 <Mermaid
   chart={`
 C4Deployment
-  title Sơ đồ triển khai production
+  title Sơ đồ triển khai của Team Management Portal - Production
 
-Deployment_Node(browser, "Trình duyệt", "Chrome, Safari, điện thoại") {
-Container(client, "Client island", "React 19", "Giao diện portal")
+Deployment_Node(browser, "Thiết bị người dùng", "Trình duyệt web", "Chrome, Safari, di động") {
+Container(client, "Giao diện trình duyệt", "React 19", "Client component")
 }
 
-Deployment_Node(vm, "VPS", "VM Linux, Docker Compose") {
-Deployment_Node(caddyc, "caddy", "image caddy-geo") {
-Container(caddy, "Reverse proxy", "Caddy 2", ":80, :443")
+Deployment_Node(vm, "VPS", "Linux VM, Docker Compose", "Máy ảo Google Cloud") {
+Deployment_Node(caddyc, "caddy", "Docker container", "Image caddy-geo") {
+Container(caddy, "Reverse proxy", "Caddy 2", "Lắng nghe :80, :443")
 }
-Deployment_Node(appc, "app", "image app, node:26 slim") {
-Container(server, "Server Next.js", "Next.js 16 standalone", ":3000")
-Container(chromium, "Headless Chromium", "chromium của Debian", "Xuất báo cáo")
+Deployment_Node(appc, "app", "Docker container", "node:26 slim") {
+Container(server, "Ứng dụng web", "Next.js 16 standalone", "Lắng nghe :3000")
+Container(chromium, "Bộ render PDF", "Chromium của Debian", "In /dashboard")
 }
-Deployment_Node(cronc, "cron", "postgres:17-alpine") {
-Container(jobs, "Cron", "crond", "Báo cáo, backup")
+Deployment_Node(cronc, "cron", "Docker container", "postgres:17-alpine") {
+Container(jobs, "Bộ lập lịch", "busybox crond", "Tác vụ báo cáo, backup")
 }
-Deployment_Node(dbc, "db", "postgres:17-alpine") {
-ContainerDb(db, "PostgreSQL", "Volume pgdata", "Dữ liệu app")
+Deployment_Node(dbc, "db", "Docker container", "postgres:17-alpine") {
+ContainerDb(db, "Database", "PostgreSQL 17", "Volume pgdata")
 }
-Deployment_Node(vol, "Volume uploads", "/data/uploads") {
+Deployment_Node(vol, "uploads", "Docker volume", "/data/uploads") {
 ContainerDb(files, "Lưu trữ file", "node:fs, sharp", "Avatar, logo, PDF")
 }
 }
 
-Rel(client, caddy, "HTTPS")
-Rel(caddy, server, "HTTP")
-Rel(jobs, caddy, "GET /api/reports/\*")
-Rel(server, db, "SQL, Pool max 10")
-Rel(server, files, "Đọc, ghi")
-Rel(server, chromium, "Mở mỗi lần xuất PDF")
+Rel(client, caddy, "Gửi request tới", "HTTPS")
+Rel(caddy, server, "Chuyển tiếp request tới", "HTTP :3000")
+Rel(jobs, caddy, "Gọi route báo cáo qua", "HTTPS, Bearer")
+Rel(jobs, db, "Backup", "pg_dump")
+Rel(server, db, "Đọc và ghi", "SQL, pool tối đa 10")
+Rel(server, files, "Đọc và ghi file", "node:fs")
+Rel(server, chromium, "Khởi chạy cho mỗi PDF", "CDP")
 
-UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+UpdateRelStyle(caddy, server, $offsetY="-35")
+UpdateRelStyle(client, caddy, $offsetX="-40", $offsetY="-30")
+UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="2")
 `}
 />
 
-**Khi dev:** chạy `pnpm dev` với Postgres cài trên máy và Chrome có sẵn.
-Không cần Docker.
+**Môi trường dev:** `pnpm dev`, Postgres cục bộ và Chrome cài trên máy. Không
+yêu cầu Docker.
 
 ## Thứ tự khởi động
 
-Mỗi lần `docker compose up`, các service lên theo thứ tự này
-(`compose.yaml`):
+`docker compose up` khởi động các service theo thứ tự sau (`compose.yaml`):
 
-<Mermaid
-  chart={`
-flowchart LR
-    db["db<br/>chờ tới khi healthy"] --> migrate["migrate<br/>node migrate.cjs, role chủ"]
-    migrate --> roles["db-roles<br/>app-role.sql"]
-    roles --> app["app<br/>Next.js :3000, role của app"]
-    app --> caddy["caddy<br/>:80 / :443"]
-    caddy --> cron["cron<br/>crond"]
-`}
-/>
+1. `db`: chờ tới khi health check đạt.
+2. `migrate`: chạy `node migrate.cjs` bằng role chủ sở hữu, sau đó thoát.
+3. `db-roles`: áp dụng `app-role.sql`, sau đó thoát.
+4. `app`: Next.js ở `:3000`, kết nối bằng role của app.
+5. `caddy`: lắng nghe `:80` và `:443`.
+6. `cron`: khởi động `crond`.
 
-- **Database có hai tài khoản.** Migration và backup dùng tài khoản chủ
-  (`POSTGRES_USER`). App thì chạy bằng `APP_DB_USER`, chỉ được đọc và ghi dữ
-  liệu. Lỡ app bị chiếm quyền thì kẻ tấn công cũng không xóa được bảng.
-- **`db-roles` chạy lại sau mỗi lần migrate**, nhờ vậy bảng mới thêm vào là
-  role của app dùng được ngay.
+- **Hai tài khoản database.** Migration và backup dùng tài khoản chủ sở hữu
+  (`POSTGRES_USER`). App chạy bằng `APP_DB_USER`, chỉ có quyền đọc và ghi dòng
+  dữ liệu, nên app bị chiếm quyền cũng không xóa được bảng.
+- **`db-roles` chạy sau mỗi lần migrate** và cấp quyền trên bảng mới cho role
+  của app.
 - **Giới hạn của `app`.** Tối đa 2 GB RAM, `/dev/shm` 256 MB cho Chromium, và
-  bật `init: true` để dọn các process con mà Chromium bỏ lại.
-- **Postgres** chỉ mở ở `127.0.0.1:5432`: vào được qua SSH hoặc aaPanel trên
-  máy chủ, còn từ internet thì không.
+  `init: true` để thu hồi các process con của Chromium.
+- **Postgres** chỉ bind ở `127.0.0.1:5432`. Truy cập được qua SSH hoặc aaPanel
+  trên máy chủ, không truy cập được từ internet.
 
-## Lịch chạy tự động
+## Tác vụ định kỳ
 
 Khai báo trong `deploy/crontab`, do container `cron` chạy. Giờ tính theo UTC.
 
@@ -88,7 +86,7 @@ Khai báo trong `deploy/crontab`, do container `cron` chạy. Giờ tính theo U
     '/api/reports/schedule': {
       type: '0 1 * * * (08:00 ICT)',
       description:
-        'Chạy các lịch báo cáo đã tới hạn. Sau 40 s thì không nhận thêm lịch mới; phần còn lại để lượt sau.',
+        'Chạy các lịch báo cáo đến hạn. Sau 40 s không bắt đầu lịch mới; phần còn lại chuyển sang lượt sau.',
       required: true,
     },
     '/api/reports/retention': {
@@ -99,14 +97,14 @@ Khai báo trong `deploy/crontab`, do container `cron` chạy. Giờ tính theo U
     'backup.sh': {
       type: '30 19 * * * (02:30 ICT)',
       description:
-        'pg_dump rồi nén gzip vào ./backups trên VM. Giữ lại BACKUP_KEEP_DAYS ngày (mặc định 14).',
+        'pg_dump nén gzip vào ./backups trên VM. Giữ BACKUP_KEEP_DAYS ngày (mặc định 14).',
       required: true,
     },
   }}
 />
 
 - `call.sh` gửi `Authorization: Bearer $CRON_SECRET` tới domain public.
-- Nếu `CRON_SECRET` để trống thì mọi lời gọi đều bị từ chối.
+- `CRON_SECRET` rỗng thì mọi lời gọi đều bị từ chối.
 - `crond` của busybox không truyền biến môi trường của container xuống job,
   nên lúc khởi động container lưu sẵn chúng vào `/run/cron.env`, và script nào
   cũng đọc lại file này.
@@ -114,10 +112,10 @@ Khai báo trong `deploy/crontab`, do container `cron` chạy. Giờ tính theo U
 ## Biến môi trường
 
 - `env.config.ts` dùng Zod để đọc `process.env`; import qua alias `@env`.
-- Biến nào cũng có giá trị mặc định, nên build không bao giờ hỏng; thiếu biến
-  thì chỉ tính năng liên quan báo lỗi lúc chạy.
+- Mọi biến đều có giá trị mặc định. Thiếu biến không làm build lỗi; tính năng
+  liên quan sẽ lỗi khi chạy.
 - Better Auth tự đọc `BETTER_AUTH_URL` và `BETTER_AUTH_SECRET`.
-- Trên VM, những biến ghi _Compose_ bên dưới do `compose.yaml` đặt; số còn lại
+- Trên VM, các biến có ghi _Compose_ do `compose.yaml` đặt; các biến còn lại
   lấy từ `.env.production`.
 
 <TypeTable
@@ -130,8 +128,7 @@ Khai báo trong `deploy/crontab`, do container `cron` chạy. Giờ tính theo U
     },
     DATABASE_POOL_MAX: {
       type: 'number · Compose',
-      description:
-        'Số kết nối trong pool: 10 trên VM. Nếu chạy serverless thì để 1.',
+      description: 'Số kết nối trong pool: 10 trên VM; 1 trên host serverless.',
       default: '1',
     },
     'PRODUCTION_URL / BETTER_AUTH_URL': {
@@ -149,7 +146,7 @@ Khai báo trong `deploy/crontab`, do container `cron` chạy. Giờ tính theo U
     RENDER_ORIGIN: {
       type: 'url · Compose',
       description:
-        'Nơi Chromium tải trang để xuất PDF. Trên VM là http://127.0.0.1:3000 để né bộ lọc quốc gia.',
+        'Nơi Chromium tải trang để xuất PDF. Trên VM là http://127.0.0.1:3000 để không đi qua bộ lọc quốc gia.',
     },
     UPLOAD_DIR: {
       type: 'path · Compose',
@@ -177,12 +174,12 @@ Khai báo trong `deploy/crontab`, do container `cron` chạy. Giờ tính theo U
     GOOGLE_API_KEY: {
       type: 'string',
       description:
-        'API key của Drive, dùng để liệt kê album và phát video. Không có key thì album hiện bằng khung nhúng mặc định của Drive.',
+        'API key của Drive, dùng để liệt kê album và phát video. Khi không có key, album dùng khung nhúng mặc định của Drive.',
     },
     GOOGLE_CLIENT_ID: {
       type: 'string',
       description:
-        'OAuth client ID đã bật Drive API, Sheets API và có `/google-callback` trong danh sách redirect URI. Không bắt buộc: có nó thì form đặt áo mới hiện nút “Mở bằng Google Sheets”.',
+        'OAuth client ID đã bật Drive API, Sheets API và có `/google-callback` trong danh sách redirect URI. Không bắt buộc; khi có, form đặt áo hiển thị nút “Mở bằng Google Sheets”.',
     },
     GITHUB_TOKEN: {
       type: 'string',
@@ -196,7 +193,7 @@ Khai báo trong `deploy/crontab`, do container `cron` chạy. Giờ tính theo U
     'DOMAIN · PUBLIC_SCHEME · ALLOWED_COUNTRIES': {
       type: 'chỉ Compose',
       description:
-        'Địa chỉ site cho Caddy và app, cùng danh sách nước được vào (mặc định VN).',
+        'Địa chỉ site cho Caddy và app, và danh sách quốc gia được phép truy cập (mặc định VN).',
     },
     'POSTGRES_* · APP_DB_* · BACKUP_KEEP_DAYS': {
       type: 'chỉ Compose',
@@ -223,16 +220,15 @@ flowchart LR
 `}
 />
 
-- **Build.** Dùng Buildx với cache của GitHub Actions. Image Caddy được build
-  kèm tháng hiện tại làm build arg, nhờ vậy luôn lấy được dữ liệu quốc gia
-  DB-IP mới.
-- **Gửi lên VM.** `package.sh` lưu hai image và các file của stack vào
-  `dist/` (giữ 3 ngày dưới tên artifact `vps-release` để rollback khi cần).
-  `ship.sh` chép chúng qua SSH, có kiểm tra host key đã ghim sẵn.
+- **Build.** Buildx với cache của GitHub Actions. Image Caddy được build với
+  tháng hiện tại làm build arg để cập nhật dữ liệu quốc gia DB-IP.
+- **Ship.** `package.sh` lưu hai image và các file của stack vào `dist/` (giữ
+  3 ngày dưới artifact `vps-release`, dùng để rollback). `ship.sh` chép qua SSH
+  với host key đã ghim.
 - **Release.** `release.sh` nạp image, trỏ domain `*.sslip.io` về IP hiện tại
   của VM (`sync-domain.sh`), chạy
-  `docker compose up -d --no-build --remove-orphans`, rồi đợi `/login` trả lời.
-  Nếu không thấy trả lời thì in log ra để xem.
+  `docker compose up -d --no-build --remove-orphans`, sau đó chờ `/login` phản
+  hồi; nếu không có phản hồi thì in log.
 
 <TypeTable
   type={{
@@ -263,7 +259,7 @@ flowchart LR
 
 ## Vận hành VM
 
-Các script nằm trong `deploy/scripts`, chạy lại bao nhiêu lần cũng được:
+Các script nằm trong `deploy/scripts`, đều idempotent.
 
 <TypeTable
   type={{
@@ -281,13 +277,13 @@ Các script nằm trong `deploy/scripts`, chạy lại bao nhiêu lần cũng đ
     'cleanup.sh': {
       type: 'sau mỗi release',
       description:
-        'Dọn dung lượng ổ đĩa. Không bao giờ đụng tới volume, backup hay file của aaPanel.',
+        'Giải phóng dung lượng ổ đĩa. Không xóa volume, backup hay file của aaPanel.',
       required: true,
     },
     'sync-domain.sh': {
       type: 'mỗi lần boot và release',
       description:
-        'Giữ cho DOMAIN dạng sslip.io luôn trỏ đúng IP tạm thời của VM.',
+        'Giữ DOMAIN dạng sslip.io trỏ tới IP tạm thời hiện tại của VM.',
       required: true,
     },
   }}
@@ -297,32 +293,32 @@ Các script nằm trong `deploy/scripts`, chạy lại bao nhiêu lần cũng đ
 
 <Accordions>
   <Accordion title="Pull request nào cũng deploy lên production">
-    Trong lúc chạy thử VPS, `production.yaml` chạy theo mỗi pull request vào
-    `main`, song song với test và không phải chờ test qua. Khi mọi thứ ổn định,
-    mình sẽ chuyển sang deploy khi push lên `main`, cộng thêm một lần build lại
-    mỗi tháng.
+    Trong giai đoạn chạy thử VPS, `production.yaml` chạy theo mỗi pull request
+    vào `main`, song song với test và không phụ thuộc kết quả test. Kế hoạch:
+    chuyển sang deploy khi push lên `main`, kèm một lần build lại mỗi tháng,
+    khi hệ thống ổn định.
   </Accordion>
   <Accordion title="Backup nằm chung VM">
-    `./backups` chỉ là một thư mục trên chính VM. Hỏng ổ đĩa là mất cả database
-    lẫn backup.
+    `./backups` là một thư mục trên chính VM. Mất ổ đĩa đồng nghĩa với mất cả
+    database lẫn backup.
   </Accordion>
   <Accordion title="Repo chưa có file .env mẫu">
     `compose.yaml` và `DEVELOPMENT.md` có nhắc tới `deploy/.env.example`, nhưng
     `.gitignore` bỏ qua mọi file `.env*` nên file này chưa từng được commit.
   </Accordion>
   <Accordion title="E2E đang tắt trên CI">
-    `playwright.yaml` sẽ còn bị bỏ qua cho tới khi CI có database test riêng.
+    `playwright.yaml` bị bỏ qua cho tới khi CI có database test riêng.
   </Accordion>
   <Accordion title="Email vẫn gửi từ địa chỉ sandbox">
-    `EMAIL_FROM` đang là `Acme <onboarding@resend.dev>` (sandbox của Resend),
-    chưa phải domain đã xác minh của CLB.
+    `EMAIL_FROM` là `Acme <onboarding@resend.dev>` (sandbox của Resend), không
+    phải domain đã xác minh của CLB.
   </Accordion>
   <Accordion title="Báo cáo định kỳ chỉ phục vụ một đội">
-    Cron render bằng một service account duy nhất, nên chỉ đội của tài khoản
-    đó nhận được báo cáo định kỳ.
+    Tác vụ báo cáo render bằng một service account duy nhất, nên chỉ đội của
+    tài khoản đó nhận báo cáo định kỳ.
   </Accordion>
   <Accordion title="Enum asset_catogory bị sai chính tả">
-    `asset_catogory` nằm trong `src/drizzle/schema/asset.ts`; muốn sửa tên thì
-    phải viết migration.
+    `asset_catogory` nằm trong `src/drizzle/schema/asset.ts`; đổi tên cần một
+    migration.
   </Accordion>
 </Accordions>
