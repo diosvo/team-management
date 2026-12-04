@@ -5,11 +5,8 @@ import { useFieldArray, useForm } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
 import {
   Button,
-  CloseButton,
-  Dialog,
   type DialogOpenChangeDetails,
   Input,
-  Portal,
   Span,
   Stack,
   Table,
@@ -28,6 +25,7 @@ import { useAttendanceFilters } from '@/lib/nuqs';
 import { submitLeave } from '@/actions/attendance';
 import { getActivePlayers } from '@/actions/user';
 import { DatePickerField } from '@/components/date-picker/DatePicker';
+import { Dialog } from '@/components/Dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Field } from '@/components/ui/field';
 import { toaster } from '@/components/ui/toaster';
@@ -174,144 +172,126 @@ export default function BulkAttendanceManager({
   ).length;
 
   return (
-    <Dialog.Root open={open} onOpenChange={handleOpenChange}>
-      <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
-      <Portal>
-        <Dialog.Backdrop />
-        <Dialog.Positioner as="form" onSubmit={handleSubmit(onSubmit)}>
-          <Dialog.Content>
-            <Dialog.Header>
-              <Dialog.Title>{t('title')}</Dialog.Title>
-            </Dialog.Header>
-            <Dialog.Body>
-              <VStack alignItems="stretch" gap={4}>
-                <Stack
-                  direction={{ base: 'column', sm: 'row' }}
-                  alignItems={{ base: 'stretch', sm: 'start' }}
-                >
-                  <Field required label={t('date')}>
-                    <DatePickerField
-                      control={control}
-                      name="date"
-                      min={ESTABLISHED_DATE}
-                    />
-                  </Field>
-                  <PlayerSelection
-                    selection={selection}
-                    onSelectionChange={handlePlayersChange}
-                  />
-                </Stack>
-                <Visibility isVisible={selection.length > 0}>
-                  <Table.ScrollArea>
-                    <Table.Root size="sm">
-                      <Table.Caption marginTop={3} color="GrayText">
-                        <Span color="red">{t('absent')}</Span>: {absentCount}
-                        &nbsp; &bull; &nbsp;
-                        <Span color="orange">{t('late')}</Span>: {lateCount}
-                      </Table.Caption>
-                      <Table.Header>
-                        <Table.Row>
-                          <Table.ColumnHeader>{t('name')}</Table.ColumnHeader>
-                          <Tooltip showArrow content={t('absentHint')}>
-                            <Table.ColumnHeader textAlign="center">
-                              {t('absent')}
-                            </Table.ColumnHeader>
-                          </Tooltip>
-                          <Table.ColumnHeader>{t('reason')}</Table.ColumnHeader>
-                        </Table.Row>
-                      </Table.Header>
-                      <Table.Body>
-                        {fields.map(({ id, player_id }, index) => {
-                          const player = selection.find(
-                            ({ id }) => id === player_id,
-                          );
-                          const isAbsent =
-                            watch(`attendances.${index}.status`) ===
-                            AttendanceStatus.ABSENT;
+    <Dialog.Shell
+      open={open}
+      onOpenChange={handleOpenChange}
+      trigger={<Dialog.Trigger asChild>{trigger}</Dialog.Trigger>}
+      onSubmit={handleSubmit(onSubmit)}
+      title={t('title')}
+    >
+      <Dialog.Body>
+        <VStack alignItems="stretch" gap={4}>
+          <Stack
+            direction={{ base: 'column', sm: 'row' }}
+            alignItems={{ base: 'stretch', sm: 'start' }}
+          >
+            <Field required label={t('date')}>
+              <DatePickerField
+                control={control}
+                name="date"
+                min={ESTABLISHED_DATE}
+              />
+            </Field>
+            <PlayerSelection
+              selection={selection}
+              onSelectionChange={handlePlayersChange}
+            />
+          </Stack>
+          <Visibility isVisible={selection.length > 0}>
+            <Table.ScrollArea>
+              <Table.Root size="sm">
+                <Table.Caption marginTop={3} color="GrayText">
+                  <Span color="red">{t('absent')}</Span>: {absentCount}
+                  &nbsp; &bull; &nbsp;
+                  <Span color="orange">{t('late')}</Span>: {lateCount}
+                </Table.Caption>
+                <Table.Header>
+                  <Table.Row>
+                    <Table.ColumnHeader>{t('name')}</Table.ColumnHeader>
+                    <Tooltip showArrow content={t('absentHint')}>
+                      <Table.ColumnHeader textAlign="center">
+                        {t('absent')}
+                      </Table.ColumnHeader>
+                    </Tooltip>
+                    <Table.ColumnHeader>{t('reason')}</Table.ColumnHeader>
+                  </Table.Row>
+                </Table.Header>
+                <Table.Body>
+                  {fields.map(({ id, player_id }, index) => {
+                    const player = selection.find(({ id }) => id === player_id);
+                    const isAbsent =
+                      watch(`attendances.${index}.status`) ===
+                      AttendanceStatus.ABSENT;
 
-                          return (
-                            <Table.Row key={id}>
-                              <Table.Cell
-                                _hover={{
-                                  cursor: 'pointer',
-                                  color: 'tomato',
-                                  textDecoration: 'line-through',
-                                  transition: 'all 0.2s',
-                                }}
-                                onClick={() =>
-                                  handlePlayersChange(
-                                    selection.filter(
-                                      ({ id }) => id !== player_id,
-                                    ),
-                                  )
-                                }
-                              >
-                                {player?.name}
-                              </Table.Cell>
-                              <Table.Cell textAlign="center">
-                                <Checkbox
-                                  checked={isAbsent}
-                                  variant="outline"
-                                  colorPalette="red"
-                                  onCheckedChange={(details) => {
-                                    setValue(
-                                      `attendances.${index}.status`,
-                                      details.checked
-                                        ? AttendanceStatus.ABSENT
-                                        : AttendanceStatus.LATE,
-                                    );
-                                  }}
-                                />
-                              </Table.Cell>
-                              <Table.Cell>
-                                <Input
-                                  maxLength={128}
-                                  placeholder="..."
-                                  {...register(`attendances.${index}.reason`)}
-                                />
-                              </Table.Cell>
-                            </Table.Row>
-                          );
-                        })}
-                      </Table.Body>
-                    </Table.Root>
-                  </Table.ScrollArea>
-                </Visibility>
-              </VStack>
-            </Dialog.Body>
-            <Dialog.Footer
-              justifyContent="space-between"
-              flexWrap="wrap"
-              gap={2}
-            >
-              <Text color="GrayText" fontStyle="italic">
-                {t.rich('footer', {
-                  selected: String(attendances.length > 0),
-                  u: (chunks) => (
-                    <Span textDecoration="underline">{chunks}</Span>
-                  ),
-                  onTime: (chunks) => (
-                    <Span color="green" fontWeight="bold">
-                      {chunks}
-                    </Span>
-                  ),
-                })}
-              </Text>
-              <Button
-                type="submit"
-                loadingText={t('submitting')}
-                loading={isPending}
-                disabled={!isValid || isPending}
-              >
-                <SaveAll /> {t('submit')}
-              </Button>
-            </Dialog.Footer>
-            <Dialog.CloseTrigger asChild>
-              <CloseButton size="sm" />
-            </Dialog.CloseTrigger>
-          </Dialog.Content>
-        </Dialog.Positioner>
-      </Portal>
-    </Dialog.Root>
+                    return (
+                      <Table.Row key={id}>
+                        <Table.Cell
+                          _hover={{
+                            cursor: 'pointer',
+                            color: 'tomato',
+                            textDecoration: 'line-through',
+                            transition: 'all 0.2s',
+                          }}
+                          onClick={() =>
+                            handlePlayersChange(
+                              selection.filter(({ id }) => id !== player_id),
+                            )
+                          }
+                        >
+                          {player?.name}
+                        </Table.Cell>
+                        <Table.Cell textAlign="center">
+                          <Checkbox
+                            checked={isAbsent}
+                            variant="outline"
+                            colorPalette="red"
+                            onCheckedChange={(details) => {
+                              setValue(
+                                `attendances.${index}.status`,
+                                details.checked
+                                  ? AttendanceStatus.ABSENT
+                                  : AttendanceStatus.LATE,
+                              );
+                            }}
+                          />
+                        </Table.Cell>
+                        <Table.Cell>
+                          <Input
+                            maxLength={128}
+                            placeholder="..."
+                            {...register(`attendances.${index}.reason`)}
+                          />
+                        </Table.Cell>
+                      </Table.Row>
+                    );
+                  })}
+                </Table.Body>
+              </Table.Root>
+            </Table.ScrollArea>
+          </Visibility>
+        </VStack>
+      </Dialog.Body>
+      <Dialog.Footer justifyContent="space-between" flexWrap="wrap" gap={2}>
+        <Text color="GrayText" fontStyle="italic">
+          {t.rich('footer', {
+            selected: String(attendances.length > 0),
+            u: (chunks) => <Span textDecoration="underline">{chunks}</Span>,
+            onTime: (chunks) => (
+              <Span color="green" fontWeight="bold">
+                {chunks}
+              </Span>
+            ),
+          })}
+        </Text>
+        <Button
+          type="submit"
+          loadingText={t('submitting')}
+          loading={isPending}
+          disabled={!isValid || isPending}
+        >
+          <SaveAll /> {t('submit')}
+        </Button>
+      </Dialog.Footer>
+    </Dialog.Shell>
   );
 }

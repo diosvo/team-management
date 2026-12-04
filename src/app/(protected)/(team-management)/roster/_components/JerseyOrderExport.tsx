@@ -5,9 +5,7 @@ import { useTranslations } from 'next-intl';
 import {
   Button,
   createListCollection,
-  Dialog,
   HStack,
-  Portal,
   Select,
   Stack,
   Text,
@@ -25,7 +23,7 @@ import { UserRole, UserState } from '@/utils/enum';
 import { openSheetTab } from '@/lib/google-drive';
 
 import { saveJerseyOrderSheet } from '@/actions/jersey-order';
-import { CloseButton } from '@/components/ui/close-button';
+import { Dialog } from '@/components/Dialog';
 import { Field } from '@/components/ui/field';
 import {
   NumberInputField,
@@ -143,130 +141,117 @@ function JerseyOrderDialog({
   };
 
   return (
-    <Dialog.Root size="sm" lazyMount unmountOnExit>
-      <Dialog.Trigger asChild>
-        <Button variant="outline">
-          <FileSpreadsheet />
-          {t('trigger')}
-        </Button>
-      </Dialog.Trigger>
-      <Portal>
-        <Dialog.Backdrop />
-        <Dialog.Positioner>
-          <Dialog.Content>
-            <Dialog.CloseTrigger asChild>
-              <CloseButton />
-            </Dialog.CloseTrigger>
-            <Dialog.Header>
-              <Dialog.Title>{t('title')}</Dialog.Title>
-            </Dialog.Header>
-            <Dialog.Body>
-              <Stack gap={4}>
-                {sheet && (
-                  <Text fontSize="sm">
-                    {t('existing', { date: formatDate(sheet.updated_at) })}
-                  </Text>
-                )}
-                <Select.Root
-                  collection={providers}
-                  value={[provider]}
-                  disabled={isPending}
-                  onValueChange={({ value: [next] }) =>
-                    next && setProvider(next)
-                  }
-                >
-                  <Select.HiddenSelect />
-                  <Select.Label>{t('provider')}</Select.Label>
-                  <Select.Control>
-                    <Select.Trigger>
-                      <Select.ValueText />
-                    </Select.Trigger>
-                    <Select.IndicatorGroup>
-                      <Select.Indicator />
-                    </Select.IndicatorGroup>
-                  </Select.Control>
-                  <Select.Positioner>
-                    <Select.Content>
-                      {providers.items.map((item) => (
-                        <Select.Item item={item} key={item.value}>
-                          {item.label}
-                          <Select.ItemIndicator />
-                        </Select.Item>
-                      ))}
-                    </Select.Content>
-                  </Select.Positioner>
-                  <Text fontSize="xs" color="fg.muted" marginTop={1.5}>
-                    {t('providerHelper')}
-                  </Text>
-                </Select.Root>
-                <Field label={t('price')} helperText={t('priceHelper')}>
-                  <NumberInputRoot
-                    width="full"
-                    min={0}
-                    step={10_000}
-                    disabled={isPending}
-                    value={String(price)}
-                    formatOptions={{ maximumFractionDigits: 0 }}
-                    onValueChange={({ valueAsNumber }) =>
-                      setPrice(Number.isNaN(valueAsNumber) ? 0 : valueAsNumber)
-                    }
-                  >
-                    <NumberInputField />
-                  </NumberInputRoot>
-                </Field>
-              </Stack>
-            </Dialog.Body>
-            <Dialog.Footer>
-              <HStack
-                width="full"
-                flexWrap="wrap"
-                css={{ '& > *': { flex: '1 0 auto' } }}
-              >
-                <Button
-                  variant={googleClientId || sheet ? 'outline' : 'solid'}
-                  loading={isDownloading}
-                  loadingText={t('exporting')}
-                  disabled={isPending}
-                  onClick={onDownload}
-                >
-                  <Download /> {t('submit')}
-                </Button>
-                {googleClientId && (
-                  <Button
-                    variant={sheet ? 'outline' : 'solid'}
-                    loading={isOpening}
-                    loadingText={t('opening')}
-                    disabled={isPending}
-                    onClick={onOpenInSheets}
-                  >
-                    {sheet ? (
-                      <>
-                        <FilePlus /> {t('createNew')}
-                      </>
-                    ) : (
-                      <>
-                        <ExternalLink /> {t('openInSheets')}
-                      </>
-                    )}
-                  </Button>
-                )}
-                {sheet && (
-                  <Button asChild>
-                    <a
-                      href={sheet.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <ExternalLink /> {t('openExisting')}
-                    </a>
-                  </Button>
-                )}
-              </HStack>
-            </Dialog.Footer>
-          </Dialog.Content>
-        </Dialog.Positioner>
-      </Portal>
-    </Dialog.Root>
+    <Dialog.Shell
+      lazyMount
+      unmountOnExit
+      trigger={
+        <Dialog.Trigger asChild>
+          <Button variant="outline">
+            <FileSpreadsheet />
+            {t('trigger')}
+          </Button>
+        </Dialog.Trigger>
+      }
+      title={t('title')}
+    >
+      <Dialog.Body>
+        <Stack gap={4}>
+          {sheet && (
+            <Text fontSize="sm">
+              {t('existing', { date: formatDate(sheet.updated_at) })}
+            </Text>
+          )}
+          <Select.Root
+            collection={providers}
+            value={[provider]}
+            disabled={isPending}
+            onValueChange={({ value: [next] }) => next && setProvider(next)}
+          >
+            <Select.HiddenSelect />
+            <Select.Label>{t('provider')}</Select.Label>
+            <Select.Control>
+              <Select.Trigger>
+                <Select.ValueText />
+              </Select.Trigger>
+              <Select.IndicatorGroup>
+                <Select.Indicator />
+              </Select.IndicatorGroup>
+            </Select.Control>
+            <Select.Positioner>
+              <Select.Content>
+                {providers.items.map((item) => (
+                  <Select.Item item={item} key={item.value}>
+                    {item.label}
+                    <Select.ItemIndicator />
+                  </Select.Item>
+                ))}
+              </Select.Content>
+            </Select.Positioner>
+            <Text fontSize="xs" color="fg.muted" marginTop={1.5}>
+              {t('providerHelper')}
+            </Text>
+          </Select.Root>
+          <Field label={t('price')} helperText={t('priceHelper')}>
+            <NumberInputRoot
+              width="full"
+              min={0}
+              step={10_000}
+              disabled={isPending}
+              value={String(price)}
+              formatOptions={{ maximumFractionDigits: 0 }}
+              onValueChange={({ valueAsNumber }) =>
+                setPrice(Number.isNaN(valueAsNumber) ? 0 : valueAsNumber)
+              }
+            >
+              <NumberInputField />
+            </NumberInputRoot>
+          </Field>
+        </Stack>
+      </Dialog.Body>
+      <Dialog.Footer>
+        <HStack
+          width="full"
+          flexWrap="wrap"
+          css={{ '& > *': { flex: '1 0 auto' } }}
+        >
+          <Button
+            variant={googleClientId || sheet ? 'outline' : 'solid'}
+            loading={isDownloading}
+            loadingText={t('exporting')}
+            disabled={isPending}
+            onClick={onDownload}
+          >
+            <Download /> {t('submit')}
+          </Button>
+          {googleClientId && (
+            <Button
+              variant={sheet ? 'outline' : 'solid'}
+              loading={isOpening}
+              loadingText={t('opening')}
+              disabled={isPending}
+              onClick={onOpenInSheets}
+            >
+              {sheet ? (
+                <>
+                  <FilePlus /> {t('createNew')}
+                </>
+              ) : (
+                <>
+                  <ExternalLink /> {t('openInSheets')}
+                </>
+              )}
+            </Button>
+          )}
+          {sheet && (
+            <Button asChild>
+              <a href={sheet.url} target="_blank" rel="noopener noreferrer">
+                <ExternalLink /> {t('openExisting')}
+              </a>
+            </Button>
+          )}
+        </HStack>
+      </Dialog.Footer>
+    </Dialog.Shell>
   );
 }
 
