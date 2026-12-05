@@ -73,16 +73,14 @@ const system = createSystem(defaultConfig, {
       button: { variants: { size: RESPONSIVE_BUTTON_SIZES } },
     },
     slotRecipes: {
-      // One dialog width everywhere: `md` is `xs` on phones, `md` from tablet
-      // up (defaultVariants can't be responsive, so the variant is). The
-      // gutter keeps phones narrower than `xs` (384px) off the screen edges.
+      // Responsive dialog width: `sm` (384px) on phones, `lg` (512px) from tablet up.
       dialog: {
         slots: dialogAnatomy.keys(),
-        base: { positioner: { px: '4' } },
+        base: { positioner: { px: 4 } },
         variants: {
           size: {
             md: { content: { maxW: { base: 'sm', md: 'lg' } } },
-            full: { positioner: { px: '0' } },
+            full: { positioner: { px: 0 } },
           },
         },
       },

@@ -92,8 +92,6 @@ export default function AddUser({ members }: { members: Array<Account> }) {
 
   return (
     <Dialog.Shell
-      lazyMount
-      unmountOnExit
       open={open}
       onOpenChange={(details) => setOpen(details.open)}
       trigger={

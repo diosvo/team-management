@@ -33,7 +33,9 @@ describe('Dialog.Shell', () => {
   });
 
   test('wraps the content in a form when onSubmit is given', async () => {
-    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+    const onSubmit = vi.fn((event: React.SubmitEvent) =>
+      event.preventDefault(),
+    );
     const { user } = setup({ title: 'Form', onSubmit });
 
     await user.click(await screen.findByRole('button', { name: 'Save' }));

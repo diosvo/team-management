@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import {
   Avatar,
   Box,
-  Dialog,
   FileUpload,
   Image,
   Menu,
@@ -19,7 +18,7 @@ import authClient from '@/lib/auth-client';
 
 import { uploadAvatar } from '@/actions/user';
 import { notifyRejection } from '@/components/common/ImageUploader';
-import { CloseButton } from '@/components/ui/close-button';
+import { Dialog } from '@/components/Dialog';
 import { toaster } from '@/components/ui/toaster';
 import type { User } from '@/drizzle/schema/user';
 import { useUserAvatar } from '@/hooks/use-image';
@@ -148,36 +147,24 @@ export default function AvatarUploader({ user }: { user: User }) {
       )}
 
       {image && (
-        <Dialog.Root
-          lazyMount
-          unmountOnExit
+        <Dialog.Shell
           open={previewOpen}
           placement="center"
           size="md"
           onOpenChange={({ open }) => setPreviewOpen(open)}
         >
-          <Portal>
-            <Dialog.Backdrop />
-            <Dialog.Positioner>
-              <Dialog.Content>
-                <Dialog.CloseTrigger asChild>
-                  <CloseButton size="xs" />
-                </Dialog.CloseTrigger>
-                <Dialog.Header></Dialog.Header>
-                <Dialog.Body paddingBottom={6}>
-                  <Image
-                    src={image}
-                    alt={user.name}
-                    width="full"
-                    maxHeight="70vh"
-                    objectFit="contain"
-                    borderRadius="md"
-                  />
-                </Dialog.Body>
-              </Dialog.Content>
-            </Dialog.Positioner>
-          </Portal>
-        </Dialog.Root>
+          <Dialog.Header />
+          <Dialog.Body paddingBottom={6}>
+            <Image
+              src={image}
+              alt={user.name}
+              width="full"
+              maxHeight="70vh"
+              objectFit="contain"
+              borderRadius="md"
+            />
+          </Dialog.Body>
+        </Dialog.Shell>
       )}
     </>
   );

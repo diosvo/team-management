@@ -11,7 +11,6 @@
   },
   "feedback": {
     "description": "Mô tả",
-    "descriptionHelper": "Hỗ trợ Markdown.",
     "descriptionPlaceholder": "Chuyện gì đã xảy ra, và bạn mong đợi điều gì?",
     "filedForYou": "Góp ý của bạn sẽ được gửi kèm tên của bạn.",
     "includePage": "Đính kèm trang tôi đang xem ({pathname})",

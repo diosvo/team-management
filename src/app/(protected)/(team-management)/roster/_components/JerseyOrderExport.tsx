@@ -142,8 +142,6 @@ function JerseyOrderDialog({
 
   return (
     <Dialog.Shell
-      lazyMount
-      unmountOnExit
       trigger={
         <Dialog.Trigger asChild>
           <Button variant="outline">

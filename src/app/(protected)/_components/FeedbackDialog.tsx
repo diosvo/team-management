@@ -1,5 +1,3 @@
-'use client';
-
 import { useState, useTransition } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { usePathname } from 'next/navigation';
@@ -33,10 +31,6 @@ import {
   type FeedbackFormSchemaValues,
 } from '@/schemas/feedback';
 
-/**
- * Collects the gist of a report and files it as a GitHub issue with the app's
- * token, so reporters do not need a GitHub account.
- */
 type FeedbackDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -88,8 +82,6 @@ export default function FeedbackDialog({
 
   return (
     <Dialog.Shell
-      lazyMount
-      unmountOnExit
       open={open}
       onOpenChange={({ open }) => onOpenChange(open)}
       onSubmit={handleSubmit(onSend)}
@@ -147,7 +139,6 @@ export default function FeedbackDialog({
           <Field
             required
             label={t('description')}
-            helperText={t('descriptionHelper')}
             invalid={!!errors.description}
             errorText={errors.description?.message}
           >

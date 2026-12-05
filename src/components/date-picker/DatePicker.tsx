@@ -63,16 +63,16 @@ export default function DatePicker({
 }: DatePickerProps) {
   // `undefined` outside a `<Field>` - the context is registered non-strict.
   const field = useFieldContext() as
-    ReturnType<typeof useFieldContext> | undefined;
+    | ReturnType<typeof useFieldContext>
+    | undefined;
 
   const locale = useLocale();
   const day = parseIsoDay(value);
 
   return (
     <ChakraDatePicker.Root
-      // Closed pickers skip rendering the calendar (and recompute presets on open).
+      // The calendar renders on first open, not with the page.
       lazyMount
-      unmountOnExit
       width={width}
       flexShrink={0}
       locale={INTL_LOCALE[locale]}
