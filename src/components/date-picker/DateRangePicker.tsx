@@ -106,9 +106,8 @@ export function DateRangePicker({
 
   return (
     <ChakraDatePicker.Root
-      // Closed pickers skip rendering the calendar (and recompute presets on open).
+      // The calendar renders on first open, not with the page.
       lazyMount
-      unmountOnExit
       selectionMode={selection}
       width={width}
       flexShrink={{ base: 1, sm: 0 }}

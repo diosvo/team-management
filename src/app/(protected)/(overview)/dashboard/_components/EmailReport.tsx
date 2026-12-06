@@ -1,22 +1,14 @@
-'use client';
-
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
-import {
-  Button,
-  CloseButton,
-  Dialog,
-  HStack,
-  Portal,
-  Span,
-} from '@chakra-ui/react';
+import { Button, HStack, Span } from '@chakra-ui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Base64 } from 'js-base64';
 
 import { formatDateRange } from '@/utils/datetime';
 
 import { getReportRecipients, sendReportEmail } from '@/actions/report';
+import { Dialog } from '@/components/Dialog';
 import { SearchableSelectField } from '@/components/SearchableSelect';
 import { toaster } from '@/components/ui/toaster';
 import {
@@ -107,61 +99,50 @@ export default function EmailReport({
   };
 
   return (
-    <Dialog.Root
+    <Dialog.Shell
       open={open}
       onOpenChange={({ open }) => onOpenChange(open)}
       onExitComplete={() => reset()}
+      onSubmit={handleSubmit(onSubmit)}
+      title={t('title')}
     >
-      <Portal>
-        <Dialog.Backdrop />
-        <Dialog.Positioner as="form" onSubmit={handleSubmit(onSubmit)}>
-          <Dialog.Content>
-            <Dialog.Header>
-              <Dialog.Title>{t('title')}</Dialog.Title>
-            </Dialog.Header>
-            <Dialog.Body>
-              <SearchableSelectField
-                multiple
-                name="recipients"
-                label="recipients"
-                control={control}
-                action={getReportRecipients}
-                itemToValue={({ email }) => email}
-                itemToString={({ name }) => name}
-                renderItem={({ name, email }) => (
-                  <HStack>
-                    {name}{' '}
-                    <Span fontSize="sm" color="GrayText">
-                      &lt;{email}&gt;
-                    </Span>
-                  </HStack>
-                )}
-                fieldProps={{
-                  helperText: noRecipients
-                    ? t('noRecipients')
-                    : t('helper', {
-                        period: formattedPeriod,
-                        count: recipients.length,
-                      }),
-                }}
-              />
-            </Dialog.Body>
-            <Dialog.Footer>
-              <Button
-                type="submit"
-                disabled={sending || recipients.length === 0}
-                loading={sending}
-                loadingText={t('sending')}
-              >
-                {t('submit')}
-              </Button>
-            </Dialog.Footer>
-            <Dialog.CloseTrigger asChild>
-              <CloseButton size="sm" />
-            </Dialog.CloseTrigger>
-          </Dialog.Content>
-        </Dialog.Positioner>
-      </Portal>
-    </Dialog.Root>
+      <Dialog.Body>
+        <SearchableSelectField
+          multiple
+          name="recipients"
+          label="recipients"
+          control={control}
+          action={getReportRecipients}
+          itemToValue={({ email }) => email}
+          itemToString={({ name }) => name}
+          renderItem={({ name, email }) => (
+            <HStack>
+              {name}{' '}
+              <Span fontSize="sm" color="GrayText">
+                &lt;{email}&gt;
+              </Span>
+            </HStack>
+          )}
+          fieldProps={{
+            helperText: noRecipients
+              ? t('noRecipients')
+              : t('helper', {
+                  period: formattedPeriod,
+                  count: recipients.length,
+                }),
+          }}
+        />
+      </Dialog.Body>
+      <Dialog.Footer>
+        <Button
+          type="submit"
+          disabled={sending || recipients.length === 0}
+          loading={sending}
+          loadingText={t('sending')}
+        >
+          {t('submit')}
+        </Button>
+      </Dialog.Footer>
+    </Dialog.Shell>
   );
 }

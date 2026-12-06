@@ -11,7 +11,6 @@
   },
   "feedback": {
     "description": "Description",
-    "descriptionHelper": "Markdown is supported.",
     "descriptionPlaceholder": "What happened, and what did you expect?",
     "filedForYou": "Your report is filed for you, with your name attached.",
     "includePage": "Include the page I am on ({pathname})",

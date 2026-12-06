@@ -9,6 +9,7 @@ import {
   LocaleProvider,
   type SystemStyleObject,
 } from '@chakra-ui/react';
+import { dialogAnatomy } from '@chakra-ui/react/anatomy';
 import createCache from '@emotion/cache';
 import { CacheProvider } from '@emotion/react';
 
@@ -70,6 +71,19 @@ const system = createSystem(defaultConfig, {
     recipes: {
       // Also covers IconButton, which shares the button recipe.
       button: { variants: { size: RESPONSIVE_BUTTON_SIZES } },
+    },
+    slotRecipes: {
+      // Responsive dialog width: `sm` (384px) on phones, `lg` (512px) from tablet up.
+      dialog: {
+        slots: dialogAnatomy.keys(),
+        base: { positioner: { px: 4 } },
+        variants: {
+          size: {
+            md: { content: { maxW: { base: 'sm', md: 'lg' } } },
+            full: { positioner: { px: 0 } },
+          },
+        },
+      },
     },
     /** Text roles per device (phone, `md`, `lg`); prefer over `fontSize`. */
     textStyles: {

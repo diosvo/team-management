@@ -6,7 +6,6 @@ import {
   Button,
   createListCollection,
   createOverlay,
-  Dialog,
   HStack,
   IconButton,
   List,
@@ -27,8 +26,8 @@ import {
 import type { Option } from '@/utils/type';
 
 import { getReportRecipients, upsertReportSchedule } from '@/actions/report';
+import { Dialog } from '@/components/Dialog';
 import SearchableSelect from '@/components/SearchableSelect';
-import { CloseButton } from '@/components/ui/close-button';
 import { Field } from '@/components/ui/field';
 import { toaster } from '@/components/ui/toaster';
 import type { ReportSchedule } from '@/drizzle/schema';
@@ -176,126 +175,103 @@ export const UpsertReportSchedule = createOverlay<UpsertProps>(
     };
 
     return (
-      <Dialog.Root size={{ base: 'xs', md: 'md' }} {...rest}>
-        <Portal>
-          <Dialog.Backdrop />
-          <Dialog.Positioner>
-            <Dialog.Content>
-              <Dialog.CloseTrigger asChild>
-                <CloseButton />
-              </Dialog.CloseTrigger>
-              <Dialog.Header>
-                <Dialog.Title>
-                  {action === 'Update' ? t('updateTitle') : t('addTitle')}
-                </Dialog.Title>
-              </Dialog.Header>
-              <Dialog.Body>
-                <VStack alignItems="stretch" gap={4}>
-                  <SelectField
-                    label={t('report')}
-                    collection={intervalCollection}
-                    value={interval}
-                    placeholder={t('reportPlaceholder')}
-                    disabled={isPending}
-                    onChange={setInterval}
+      <Dialog.Shell
+        {...rest}
+        title={action === 'Update' ? t('updateTitle') : t('addTitle')}
+      >
+        <Dialog.Body>
+          <VStack alignItems="stretch" gap={4}>
+            <SelectField
+              label={t('report')}
+              collection={intervalCollection}
+              value={interval}
+              placeholder={t('reportPlaceholder')}
+              disabled={isPending}
+              onChange={setInterval}
+            />
+
+            <Text textStyle="caption" color="fg.muted">
+              {t('timing')}
+            </Text>
+
+            <Field
+              required
+              label={members.length === 0 ? t('recipients') : ''}
+              invalid={!parsed.success && recipients.length === 0}
+              errorText="recipientsRequired"
+            >
+              {members.length === 0 ? (
+                <Text textStyle="caption" color="fg.muted">
+                  {t('noMembers')}
+                </Text>
+              ) : (
+                <VStack alignItems="stretch" gap={3} width="full">
+                  <SearchableSelect
+                    multiple
+                    label="recipients"
+                    value={selectedMembers}
+                    action={getReportRecipients}
+                    itemToValue={({ email }) => email}
+                    itemToString={({ name }) => name}
+                    onChange={(items) =>
+                      setRecipients(items.map(({ email }) => email))
+                    }
+                    renderItem={({ name, email }) => (
+                      <HStack minWidth={0}>
+                        {name}{' '}
+                        <Span textStyle="secondary" color="GrayText" truncate>
+                          &lt;{email}&gt;
+                        </Span>
+                      </HStack>
+                    )}
                   />
 
-                  <Text textStyle="caption" color="fg.muted">
-                    {t('timing')}
-                  </Text>
-
-                  <Field
-                    required
-                    label={members.length === 0 ? t('recipients') : ''}
-                    invalid={!parsed.success && recipients.length === 0}
-                    errorText="recipientsRequired"
-                  >
-                    {members.length === 0 ? (
-                      <Text textStyle="caption" color="fg.muted">
-                        {t('noMembers')}
-                      </Text>
-                    ) : (
-                      <VStack alignItems="stretch" gap={3} width="full">
-                        <SearchableSelect
-                          multiple
-                          label="recipients"
-                          value={selectedMembers}
-                          action={getReportRecipients}
-                          itemToValue={({ email }) => email}
-                          itemToString={({ name }) => name}
-                          onChange={(items) =>
-                            setRecipients(items.map(({ email }) => email))
-                          }
-                          renderItem={({ name, email }) => (
-                            <HStack minWidth={0}>
-                              {name}{' '}
-                              <Span
-                                textStyle="secondary"
-                                color="GrayText"
-                                truncate
-                              >
-                                &lt;{email}&gt;
-                              </Span>
-                            </HStack>
-                          )}
-                        />
-
-                        {selectedMembers.length > 0 && (
-                          <List.Root overflowY="auto" as="ol">
-                            {selectedMembers.map((member) => (
-                              <List.Item
-                                key={member.id}
-                                display="flex"
-                                alignItems="center"
-                                justifyContent="space-between"
-                                gap={2}
-                              >
-                                <Span
-                                  textStyle="secondary"
-                                  minWidth={0}
-                                  truncate
-                                >
-                                  {member.name}{' '}
-                                  <Span color="GrayText">
-                                    &lt;{member.email}&gt;
-                                  </Span>
-                                </Span>
-                                <IconButton
-                                  size="2xs"
-                                  variant="ghost"
-                                  colorPalette="red"
-                                  aria-label={t('remove', {
-                                    name: member.name,
-                                  })}
-                                  disabled={isPending}
-                                  onClick={() => removeRecipient(member.email)}
-                                >
-                                  <X />
-                                </IconButton>
-                              </List.Item>
-                            ))}
-                          </List.Root>
-                        )}
-                      </VStack>
-                    )}
-                  </Field>
+                  {selectedMembers.length > 0 && (
+                    <List.Root overflowY="auto" as="ol">
+                      {selectedMembers.map((member) => (
+                        <List.Item
+                          key={member.id}
+                          display="flex"
+                          alignItems="center"
+                          justifyContent="space-between"
+                          gap={2}
+                        >
+                          <Span textStyle="secondary" minWidth={0} truncate>
+                            {member.name}{' '}
+                            <Span color="GrayText">&lt;{member.email}&gt;</Span>
+                          </Span>
+                          <IconButton
+                            size="2xs"
+                            variant="ghost"
+                            colorPalette="red"
+                            aria-label={t('remove', {
+                              name: member.name,
+                            })}
+                            disabled={isPending}
+                            onClick={() => removeRecipient(member.email)}
+                          >
+                            <X />
+                          </IconButton>
+                        </List.Item>
+                      ))}
+                    </List.Root>
+                  )}
                 </VStack>
-              </Dialog.Body>
-              <Dialog.Footer>
-                <Button
-                  loadingText={t('savingButton')}
-                  loading={isPending}
-                  disabled={!parsed.success}
-                  onClick={() => parsed.success && onSubmit(parsed.data)}
-                >
-                  <Save />{' '}
-                  {action === 'Update' ? tCommon('update') : tCommon('add')}
-                </Button>
-              </Dialog.Footer>
-            </Dialog.Content>
-          </Dialog.Positioner>
-        </Portal>
-      </Dialog.Root>
+              )}
+            </Field>
+          </VStack>
+        </Dialog.Body>
+        <Dialog.Footer>
+          <Button
+            loadingText={t('savingButton')}
+            loading={isPending}
+            disabled={!parsed.success}
+            onClick={() => parsed.success && onSubmit(parsed.data)}
+          >
+            <Save /> {action === 'Update' ? tCommon('update') : tCommon('add')}
+          </Button>
+        </Dialog.Footer>
+      </Dialog.Shell>
     );
   },
 );

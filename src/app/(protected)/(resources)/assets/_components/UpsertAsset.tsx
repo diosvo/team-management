@@ -7,9 +7,7 @@ import { useTranslations } from 'next-intl';
 import {
   Button,
   createOverlay,
-  Dialog,
   Input,
-  Portal,
   SimpleGrid,
   Skeleton,
 } from '@chakra-ui/react';
@@ -28,8 +26,8 @@ import { getDefaults, onError } from '@/lib/zod';
 
 import { upsertAsset } from '@/actions/asset';
 import { DatePickerField } from '@/components/date-picker/DatePicker';
+import { Dialog } from '@/components/Dialog';
 import RadioGroupField from '@/components/RadioGroupField';
-import { CloseButton } from '@/components/ui/close-button';
 import { Field } from '@/components/ui/field';
 import {
   NumberInputField,
@@ -101,123 +99,112 @@ export const UpsertAsset = createOverlay(({ action, item, ...rest }) => {
   };
 
   return (
-    <Dialog.Root size={{ base: 'xs', md: 'md' }} {...rest}>
-      <Portal>
-        <Dialog.Backdrop />
-        <Dialog.Positioner as="form" onSubmit={handleSubmit(onSubmit, onError)}>
-          <Dialog.Content>
-            <Dialog.CloseTrigger asChild>
-              <CloseButton />
-            </Dialog.CloseTrigger>
-            <Dialog.Header>
-              <Dialog.Title>
-                {action === 'Add' ? t('addTitle') : t('updateTitle')}
-              </Dialog.Title>
-            </Dialog.Header>
-            <Dialog.Body>
-              <SimpleGrid columns={{ base: 1, sm: 2 }} gap={4}>
-                <Field
-                  required
-                  label={t('name')}
-                  invalid={!!errors.name}
-                  errorText={errors.name?.message}
+    <Dialog.Shell
+      {...rest}
+      onSubmit={handleSubmit(onSubmit, onError)}
+      title={action === 'Add' ? t('addTitle') : t('updateTitle')}
+    >
+      <Dialog.Body>
+        <SimpleGrid columns={{ base: 1, sm: 2 }} gap={4}>
+          <Field
+            required
+            label={t('name')}
+            invalid={!!errors.name}
+            errorText={errors.name?.message}
+          >
+            <Input
+              placeholder={t('namePlaceholder')}
+              disabled={isPending}
+              {...register('name')}
+            />
+          </Field>
+          <Field
+            required
+            label={t('quantity')}
+            invalid={!!errors.quantity}
+            errorText={errors.quantity?.message}
+          >
+            <Controller
+              name="quantity"
+              control={control}
+              render={({ field }) => (
+                <NumberInputRoot
+                  width="full"
+                  disabled={field.disabled}
+                  name={field.name}
+                  value={String(field.value)}
+                  onValueChange={({ value }) => field.onChange(value)}
                 >
-                  <Input
-                    placeholder={t('namePlaceholder')}
-                    disabled={isPending}
-                    {...register('name')}
-                  />
-                </Field>
-                <Field
-                  required
-                  label={t('quantity')}
-                  invalid={!!errors.quantity}
-                  errorText={errors.quantity?.message}
-                >
-                  <Controller
-                    name="quantity"
-                    control={control}
-                    render={({ field }) => (
-                      <NumberInputRoot
-                        width="full"
-                        disabled={field.disabled}
-                        name={field.name}
-                        value={String(field.value)}
-                        onValueChange={({ value }) => field.onChange(value)}
-                      >
-                        <NumberInputField onBlur={field.onBlur} />
-                      </NumberInputRoot>
-                    )}
-                  />
-                </Field>
-                <Field label={t('acquiredDate')}>
-                  <DatePickerField
-                    control={control}
-                    name="acquired_date"
-                    min={ESTABLISHED_DATE}
-                    max={CURRENT_DATE}
-                  />
-                </Field>
-                <OnePlayerSelection
-                  control={control}
-                  name="assigned_to"
-                  label="owner"
-                />
-              </SimpleGrid>
-              <RadioGroupField
-                control={control}
-                name="category"
-                legend={t('category')}
-                options={categoryOptions}
-                colorPalette="red"
-                marginBlock={4}
+                  <NumberInputField onBlur={field.onBlur} />
+                </NumberInputRoot>
+              )}
+            />
+          </Field>
+          <Field label={t('acquiredDate')}>
+            <DatePickerField
+              control={control}
+              name="acquired_date"
+              min={ESTABLISHED_DATE}
+              max={CURRENT_DATE}
+            />
+          </Field>
+          <OnePlayerSelection
+            control={control}
+            name="assigned_to"
+            label="owner"
+          />
+        </SimpleGrid>
+        <RadioGroupField
+          control={control}
+          name="category"
+          legend={t('category')}
+          options={categoryOptions}
+          colorPalette="red"
+          marginBlock={4}
+        />
+        <RadioGroupField
+          control={control}
+          name="condition"
+          legend={t('condition')}
+          options={conditionOptions}
+          colorPalette="green"
+          isHidden={({ value }) =>
+            action === 'Add' && value === AssetCondition.OBSOLETE
+          }
+        />
+        <Field
+          label={t('note')}
+          invalid={!!errors.note}
+          errorText={errors.note?.message}
+          marginTop={4}
+        >
+          <Controller
+            name="note"
+            control={control}
+            render={({ field }) => (
+              <RichTextInput
+                width="full"
+                toolbar="inline"
+                limit={NOTE_LIMIT}
+                disabled={field.disabled || isPending}
+                value={field.value ?? ''}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
               />
-              <RadioGroupField
-                control={control}
-                name="condition"
-                legend={t('condition')}
-                options={conditionOptions}
-                colorPalette="green"
-                isHidden={({ value }) =>
-                  action === 'Add' && value === AssetCondition.OBSOLETE
-                }
-              />
-              <Field
-                label={t('note')}
-                invalid={!!errors.note}
-                errorText={errors.note?.message}
-                marginTop={4}
-              >
-                <Controller
-                  name="note"
-                  control={control}
-                  render={({ field }) => (
-                    <RichTextInput
-                      width="full"
-                      toolbar="inline"
-                      limit={NOTE_LIMIT}
-                      disabled={field.disabled || isPending}
-                      value={field.value ?? ''}
-                      onChange={field.onChange}
-                      onBlur={field.onBlur}
-                    />
-                  )}
-                />
-              </Field>
-            </Dialog.Body>
-            <Dialog.Footer>
-              <Button
-                type="submit"
-                loadingText={t('saving')}
-                loading={isPending}
-                disabled={!isDirty || isPending}
-              >
-                <Save /> {action === 'Add' ? tCommon('add') : tCommon('update')}
-              </Button>
-            </Dialog.Footer>
-          </Dialog.Content>
-        </Dialog.Positioner>
-      </Portal>
-    </Dialog.Root>
+            )}
+          />
+        </Field>
+      </Dialog.Body>
+      <Dialog.Footer>
+        <Button
+          type="submit"
+          loadingText={t('saving')}
+          loading={isPending}
+          disabled={!isDirty || isPending}
+        >
+          <Save /> {action === 'Add' ? tCommon('add') : tCommon('update')}
+        </Button>
+      </Dialog.Footer>
+    </Dialog.Shell>
   );
 });

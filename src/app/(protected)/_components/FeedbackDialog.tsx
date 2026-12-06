@@ -1,15 +1,11 @@
-'use client';
-
 import { useState, useTransition } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
   Button,
-  Dialog,
   HStack,
   Input,
-  Portal,
   Text,
   Textarea,
   VStack,
@@ -24,7 +20,7 @@ import {
 } from '@/utils/constants';
 
 import { submitFeedback } from '@/actions/feedback';
-import { CloseButton } from '@/components/ui/close-button';
+import { Dialog } from '@/components/Dialog';
 import { Field } from '@/components/ui/field';
 import { Radio, RadioGroup } from '@/components/ui/radio';
 import { Switch } from '@/components/ui/switch';
@@ -35,10 +31,6 @@ import {
   type FeedbackFormSchemaValues,
 } from '@/schemas/feedback';
 
-/**
- * Collects the gist of a report and files it as a GitHub issue with the app's
- * token, so reporters do not need a GitHub account.
- */
 type FeedbackDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -89,109 +81,94 @@ export default function FeedbackDialog({
   };
 
   return (
-    <Dialog.Root
-      lazyMount
-      unmountOnExit
+    <Dialog.Shell
       open={open}
-      size="lg"
       onOpenChange={({ open }) => onOpenChange(open)}
+      onSubmit={handleSubmit(onSend)}
+      title={t('title')}
     >
-      <Portal>
-        <Dialog.Backdrop />
-        <Dialog.Positioner as="form" onSubmit={handleSubmit(onSend)}>
-          <Dialog.Content>
-            <Dialog.CloseTrigger asChild>
-              <CloseButton />
-            </Dialog.CloseTrigger>
-            <Dialog.Header>
-              <Dialog.Title>{t('title')}</Dialog.Title>
-            </Dialog.Header>
-            <Dialog.Body>
-              <VStack alignItems="stretch" gap={4}>
-                <Controller
-                  name="type"
-                  control={control}
-                  render={({ field }) => (
-                    <Field
-                      required
-                      label={t('type')}
-                      invalid={!!errors.type}
-                      errorText={errors.type?.message}
-                    >
-                      <RadioGroup
-                        size="sm"
-                        name={field.name}
-                        value={field.value}
-                        onValueChange={({ value }) => field.onChange(value)}
-                      >
-                        <HStack gap={4}>
-                          {FEEDBACK_TYPE_KEYS.map((type) => (
-                            <Tooltip
-                              key={type}
-                              content={tEnums(`feedbackTypeHint.${type}`)}
-                            >
-                              <Radio value={type} onBlur={field.onBlur}>
-                                {tEnums(`feedbackType.${type}`)}
-                              </Radio>
-                            </Tooltip>
-                          ))}
-                        </HStack>
-                      </RadioGroup>
-                    </Field>
-                  )}
-                />
-
-                <Field
-                  required
-                  label={t('titleLabel')}
-                  invalid={!!errors.title}
-                  errorText={errors.title?.message}
-                >
-                  <Input
-                    autoFocus
-                    maxLength={FEEDBACK_TITLE_LIMIT}
-                    placeholder={t('titlePlaceholder')}
-                    {...register('title')}
-                  />
-                </Field>
-
-                <Field
-                  required
-                  label={t('description')}
-                  helperText={t('descriptionHelper')}
-                  invalid={!!errors.description}
-                  errorText={errors.description?.message}
-                >
-                  <Textarea
-                    autoresize
-                    rows={5}
-                    maxLength={FEEDBACK_DESCRIPTION_LIMIT}
-                    placeholder={t('descriptionPlaceholder')}
-                    {...register('description')}
-                  />
-                </Field>
-
-                <Switch
+      <Dialog.Body>
+        <VStack alignItems="stretch" gap={4}>
+          <Controller
+            name="type"
+            control={control}
+            render={({ field }) => (
+              <Field
+                required
+                label={t('type')}
+                invalid={!!errors.type}
+                errorText={errors.type?.message}
+              >
+                <RadioGroup
                   size="sm"
-                  checked={sharePage}
-                  onCheckedChange={({ checked }) => setSharePage(checked)}
+                  name={field.name}
+                  value={field.value}
+                  onValueChange={({ value }) => field.onChange(value)}
                 >
-                  {t('includePage', { pathname })}
-                </Switch>
+                  <HStack gap={4}>
+                    {FEEDBACK_TYPE_KEYS.map((type) => (
+                      <Tooltip
+                        key={type}
+                        content={tEnums(`feedbackTypeHint.${type}`)}
+                      >
+                        <Radio value={type} onBlur={field.onBlur}>
+                          {tEnums(`feedbackType.${type}`)}
+                        </Radio>
+                      </Tooltip>
+                    ))}
+                  </HStack>
+                </RadioGroup>
+              </Field>
+            )}
+          />
 
-                <Text fontSize="sm" color="GrayText">
-                  {t('filedForYou')}
-                </Text>
-              </VStack>
-            </Dialog.Body>
-            <Dialog.Footer>
-              <Button type="submit" loading={isPending} disabled={!isValid}>
-                {t('send')} <Send />
-              </Button>
-            </Dialog.Footer>
-          </Dialog.Content>
-        </Dialog.Positioner>
-      </Portal>
-    </Dialog.Root>
+          <Field
+            required
+            label={t('titleLabel')}
+            invalid={!!errors.title}
+            errorText={errors.title?.message}
+          >
+            <Input
+              autoFocus
+              maxLength={FEEDBACK_TITLE_LIMIT}
+              placeholder={t('titlePlaceholder')}
+              {...register('title')}
+            />
+          </Field>
+
+          <Field
+            required
+            label={t('description')}
+            invalid={!!errors.description}
+            errorText={errors.description?.message}
+          >
+            <Textarea
+              autoresize
+              rows={5}
+              maxLength={FEEDBACK_DESCRIPTION_LIMIT}
+              placeholder={t('descriptionPlaceholder')}
+              {...register('description')}
+            />
+          </Field>
+
+          <Switch
+            size="sm"
+            checked={sharePage}
+            onCheckedChange={({ checked }) => setSharePage(checked)}
+          >
+            {t('includePage', { pathname })}
+          </Switch>
+
+          <Text fontSize="sm" color="GrayText">
+            {t('filedForYou')}
+          </Text>
+        </VStack>
+      </Dialog.Body>
+      <Dialog.Footer>
+        <Button type="submit" loading={isPending} disabled={!isValid}>
+          {t('send')} <Send />
+        </Button>
+      </Dialog.Footer>
+    </Dialog.Shell>
   );
 }
