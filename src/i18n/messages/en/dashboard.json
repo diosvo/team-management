@@ -22,7 +22,6 @@
     "title": "Attendance Rate Trend"
   },
   "emailReport": {
-    "downloadFailed": "Download failed",
     "failed": "Email failed",
     "helper": "The {period} report will be emailed to {count, plural, one {# recipient} other {# recipients}}.",
     "noRecipients": "No recipients selected. Please select at least one.",
@@ -34,11 +33,7 @@
     "unknownError": "An unknown error occurred."
   },
   "filters": {
-    "download": "Download",
-    "downloadFailed": "Download failed",
-    "exportReport": "Export Report",
-    "generating": "Generating...",
-    "sendTo": "Send To..."
+    "emailReport": "Email Report"
   },
   "matchesRate": {
     "description": "Performance in league vs friendly matches",

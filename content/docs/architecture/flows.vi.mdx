@@ -71,32 +71,34 @@ sequenceDiagram
 `}
 />
 
-## Tải PDF Bảng tổng quan
+## Gửi PDF Bảng tổng quan qua email
 
-Bấm **Dashboard → Actions → Download** để xuất đúng khoảng ngày đang xem.
+Bấm **Dashboard → Email Report** để gửi khoảng ngày đang xem cho thành viên
+trong đội.
 
 <Mermaid
   chart={`
 sequenceDiagram
     autonumber
     actor U as Người dùng trên /dashboard
-    participant R as POST /api/reports/dashboard
+    participant A as sendReportEmail
     participant C as Chromium headless
     participant D as Trang /dashboard
-    U->>R: { from, to, filename }
-    R->>R: verifySession(), tạo nhãn Duration
-    R->>C: khởi chạy, gửi kèm cookie phiên
+    participant M as Resend
+    U->>A: { from, to, recipients }
+    A->>A: withAuth, kiểm tra dữ liệu, chỉ giữ thành viên trong đội
+    A->>C: renderReportPdf, gửi kèm cookie phiên
     C->>D: mở dashboardPath(range)
     D-->>C: lưới đã render
-    C->>C: chỉ giữ #reports-dashboard, page.pdf()
-    R-->>U: file đính kèm application/pdf
+    C-->>A: PDF
+    A->>M: nội dung AnalyticsReport + file PDF đính kèm
 `}
 />
 
 - `Duration:` được tính bằng `formatDateRange` trên server, nên luôn khớp
   khoảng ngày đã render.
+- Trình duyệt không bao giờ gửi nội dung email hay file PDF.
 - Không lưu lại gì cả.
-- **Send to...** gửi chính file PDF đó qua email bằng Resend.
 
 ## Báo cáo theo lịch
 

@@ -3,7 +3,6 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
 import { Button, HStack, Span } from '@chakra-ui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Base64 } from 'js-base64';
 
 import { formatDateRange } from '@/utils/datetime';
 
@@ -17,19 +16,15 @@ import {
 } from '@/schemas/report';
 import type { DateRange } from '@/types/common';
 
-import AnalyticsReport from '../../reports/_components/AnalyticsReport';
-
 type EmailReportProps = {
   open: boolean;
   range: DateRange;
-  filename: string;
   onOpenChange: (open: boolean) => void;
 };
 
 export default function EmailReport({
   open,
   range,
-  filename,
   onOpenChange,
 }: EmailReportProps) {
   const t = useTranslations('dashboard.emailReport');
@@ -48,37 +43,16 @@ export default function EmailReport({
     setSending(true);
 
     try {
-      const response = await fetch('/api/reports/dashboard', {
-        method: 'POST',
-        body: JSON.stringify({ ...range, filename }),
+      // The server renders the PDF and only mails members of the team
+      const { success, message } = await sendReportEmail({
+        ...range,
+        recipients,
       });
 
-      if (!response.ok) {
-        const { error } = await response.json();
-        toaster.error({
-          title: t('downloadFailed'),
-          description: error,
-        });
+      if (!success) {
+        toaster.error({ title: t('failed'), description: message });
         return;
       }
-
-      const content = Base64.fromUint8Array(
-        new Uint8Array(await response.arrayBuffer()),
-      );
-
-      await sendReportEmail({
-        to: recipients,
-        subject: 'Analytics Overview Report',
-        html: AnalyticsReport({
-          period: formattedPeriod,
-        }),
-        attachments: [
-          {
-            content,
-            filename,
-          },
-        ],
-      });
 
       toaster.success({
         title: t('sent'),

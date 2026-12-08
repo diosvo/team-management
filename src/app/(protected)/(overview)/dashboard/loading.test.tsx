@@ -8,7 +8,7 @@ describe('DashboardLoading', () => {
 
     expect(screen.getByText('Analytics')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: /export report/i }),
+      screen.getByRole('button', { name: /email report/i }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /this year/i }),

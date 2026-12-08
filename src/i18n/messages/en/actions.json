@@ -79,10 +79,13 @@
     "updated": "Updated match successfully"
   },
   "report": {
+    "emailSent": "Report emailed to {count} recipient(s)",
     "generated": "Report generated successfully",
     "generateFailed": "Failed to generate report",
+    "invalidRequest": "Invalid request",
     "missingHeaders": "Missing request headers required for report generation",
     "notAuthenticated": "User not authenticated",
+    "noTeamRecipients": "Pick at least one member of your team",
     "scheduleAdded": "Added report schedule successfully",
     "scheduleDisabled": "Schedule disabled successfully",
     "scheduleEnabled": "Schedule enabled successfully",

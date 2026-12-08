@@ -79,10 +79,13 @@
     "updated": "Đã cập nhật trận đấu"
   },
   "report": {
+    "emailSent": "Đã gửi báo cáo cho {count} người nhận",
     "generated": "Đã tạo báo cáo",
     "generateFailed": "Không thể tạo báo cáo",
+    "invalidRequest": "Yêu cầu không hợp lệ",
     "missingHeaders": "Thiếu thông tin yêu cầu để tạo báo cáo",
     "notAuthenticated": "Bạn chưa đăng nhập",
+    "noTeamRecipients": "Hãy chọn ít nhất một thành viên trong đội",
     "scheduleAdded": "Đã thêm lịch gửi báo cáo",
     "scheduleDisabled": "Đã tắt lịch gửi báo cáo",
     "scheduleEnabled": "Đã bật lịch gửi báo cáo",

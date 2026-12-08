@@ -21,10 +21,10 @@ description: Landing page with team analytics for a chosen date range, exportabl
 <PermissionMatrix resource="dashboard" />
 
 - Every role can view.
-- Export and email do **not** check the `reports` resource:
-  - `POST /api/reports/dashboard` only needs a session (`verifySession`).
-  - `getReportRecipients` / `sendReportEmail` are plain `withAuth` actions.
-- So anyone who sees the dashboard can export or email it.
+- Emailing does **not** check the `reports` resource: `getReportRecipients` /
+  `sendReportEmail` are `withAuth` actions.
+- So anyone who sees the dashboard can email it, but only to members of their
+  own team.
 
 ## Layout
 
@@ -86,23 +86,15 @@ description: Landing page with team analytics for a chosen date range, exportabl
 
   </Step>
   <Step>
-    ### Download
-
-    - **Actions → Download** posts `{ from, to, filename }` to
-      `POST /api/reports/dashboard`.
-    - Saves `sgr-report-<period>.pdf`: `formatDateRange` digits joined by
-      dashes (e.g. `sgr-report-01-01-2026-31-12-2026.pdf`).
-    - Errors show a toast; nothing is stored.
-
-  </Step>
-  <Step>
-    ### Send to...
+    ### Email Report
 
     - `EmailReport` dialog: lazy, mounted only when opened.
     - Recipients come from `getReportRecipients`.
-    - Posts `{ from, to, filename }` to the same route; base64-encodes the PDF.
-    - `sendReportEmail` sends it as a Resend attachment with the
-      `AnalyticsReport` HTML body.
+    - Calls `sendReportEmail({ from, to, recipients })`; the client sends no
+      email body or file.
+    - The action drops anyone outside the caller's team, renders the PDF with
+      `renderReportPdf` and sends it as a Resend attachment
+      (`sgr-report-<from>-<to>.pdf`) with the `AnalyticsReport` HTML body.
 
   </Step>
 </Steps>
@@ -131,24 +123,22 @@ description: Landing page with team analytics for a chosen date range, exportabl
 <Mermaid
   chart={`
 flowchart LR
-    A["Download / Send to..."] --> B["POST /api/reports/dashboard<br/>{ from, to, filename }"]
-    B --> C["verifySession"]
+    A["Email Report"] --> B["sendReportEmail<br/>{ from, to, recipients }"]
+    B --> C["withAuth, team members only"]
     C --> D["Chromium via puppeteer-core<br/>cookies forwarded, 1200px viewport"]
     D --> E["goto dashboardPath(range)<br/>/dashboard?from=…&to=…<br/>wait #reports-dashboard, skeletons clear"]
     E --> F["Replace body with title + meta + grid<br/>force 2 columns"]
-    F --> G["page.pdf → stream as attachment"]
+    F --> G["page.pdf → Resend attachment"]
 `}
 />
 
 - **Browser.** `getBrowser()`: system Chrome in dev; `@sparticuz/chromium-min`
   in production, binary from `CHROMIUM_PACK_URL`.
-- **Lifetime.** Route `maxDuration` is 30 s; browser closed in `finally`.
+- **Lifetime.** The browser is closed in `finally`.
 - **Waits.** `#reports-dashboard` must appear within 3 s.
 - **Skeletons.** Waiting for `.chakra-skeleton` to clear is best effort (5 s,
   timeout swallowed); empty dashboards show empty states, not skeletons.
 - **Page.** 210 mm wide, as tall as the body, `printBackground`.
-- **Response.** `application/pdf` with
-  `Content-Disposition: attachment; filename=...`.
 
 <Callout type="info" title="The range travels with the request">
 
@@ -199,21 +189,18 @@ Server actions in `src/actions/analytics.ts` and `src/actions/report.ts`, all
       description: 'Top 5 reasons behind absent/late marks, with share.',
       required: true,
     },
-    'getReportRecipients() / sendReportEmail(payload)': {
-      type: 'Array<{ id, name, email, role }> / void',
-      description:
-        'Caller’s team members (empty without a team); thin wrapper over Resend sendEmail.',
+    'getReportRecipients()': {
+      type: 'Array<{ id, name, email, role }>',
+      description: 'Caller’s team members (empty without a team).',
       required: true,
     },
-    'POST /api/reports/dashboard': {
-      type: 'application/pdf',
+    'sendReportEmail({ from, to, recipients })': {
+      type: 'Response',
       description: (
         <ul>
-          <li>
-            Body <code>{'{ from, to, filename }'}</code>.
-          </li>
-          <li>401 without a session.</li>
-          <li>500 with a generic message outside development.</li>
+          <li>Validates the window and 1–50 recipient emails.</li>
+          <li>Sends only to members of the caller’s team.</li>
+          <li>Renders the PDF on the server; generic error on failure.</li>
         </ul>
       ),
       required: true,
@@ -222,7 +209,7 @@ Server actions in `src/actions/analytics.ts` and `src/actions/report.ts`, all
 />
 
 <Callout type="info" title="Ad-hoc exports are not stored">
-  Download and Send to... never write to file storage or `report_history`.
+  Email Report never writes to file storage or `report_history`.
   Stored PDFs, schedules and delivery: [Reports](/docs/features/reports).
 </Callout>
 

@@ -23,10 +23,10 @@ description: 'Trang chủ sau khi đăng nhập: số liệu của đội theo k
 <PermissionMatrix resource="dashboard" />
 
 - Vai trò nào cũng xem được.
-- Xuất PDF và gửi email **không** kiểm tra resource `reports`:
-  - `POST /api/reports/dashboard` chỉ cần bạn đang đăng nhập (`verifySession`).
-  - `getReportRecipients` / `sendReportEmail` chỉ là action bọc `withAuth`.
-- Vì vậy, ai xem được Bảng tổng quan cũng xuất hoặc gửi email được.
+- Gửi email **không** kiểm tra resource `reports`: `getReportRecipients` /
+  `sendReportEmail` là action bọc `withAuth`.
+- Vì vậy, ai xem được Bảng tổng quan cũng gửi email được, nhưng chỉ tới thành
+  viên trong đội của mình.
 
 ## Bố cục
 
@@ -87,23 +87,15 @@ description: 'Trang chủ sau khi đăng nhập: số liệu của đội theo k
 
   </Step>
   <Step>
-    ### Tải PDF
-
-    - Bấm **Actions → Download**, app gửi `{ from, to, filename }` tới
-      `POST /api/reports/dashboard`.
-    - File lưu tên `sgr-report-<period>.pdf`: các chữ số của `formatDateRange`
-      nối bằng dấu gạch ngang (ví dụ `sgr-report-01-01-2026-31-12-2026.pdf`).
-    - Lỗi thì hiện toast; không lưu gì cả.
-
-  </Step>
-  <Step>
-    ### Gửi email (Send to...)
+    ### Gửi email (**Email Report**)
 
     - Hộp thoại `EmailReport` chỉ được tải khi bạn mở nó.
     - Danh sách người nhận lấy từ `getReportRecipients`.
-    - Gửi `{ from, to, filename }` tới cùng route đó; PDF được mã hóa base64.
-    - `sendReportEmail` gửi PDF làm file đính kèm qua Resend, nội dung email là
-      HTML `AnalyticsReport`.
+    - Gọi `sendReportEmail({ from, to, recipients })`; trình duyệt không gửi nội
+      dung email hay file nào.
+    - Action bỏ người nhận ngoài đội của bạn, render PDF bằng `renderReportPdf`
+      rồi gửi qua Resend làm file đính kèm (`sgr-report-<from>-<to>.pdf`), nội
+      dung email là HTML `AnalyticsReport`.
 
   </Step>
 </Steps>
@@ -132,25 +124,22 @@ description: 'Trang chủ sau khi đăng nhập: số liệu của đội theo k
 <Mermaid
   chart={`
 flowchart LR
-    A["Download / Send to..."] --> B["POST /api/reports/dashboard<br/>{ from, to, filename }"]
-    B --> C["verifySession"]
+    A["Email Report"] --> B["sendReportEmail<br/>{ from, to, recipients }"]
+    B --> C["withAuth, chỉ thành viên trong đội"]
     C --> D["Chromium qua puppeteer-core<br/>chuyển tiếp cookie, viewport 1200px"]
     D --> E["goto dashboardPath(range)<br/>/dashboard?from=…&to=…<br/>chờ #reports-dashboard, hết skeleton"]
     E --> F["Thay body bằng tiêu đề + thông tin + lưới<br/>ép 2 cột"]
-    F --> G["page.pdf → trả về dạng file đính kèm"]
+    F --> G["page.pdf → file đính kèm qua Resend"]
 `}
 />
 
 - **Trình duyệt.** `getBrowser()`: dùng Chrome trên máy khi dev;
   `@sparticuz/chromium-min` khi production, binary lấy từ `CHROMIUM_PACK_URL`.
-- **Thời gian chạy.** Route có `maxDuration` 30 giây; trình duyệt luôn được
-  đóng trong `finally`.
+- **Thời gian chạy.** Trình duyệt luôn được đóng trong `finally`.
 - **Chờ trang.** `#reports-dashboard` phải hiện ra trong vòng 3 giây.
 - **Skeleton.** Chờ `.chakra-skeleton` biến mất, không bắt buộc (5 giây, hết
   giờ thì bỏ qua); bảng trống hiện trạng thái trống, không phải skeleton.
 - **Khổ trang.** Rộng 210 mm, cao bằng nội dung, có `printBackground`.
-- **Phản hồi.** `application/pdf` với
-  `Content-Disposition: attachment; filename=...`.
 
 <Callout type="info" title="Khoảng ngày được gửi kèm request">
 
@@ -204,21 +193,18 @@ bọc `withAuth` và chỉ lấy dữ liệu theo `team_id` của bạn.
       description: '5 lý do vắng hoặc đi trễ nhiều nhất, kèm tỷ lệ.',
       required: true,
     },
-    'getReportRecipients() / sendReportEmail(payload)': {
-      type: 'Array<{ id, name, email, role }> / void',
-      description:
-        'Thành viên trong đội của bạn (rỗng nếu chưa có đội); bọc mỏng quanh sendEmail của Resend.',
+    'getReportRecipients()': {
+      type: 'Array<{ id, name, email, role }>',
+      description: 'Thành viên trong đội của bạn (rỗng nếu chưa có đội).',
       required: true,
     },
-    'POST /api/reports/dashboard': {
-      type: 'application/pdf',
+    'sendReportEmail({ from, to, recipients })': {
+      type: 'Response',
       description: (
         <ul>
-          <li>
-            Body <code>{'{ from, to, filename }'}</code>.
-          </li>
-          <li>401 nếu chưa đăng nhập.</li>
-          <li>500 kèm thông báo chung khi không ở môi trường development.</li>
+          <li>Kiểm tra khoảng ngày và 1–50 email người nhận.</li>
+          <li>Chỉ gửi tới thành viên trong đội của bạn.</li>
+          <li>Render PDF trên server; lỗi thì trả thông báo chung.</li>
         </ul>
       ),
       required: true,
@@ -227,7 +213,7 @@ bọc `withAuth` và chỉ lấy dữ liệu theo `team_id` của bạn.
 />
 
 <Callout type="info" title="Xuất tay thì không lưu lại">
-  Download và Send to... không bao giờ ghi vào kho file hay `report_history`.
+  **Email Report** không bao giờ ghi vào kho file hay `report_history`.
   PDF được lưu, lịch gửi và tình trạng gửi: xem [Báo
   cáo](/docs/vi/features/reports).
 </Callout>

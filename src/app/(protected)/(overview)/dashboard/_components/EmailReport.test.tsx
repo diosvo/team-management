@@ -54,18 +54,15 @@ vi.mock('@/components/ui/toaster', () => createToasterMock());
 
 describe('EmailReport', () => {
   const mockSendReportEmail = vi.mocked(sendReportEmail);
-  const mockFetch = vi.fn();
   const mockOnOpenChange = vi.fn();
 
   const range = { from: '2026-01-01', to: '2026-12-31' };
-  const filename = 'sgr-report-01-01-2026-31-12-2026.pdf';
 
   const setup = (props = {}) =>
     renderWithUI(
       <EmailReport
         open
         range={range}
-        filename={filename}
         onOpenChange={mockOnOpenChange}
         {...props}
       />,
@@ -76,19 +73,8 @@ describe('EmailReport', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubGlobal('fetch', mockFetch);
-    mockSendReportEmail.mockResolvedValue(undefined as never);
+    mockSendReportEmail.mockResolvedValue({ success: true, message: 'ok' });
   });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  const mockPdfResponse = () =>
-    mockFetch.mockResolvedValue({
-      ok: true,
-      arrayBuffer: vi.fn().mockResolvedValue(new ArrayBuffer(8)),
-    });
 
   test('renders the dialog when open', async () => {
     setup();
@@ -120,8 +106,6 @@ describe('EmailReport', () => {
   });
 
   test('generates the report and emails it to the selected recipients', async () => {
-    mockPdfResponse();
-
     const { user } = setup();
 
     await selectRecipients(user);
@@ -130,25 +114,10 @@ describe('EmailReport', () => {
     );
 
     await waitFor(() => {
-      expect(mockFetch).toHaveBeenCalledWith('/api/reports/dashboard', {
-        method: 'POST',
-        body: JSON.stringify({ ...range, filename }),
+      expect(mockSendReportEmail).toHaveBeenCalledWith({
+        ...range,
+        recipients: RECIPIENTS,
       });
-    });
-
-    await waitFor(() => {
-      expect(mockSendReportEmail).toHaveBeenCalledWith(
-        expect.objectContaining({
-          to: RECIPIENTS,
-          subject: 'Analytics Overview Report',
-          attachments: [
-            expect.objectContaining({
-              filename,
-              content: expect.any(String),
-            }),
-          ],
-        }),
-      );
     });
 
     await waitFor(() => {
@@ -159,10 +128,10 @@ describe('EmailReport', () => {
     expect(mockOnOpenChange).toHaveBeenCalledWith(false);
   });
 
-  test('shows an error toast when report generation fails', async () => {
-    mockFetch.mockResolvedValue({
-      ok: false,
-      json: vi.fn().mockResolvedValue({ error: 'Something went wrong' }),
+  test('shows an error toast when the server refuses the request', async () => {
+    mockSendReportEmail.mockResolvedValue({
+      success: false,
+      message: 'Something went wrong',
     });
 
     const { user } = setup();
@@ -174,17 +143,16 @@ describe('EmailReport', () => {
 
     await waitFor(() => {
       expect(mockToaster.error).toHaveBeenCalledWith({
-        title: 'Download failed',
+        title: 'Email failed',
         description: 'Something went wrong',
       });
     });
 
-    expect(mockSendReportEmail).not.toHaveBeenCalled();
+    expect(mockToaster.success).not.toHaveBeenCalled();
     expect(mockOnOpenChange).not.toHaveBeenCalled();
   });
 
   test('shows an error toast when sending the email fails', async () => {
-    mockPdfResponse();
     mockSendReportEmail.mockRejectedValue(new Error('boom'));
 
     const { user } = setup();
@@ -208,7 +176,6 @@ describe('EmailReport', () => {
   });
 
   test('shows the unknown error message when a non-Error is thrown', async () => {
-    mockPdfResponse();
     mockSendReportEmail.mockRejectedValue('unexpected');
 
     const { user } = setup();
@@ -246,7 +213,6 @@ describe('EmailReport', () => {
       <EmailReport
         open={false}
         range={range}
-        filename={filename}
         onOpenChange={mockOnOpenChange}
       />,
     );
