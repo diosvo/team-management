@@ -47,6 +47,8 @@ const importRoute = async (secret?: string) => {
   return import('./route');
 };
 
+const NO_PARAMS = { params: Promise.resolve({}) };
+
 describe('POST /api/webhooks/resend', () => {
   const mockUpdateDeliveryStatus = vi.mocked(updateDeliveryStatus);
 
@@ -62,6 +64,7 @@ describe('POST /api/webhooks/resend', () => {
 
     const response = await POST(
       createRequest({ payload, headers: signedHeaders(payload) }),
+      NO_PARAMS,
     );
 
     expect(response.status).toBe(401);
@@ -71,7 +74,7 @@ describe('POST /api/webhooks/resend', () => {
     const { POST } = await importRoute(WEBHOOK_SECRET);
     const payload = JSON.stringify({ type: 'email.delivered' });
 
-    const response = await POST(createRequest({ payload }));
+    const response = await POST(createRequest({ payload }), NO_PARAMS);
 
     expect(response.status).toBe(401);
   });
@@ -92,6 +95,7 @@ describe('POST /api/webhooks/resend', () => {
           'svix-signature': `v1,${signature}`,
         },
       }),
+      NO_PARAMS,
     );
 
     expect(response.status).toBe(401);
@@ -110,6 +114,7 @@ describe('POST /api/webhooks/resend', () => {
           'svix-signature': 'v1,anything',
         },
       }),
+      NO_PARAMS,
     );
 
     expect(response.status).toBe(401);
@@ -130,6 +135,7 @@ describe('POST /api/webhooks/resend', () => {
           'svix-signature': 'v2,badversion garbage',
         },
       }),
+      NO_PARAMS,
     );
 
     expect(response.status).toBe(401);
@@ -150,6 +156,7 @@ describe('POST /api/webhooks/resend', () => {
           'svix-signature': `v1,${Buffer.from('wrong').toString('base64')}`,
         },
       }),
+      NO_PARAMS,
     );
 
     expect(response.status).toBe(401);
@@ -161,6 +168,7 @@ describe('POST /api/webhooks/resend', () => {
 
     const response = await POST(
       createRequest({ payload, headers: signedHeaders(payload) }),
+      NO_PARAMS,
     );
 
     expect(response.status).toBe(400);
@@ -172,6 +180,7 @@ describe('POST /api/webhooks/resend', () => {
 
     const response = await POST(
       createRequest({ payload, headers: signedHeaders(payload) }),
+      NO_PARAMS,
     );
     const body = await response.json();
 
@@ -185,6 +194,7 @@ describe('POST /api/webhooks/resend', () => {
 
     const response = await POST(
       createRequest({ payload, headers: signedHeaders(payload) }),
+      NO_PARAMS,
     );
 
     expect(await response.json()).toEqual({ received: true });
@@ -195,7 +205,10 @@ describe('POST /api/webhooks/resend', () => {
     const { POST } = await importRoute(WEBHOOK_SECRET);
     const payload = JSON.stringify({ type: 'email.delivered', data: {} });
 
-    await POST(createRequest({ payload, headers: signedHeaders(payload) }));
+    await POST(
+      createRequest({ payload, headers: signedHeaders(payload) }),
+      NO_PARAMS,
+    );
 
     expect(mockUpdateDeliveryStatus).not.toHaveBeenCalled();
   });
@@ -209,6 +222,7 @@ describe('POST /api/webhooks/resend', () => {
 
     const response = await POST(
       createRequest({ payload, headers: signedHeaders(payload) }),
+      NO_PARAMS,
     );
     const body = await response.json();
 
@@ -235,6 +249,7 @@ describe('POST /api/webhooks/resend', () => {
           'svix-signature': `v1,${Buffer.from('decoy').toString('base64')} ${headers['svix-signature']}`,
         },
       }),
+      NO_PARAMS,
     );
 
     expect(response.status).toBe(200);

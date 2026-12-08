@@ -17,6 +17,8 @@ vi.mock('@/lib/request', () => ({ isAuthorizedCron: vi.fn() }));
 const createRequest = (): NextRequest =>
   ({ headers: new Headers() }) as unknown as NextRequest;
 
+const NO_PARAMS = { params: Promise.resolve({}) };
+
 describe('GET /api/reports/retention', () => {
   const mockIsAuthorizedCron = vi.mocked(isAuthorizedCron);
   const mockFetchExpired = vi.mocked(selectExpiredReports);
@@ -30,7 +32,7 @@ describe('GET /api/reports/retention', () => {
   test('returns 401 when the request is not an authorized cron call', async () => {
     mockIsAuthorizedCron.mockReturnValue(false);
 
-    const response = await GET(createRequest());
+    const response = await GET(createRequest(), NO_PARAMS);
 
     expect(response.status).toBe(401);
     expect(mockFetchExpired).not.toHaveBeenCalled();
@@ -40,7 +42,7 @@ describe('GET /api/reports/retention', () => {
     mockIsAuthorizedCron.mockReturnValue(true);
     mockFetchExpired.mockResolvedValue([]);
 
-    const response = await GET(createRequest());
+    const response = await GET(createRequest(), NO_PARAMS);
     const body = await response.json();
 
     expect(body).toEqual({ purged: 0 });
@@ -57,7 +59,7 @@ describe('GET /api/reports/retention', () => {
       .mockResolvedValueOnce(undefined as never)
       .mockRejectedValueOnce(new Error('blob not found'));
 
-    const response = await GET(createRequest());
+    const response = await GET(createRequest(), NO_PARAMS);
     const body = await response.json();
 
     expect(mockDeleteFile).toHaveBeenCalledWith('reports/1.pdf');

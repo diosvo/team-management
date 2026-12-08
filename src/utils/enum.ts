@@ -249,3 +249,12 @@ export type EmailStatus = enumUnion<typeof EmailStatus>;
 /** Kinds of rows in the activity log. */
 export const ActivityKind = createEnum(['training', 'test', 'match'] as const);
 export type ActivityKind = enumUnion<typeof ActivityKind>;
+
+/** Who may call an API route handler (see `apiRoute` in src/lib/api-route.ts). */
+export const ApiGuard = createEnum([
+  'session',
+  'cron',
+  'signed',
+  'public',
+] as const);
+export type ApiGuard = enumUnion<typeof ApiGuard>;

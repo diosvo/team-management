@@ -23,6 +23,8 @@ vi.mock('@/lib/request', () => ({
 const createRequest = (): NextRequest =>
   ({ headers: new Headers() }) as unknown as NextRequest;
 
+const NO_PARAMS = { params: Promise.resolve({}) };
+
 describe('GET /api/reports/schedule', () => {
   const mockIsAuthorizedCron = vi.mocked(isAuthorizedCron);
   const mockRequestOrigin = vi.mocked(requestOrigin);
@@ -42,7 +44,7 @@ describe('GET /api/reports/schedule', () => {
   test('returns 401 when the request is not an authorized cron call', async () => {
     mockIsAuthorizedCron.mockReturnValue(false);
 
-    const response = await GET(createRequest());
+    const response = await GET(createRequest(), NO_PARAMS);
 
     expect(response.status).toBe(401);
     expect(mockClaimDueSchedules).not.toHaveBeenCalled();
@@ -51,7 +53,7 @@ describe('GET /api/reports/schedule', () => {
   test('returns 400 when the host header is missing', async () => {
     mockRequestOrigin.mockReturnValue(null);
 
-    const response = await GET(createRequest());
+    const response = await GET(createRequest(), NO_PARAMS);
 
     expect(response.status).toBe(400);
   });
@@ -59,7 +61,7 @@ describe('GET /api/reports/schedule', () => {
   test('reports nothing processed when no schedules are due', async () => {
     mockClaimDueSchedules.mockResolvedValue([]);
 
-    const response = await GET(createRequest());
+    const response = await GET(createRequest(), NO_PARAMS);
     const body = await response.json();
 
     expect(body).toEqual({ processed: 0, message: 'No schedules due' });
@@ -74,7 +76,7 @@ describe('GET /api/reports/schedule', () => {
       new Error('Missing service account credentials for scheduled report'),
     );
 
-    const response = await GET(createRequest());
+    const response = await GET(createRequest(), NO_PARAMS);
     const body = await response.json();
 
     expect(response.status).toBe(500);
@@ -93,7 +95,7 @@ describe('GET /api/reports/schedule', () => {
     });
     mockExecuteSchedule.mockResolvedValue({ success: true } as never);
 
-    const response = await GET(createRequest());
+    const response = await GET(createRequest(), NO_PARAMS);
     const body = await response.json();
 
     expect(mockExecuteSchedule).toHaveBeenCalledWith({
@@ -130,7 +132,7 @@ describe('GET /api/reports/schedule', () => {
       .mockReturnValueOnce(60_000);
     mockExecuteSchedule.mockResolvedValue({ success: true } as never);
 
-    const response = await GET(createRequest());
+    const response = await GET(createRequest(), NO_PARAMS);
     const body = await response.json();
 
     expect(mockExecuteSchedule).toHaveBeenCalledTimes(1);

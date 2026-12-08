@@ -1,10 +1,11 @@
-import { type NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 
-import { ReportTrigger } from '@/utils/enum';
+import { ApiGuard, ReportTrigger } from '@/utils/enum';
 
+import { apiRoute } from '@/lib/api-route';
 import { getServiceSession } from '@/lib/report';
 import { executeSchedule } from '@/lib/report-schedule';
-import { isAuthorizedCron, requestOrigin } from '@/lib/request';
+import { requestOrigin } from '@/lib/request';
 
 import { selectDueSchedulesForUpdate } from '@/db/report';
 
@@ -27,11 +28,7 @@ const CLAIM_SIZE = 20;
  * by the unique run index, so overlapping or replayed invocations can never
  * double-send. Most days nothing is due: schedules only fall on the 1st.
  */
-export async function GET(req: NextRequest) {
-  if (!isAuthorizedCron(req.headers)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
+export const GET = apiRoute(ApiGuard.CRON, async (req) => {
   const request = requestOrigin(req.headers);
   if (!request) {
     return NextResponse.json({ error: 'Missing host header' }, { status: 400 });
@@ -75,4 +72,4 @@ export async function GET(req: NextRequest) {
   }
 
   return NextResponse.json({ processed: results.length, results });
-}
+});

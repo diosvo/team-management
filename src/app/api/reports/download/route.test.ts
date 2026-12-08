@@ -29,6 +29,8 @@ const createRequest = (id?: string): NextRequest =>
     },
   }) as unknown as NextRequest;
 
+const NO_PARAMS = { params: Promise.resolve({}) };
+
 describe('GET /api/reports/download', () => {
   const mockVerifySession = vi.mocked(verifySession);
   const mockGetReportById = vi.mocked(selectReportById);
@@ -41,7 +43,7 @@ describe('GET /api/reports/download', () => {
   test('returns 401 when there is no session', async () => {
     mockVerifySession.mockResolvedValue(null);
 
-    const response = await GET(createRequest(REPORT_ID));
+    const response = await GET(createRequest(REPORT_ID), NO_PARAMS);
 
     expect(response.status).toBe(401);
   });
@@ -49,7 +51,7 @@ describe('GET /api/reports/download', () => {
   test('returns 400 when the id is missing', async () => {
     mockVerifySession.mockResolvedValue(sessionAs(UserRole.COACH) as never);
 
-    const response = await GET(createRequest());
+    const response = await GET(createRequest(), NO_PARAMS);
 
     expect(response.status).toBe(400);
   });
@@ -58,7 +60,7 @@ describe('GET /api/reports/download', () => {
     mockVerifySession.mockResolvedValue(sessionAs(UserRole.COACH) as never);
     mockGetReportById.mockResolvedValue(null as never);
 
-    const response = await GET(createRequest(REPORT_ID));
+    const response = await GET(createRequest(REPORT_ID), NO_PARAMS);
 
     expect(response.status).toBe(404);
   });
@@ -67,7 +69,7 @@ describe('GET /api/reports/download', () => {
     mockVerifySession.mockResolvedValue(sessionAs(UserRole.COACH) as never);
     mockGetReportById.mockResolvedValue({ pathname: null } as never);
 
-    const response = await GET(createRequest(REPORT_ID));
+    const response = await GET(createRequest(REPORT_ID), NO_PARAMS);
 
     expect(response.status).toBe(404);
   });
@@ -79,7 +81,7 @@ describe('GET /api/reports/download', () => {
       status: ReportStatus.EXPIRED,
     });
 
-    const response = await GET(createRequest(REPORT_ID));
+    const response = await GET(createRequest(REPORT_ID), NO_PARAMS);
 
     expect(response.status).toBe(404);
   });
@@ -91,7 +93,7 @@ describe('GET /api/reports/download', () => {
       team_id: MOCK_AWAY_TEAM.team_id,
     });
 
-    const response = await GET(createRequest(REPORT_ID));
+    const response = await GET(createRequest(REPORT_ID), NO_PARAMS);
 
     expect(response.status).toBe(403);
   });
@@ -106,7 +108,7 @@ describe('GET /api/reports/download', () => {
     });
     mockGetFileBytes.mockResolvedValue(new Uint8Array([1, 2, 3]) as never);
 
-    const response = await GET(createRequest(REPORT_ID));
+    const response = await GET(createRequest(REPORT_ID), NO_PARAMS);
 
     expect(response.status).toBe(200);
   });
@@ -116,7 +118,7 @@ describe('GET /api/reports/download', () => {
     mockGetReportById.mockResolvedValue(MOCK_REPORT_HISTORY);
     mockGetFileBytes.mockResolvedValue(null as never);
 
-    const response = await GET(createRequest(REPORT_ID));
+    const response = await GET(createRequest(REPORT_ID), NO_PARAMS);
 
     expect(response.status).toBe(404);
   });
@@ -126,7 +128,7 @@ describe('GET /api/reports/download', () => {
     mockGetReportById.mockResolvedValue(MOCK_REPORT_HISTORY);
     mockGetFileBytes.mockResolvedValue(new Uint8Array([1, 2, 3]) as never);
 
-    const response = await GET(createRequest(REPORT_ID));
+    const response = await GET(createRequest(REPORT_ID), NO_PARAMS);
 
     expect(response.status).toBe(200);
     expect(response.headers.get('Content-Type')).toBe('application/pdf');
@@ -143,7 +145,7 @@ describe('GET /api/reports/download', () => {
     });
     mockGetFileBytes.mockResolvedValue(new Uint8Array([1, 2, 3]) as never);
 
-    const response = await GET(createRequest(REPORT_ID));
+    const response = await GET(createRequest(REPORT_ID), NO_PARAMS);
 
     expect(response.headers.get('Content-Disposition')).toBe(
       'attachment; filename=report.pdf',
