@@ -41,6 +41,16 @@ const eslintConfig = defineConfig([
         },
       ],
       '@typescript-eslint/no-import-type-side-effects': 'error',
+      // Mirrors tsc's noUnusedLocals/noUnusedParameters, which incremental builds can miss.
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          caughtErrorsIgnorePattern: '^_',
+          ignoreRestSiblings: true,
+        },
+      ],
     },
   },
   // Import order: external > @/utils > @/lib > other aliases > same folder > parent; a-z within groups.

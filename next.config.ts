@@ -3,9 +3,10 @@ import createNextIntlPlugin from 'next-intl/plugin';
 import { createMDX } from 'fumadocs-mdx/next';
 
 /**
- * Sent on every response. Framing stays same-origin (the registration preview
- * frames a blob PDF); HSTS only takes effect over https. No full CSP yet:
- * Next's inline scripts and Chakra's inline styles would need nonces.
+ * Security headers sent on every response:
+ * - Restricts framing to same-origin; allows blob PDF previews.
+ * - Applies HSTS over HTTPS only.
+ * - Defers full CSP because Next.js scripts and Chakra styles need nonces.
  */
 const SECURITY_HEADERS = [
   {
