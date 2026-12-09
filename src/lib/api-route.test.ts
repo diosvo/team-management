@@ -116,4 +116,22 @@ describe('apiRoute', () => {
       body: 'payload',
     });
   });
+
+  test('SIGNED fails closed when verify is missing at runtime', async () => {
+    const handler = vi.fn(ok);
+
+    const untyped = apiRoute as unknown as (
+      guard: ApiGuard,
+      handler: () => Response,
+    ) => (req: NextRequest, ctx: typeof NO_PARAMS) => Promise<Response>;
+
+    const response = await untyped(ApiGuard.SIGNED, handler)(
+      request('payload'),
+      NO_PARAMS,
+    );
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ error: 'Invalid signature' });
+    expect(handler).not.toHaveBeenCalled();
+  });
 });

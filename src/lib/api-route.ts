@@ -50,8 +50,10 @@ const GRANTS: Record<ApiGuard, Grant> = {
   },
   [ApiGuard.CRON]: async (req) => (isAuthorizedCron(req.headers) ? {} : null),
   [ApiGuard.SIGNED]: async (req, verify) => {
+    if (!verify) return null;
     const body = await req.text();
-    return verify!(req, body) ? { body } : null;
+
+    return verify(req, body) ? { body } : null;
   },
   [ApiGuard.PUBLIC]: async () => ({}),
 };
