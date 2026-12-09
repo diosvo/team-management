@@ -17,13 +17,6 @@ const LAST_YEAR: DateRange = {
   to: `${currentYear - 1}-12-31`,
 };
 
-// EmailReport is loaded via next/dynamic; stub it so the dialog renders
-// synchronously in tests without triggering the real email-sending logic.
-vi.mock('./EmailReport', () => ({
-  default: ({ open }: { open: boolean }) =>
-    open ? <div role="dialog" aria-label="Email Report" /> : null,
-}));
-
 describe('DashboardFilters', () => {
   const mockSetSearchParams = vi.fn();
 
@@ -43,26 +36,13 @@ describe('DashboardFilters', () => {
     await expectNoA11yViolations(container);
   });
 
-  test('renders the email button and the selected window', () => {
+  test('renders the selected window', () => {
     setup();
 
-    expect(
-      screen.getByRole('button', { name: /Email Report/i }),
-    ).toBeInTheDocument();
     // A window that matches a preset is announced by the preset's name.
     expect(
       screen.getByRole('button', { name: 'Time: This year' }),
     ).toBeInTheDocument();
-  });
-
-  test('opens the email dialog', async () => {
-    const { user } = setup();
-
-    await user.click(screen.getByRole('button', { name: /Email Report/i }));
-
-    await waitFor(() => {
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
-    });
   });
 
   describe('DateRangePicker', () => {

@@ -2,10 +2,8 @@ import { cookies, headers } from 'next/headers';
 
 import { Interval, ReportTrigger } from '@/utils/enum';
 
-import { renderReportPdf } from '@/lib/report';
 import { executeSchedule } from '@/lib/report-schedule';
 import { requestOrigin } from '@/lib/request';
-import { sendEmail } from '@/lib/resend';
 
 import {
   deleteReportSchedules,
@@ -37,7 +35,6 @@ import {
   getReportSchedules,
   removeReportSchedules,
   runReportNow,
-  sendReportEmail,
   toggleReportSchedule,
   upsertReportSchedule,
 } from './report';
@@ -66,21 +63,12 @@ vi.mock('@/lib/report-schedule', () => ({
   executeSchedule: vi.fn(),
 }));
 
-vi.mock('@/lib/report', () => ({
-  dashboardPath: vi.fn(() => '/dashboard?from=2026-01-01&to=2026-01-31'),
-  renderReportPdf: vi.fn(),
-}));
-
 vi.mock('@/lib/request', () => ({
   requestOrigin: vi.fn(),
 }));
 
 vi.mock('@/actions/cache', () => ({
   revalidate: { reports: vi.fn() },
-}));
-
-vi.mock('@/lib/resend', () => ({
-  sendEmail: vi.fn(),
 }));
 
 vi.mock('next/headers', () => ({
@@ -131,103 +119,6 @@ describe('Report Actions', () => {
       expect(selectReportRecipients).not.toHaveBeenCalled();
 
       resetMockAuthUser();
-    });
-  });
-
-  describe('sendReportEmail', () => {
-    const RANGE = { from: '2026-01-01', to: '2026-01-31' };
-    const mockCookies = {
-      getAll: vi.fn(() => [{ name: 'session', value: 'abc', extra: 'x' }]),
-    };
-
-    beforeEach(() => {
-      vi.mocked(selectReportRecipients).mockResolvedValue(
-        MOCK_REPORT_RECIPIENTS,
-      );
-      vi.mocked(headers).mockResolvedValue({} as never);
-      vi.mocked(cookies).mockResolvedValue(mockCookies as never);
-      vi.mocked(requestOrigin).mockReturnValue({
-        host: 'example.com',
-        origin: 'https://example.com',
-      });
-      vi.mocked(renderReportPdf).mockResolvedValue(Buffer.from('pdf'));
-    });
-
-    test('renders the PDF on the server and mails only teammates', async () => {
-      const result = await sendReportEmail({
-        ...RANGE,
-        recipients: [...recipients, 'outsider@evil.test'],
-      });
-
-      expect(selectReportRecipients).toHaveBeenCalledWith(MOCK_TEAM.team_id);
-      expect(renderReportPdf).toHaveBeenCalledWith(
-        expect.objectContaining({
-          origin: 'https://example.com',
-          cookies: [{ name: 'session', value: 'abc' }],
-        }),
-      );
-      expect(sendEmail).toHaveBeenCalledWith(
-        expect.objectContaining({
-          to: recipients,
-          subject: 'Analytics Overview Report',
-          attachments: [
-            {
-              content: Buffer.from('pdf').toString('base64'),
-              filename: 'sgr-report-2026-01-01-2026-01-31.pdf',
-            },
-          ],
-        }),
-      );
-      expect(result.success).toBe(true);
-    });
-
-    test('rejects a payload that fails validation', async () => {
-      const result = await sendReportEmail({
-        from: 'not-a-date',
-        to: RANGE.to,
-        recipients,
-      });
-
-      expect(result).toEqual({ success: false, message: 'Invalid request' });
-      expect(sendEmail).not.toHaveBeenCalled();
-    });
-
-    test('refuses when no recipient belongs to the team', async () => {
-      const result = await sendReportEmail({
-        ...RANGE,
-        recipients: ['outsider@evil.test'],
-      });
-
-      expect(result).toEqual({
-        success: false,
-        message: 'Pick at least one member of your team',
-      });
-      expect(renderReportPdf).not.toHaveBeenCalled();
-      expect(sendEmail).not.toHaveBeenCalled();
-    });
-
-    test('returns an error when the origin is unknown', async () => {
-      vi.mocked(requestOrigin).mockReturnValue(null);
-
-      const result = await sendReportEmail({ ...RANGE, recipients });
-
-      expect(result).toEqual({
-        success: false,
-        message: 'Unable to determine the request origin',
-      });
-    });
-
-    test('returns a generic error when rendering or sending fails', async () => {
-      const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      vi.mocked(sendEmail).mockRejectedValue(new Error('network down'));
-
-      const result = await sendReportEmail({ ...RANGE, recipients });
-
-      expect(result).toEqual({
-        success: false,
-        message: 'Unable to generate the report. Please try again later',
-      });
-      spy.mockRestore();
     });
   });
 

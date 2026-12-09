@@ -74,11 +74,7 @@ export async function listDriveFolder(
   }
 }
 
-/**
- * @description Ids of the folders a public Drive file sits in, so a video
- * inside a linked album can be traced back to its document. Empty without an
- * API key or when Drive refuses.
- */
+/** @description IDs of a public Drive file's parent folders. */
 export async function driveParents(file_id: string): Promise<Array<string>> {
   if (!env.GOOGLE_API_KEY) return [];
 

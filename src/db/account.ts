@@ -85,9 +85,7 @@ export function toAccountStatus(
 
 export async function selectAccounts(team_id: string): Promise<Array<Account>> {
   try {
-    // Aggregates are joined, not correlated: Drizzle leaves columns
-    // unqualified on a single-table select, so a correlated subquery would
-    // compare the inner table with itself.
+    // Join aggregates to avoid correlated subqueries.
     const passwords = db
       .selectDistinct({ user_id: AccountTable.userId })
       .from(AccountTable)
@@ -201,11 +199,7 @@ export async function isPasswordSet(user_id: string): Promise<boolean> {
   return row != null;
 }
 
-/**
- * Whether anything was recorded for the member: attendance, match stats,
- * test results or notes, league rosters, achievements, or sessions they
- * coached. Deleting would erase it, so such members go Inactive instead.
- */
+/** Whether the member has recorded history that prevents deletion. */
 export async function isHistoryRecorded(user_id: string): Promise<boolean> {
   const recorded = (table: SQL, column: SQL) =>
     sql`exists (select 1 from ${table} where ${column} = ${user_id})`;
@@ -227,11 +221,7 @@ export async function isHistoryRecorded(user_id: string): Promise<boolean> {
   return row?.has_history === true;
 }
 
-/**
- * @description How many members the team added since `since`. Read from the
- * user table rather than kept in memory, so the limit on `createAccount`
- * holds across restarts and server instances.
- */
+/** How many team members were added since `since`. */
 export async function countRecentAccounts(
   team_id: string,
   since: Date,

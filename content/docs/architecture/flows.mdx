@@ -71,34 +71,6 @@ sequenceDiagram
 `}
 />
 
-## Email the dashboard PDF
-
-**Dashboard → Email Report** mails the current date range to teammates.
-
-<Mermaid
-  chart={`
-sequenceDiagram
-    autonumber
-    actor U as User on /dashboard
-    participant A as sendReportEmail
-    participant C as Headless Chromium
-    participant D as /dashboard page
-    participant M as Resend
-    U->>A: { from, to, recipients }
-    A->>A: withAuth, validate, keep team members only
-    A->>C: renderReportPdf, forward session cookies
-    C->>D: open dashboardPath(range)
-    D-->>C: rendered grid
-    C-->>A: PDF buffer
-    A->>M: AnalyticsReport body + PDF attachment
-`}
-/>
-
-- `Duration:` comes from `formatDateRange` on the server, so it matches the
-  rendered window.
-- The client never sends the email body or the PDF.
-- Nothing is stored.
-
 ## Scheduled report
 
 - A daily cron runs every schedule whose `next_run_at` has passed.

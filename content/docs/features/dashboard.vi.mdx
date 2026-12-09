@@ -1,11 +1,11 @@
 ---
 title: Bảng tổng quan
-description: 'Trang chủ sau khi đăng nhập: số liệu của đội theo khoảng ngày, xuất PDF hoặc gửi email cho cả đội.'
+description: 'Trang chủ sau khi đăng nhập: số liệu của đội theo khoảng ngày.'
 ---
 
 <Callout title="Route /dashboard">
   Nhóm **Overview** · Resource `dashboard` · Trạng thái **Đã phát hành** (thống
-  kê, tải PDF, gửi email). Báo cáo gửi theo lịch: [Báo
+  kê). Báo cáo gửi theo lịch: [Báo
   cáo](/docs/vi/features/reports).
 </Callout>
 
@@ -23,10 +23,6 @@ description: 'Trang chủ sau khi đăng nhập: số liệu của đội theo k
 <PermissionMatrix resource="dashboard" />
 
 - Vai trò nào cũng xem được.
-- Gửi email **không** kiểm tra resource `reports`: `getReportRecipients` /
-  `sendReportEmail` là action bọc `withAuth`.
-- Vì vậy, ai xem được Bảng tổng quan cũng gửi email được, nhưng chỉ tới thành
-  viên trong đội của mình.
 
 ## Bố cục
 
@@ -86,18 +82,6 @@ description: 'Trang chủ sau khi đăng nhập: số liệu của đội theo k
     - Không có tham số thì `loadDashboardFilters` lấy mặc định `thisYear()`.
 
   </Step>
-  <Step>
-    ### Gửi email (**Email Report**)
-
-    - Hộp thoại `EmailReport` chỉ được tải khi bạn mở nó.
-    - Danh sách người nhận lấy từ `getReportRecipients`.
-    - Gọi `sendReportEmail({ from, to, recipients })`; trình duyệt không gửi nội
-      dung email hay file nào.
-    - Action bỏ người nhận ngoài đội của bạn, render PDF bằng `renderReportPdf`
-      rồi gửi qua Resend làm file đính kèm (`sgr-report-<from>-<to>.pdf`), nội
-      dung email là HTML `AnalyticsReport`.
-
-  </Step>
 </Steps>
 
 ## Quy tắc
@@ -121,15 +105,15 @@ description: 'Trang chủ sau khi đăng nhập: số liệu của đội theo k
 
 ## Báo cáo PDF
 
+Báo cáo theo lịch ([Báo cáo](/docs/vi/features/reports)) render trang này thành PDF.
+
 <Mermaid
   chart={`
 flowchart LR
-    A["Email Report"] --> B["sendReportEmail<br/>{ from, to, recipients }"]
-    B --> C["withAuth, chỉ thành viên trong đội"]
-    C --> D["Chromium qua puppeteer-core<br/>chuyển tiếp cookie, viewport 1200px"]
+    A["executeSchedule"] --> D["Chromium qua puppeteer-core<br/>chuyển tiếp cookie, viewport 1200px"]
     D --> E["goto dashboardPath(range)<br/>/dashboard?from=…&to=…<br/>chờ #reports-dashboard, hết skeleton"]
     E --> F["Thay body bằng tiêu đề + thông tin + lưới<br/>ép 2 cột"]
-    F --> G["page.pdf → file đính kèm qua Resend"]
+    F --> G["page.pdf → kho file, gửi link trong email"]
 `}
 />
 
@@ -198,25 +182,8 @@ bọc `withAuth` và chỉ lấy dữ liệu theo `team_id` của bạn.
       description: 'Thành viên trong đội của bạn (rỗng nếu chưa có đội).',
       required: true,
     },
-    'sendReportEmail({ from, to, recipients })': {
-      type: 'Response',
-      description: (
-        <ul>
-          <li>Kiểm tra khoảng ngày và 1–50 email người nhận.</li>
-          <li>Chỉ gửi tới thành viên trong đội của bạn.</li>
-          <li>Render PDF trên server; lỗi thì trả thông báo chung.</li>
-        </ul>
-      ),
-      required: true,
-    },
   }}
 />
-
-<Callout type="info" title="Xuất tay thì không lưu lại">
-  **Email Report** không bao giờ ghi vào kho file hay `report_history`.
-  PDF được lưu, lịch gửi và tình trạng gửi: xem [Báo
-  cáo](/docs/vi/features/reports).
-</Callout>
 
 ## Tiêu chí chấp nhận
 
@@ -229,15 +196,11 @@ bọc `withAuth` và chỉ lấy dữ liệu theo `team_id` của bạn.
 
     - Chọn khoảng ngày là `?from=&to=` đổi theo và lưới biểu đồ render lại.
     - Tải lại trang hay gửi link cho người khác vẫn giữ nguyên khoảng ngày.
-    - PDF xuất ra từ đó cũng đúng những ngày ấy.
+    - PDF theo lịch cho khoảng ngày đó cũng đúng những ngày ấy.
 
   </Accordion>
-  <Accordion title="Tải về là có PDF hoàn chỉnh">
-
-    - PDF có tiêu đề Analytics Overview Report, biểu đồ đã vẽ xong, không còn
-      skeleton.
-    - Route lỗi thì hiện toast và không lưu gì.
-    - Nút **Generate and Email** bị khóa cho tới khi bạn chọn người nhận.
-
+  <Accordion title="PDF hoàn chỉnh">
+    PDF có tiêu đề Analytics Overview Report, biểu đồ đã vẽ xong, không còn
+    skeleton.
   </Accordion>
 </Accordions>

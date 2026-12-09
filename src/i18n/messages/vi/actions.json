@@ -79,13 +79,10 @@
     "updated": "Đã cập nhật trận đấu"
   },
   "report": {
-    "emailSent": "Đã gửi báo cáo cho {count} người nhận",
     "generated": "Đã tạo báo cáo",
     "generateFailed": "Không thể tạo báo cáo",
-    "invalidRequest": "Yêu cầu không hợp lệ",
     "missingHeaders": "Thiếu thông tin yêu cầu để tạo báo cáo",
     "notAuthenticated": "Bạn chưa đăng nhập",
-    "noTeamRecipients": "Hãy chọn ít nhất một thành viên trong đội",
     "scheduleAdded": "Đã thêm lịch gửi báo cáo",
     "scheduleDisabled": "Đã tắt lịch gửi báo cáo",
     "scheduleEnabled": "Đã bật lịch gửi báo cáo",
@@ -94,7 +91,6 @@
     "schedulesDeleteFailed": "Không thể xóa lịch gửi báo cáo",
     "scheduleUpdated": "Đã cập nhật lịch gửi báo cáo",
     "scheduleUpdateFailed": "Không thể cập nhật lịch gửi báo cáo",
-    "unavailable": "Hiện không thể tạo báo cáo. Vui lòng thử lại sau",
     "unknownOrigin": "Không xác định được nguồn yêu cầu"
   },
   "rule": {

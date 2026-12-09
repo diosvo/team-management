@@ -40,11 +40,7 @@ export async function selectDocuments(team_id: string) {
   }
 }
 
-/**
- * @description Whether the team links any of these Drive items (a file, or
- * the folder it sits in). Gates `/api/drive/[id]` so members only stream
- * their own team's media.
- */
+/** Checks whether the team links any of the Drive items. */
 export async function isTeamDriveItem(
   team_id: string,
   drive_ids: Array<string>,

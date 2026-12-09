@@ -1,11 +1,10 @@
 ---
 title: Dashboard
-description: Landing page with team analytics for a chosen date range, exportable as a PDF or emailed to members.
+description: Landing page with team analytics for a chosen date range.
 ---
 
 <Callout title="Route /dashboard">
-  Nav group **Overview** · Resource `dashboard` · Status **Shipped** (analytics,
-  PDF download, email). Scheduled reports: [Reports](/docs/features/reports).
+  Nav group **Overview** · Resource `dashboard` · Status **Shipped** (analytics). Scheduled reports: [Reports](/docs/features/reports).
 </Callout>
 
 ## Purpose
@@ -21,10 +20,6 @@ description: Landing page with team analytics for a chosen date range, exportabl
 <PermissionMatrix resource="dashboard" />
 
 - Every role can view.
-- Emailing does **not** check the `reports` resource: `getReportRecipients` /
-  `sendReportEmail` are `withAuth` actions.
-- So anyone who sees the dashboard can email it, but only to members of their
-  own team.
 
 ## Layout
 
@@ -85,18 +80,6 @@ description: Landing page with team analytics for a chosen date range, exportabl
     - No params: `loadDashboardFilters` falls back to `thisYear()`.
 
   </Step>
-  <Step>
-    ### Email Report
-
-    - `EmailReport` dialog: lazy, mounted only when opened.
-    - Recipients come from `getReportRecipients`.
-    - Calls `sendReportEmail({ from, to, recipients })`; the client sends no
-      email body or file.
-    - The action drops anyone outside the caller's team, renders the PDF with
-      `renderReportPdf` and sends it as a Resend attachment
-      (`sgr-report-<from>-<to>.pdf`) with the `AnalyticsReport` HTML body.
-
-  </Step>
 </Steps>
 
 ## Rules
@@ -120,15 +103,15 @@ description: Landing page with team analytics for a chosen date range, exportabl
 
 ## PDF report
 
+Scheduled reports ([Reports](/docs/features/reports)) render this page to PDF.
+
 <Mermaid
   chart={`
 flowchart LR
-    A["Email Report"] --> B["sendReportEmail<br/>{ from, to, recipients }"]
-    B --> C["withAuth, team members only"]
-    C --> D["Chromium via puppeteer-core<br/>cookies forwarded, 1200px viewport"]
+    A["executeSchedule"] --> D["Chromium via puppeteer-core<br/>cookies forwarded, 1200px viewport"]
     D --> E["goto dashboardPath(range)<br/>/dashboard?from=…&to=…<br/>wait #reports-dashboard, skeletons clear"]
     E --> F["Replace body with title + meta + grid<br/>force 2 columns"]
-    F --> G["page.pdf → Resend attachment"]
+    F --> G["page.pdf → file storage, linked from the email"]
 `}
 />
 
@@ -194,24 +177,8 @@ Server actions in `src/actions/analytics.ts` and `src/actions/report.ts`, all
       description: 'Caller’s team members (empty without a team).',
       required: true,
     },
-    'sendReportEmail({ from, to, recipients })': {
-      type: 'Response',
-      description: (
-        <ul>
-          <li>Validates the window and 1–50 recipient emails.</li>
-          <li>Sends only to members of the caller’s team.</li>
-          <li>Renders the PDF on the server; generic error on failure.</li>
-        </ul>
-      ),
-      required: true,
-    },
   }}
 />
-
-<Callout type="info" title="Ad-hoc exports are not stored">
-  Email Report never writes to file storage or `report_history`.
-  Stored PDFs, schedules and delivery: [Reports](/docs/features/reports).
-</Callout>
 
 ## Acceptance
 
@@ -223,14 +190,10 @@ Server actions in `src/actions/analytics.ts` and `src/actions/report.ts`, all
 
     - Picking a range updates `?from=&to=` and re-renders the grid.
     - Reloading or sharing the URL keeps the range.
-    - A PDF exported from it covers the same days.
+    - A scheduled PDF for that range covers the same days.
 
   </Accordion>
-  <Accordion title="Download yields a finished PDF">
-
-    - PDF titled Analytics Overview Report, charts rendered, no skeletons.
-    - A failing route shows a toast and saves nothing.
-    - Generate and Email stays disabled until a recipient is picked.
-
+  <Accordion title="The PDF is finished">
+    PDF titled Analytics Overview Report, charts rendered, no skeletons.
   </Accordion>
 </Accordions>
