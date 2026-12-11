@@ -11,7 +11,7 @@
     "safari 16.4"
   ],
   "dependencies": {
-    "@better-auth/infra": "^0.4.31",
+    "@better-auth/infra": "^0.4.35",
     "@chakra-ui/charts": "^3.37.0",
     "@chakra-ui/react": "^3.37.0",
     "@emotion/cache": "^11.14.0",
@@ -23,7 +23,7 @@
     "@tiptap/extensions": "^3.31.3",
     "@tiptap/react": "^3.31.3",
     "@tiptap/starter-kit": "^3.31.3",
-    "better-auth": "^1.7.27",
+    "better-auth": "^1.7.30",
     "drizzle-orm": "^0.45.2",
     "es-toolkit": "^1.50.0",
     "exceljs": "4.4.0",
