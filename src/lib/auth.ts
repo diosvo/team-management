@@ -100,6 +100,10 @@ const options = {
     ipAddress: {
       ipAddressHeaders: ['x-forwarded-for'],
     },
+    // One query for session + user (needs the Drizzle relations in schema/user)
+    database: {
+      joins: true,
+    },
   },
   // A new session means a sign-in: keep when and from which IP for /accounts
   databaseHooks: {
