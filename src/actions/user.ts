@@ -10,6 +10,7 @@ import { maskId } from '@/utils/formatter';
 import { hasPermissions } from '@/utils/permissions';
 import { ResponseFactory } from '@/utils/response';
 
+import { ACTION_RATE_LIMIT } from '@/lib/rate-limit';
 import {
   deleteFile,
   getFile,
@@ -54,6 +55,7 @@ export const getRegistrationPlayers = registration(
     if (!team_id) return [];
     return await selectRegistrationPlayers(team_id, ids);
   },
+  false, // reads only
 );
 
 export const getUsers = withAuth(
@@ -158,6 +160,7 @@ export const uploadAvatar = profile(
       return ResponseFactory.error(message);
     }
   },
+  ACTION_RATE_LIMIT.upload,
 );
 
 export const updatePersonalInfo = profile(

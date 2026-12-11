@@ -11,6 +11,7 @@ import { ResponseFactory } from '@/utils/response';
 
 import auth from '@/lib/auth';
 import { sendPasswordSetup } from '@/lib/password-setup';
+import { ACTION_RATE_LIMIT } from '@/lib/rate-limit';
 
 import {
   countRecentAccounts,
@@ -199,6 +200,7 @@ export const sendPasswordLink = accounts(
       return ResponseFactory.error(t('linkFailed'));
     }
   },
+  ACTION_RATE_LIMIT.email,
 );
 
 /**

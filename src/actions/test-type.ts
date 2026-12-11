@@ -27,6 +27,7 @@ export const getManageableTestTypes = periodicTesting(
   async function getManageable() {
     return await selectTestTypes();
   },
+  false, // reads only
 );
 
 export const upsertTestType = periodicTesting(

@@ -71,7 +71,9 @@ Redirects:
   route → `/login`.
 - **Cookie on** `/`, `/login`, `/forgot-password`, `/new-password` →
   `/dashboard`.
-- **Cookie but `getCookieCache` empty** (1-hour cache expired) → `/login`.
+- **Cookie but `getCookieCache` empty** (1-hour cache expired, or written
+  before a strategy change) → `/login`, clearing the session cookies so
+  `/login` doesn't bounce back.
 - **`can(role, resource, 'view')` fails** → `/forbidden`. Resource comes from
   the path prefix (`/periodic-testing/add-result` → `periodic-testing`).
 - Only `view` is checked, by role only; Captain adds no `view` grant.

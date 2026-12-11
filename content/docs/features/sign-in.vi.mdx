@@ -63,9 +63,9 @@ description: Ba trang ai cũng mở được, để đăng nhập, xin link đ�
   - Có ít nhất một chữ cái, một chữ số và một ký tự đặc biệt.
 - **Kiểm tra khi đăng nhập.** `LoginSchema` chỉ kiểm tra email và mật khẩu dài
   8–128 ký tự, không kiểm tra các quy tắc về ký tự.
-- **Giới hạn số lần gửi.** Đăng nhập, xin link đặt lại và đặt lại mật khẩu đều
-  tối đa 3 request/phút cho mỗi IP (`STRICT_RATE_LIMIT` trong
-  `src/lib/auth.ts`).
+- **Giới hạn số lần gửi.** Mỗi IP được đăng nhập tối đa 5 lần/phút, xin link
+  đặt lại 3 lần mỗi 10 phút và đặt lại mật khẩu 5 lần/phút (`AUTH_RATE_LIMIT`
+  trong `src/lib/rate-limit.ts`).
 - **Thông báo lỗi** lấy từ `authErrorMessage` (`src/utils/rate-limit.ts`):
   - `429` → `Rate limit exceeded. Retry at <time>`, dựa vào `Retry-After`.
   - Lỗi khác → thông báo của Better Auth, hoặc "Something went wrong."
@@ -128,7 +128,7 @@ Các lệnh gọi client Better Auth (`src/lib/auth-client.ts`), do
   <Accordion title="Sai mật khẩu thì phải sửa mới thử lại được">
     Đăng nhập bị từ chối thì **Sign In** bị khóa cho tới khi bạn sửa một ô.
   </Accordion>
-  <Accordion title="Lần thứ tư trong một phút bị chặn">
+  <Accordion title="Lần thứ sáu trong một phút bị chặn">
     Thông báo lỗi cho biết mấy giờ thì bạn được thử lại.
   </Accordion>
   <Accordion title="Mật khẩu yếu thì không gửi được">
