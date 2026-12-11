@@ -61,8 +61,8 @@ description: The three public pages for signing in, requesting a reset link and 
   - At least one letter, one number and one special character.
 - **Login validation.** `LoginSchema` checks the email and an 8–128 character
   password, not the character rules.
-- **Rate limit.** Sign-in, reset request and reset are each capped at 3
-  requests/min per IP (`STRICT_RATE_LIMIT` in `src/lib/auth.ts`).
+- **Rate limit.** Per IP: 5 sign-ins/min, 3 reset-link requests per 10 min,
+  and 5 password resets/min (`AUTH_RATE_LIMIT` in `src/lib/rate-limit.ts`).
 - **Error messages** come from `authErrorMessage` (`src/utils/rate-limit.ts`):
   - `429` → `Rate limit exceeded. Retry at <time>`, from `Retry-After`.
   - Anything else → Better Auth's message, or "Something went wrong."
@@ -125,7 +125,7 @@ Better Auth client calls (`src/lib/auth-client.ts`), served by
   <Accordion title="Wrong password blocks retry until edited">
     After a rejected sign-in, **Sign In** stays disabled until a field changes.
   </Accordion>
-  <Accordion title="Fourth attempt in a minute is rate-limited">
+  <Accordion title="Sixth attempt in a minute is rate-limited">
     The error shows the time at which a retry is allowed.
   </Accordion>
   <Accordion title="Weak password cannot be submitted">

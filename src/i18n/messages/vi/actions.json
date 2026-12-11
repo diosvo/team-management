@@ -37,6 +37,9 @@
     "leaveSubmitted": "Đã gửi đơn xin nghỉ",
     "statusUpdated": "Đã cập nhật trạng thái điểm danh"
   },
+  "common": {
+    "rateLimited": "Bạn thao tác quá nhiều lần. Vui lòng thử lại sau {minutes} phút."
+  },
   "document": {
     "added": "Đã thêm tài liệu",
     "deleted": "Đã xóa tài liệu",

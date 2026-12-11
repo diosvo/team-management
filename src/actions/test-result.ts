@@ -27,6 +27,7 @@ export const canCreateTestResult = periodicTesting(
   async function canUpsert() {
     return true;
   },
+  false, // reads only
 );
 
 export const getTestDates = withAuth(selectDates);

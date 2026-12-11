@@ -4,6 +4,7 @@ import { forbidden, redirect, RedirectType } from 'next/navigation';
 import { UserRole } from '@/utils/enum';
 
 import auth from '@/lib/auth';
+import { ACTION_RATE_LIMIT } from '@/lib/rate-limit';
 
 import { LOGIN_PATH } from '@/routes';
 import { MOCK_PLAYER, MOCK_USER } from '@/test/mocks/user';
@@ -259,6 +260,120 @@ describe('Auth Actions', () => {
       const action = roster(['create'], mockServerAction);
 
       await expect(action()).rejects.toThrow('FORBIDDEN');
+    });
+  });
+
+  describe('rate limiting', () => {
+    const roster = withResource('roster');
+    const RULE = { window: 60, max: 2 };
+    const LIMITED = {
+      success: false,
+      message: 'Too many requests. Try again in 1 minute.',
+    };
+
+    const signInAs = (role: UserRole, id = MOCK_USER.id) => {
+      vi.mocked(headers).mockResolvedValue({} as MockHeaders);
+      vi.mocked(auth.api.getSession).mockResolvedValue({
+        ...createMockSession(),
+        user: { ...MOCK_USER, id, role },
+      } as never);
+    };
+
+    const callTimes = async (action: () => Promise<unknown>, times: number) => {
+      for (let i = 0; i < times; i++) await action();
+    };
+
+    test('limits create/edit/delete actions per user with the mutation budget', async () => {
+      signInAs(UserRole.SUPER_ADMIN);
+      const mockServerAction = vi.fn().mockResolvedValue('ok');
+      const action = roster(['edit'], mockServerAction);
+
+      await callTimes(action, ACTION_RATE_LIMIT.mutation.max);
+
+      await expect(action()).resolves.toEqual(LIMITED);
+      expect(mockServerAction).toHaveBeenCalledTimes(
+        ACTION_RATE_LIMIT.mutation.max,
+      );
+    });
+
+    test('keeps one budget per resource', async () => {
+      signInAs(UserRole.SUPER_ADMIN);
+      const mockServerAction = vi.fn().mockResolvedValue('ok');
+
+      await callTimes(
+        roster(['create'], mockServerAction),
+        ACTION_RATE_LIMIT.mutation.max,
+      );
+
+      await expect(
+        withResource('matches')(['create'], mockServerAction)(),
+      ).resolves.toBe('ok');
+    });
+
+    test('keeps one budget per user', async () => {
+      const mockServerAction = vi.fn().mockResolvedValue('ok');
+      const action = roster(['delete'], mockServerAction, RULE);
+
+      signInAs(UserRole.SUPER_ADMIN);
+      await callTimes(action, RULE.max);
+      await expect(action()).resolves.toEqual(LIMITED);
+
+      signInAs(UserRole.SUPER_ADMIN, 'another-user');
+      await expect(action()).resolves.toBe('ok');
+    });
+
+    test('never limits view-only actions', async () => {
+      signInAs(UserRole.SUPER_ADMIN);
+      const mockServerAction = vi.fn().mockResolvedValue('ok');
+      const action = roster('view', mockServerAction);
+
+      await callTimes(action, ACTION_RATE_LIMIT.mutation.max + 1);
+
+      expect(mockServerAction).toHaveBeenCalledTimes(
+        ACTION_RATE_LIMIT.mutation.max + 1,
+      );
+    });
+
+    test('skips the limit when the action opts out', async () => {
+      signInAs(UserRole.SUPER_ADMIN);
+      const mockServerAction = vi.fn().mockResolvedValue([]);
+      const action = roster(['create'], mockServerAction, false);
+
+      await callTimes(action, ACTION_RATE_LIMIT.mutation.max + 1);
+
+      await expect(action()).resolves.toEqual([]);
+    });
+
+    test('shares a scoped budget across resources', async () => {
+      signInAs(UserRole.SUPER_ADMIN);
+      const mockServerAction = vi.fn().mockResolvedValue('ok');
+      const scoped = { ...RULE, scope: 'upload' };
+
+      await callTimes(roster(['edit'], mockServerAction, scoped), RULE.max);
+
+      await expect(
+        withResource('teams')(['edit'], mockServerAction, scoped)(),
+      ).resolves.toEqual(LIMITED);
+    });
+
+    test('checks permissions before spending the budget', async () => {
+      signInAs(UserRole.GUEST);
+      const action = roster(['create'], vi.fn(), { ...RULE, max: 1 });
+
+      await expect(action()).rejects.toThrow('FORBIDDEN');
+      await expect(action()).rejects.toThrow('FORBIDDEN');
+    });
+
+    test('withAuth limits only when given a rule', async () => {
+      signInAs(UserRole.PLAYER);
+      const mockServerAction = vi.fn().mockResolvedValue('ok');
+      const limited = withAuth(mockServerAction, RULE);
+      const unlimited = withAuth(mockServerAction);
+
+      await callTimes(limited, RULE.max);
+
+      await expect(limited()).resolves.toEqual(LIMITED);
+      await expect(unlimited()).resolves.toBe('ok');
     });
   });
 });

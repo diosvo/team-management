@@ -1,5 +1,6 @@
 import { UserRole, UserState } from '@/utils/enum';
 
+import { ACTION_RATE_LIMIT } from '@/lib/rate-limit';
 import {
   deleteFile,
   getFile,
@@ -100,6 +101,7 @@ describe('permissions', () => {
     expect(mockWithResourceAction).toHaveBeenCalledWith(
       ['create'],
       expect.objectContaining({ name: 'registrationPlayers' }),
+      false,
     );
   });
 
@@ -114,6 +116,7 @@ describe('permissions', () => {
     expect(mockWithResourceAction).toHaveBeenCalledWith(
       ['edit'],
       expect.objectContaining({ name: 'uploadAvatar' }),
+      ACTION_RATE_LIMIT.upload,
     );
   });
 

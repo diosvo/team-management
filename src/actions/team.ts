@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 
 import { ResponseFactory } from '@/utils/response';
 
+import { ACTION_RATE_LIMIT } from '@/lib/rate-limit';
 import {
   deleteFile,
   getFile,
@@ -87,6 +88,7 @@ export const uploadLogo = teams(
       return ResponseFactory.error(message);
     }
   },
+  ACTION_RATE_LIMIT.upload,
 );
 
 export const removeTeam = teams(

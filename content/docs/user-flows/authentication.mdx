@@ -47,7 +47,7 @@ sequenceDiagram
     participant Auth as Better Auth
     User->>Login: email + password
     Login->>Auth: authClient.signIn.email
-    alt invalid or rate-limited (3/min per IP)
+    alt invalid or rate-limited (5/min per IP)
         Auth-->>Login: error shown inline
     else valid
         Auth-->>User: session cookie (prefix sgr) + signed cookie cache
