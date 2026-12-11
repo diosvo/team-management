@@ -26,7 +26,7 @@ sequenceDiagram
     else có cookie trên route xác thực
         MW-->>U: redirect /dashboard
     else có cookie trên route bảo vệ
-        MW->>MW: getCookieCache() – cache có ký, không gọi DB
+        MW->>MW: getCookieCache() – cache được mã hoá (JWE), không gọi DB
         MW->>MW: can(role, resolveResource(path), 'view')
         MW-->>U: /login nếu hết hạn, /forbidden nếu bị từ chối
         MW->>L: NextResponse.next()
@@ -36,7 +36,7 @@ sequenceDiagram
 `}
 />
 
-- Phiên đăng nhập và cookie cache có ký đều sống **1 giờ** (tiền tố cookie
+- Phiên đăng nhập và cookie cache được mã hoá đều sống **1 giờ** (tiền tố cookie
   `sgr`).
 - Nhờ cookie cache, proxy quyết định được mà không cần query database.
 - `resolveResource` so theo tiền tố đường dẫn: route mới nằm dưới tiền tố của

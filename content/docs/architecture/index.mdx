@@ -136,7 +136,7 @@ UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
     'Cookie cache': {
       type: 'auth',
       description:
-        "Better Auth's signed session snapshot; the proxy checks it without the DB.",
+        "Better Auth's encrypted (JWE) session snapshot; the proxy checks it without the DB.",
       required: true,
     },
     'Service account': {

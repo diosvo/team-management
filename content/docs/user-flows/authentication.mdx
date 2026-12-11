@@ -50,7 +50,7 @@ sequenceDiagram
     alt invalid or rate-limited (5/min per IP)
         Auth-->>Login: error shown inline
     else valid
-        Auth-->>User: session cookie (prefix sgr) + signed cookie cache
+        Auth-->>User: session cookie (prefix sgr) + encrypted cookie cache
         User->>Login: redirect to /dashboard
     end
 `}
@@ -65,7 +65,7 @@ sequenceDiagram
     },
     'session.cookieCache.maxAge': {
       type: '3600 s',
-      description: 'Signed cache read by the proxy without a DB round-trip.',
+      description: 'Encrypted (JWE) cache read by the proxy without a DB round-trip.',
       required: true,
     },
     'rateLimit (global)': {

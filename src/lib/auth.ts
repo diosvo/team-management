@@ -126,6 +126,7 @@ const options = {
     cookieCache: {
       enabled: true,
       maxAge: COOKIE.maxAge, // Cache duration in seconds
+      strategy: COOKIE.strategy,
     },
   },
 } satisfies BetterAuthOptions;
