@@ -77,7 +77,7 @@ export async function selectTestResultByDate(
       headers,
       players,
     };
-  } catch (error) {
+  } catch {
     return { headers: [], players: [] };
   }
 }

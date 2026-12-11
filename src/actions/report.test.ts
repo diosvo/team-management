@@ -4,7 +4,6 @@ import { Interval, ReportTrigger } from '@/utils/enum';
 
 import { executeSchedule } from '@/lib/report-schedule';
 import { requestOrigin } from '@/lib/request';
-import { type EmailProps, sendEmail } from '@/lib/resend';
 
 import {
   deleteReportSchedules,
@@ -36,7 +35,6 @@ import {
   getReportSchedules,
   removeReportSchedules,
   runReportNow,
-  sendReportEmail,
   toggleReportSchedule,
   upsertReportSchedule,
 } from './report';
@@ -71,10 +69,6 @@ vi.mock('@/lib/request', () => ({
 
 vi.mock('@/actions/cache', () => ({
   revalidate: { reports: vi.fn() },
-}));
-
-vi.mock('@/lib/resend', () => ({
-  sendEmail: vi.fn(),
 }));
 
 vi.mock('next/headers', () => ({
@@ -125,34 +119,6 @@ describe('Report Actions', () => {
       expect(selectReportRecipients).not.toHaveBeenCalled();
 
       resetMockAuthUser();
-    });
-  });
-
-  describe('sendReportEmail', () => {
-    const PAYLOAD: EmailProps = {
-      to: recipients,
-      subject: 'Weekly Report',
-      html: '<p>Report</p>',
-      attachments: [{ content: 'base64', filename: 'report.pdf' }],
-    };
-
-    test('calls sendEmail with the payload and returns the response', async () => {
-      const response = { data: { id: 'email-id' }, error: null };
-      vi.mocked(sendEmail).mockResolvedValue(
-        response as Awaited<ReturnType<typeof sendEmail>>,
-      );
-
-      const result = await sendReportEmail(PAYLOAD);
-
-      expect(sendEmail).toHaveBeenCalledWith(PAYLOAD);
-      expect(result).toEqual(response);
-    });
-
-    test('propagates errors from sendEmail', async () => {
-      const message = 'network down';
-      vi.mocked(sendEmail).mockRejectedValue(new Error(message));
-
-      await expect(sendReportEmail(PAYLOAD)).rejects.toThrow(message);
     });
   });
 

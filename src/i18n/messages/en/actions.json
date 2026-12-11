@@ -10,6 +10,7 @@
     "linkFailed": "Failed to send the email",
     "linkSent": "Sent a password link to {email}",
     "noEmail": "{name} has no email yet. Add one to send a link.",
+    "rateLimited": "Too many members added in the last {minutes} minutes. Try again in a few minutes.",
     "signedOut": "Signed {name} out of every device",
     "signOutFailed": "Failed to sign out",
     "updated": "Updated account successfully",
@@ -90,7 +91,6 @@
     "schedulesDeleteFailed": "Failed to delete schedule(s)",
     "scheduleUpdated": "Updated report schedule successfully",
     "scheduleUpdateFailed": "Failed to update schedule",
-    "unavailable": "Unable to generate the report. Please try again later",
     "unknownOrigin": "Unable to determine the request origin"
   },
   "rule": {

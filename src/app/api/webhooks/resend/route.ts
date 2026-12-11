@@ -2,7 +2,9 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { type NextRequest, NextResponse } from 'next/server';
 
 import env from '@env';
-import { EmailStatus } from '@/utils/enum';
+import { ApiGuard, EmailStatus } from '@/utils/enum';
+
+import { apiRoute } from '@/lib/api-route';
 
 import { updateDeliveryStatus } from '@/db/report';
 
@@ -64,27 +66,25 @@ function isVerified(req: NextRequest, payload: string): boolean {
  * Delivery-status webhook: stamps `delivered` / `bounced` / `complained` (etc.)
  * onto the report run that sent the email, keyed by the Resend email id.
  */
-export async function POST(req: NextRequest) {
-  const payload = await req.text();
+export const POST = apiRoute(
+  ApiGuard.SIGNED,
+  isVerified,
+  async (_, { body }) => {
+    let event: { type?: string; data?: { email_id?: string } };
+    try {
+      event = JSON.parse(body);
+    } catch {
+      return NextResponse.json({ error: 'Invalid payload' }, { status: 400 });
+    }
 
-  if (!isVerified(req, payload)) {
-    return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
-  }
+    const status = event.type ? DELIVERY_EVENTS[event.type] : undefined;
+    const email_id = event.data?.email_id;
 
-  let event: { type?: string; data?: { email_id?: string } };
-  try {
-    event = JSON.parse(payload);
-  } catch {
-    return NextResponse.json({ error: 'Invalid payload' }, { status: 400 });
-  }
+    if (status && email_id) {
+      await updateDeliveryStatus(email_id, status);
+    }
 
-  const status = event.type ? DELIVERY_EVENTS[event.type] : undefined;
-  const email_id = event.data?.email_id;
-
-  if (status && email_id) {
-    await updateDeliveryStatus(email_id, status);
-  }
-
-  // Unhandled event types are acknowledged so Resend stops retrying them.
-  return NextResponse.json({ received: true });
-}
+    // Unhandled event types are acknowledged so Resend stops retrying them.
+    return NextResponse.json({ received: true });
+  },
+);

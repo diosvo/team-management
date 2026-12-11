@@ -71,33 +71,6 @@ sequenceDiagram
 `}
 />
 
-## On-demand dashboard PDF
-
-**Dashboard → Actions → Download** renders the current date range.
-
-<Mermaid
-  chart={`
-sequenceDiagram
-    autonumber
-    actor U as User on /dashboard
-    participant R as POST /api/reports/dashboard
-    participant C as Headless Chromium
-    participant D as /dashboard page
-    U->>R: { from, to, filename }
-    R->>R: verifySession(), build Duration label
-    R->>C: launch, forward session cookies
-    C->>D: open dashboardPath(range)
-    D-->>C: rendered grid
-    C->>C: keep only #reports-dashboard, page.pdf()
-    R-->>U: application/pdf attachment
-`}
-/>
-
-- `Duration:` comes from `formatDateRange` on the server, so it matches the
-  rendered window.
-- Nothing is stored.
-- **Send to...** emails the same PDF through Resend.
-
 ## Scheduled report
 
 - A daily cron runs every schedule whose `next_run_at` has passed.

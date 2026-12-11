@@ -1,6 +1,8 @@
-import { type NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 
-import { isAuthorizedCron } from '@/lib/request';
+import { ApiGuard } from '@/utils/enum';
+
+import { apiRoute } from '@/lib/api-route';
 import { deleteFile } from '@/lib/storage';
 
 import { selectExpiredReports, updateExpiredReports } from '@/db/report';
@@ -12,11 +14,7 @@ export const maxDuration = 60; // in seconds
  * expired so they drop off the download list. File deletes run in parallel;
  * rows whose delete failed are left for the next run.
  */
-export async function GET(req: NextRequest) {
-  if (!isAuthorizedCron(req.headers)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
+export const GET = apiRoute(ApiGuard.CRON, async () => {
   const expired = await selectExpiredReports(new Date());
 
   const deletions = await Promise.allSettled(
@@ -31,4 +29,4 @@ export async function GET(req: NextRequest) {
   }
 
   return NextResponse.json({ purged: purged.length });
-}
+});

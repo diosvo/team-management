@@ -1,9 +1,19 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
+
 import env from '@env';
 
-/** Authorize a Vercel cron request via its Bearer CRON_SECRET. */
+const digest = (value: string) => createHash('sha256').update(value).digest();
+
+/**
+ * Authorize a cron request via its Bearer CRON_SECRET. Compares digests in
+ * constant time, so response timing doesn't leak the secret.
+ */
 export function isAuthorizedCron(headers: Headers): boolean {
   if (!env.CRON_SECRET) return false;
-  return headers.get('authorization') === `Bearer ${env.CRON_SECRET}`;
+  return timingSafeEqual(
+    digest(headers.get('authorization') ?? ''),
+    digest(`Bearer ${env.CRON_SECRET}`),
+  );
 }
 
 /**

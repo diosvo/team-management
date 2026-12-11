@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 
 import { SELECTABLE_DOCUMENT_TYPES } from '@/utils/constants';
 import type { DocumentType } from '@/utils/enum';
@@ -38,6 +38,24 @@ export async function selectDocuments(team_id: string) {
   } catch {
     return { stats: countDocuments([]), data: [] };
   }
+}
+
+/** Checks whether the team links any of the Drive items. */
+export async function isTeamDriveItem(
+  team_id: string,
+  drive_ids: Array<string>,
+): Promise<boolean> {
+  if (drive_ids.length === 0) return false;
+
+  const document = await db.query.DocumentTable.findFirst({
+    columns: { document_id: true },
+    where: and(
+      eq(DocumentTable.team_id, team_id),
+      inArray(DocumentTable.drive_id, drive_ids),
+    ),
+  });
+
+  return !!document;
 }
 
 export async function insertDocument(document: InsertDocument) {

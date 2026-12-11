@@ -37,8 +37,9 @@ export interface RenderOptions {
 
 /**
  * Render the analytics dashboard to a PDF buffer using a headless browser.
- * Mirrors `/api/reports/dashboard`: it forwards the caller's session cookies so
- * the protected dashboard renders, then prints the `#reports-dashboard` grid.
+ * Used by scheduled runs, "Run now" and the dashboard email. It forwards the
+ * caller's session cookies so the protected dashboard renders, then prints the
+ * `#reports-dashboard` grid.
  */
 export async function renderReportPdf({
   origin,

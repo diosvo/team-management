@@ -71,33 +71,6 @@ sequenceDiagram
 `}
 />
 
-## Tải PDF Bảng tổng quan
-
-Bấm **Dashboard → Actions → Download** để xuất đúng khoảng ngày đang xem.
-
-<Mermaid
-  chart={`
-sequenceDiagram
-    autonumber
-    actor U as Người dùng trên /dashboard
-    participant R as POST /api/reports/dashboard
-    participant C as Chromium headless
-    participant D as Trang /dashboard
-    U->>R: { from, to, filename }
-    R->>R: verifySession(), tạo nhãn Duration
-    R->>C: khởi chạy, gửi kèm cookie phiên
-    C->>D: mở dashboardPath(range)
-    D-->>C: lưới đã render
-    C->>C: chỉ giữ #reports-dashboard, page.pdf()
-    R-->>U: file đính kèm application/pdf
-`}
-/>
-
-- `Duration:` được tính bằng `formatDateRange` trên server, nên luôn khớp
-  khoảng ngày đã render.
-- Không lưu lại gì cả.
-- **Send to...** gửi chính file PDF đó qua email bằng Resend.
-
 ## Báo cáo theo lịch
 
 - Mỗi ngày một cron chạy tất cả lịch gửi có `next_run_at` đã tới.

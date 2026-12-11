@@ -7,6 +7,7 @@ import { MOCK_ACCOUNT } from '@/test/mocks/account';
 import { MOCK_TEAM } from '@/test/mocks/team';
 
 import {
+  countRecentAccounts,
   deletePasswordLinks,
   deleteSessions,
   hasRealEmail,
@@ -235,5 +236,29 @@ describe('isHistoryRecorded', () => {
     vi.mocked(db.execute).mockResolvedValue({ rows } as never);
 
     expect(await isHistoryRecorded('user-456')).toBe(expected);
+  });
+});
+
+describe('countRecentAccounts', () => {
+  /** `select().from().where()` resolving to `rows`. */
+  function mockCountRows(rows: Array<{ total: number }>) {
+    const where = vi.fn().mockResolvedValue(rows);
+    vi.mocked(db.select).mockReturnValue({
+      from: vi.fn().mockReturnValue({ where }),
+    } as unknown as ReturnType<typeof db.select>);
+    return where;
+  }
+
+  test('returns how many members the team added since the date', async () => {
+    const where = mockCountRows([{ total: 4 }]);
+
+    expect(await countRecentAccounts(MOCK_TEAM.team_id, NOW)).toBe(4);
+    expect(where).toHaveBeenCalledTimes(1);
+  });
+
+  test('is zero without a row', async () => {
+    mockCountRows([]);
+
+    expect(await countRecentAccounts(MOCK_TEAM.team_id, NOW)).toBe(0);
   });
 });

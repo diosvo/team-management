@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl';
 import { Button, HStack, SimpleGrid, Skeleton } from '@chakra-ui/react';
-import { CalendarSearch, ChevronDown } from 'lucide-react';
+import { CalendarSearch } from 'lucide-react';
 
 import PageTitle from '@/components/PageTitle';
 
@@ -29,20 +29,13 @@ export default function DashboardLoading() {
 
       <HStack justifyContent="space-between" flexWrap="wrap">
         <PageTitle title={t('analytics')} />
-        {/* DashboardFilters: export menu + date window. */}
-        <HStack>
-          <Skeleton>
-            <Button variant="outline">
-              {t('filters.exportReport')} <ChevronDown />
-            </Button>
-          </Skeleton>
-          <Skeleton>
-            <Button variant="outline">
-              <CalendarSearch />
-              {tComponents('datePicker.presets.this_year')}
-            </Button>
-          </Skeleton>
-        </HStack>
+        {/* DashboardFilters: date window. */}
+        <Skeleton>
+          <Button variant="outline">
+            <CalendarSearch />
+            {tComponents('datePicker.presets.this_year')}
+          </Button>
+        </Skeleton>
       </HStack>
 
       <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={6}>

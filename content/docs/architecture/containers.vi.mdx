@@ -104,12 +104,6 @@ chỉ tải qua `await import()` khi bạn bấm xuất.
         'Đăng nhập, đăng xuất, đặt lại mật khẩu. Các route nhận mật khẩu: tối đa 3 lần/phút mỗi IP.',
       required: true,
     },
-    'POST /api/reports/dashboard': {
-      type: 'session',
-      description:
-        'Xuất PDF Bảng tổng quan ngay khi cần, theo { from, to, filename }. maxDuration 30 s.',
-      required: true,
-    },
     'GET /api/reports/download': {
       type: 'session + team',
       description:

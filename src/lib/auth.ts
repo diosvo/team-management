@@ -57,6 +57,8 @@ const options = {
   },
   emailAndPassword: {
     enabled: true,
+    // Members are only ever added from /accounts
+    disableSignUp: true,
     requireEmailVerification: false,
     // Invites use the same link, so the guide on /accounts quotes this value
     resetPasswordTokenExpiresIn: PASSWORD_LINK_TTL,
@@ -73,21 +75,25 @@ const options = {
       });
     },
   },
+  // `input: false`: clients can't set these fields through public endpoints; only server code can write them.
   user: {
     additionalFields: {
       state: {
         type: 'string', // userRoleEnum
         required: true,
         defaultValue: UserState.UNKNOWN,
+        input: false,
       },
       role: {
         type: 'string', // userStateEnum
         required: true,
         defaultValue: UserRole.PLAYER,
+        input: false,
       },
       team_id: {
         type: 'string',
         required: true,
+        input: false,
       },
     },
   },

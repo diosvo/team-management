@@ -1,19 +1,13 @@
-import { type NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 
-import { ReportStatus, UserRole } from '@/utils/enum';
+import { ApiGuard, ReportStatus, UserRole } from '@/utils/enum';
 
+import { apiRoute } from '@/lib/api-route';
 import { getFileBytes } from '@/lib/storage';
 
-import { verifySession } from '@/actions/auth';
 import { selectReportById } from '@/db/report';
 
-export async function GET(req: NextRequest) {
-  const session = await verifySession();
-
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
+export const GET = apiRoute(ApiGuard.SESSION, async (req, { user }) => {
   const id = req.nextUrl.searchParams.get('id');
   if (!id) {
     return NextResponse.json({ error: 'Missing report id' }, { status: 400 });
@@ -28,7 +22,6 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const { user } = session;
   const isAdmin = user.role === UserRole.SUPER_ADMIN;
   if (!isAdmin && report.team_id !== user.team_id) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
@@ -48,4 +41,4 @@ export async function GET(req: NextRequest) {
       'Content-Disposition': `attachment; filename=${report.filename ?? 'report.pdf'}`,
     },
   });
-}
+});

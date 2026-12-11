@@ -21,25 +21,6 @@
     "target": "Mục tiêu ({rate}%)",
     "title": "Xu hướng tỉ lệ điểm danh"
   },
-  "emailReport": {
-    "downloadFailed": "Tải xuống thất bại",
-    "failed": "Gửi email thất bại",
-    "helper": "Báo cáo {period} sẽ được gửi tới {count} người nhận.",
-    "noRecipients": "Chưa chọn người nhận. Vui lòng chọn ít nhất một người.",
-    "sending": "Đang gửi...",
-    "sent": "Đã gửi email",
-    "sentDescription": "Đã gửi báo cáo tới {count} người nhận.",
-    "submit": "Tạo và gửi email",
-    "title": "Gửi báo cáo phân tích qua email",
-    "unknownError": "Đã xảy ra lỗi không xác định."
-  },
-  "filters": {
-    "download": "Tải xuống",
-    "downloadFailed": "Tải xuống thất bại",
-    "exportReport": "Xuất báo cáo",
-    "generating": "Đang tạo...",
-    "sendTo": "Gửi tới..."
-  },
   "matchesRate": {
     "description": "Phong độ ở trận giải đấu và trận giao hữu",
     "empty": "Chưa có dữ liệu trận đấu",

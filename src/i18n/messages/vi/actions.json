@@ -10,6 +10,7 @@
     "linkFailed": "Không thể gửi email",
     "linkSent": "Đã gửi liên kết đặt mật khẩu tới {email}",
     "noEmail": "{name} chưa có email. Thêm email để gửi liên kết.",
+    "rateLimited": "Đã thêm quá nhiều thành viên trong {minutes} phút qua. Hãy thử lại sau ít phút.",
     "signedOut": "Đã đăng xuất {name} khỏi mọi thiết bị",
     "signOutFailed": "Không thể đăng xuất",
     "updated": "Đã cập nhật tài khoản",
@@ -90,7 +91,6 @@
     "schedulesDeleteFailed": "Không thể xóa lịch gửi báo cáo",
     "scheduleUpdated": "Đã cập nhật lịch gửi báo cáo",
     "scheduleUpdateFailed": "Không thể cập nhật lịch gửi báo cáo",
-    "unavailable": "Hiện không thể tạo báo cáo. Vui lòng thử lại sau",
     "unknownOrigin": "Không xác định được nguồn yêu cầu"
   },
   "rule": {

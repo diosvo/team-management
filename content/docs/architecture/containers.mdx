@@ -101,12 +101,6 @@ loaded by `await import()` only on export.
         'Sign-in, sign-out, password reset. Credential routes: 3/min per IP.',
       required: true,
     },
-    'POST /api/reports/dashboard': {
-      type: 'session',
-      description:
-        'On-demand dashboard PDF for { from, to, filename }. maxDuration 30 s.',
-      required: true,
-    },
     'GET /api/reports/download': {
       type: 'session + team',
       description:

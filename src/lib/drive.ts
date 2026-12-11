@@ -74,6 +74,26 @@ export async function listDriveFolder(
   }
 }
 
+/** @description IDs of a public Drive file's parent folders. */
+export async function driveParents(file_id: string): Promise<Array<string>> {
+  if (!env.GOOGLE_API_KEY) return [];
+
+  const params = new URLSearchParams({
+    fields: 'parents',
+    key: env.GOOGLE_API_KEY,
+  });
+
+  try {
+    const response = await fetch(`${FILES_ENDPOINT}/${file_id}?${params}`);
+    if (!response.ok) return [];
+
+    const { parents } = (await response.json()) as { parents?: Array<string> };
+    return parents ?? [];
+  } catch {
+    return [];
+  }
+}
+
 /** Response headers worth passing through when streaming a Drive file. */
 const STREAM_HEADERS = [
   'accept-ranges',

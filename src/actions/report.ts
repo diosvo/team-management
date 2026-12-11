@@ -8,7 +8,6 @@ import { ResponseFactory } from '@/utils/response';
 
 import { computeNextRun, executeSchedule } from '@/lib/report-schedule';
 import { requestOrigin } from '@/lib/request';
-import { type EmailProps, sendEmail } from '@/lib/resend';
 
 import { getDbErrorMessage } from '@/db/pg-error';
 import {
@@ -31,10 +30,6 @@ export const getReportRecipients = withAuth(async ({ team_id }) => {
   if (!team_id) return [];
   return await selectReportRecipients(team_id);
 });
-
-export const sendReportEmail = withAuth(
-  async (_user, payload: EmailProps) => await sendEmail(payload),
-);
 
 export const getReportSchedules = reports(
   'view',
