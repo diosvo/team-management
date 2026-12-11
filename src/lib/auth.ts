@@ -95,6 +95,11 @@ const options = {
   },
   advanced: {
     cookiePrefix: COOKIE.prefix,
+    // Caddy (deploy/Caddyfile) overwrites any client-sent X-Forwarded-For with
+    // the real client address, so this single-value header can be trusted.
+    ipAddress: {
+      ipAddressHeaders: ['x-forwarded-for'],
+    },
   },
   // A new session means a sign-in: keep when and from which IP for /accounts
   databaseHooks: {
