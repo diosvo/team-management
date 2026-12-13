@@ -22,6 +22,7 @@ import {
   selectAccounts,
 } from '@/db/account';
 import { insertCoach } from '@/db/coach';
+import { updateAccountUnlocked } from '@/db/login-attempt';
 import { getDbErrorMessage, isUniqueViolation } from '@/db/pg-error';
 import { insertPlayer } from '@/db/player';
 import { deleteUser, selectUserById, updateUser } from '@/db/user';
@@ -36,6 +37,7 @@ import {
   createAccount,
   getAccounts,
   removeAccount,
+  removeLock,
   removeSessions,
   sendPasswordLink,
   updateAccount,
@@ -62,6 +64,10 @@ vi.mock('@/db/user', () => ({
 
 vi.mock('@/db/user-team', () => ({
   insertMembership: vi.fn(),
+}));
+
+vi.mock('@/db/login-attempt', () => ({
+  updateAccountUnlocked: vi.fn(),
 }));
 
 vi.mock('@/db/coach', () => ({
@@ -125,6 +131,7 @@ describe('permissions', () => {
     [['edit'], 'update'],
     [['edit'], 'sendLink', ACTION_RATE_LIMIT.email],
     [['edit'], 'signOut'],
+    [['edit'], 'unlock'],
     [['delete'], 'remove'],
   ])('requires %j for %s', (actions, name, ...limit) => {
     expect(mockWithResourceAction).toHaveBeenCalledWith(
@@ -360,6 +367,7 @@ describe('Account actions', () => {
       ['updateAccount', () => updateAccount(MEMBER.id, MEMBER)],
       ['sendPasswordLink', () => sendPasswordLink(MEMBER.id)],
       ['removeSessions', () => removeSessions(MEMBER.id)],
+      ['removeLock', () => removeLock(MEMBER.id)],
       ['removeAccount', () => removeAccount(MEMBER.id, 'Added twice')],
     ] as const;
 
@@ -379,6 +387,7 @@ describe('Account actions', () => {
       expect(updateUser).not.toHaveBeenCalled();
       expect(deleteUser).not.toHaveBeenCalled();
       expect(deleteSessions).not.toHaveBeenCalled();
+      expect(updateAccountUnlocked).not.toHaveBeenCalled();
       expect(sendPasswordSetup).not.toHaveBeenCalled();
     });
 
@@ -386,6 +395,7 @@ describe('Account actions', () => {
       ['updateAccount', () => updateAccount(MOCK_USER.id, MOCK_USER)],
       ['sendPasswordLink', () => sendPasswordLink(MOCK_USER.id)],
       ['removeSessions', () => removeSessions(MOCK_USER.id)],
+      ['removeLock', () => removeLock(MOCK_USER.id)],
       ['removeAccount', () => removeAccount(MOCK_USER.id, 'Added twice')],
     ] as const)('%s refuses the admin’s own account', async (_, run) => {
       await expect(run()).rejects.toThrow('FORBIDDEN');
@@ -588,6 +598,30 @@ describe('Account actions', () => {
       const result = await removeSessions(MEMBER.id);
 
       expect(result).toEqual({ success: false, message: 'Failed to sign out' });
+    });
+  });
+
+  describe('removeLock', () => {
+    test("lifts the member's lock", async () => {
+      const result = await removeLock(MEMBER.id);
+
+      expect(updateAccountUnlocked).toHaveBeenCalledWith(MEMBER.id);
+      expect(revalidate.accounts).toHaveBeenCalled();
+      expect(result).toEqual({
+        success: true,
+        message: `Unlocked ${MEMBER.name}'s account`,
+      });
+    });
+
+    test('reports a failure', async () => {
+      vi.mocked(updateAccountUnlocked).mockRejectedValueOnce(new Error('db'));
+
+      const result = await removeLock(MEMBER.id);
+
+      expect(result).toEqual({
+        success: false,
+        message: 'Failed to unlock the account',
+      });
     });
   });
 

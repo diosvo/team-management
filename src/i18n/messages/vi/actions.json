@@ -14,6 +14,8 @@
     "reasonRequired": "Vui lòng nhập lý do xóa tài khoản",
     "signOutFailed": "Không thể đăng xuất",
     "signedOut": "Đã đăng xuất {name} khỏi mọi thiết bị",
+    "unlocked": "Đã mở khóa tài khoản của {name}",
+    "unlockFailed": "Không thể mở khóa tài khoản",
     "updated": "Đã cập nhật tài khoản",
     "updatedLinkFailed": "Đã lưu, nhưng không gửi được email. Hãy thử Gửi liên kết mật khẩu."
   },

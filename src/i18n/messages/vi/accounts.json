@@ -57,6 +57,8 @@
     "linkExpired": "Liên kết đã hết hạn lúc {datetime}",
     "linkExpires": "Liên kết hết hạn lúc {datetime}",
     "linksSent": "Đã gửi liên kết đặt mật khẩu cho {count} thành viên",
+    "locked": "Đã khóa",
+    "lockedUntil": "Bị khóa do nhập sai mật khẩu nhiều lần, đến {datetime}",
     "name": "Tên",
     "noLink": "Chưa gửi liên kết nào",
     "role": "Vai trò",
@@ -67,6 +69,8 @@
     "signingOut": "Đang đăng xuất...",
     "signOut": "Đăng xuất mọi thiết bị",
     "status": "Trạng thái",
+    "unlock": "Mở khóa tài khoản",
+    "unlocking": "Đang mở khóa...",
     "viewProfile": "Xem hồ sơ",
     "you": "Bạn"
   },

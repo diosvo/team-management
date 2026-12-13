@@ -50,7 +50,9 @@ export type Account = Pick<
   /** Signed-in sessions that haven't expired. */
   active_sessions: number;
   /** When the newest emailed password link expires. */
-  link_expires_at: Date | null;
+  link_expires_at: Nullable<Date>;
+  /** Until when sign-in is refused after repeated wrong passwords. */
+  locked_until: Nullable<Date>;
 };
 
 type AccountRow = Omit<Account, 'status'> & { has_password: boolean };
@@ -132,6 +134,11 @@ export async function selectAccounts(team_id: string): Promise<Array<Account>> {
           Number,
         ),
         link_expires_at: links.expires_at,
+        // Only a lock still in force; an expired one reads as unlocked
+        locked_until:
+          sql<Date | null>`case when ${UserTable.locked_until} > now() then ${UserTable.locked_until} end`.mapWith(
+            UserTable.locked_until,
+          ),
       })
       .from(UserTable)
       .leftJoin(passwords, eq(passwords.user_id, UserTable.id))

@@ -29,6 +29,7 @@ import {
   selectAccounts,
 } from '@/db/account';
 import { insertCoach } from '@/db/coach';
+import { updateAccountUnlocked } from '@/db/login-attempt';
 import { getDbErrorMessage, isUniqueViolation } from '@/db/pg-error';
 import { insertPlayer } from '@/db/player';
 import { deleteUser, selectUserById, updateUser } from '@/db/user';
@@ -254,6 +255,31 @@ export const removeSessions = accounts(
       return ResponseFactory.success(t('signedOut', { name: target.name }));
     } catch {
       return ResponseFactory.error(t('signOutFailed'));
+    }
+  },
+);
+
+/**
+ * Lifts a lockout from repeated wrong passwords, so the member can sign in
+ * right away instead of waiting it out.
+ */
+export const removeLock = accounts(
+  ['edit'],
+  async function unlock(user, user_id: string) {
+    // A locked admin can't reach this page to unlock themselves
+    if (user.id === user_id) forbidden();
+    const target = await findTeamMember(user, user_id);
+
+    const t = await getTranslations('actions.account');
+
+    try {
+      await updateAccountUnlocked(user_id);
+
+      revalidate.accounts();
+
+      return ResponseFactory.success(t('unlocked', { name: target.name }));
+    } catch {
+      return ResponseFactory.error(t('unlockFailed'));
     }
   },
 );

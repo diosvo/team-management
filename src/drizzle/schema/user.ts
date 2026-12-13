@@ -2,6 +2,7 @@ import { relations } from 'drizzle-orm';
 import {
   boolean,
   date,
+  integer,
   pgEnum,
   pgTable,
   text,
@@ -43,6 +44,10 @@ export const UserTable = pgTable('user', {
   // Written on sign-in (`databaseHooks` in lib/auth); sessions get deleted
   last_sign_in_at: timestamp({ withTimezone: true }),
   last_sign_in_ip: text(),
+  // Account lockout: consecutive failed sign-ins, reset on success or lock.
+  failed_login_attempts: integer().default(0).notNull(),
+  // Sign-in is refused until this instant, whatever the password.
+  locked_until: timestamp({ withTimezone: true }),
 });
 
 export const UserRelations = relations(UserTable, ({ one, many }) => ({
@@ -119,7 +124,10 @@ export const AccountRelations = relations(AccountTable, ({ one }) => ({
   }),
 }));
 
-type UserInfo = typeof UserTable.$inferSelect;
+/** Auth-internal columns that never leave the server. */
+export type LockoutColumns = 'failed_login_attempts' | 'locked_until';
+
+type UserInfo = Omit<typeof UserTable.$inferSelect, LockoutColumns>;
 export type User = UserInfo &
   Partial<{
     player: Player;

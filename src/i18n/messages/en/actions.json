@@ -14,6 +14,8 @@
     "reasonRequired": "Give a reason for deleting this account",
     "signOutFailed": "Failed to sign out",
     "signedOut": "Signed {name} out of every device",
+    "unlocked": "Unlocked {name}'s account",
+    "unlockFailed": "Failed to unlock the account",
     "updated": "Updated account successfully",
     "updatedLinkFailed": "Saved, but the email couldn't be sent. Try Send password link."
   },

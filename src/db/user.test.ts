@@ -135,6 +135,12 @@ describe('selectTeamHeadCoach', () => {
   });
 });
 
+/**
+ * User mocks leave out the lockout columns (`WITHOUT_LOCKOUT`), which the
+ * query builder's row type still lists.
+ */
+const asRows = <T>(rows: Array<T>) => rows as never;
+
 describe('selectUsers', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -142,13 +148,14 @@ describe('selectUsers', () => {
 
   test('returns users when database query succeeds', async () => {
     const mockUsers = [MOCK_USER_WITH_PLAYER, MOCK_USER_WITH_COACH];
-    vi.mocked(db.query.UserTable.findMany).mockResolvedValue(mockUsers);
+    vi.mocked(db.query.UserTable.findMany).mockResolvedValue(asRows(mockUsers));
 
     const result = await selectUsers(MOCK_TEAM.team_id);
 
     expect(result).toEqual(mockUsers);
     // Verify query construction
     expect(db.query.UserTable.findMany).toHaveBeenCalledWith({
+      columns: { failed_login_attempts: false, locked_until: false },
       where: and(
         eq(UserTable.team_id, MOCK_TEAM.team_id),
         ne(UserTable.role, UserRole.SUPER_ADMIN),
@@ -177,7 +184,7 @@ describe('selectRosterUsers', () => {
 
   test('returns roster users when database query succeeds', async () => {
     const mockUsers = [MOCK_USER_WITH_PLAYER, MOCK_USER_WITH_COACH];
-    vi.mocked(db.query.UserTable.findMany).mockResolvedValue(mockUsers);
+    vi.mocked(db.query.UserTable.findMany).mockResolvedValue(asRows(mockUsers));
 
     const result = await selectRosterUsers(MOCK_TEAM.team_id);
 
@@ -233,7 +240,9 @@ describe('selectActivePlayers', () => {
 
   test('returns active players when database query succeeds', async () => {
     const mockPlayers = [MOCK_USER_WITH_PLAYER];
-    vi.mocked(db.query.UserTable.findMany).mockResolvedValue(mockPlayers);
+    vi.mocked(db.query.UserTable.findMany).mockResolvedValue(
+      asRows(mockPlayers),
+    );
 
     const result = await selectActivePlayers(MOCK_TEAM.team_id);
 
@@ -268,15 +277,16 @@ describe('selectRegistrationPlayers', () => {
   });
 
   test('loads full rows for the given active players of the team', async () => {
-    vi.mocked(db.query.UserTable.findMany).mockResolvedValue([
-      MOCK_USER_WITH_PLAYER,
-    ]);
+    vi.mocked(db.query.UserTable.findMany).mockResolvedValue(
+      asRows([MOCK_USER_WITH_PLAYER]),
+    );
     const ids = [MOCK_USER_WITH_PLAYER.id];
 
     const result = await selectRegistrationPlayers(MOCK_TEAM.team_id, ids);
 
     expect(result).toEqual([MOCK_USER_WITH_PLAYER]);
     expect(db.query.UserTable.findMany).toHaveBeenCalledWith({
+      columns: { failed_login_attempts: false, locked_until: false },
       where: and(
         and(
           eq(UserTable.team_id, MOCK_TEAM.team_id),
@@ -326,6 +336,7 @@ describe('selectUserById', () => {
     // Verify query construction
     expect(eq).toHaveBeenCalledWith(UserTable.id, MOCK_PLAYER.id);
     expect(db.query.UserTable.findFirst).toHaveBeenCalledWith({
+      columns: { failed_login_attempts: false, locked_until: false },
       where: { field: UserTable.id, value: MOCK_PLAYER.id, type: 'eq' },
       with: {
         coach: true,
