@@ -37,6 +37,9 @@
     "leaveSubmitted": "Leave request submitted successfully",
     "statusUpdated": "Updated attendance status successfully"
   },
+  "common": {
+    "rateLimited": "Too many requests. Try again in {minutes, plural, one {# minute} other {# minutes}}."
+  },
   "document": {
     "added": "Added document successfully",
     "deleted": "Document deleted successfully",

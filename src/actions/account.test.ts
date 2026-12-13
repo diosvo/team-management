@@ -3,6 +3,7 @@ import { CoachPosition, PlayerPosition, UserRole } from '@/utils/enum';
 
 import auth from '@/lib/auth';
 import { sendPasswordSetup } from '@/lib/password-setup';
+import { ACTION_RATE_LIMIT } from '@/lib/rate-limit';
 
 import { revalidate } from '@/actions/cache';
 import {
@@ -115,13 +116,14 @@ describe('permissions', () => {
     [['view'], 'list'],
     [['create'], 'invite'],
     [['edit'], 'update'],
-    [['edit'], 'sendLink'],
+    [['edit'], 'sendLink', ACTION_RATE_LIMIT.email],
     [['edit'], 'signOut'],
     [['delete'], 'remove'],
-  ])('requires %j for %s', (actions, name) => {
+  ])('requires %j for %s', (actions, name, ...limit) => {
     expect(mockWithResourceAction).toHaveBeenCalledWith(
       actions,
       expect.objectContaining({ name }),
+      ...limit,
     );
   });
 });

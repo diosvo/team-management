@@ -29,3 +29,13 @@ auditConfig:
     # Newer puppeteer moves to zod 4 but targets Chrome 155+, ahead of the
     # @sparticuz/chromium-min 149 pack used in production.
     - GHSA-mrhx-c7xc-m3w5
+    # unzipper (exceljs 4.4, latest, pins ^0.10): zip slip in unzipper.Extract.
+    # exceljs only calls unzip.Parse, in the streaming WorkbookReader; the app
+    # only writes workbooks. unzipper 0.12 can't be forced: its optional
+    # require('@aws-sdk/client-s3') breaks the Turbopack build.
+    - GHSA-2756-j7rr-9464
+    # glob 7 (exceljs > unzipper > fstream > rimraf, exceljs > archiver >
+    # archiver-utils): `ignore` patterns bypassed when cwd contains braces.
+    # Nothing on these paths globs with `ignore`; even archiver-utils 5 pins
+    # glob ^10, below the fixed 14.0.6.
+    - GHSA-c6wh-w8c3-cv3g

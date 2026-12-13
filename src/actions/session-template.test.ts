@@ -114,12 +114,13 @@ describe('permissions', () => {
   test.each([
     [['create', 'edit'], 'upsert'],
     [['delete'], 'remove'],
-    [['create'], 'preview'],
+    [['create'], 'preview', false],
     [['create'], 'generate'],
-  ])('requires %j for %s', (actions, name) => {
+  ])('requires %j for %s', (actions, name, ...limit) => {
     expect(mockWithResourceAction).toHaveBeenCalledWith(
       actions,
       expect.objectContaining({ name }),
+      ...limit,
     );
   });
 });

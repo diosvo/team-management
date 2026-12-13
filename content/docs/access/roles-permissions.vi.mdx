@@ -71,8 +71,9 @@ Các trường hợp chuyển hướng:
   vào route cần đăng nhập → `/login`.
 - **Đã có cookie mà vào** `/`, `/login`, `/forgot-password`, `/new-password` →
   `/dashboard`.
-- **Có cookie nhưng `getCookieCache` rỗng** (cache 1 giờ đã hết hạn) →
-  `/login`.
+- **Có cookie nhưng `getCookieCache` rỗng** (cache 1 giờ đã hết hạn, hoặc được
+  ghi trước khi đổi cách mã hoá) → `/login`, đồng thời xoá cookie phiên để
+  `/login` không chuyển ngược lại.
 - **`can(role, resource, 'view')` không đạt** → `/forbidden`. Resource lấy theo
   phần đầu đường dẫn (`/periodic-testing/add-result` → `periodic-testing`).
 - Chỉ kiểm tra `view`, và chỉ theo vai trò; đội trưởng (Captain) không được

@@ -51,7 +51,7 @@ sequenceDiagram
     alt sai thông tin hoặc thử quá nhiều lần (3/phút mỗi IP)
         Auth-->>Login: báo lỗi ngay dưới form
     else đúng
-        Auth-->>User: cookie phiên (tiền tố sgr) + cookie cache có chữ ký
+        Auth-->>User: cookie phiên (tiền tố sgr) + cookie cache được mã hoá
         User->>Login: chuyển tới /dashboard
     end
 `}
@@ -66,7 +66,7 @@ sequenceDiagram
     },
     'session.cookieCache.maxAge': {
       type: '3600 s',
-      description: 'Cache có chữ ký để proxy đọc mà không cần hỏi DB.',
+      description: 'Cache được mã hoá (JWE) để proxy đọc mà không cần hỏi DB.',
       required: true,
     },
     'rateLimit (toàn cục)': {

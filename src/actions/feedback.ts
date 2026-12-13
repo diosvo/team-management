@@ -9,6 +9,7 @@ import { ResponseFactory } from '@/utils/response';
 
 import { buildIssueBody } from '@/lib/feedback';
 import { createIssue } from '@/lib/github';
+import { ACTION_RATE_LIMIT } from '@/lib/rate-limit';
 
 import { localizeIssue } from '@/i18n/zod';
 import {
@@ -68,4 +69,5 @@ export const submitFeedback = withAuth(
       );
     }
   },
+  ACTION_RATE_LIMIT.feedback,
 );

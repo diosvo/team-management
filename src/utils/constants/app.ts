@@ -24,6 +24,8 @@ export const COOKIE = {
   prefix: 'sgr',
   expires: 60 * 60, // 1 hour in seconds
   maxAge: 60 * 60,
+  // Encrypted cookie cache: the proxy must decode with the same strategy
+  strategy: 'jwe' as const,
 };
 
 /** Cache keys used with `useSWR` */

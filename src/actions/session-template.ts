@@ -221,6 +221,7 @@ export const getTemplatePreview = training(
     if (!template) return [];
     return planOccurrences(team_id, template, weeks);
   },
+  false, // reads only
 );
 
 /**

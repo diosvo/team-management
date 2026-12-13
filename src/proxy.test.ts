@@ -169,14 +169,36 @@ describe('proxy middleware', () => {
     });
 
     describe('protected route', () => {
-      test('redirects to /login when the session cache is unverifiable', async () => {
-        // token cookie present + cache null → the ERR_TOO_MANY_REDIRECTS loop.
-        // Current behavior redirects without clearing the stale cookie.
+      test('redirects to /login and clears the stale session cookies when the cache is unverifiable', async () => {
+        // Keeping the token would bounce /login → dashboard → /login forever
         withSessionCache(null);
 
-        const response = await proxy(buildRequest(DEFAULT_LOGIN_REDIRECT));
+        const response = await proxy(
+          buildRequest(DEFAULT_LOGIN_REDIRECT, {
+            cookies: [
+              { name: '__Secure-sgr.session_token' },
+              { name: 'sgr.session_data' },
+              { name: 'sgr.session_data.0' },
+              { name: 'NEXT_LOCALE' },
+            ],
+          }),
+        );
 
         expect(redirectPath(response)).toBe(LOGIN_PATH);
+        expect(response.cookies.getAll()).toEqual([
+          expect.objectContaining({
+            name: '__Secure-sgr.session_token',
+            value: '',
+            maxAge: 0,
+            secure: true,
+          }),
+          expect.objectContaining({
+            name: 'sgr.session_data',
+            maxAge: 0,
+            secure: false,
+          }),
+          expect.objectContaining({ name: 'sgr.session_data.0', maxAge: 0 }),
+        ]);
       });
 
       test('allows access when the role can view the resource', async () => {
@@ -237,7 +259,7 @@ describe('proxy middleware', () => {
 
           expect(mockGetCookieCache).toHaveBeenCalledWith(
             expect.anything(),
-            expect.objectContaining({ isSecure }),
+            expect.objectContaining({ isSecure, strategy: 'jwe' }),
           );
         });
 

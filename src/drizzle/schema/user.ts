@@ -32,9 +32,8 @@ export const UserTable = pgTable('user', {
   createdAt: created_at,
   updatedAt: updated_at,
   // Additional fields
-  // The team the user is on right now. The full history — including past
-  // stints after a transfer or a rejoin — lives in `user_team`, which also
-  // owns the join/leave dates.
+  // - Current team
+  // - Full membership history and join/leave dates: `user_team`
   team_id: uuid()
     .notNull()
     .references(() => TeamTable.team_id, { onDelete: 'cascade' }),
@@ -64,6 +63,9 @@ export const UserRelations = relations(UserTable, ({ one, many }) => ({
     references: [PlayerTable.id],
   }),
   assets: many(AssetTable),
+  // Better Auth joins (`advanced.database.joins`) use these names
+  sessions: many(SessionTable),
+  accounts: many(AccountTable),
 }));
 
 export const SessionTable = pgTable('session', {
@@ -105,6 +107,20 @@ export const VerificationTable = pgTable('verification', {
   createdAt: created_at,
   updatedAt: updated_at,
 });
+
+export const SessionRelations = relations(SessionTable, ({ one }) => ({
+  user: one(UserTable, {
+    fields: [SessionTable.userId],
+    references: [UserTable.id],
+  }),
+}));
+
+export const AccountRelations = relations(AccountTable, ({ one }) => ({
+  user: one(UserTable, {
+    fields: [AccountTable.userId],
+    references: [UserTable.id],
+  }),
+}));
 
 type UserInfo = typeof UserTable.$inferSelect;
 export type User = UserInfo &

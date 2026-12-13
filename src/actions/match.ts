@@ -81,7 +81,11 @@ export const removeMatch = matches(
 
 //#region Player stats (box score)
 
-export const canEditMatchStats = matches(['edit'], async () => true);
+export const canEditMatchStats = matches(
+  ['edit'],
+  async () => true,
+  false, // a check, not a write
+);
 
 export const getPlayedMatches = matches(
   ['view'],

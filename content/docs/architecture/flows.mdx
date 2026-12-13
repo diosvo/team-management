@@ -26,7 +26,7 @@ sequenceDiagram
     else cookie on an auth route
         MW-->>U: redirect /dashboard
     else cookie on a protected route
-        MW->>MW: getCookieCache() – signed cache, no DB
+        MW->>MW: getCookieCache() – encrypted cache (JWE), no DB
         MW->>MW: can(role, resolveResource(path), 'view')
         MW-->>U: redirect /login if stale, /forbidden if denied
         MW->>L: NextResponse.next()
@@ -36,7 +36,7 @@ sequenceDiagram
 `}
 />
 
-- Session and signed cookie cache both last **1 hour** (cookie prefix `sgr`).
+- Session and encrypted cookie cache both last **1 hour** (cookie prefix `sgr`).
 - The cookie cache lets the proxy decide without a query.
 - `resolveResource` matches by path prefix: a new route under a resource
   prefix inherits its gate.

@@ -6,6 +6,7 @@ import { getTranslations } from 'next-intl/server';
 import { ReportTrigger } from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
 
+import { ACTION_RATE_LIMIT } from '@/lib/rate-limit';
 import { computeNextRun, executeSchedule } from '@/lib/report-schedule';
 import { requestOrigin } from '@/lib/request';
 
@@ -163,4 +164,5 @@ export const runReportNow = reports(
       ? ResponseFactory.success(t('generated'))
       : ResponseFactory.error(result.error ?? t('generateFailed'));
   },
+  ACTION_RATE_LIMIT.email,
 );

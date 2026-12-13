@@ -36,6 +36,28 @@ function secureCookies() {
   return baseURL ? baseURL.startsWith('https://') : undefined;
 }
 
+/** `sgr.session_token`, `__Secure-sgr.session_data`, chunks like `.0`, ... */
+const SESSION_COOKIE = new RegExp(
+  `^(__Secure-)?${COOKIE.prefix}\\.session_(token|data)(\\.\\d+)?$`,
+);
+
+/**
+ * Expires the session cookies on `res`. Without this, a token whose cache no
+ * longer verifies (expired, or written with an older cookie-cache strategy)
+ * bounces between `/login` and the dashboard forever.
+ */
+function clearSessionCookies(req: NextRequest, res: NextResponse) {
+  for (const { name } of req.cookies.getAll()) {
+    if (!SESSION_COOKIE.test(name)) continue;
+    res.cookies.set(name, '', {
+      path: '/',
+      maxAge: 0,
+      secure: name.startsWith('__Secure-'),
+    });
+  }
+  return res;
+}
+
 /**
  * Public docs live at `src/app/docs/[lang]`, but the default language is
  * unprefixed: `/docs/roster` is served by `/docs/en/roster`, `/docs/vi/roster`
@@ -97,11 +119,12 @@ export default async function proxy(req: NextRequest) {
     const session = await getCookieCache(req, {
       cookiePrefix: COOKIE.prefix,
       isSecure: secureCookies(),
+      strategy: COOKIE.strategy,
     });
 
     if (!session) {
-      // Session expired - cookie still present but cache is invalid
-      return redirectTo(LOGIN_PATH);
+      // Cookie still present but its cache is invalid: sign out locally
+      return clearSessionCookies(req, redirectTo(LOGIN_PATH));
     }
 
     const resource = resolveResource(currentPath);

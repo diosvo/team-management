@@ -67,8 +67,9 @@ description: What success looks like and the non-functional requirements every p
     - **No duplicate writes.** Submit buttons disable while pending.
     - **Unique indexes.** `unique_player_per_session`, `team_asset_name`, ...
       catch the rest; `getDbErrorMessage` translates them.
-    - **Rate limits.** Better Auth: 3 requests/min per IP on sign-in and
-      password reset.
+    - **Rate limits.** Better Auth, per IP: sign-in and password reset.
+      Server actions, per user: every create/edit/delete, with tighter
+      budgets for uploads, emails and feedback (`src/lib/rate-limit.ts`).
 
   </Tab>
 </Tabs>
