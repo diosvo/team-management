@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useTransition } from 'react';
+import { useMemo, useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { paginateData } from '@/utils/filters';
@@ -10,10 +10,7 @@ import { toaster } from '@/components/ui/toaster';
 /** Server action that deletes a single row by id. */
 type Remover = (id: string) => Promise<Response>;
 
-/**
- * State updater that adds or removes `id` from a selection without
- * duplicating it.
- */
+/** Adds or removes an id from the selection. */
 export const toggleSelection =
   (id: string, checked: boolean) =>
   (prev: Array<string>): Array<string> => {
@@ -32,8 +29,9 @@ export default function useTableState<T>(
   const t = useTranslations('components.tableState');
 
   /**
-   * Localized "N nouns": known nouns (_e.g.,_ `'test type'`) map to
-   * `components.tableState.entities.testType`; others fall back to English.
+   * Count labels:
+   * - Known nouns: localized by entity key.
+   * - Unknown nouns: fall back to English pluralization.
    */
   const countLabel = (count: number, noun: string): string => {
     const key =
@@ -41,9 +39,12 @@ export default function useTableState<T>(
     return t.has(key) ? t(key, { count } as never) : pluralize(count, noun);
   };
 
-  useEffect(() => {
+  // Clear selection when the filter changes.
+  const [prevPredicate, setPrevPredicate] = useState(() => predicate);
+  if (predicate !== prevPredicate) {
+    setPrevPredicate(() => predicate);
     setSelection([]);
-  }, [predicate]);
+  }
 
   const pagination = useMemo(() => {
     const items = data.filter(predicate);
@@ -54,10 +55,7 @@ export default function useTableState<T>(
     };
   }, [data, predicate, page, pageSize]);
 
-  /**
-   * Deletes the selected rows with one progress toast. Keeps the selection
-   * if every delete fails, so the user can retry.
-   */
+  /** Deletes the selected rows with one progress toast. */
   const removeSelected = (
     remove: Remover,
     noun: string,

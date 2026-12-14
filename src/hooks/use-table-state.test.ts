@@ -1,4 +1,4 @@
-import { createElement, type PropsWithChildren } from 'react';
+import { createElement, type PropsWithChildren, useLayoutEffect } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import {
   act,
@@ -144,6 +144,27 @@ describe('useTableState', () => {
       predicate = matchABC;
       rerender();
 
+      expect(result.current.selection).toEqual([]);
+    });
+
+    test('never commits a render with the stale selection after a predicate change', () => {
+      let predicate = matchAll;
+      const committed: Array<Array<string>> = [];
+      const { result, rerender } = renderHook(() => {
+        const state = useTableState(items, predicate, 1, {});
+        useLayoutEffect(() => {
+          committed.push(state.selection);
+        });
+        return state;
+      });
+
+      act(() => result.current.setSelection(['1', '2']));
+      committed.length = 0;
+
+      predicate = matchABC;
+      rerender();
+
+      expect(committed).not.toContainEqual(['1', '2']);
       expect(result.current.selection).toEqual([]);
     });
 
