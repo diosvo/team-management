@@ -93,6 +93,7 @@
     "build": "next build",
     "db:drop": "drizzle-kit drop",
     "db:generate": "drizzle-kit generate",
+    "db:import-users": "tsx src/drizzle/scripts/import-users.ts",
     "db:import-attendance": "tsx src/drizzle/scripts/import-attendance.ts",
     "db:import-matches": "tsx src/drizzle/scripts/import-matches.ts",
     "db:migrate": "tsx src/drizzle/scripts/migrate.ts",

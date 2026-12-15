@@ -25,17 +25,18 @@ import { SessionStatus, SessionType, UserState } from '@/utils/enum';
 import {
   absenceRates,
   matchName,
+  planMembers,
   readAttendanceTab,
   type SheetTab,
   type TabPlan,
 } from './attendance-sheet';
+import { resolveTeam, run } from './import-utils';
 
 import db from '../index';
 import {
   AttendanceTable,
   PlayerTable,
   SessionTemplateTable,
-  TeamTable,
   TrainingSessionTable,
   UserTable,
   UserTeamTable,
@@ -56,16 +57,12 @@ const { values: args } = parseArgs({
 const today = new Date().toISOString().slice(0, 10);
 
 async function main() {
-  if (!args.file || !args.team) {
-    throw new Error('Usage: --file <sheet.json> --team <team_id> [--apply]');
+  if (!args.file) {
+    throw new Error('Usage: --file <sheet.json> [--team <team_id>] [--apply]');
   }
   const until = args.until ?? today;
-  const team_id = args.team;
-
-  const team = await db.query.TeamTable.findFirst({
-    where: eq(TeamTable.team_id, team_id),
-  });
-  if (!team) throw new Error(`No team ${team_id}`);
+  const team = await resolveTeam(args.team);
+  const team_id = team.team_id;
 
   const sheet = JSON.parse(readFileSync(args.file, 'utf8')) as {
     tabs: Array<SheetTab>;
@@ -189,15 +186,16 @@ async function main() {
           reason: r.reason,
         });
       }
-      // A later tab without a mark means they came back; keep the latest word.
-      if (player.inactive_from) {
-        departures.set(user.id, {
-          date: player.inactive_from,
-          name: player.name,
-        });
-      } else {
-        departures.delete(user.id);
-      }
+    }
+  }
+
+  for (const member of planMembers(plans)) {
+    const user = matched.get(member.name);
+    if (user && member.inactive_from) {
+      departures.set(user.id, {
+        date: member.inactive_from,
+        name: member.name,
+      });
     }
   }
 
@@ -307,9 +305,4 @@ async function main() {
   });
 }
 
-main()
-  .then(() => process.exit(0))
-  .catch((err) => {
-    console.error('❌', err instanceof Error ? err.message : err);
-    process.exit(1);
-  });
+run(main);

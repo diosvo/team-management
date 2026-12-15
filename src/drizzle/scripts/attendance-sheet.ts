@@ -360,3 +360,44 @@ export function absenceRates(plan: TabPlan) {
     },
   };
 }
+
+export type PlannedMember = {
+  name: string;
+  /** First session they were recorded at, across every tab. */
+  first_date: string;
+  /** Inactive from this date per the latest tab they appear in, or null. */
+  inactive_from: string | null;
+};
+
+/**
+ * One entry per player across tabs (oldest first), for creating the members
+ * the app doesn't have yet. A later tab without a mark means they came back;
+ * a later tab listing them under "OFF" means they left by its first session.
+ */
+export function planMembers(plans: ReadonlyArray<TabPlan>) {
+  const members = new Map<string, PlannedMember>();
+
+  for (const plan of [...plans].sort((a, b) => a.year - b.year)) {
+    for (const { name, records, inactive_from } of plan.players) {
+      const first = records[0]?.date ?? inactive_from;
+      if (!first) continue;
+      const known = members.get(name);
+      members.set(name, {
+        name,
+        first_date:
+          known && known.first_date < first ? known.first_date : first,
+        inactive_from,
+      });
+    }
+    // Listed under "OFF" in a later tab: gone by that tab's first session.
+    const start = plan.dates[0];
+    for (const name of plan.off_list) {
+      const known = members.get(name);
+      if (known && !known.inactive_from && start) {
+        known.inactive_from = start;
+      }
+    }
+  }
+
+  return [...members.values()];
+}

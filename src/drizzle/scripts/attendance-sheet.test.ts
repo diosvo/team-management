@@ -2,6 +2,7 @@ import {
   absenceRates,
   matchName,
   normalizeName,
+  planMembers,
   readAttendanceTab,
   type SheetCell,
   type SheetTab,
@@ -223,5 +224,34 @@ describe('absenceRates', () => {
       '2026-12-31',
     );
     expect(absenceRates(plan).team.rate).toBe(0);
+  });
+});
+
+describe('planMembers', () => {
+  test('keeps the first date and the latest inactive mark', () => {
+    const older = readAttendanceTab(
+      tab([
+        [v('An'), {}, {}, {}, v('0'), { bg: 'red' }, {}, v('0')],
+        [v('Bao'), {}, { bg: 'grey' }, {}, v('0'), {}, {}, v('0')],
+        [v('Chi'), {}, { bg: 'red' }],
+      ]),
+      '2026-12-31',
+    );
+    const newer = readAttendanceTab(
+      {
+        ...tab(
+          [[v('An'), {}, {}, {}, v('0'), {}, {}, v('0')]],
+          [[], [v('OFF')], [v('Bao')], [v('Chi')]],
+        ),
+        year: 2027,
+      },
+      '2027-12-31',
+    );
+
+    expect(planMembers([newer, older])).toEqual([
+      { name: 'An', first_date: '2026-01-06', inactive_from: null },
+      { name: 'Bao', first_date: '2026-01-08', inactive_from: '2027-01-06' },
+      { name: 'Chi', first_date: '2026-01-06', inactive_from: '2026-01-06' },
+    ]);
   });
 });

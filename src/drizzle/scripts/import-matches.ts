@@ -20,6 +20,7 @@ import { eq } from 'drizzle-orm';
 import { MatchStatus } from '@/utils/enum';
 
 import { normalizeName } from './attendance-sheet';
+import { resolveTeam, run } from './import-utils';
 import {
   type PlannedMatch,
   readMatchesTab,
@@ -44,17 +45,19 @@ const { values: args } = parseArgs({
   },
 });
 
+/** Name key that also treats "BeOne" and "Be One" as one team. */
+const keyOf = (name: string) => normalizeName(name).replace(/\s+/g, '');
+
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 async function main() {
-  if (!args.file || !args.team) {
-    throw new Error('Usage: --file <matches.json> --team <team_id> [--apply]');
+  if (!args.file) {
+    throw new Error(
+      'Usage: --file <matches.json> [--team <team_id>] [--apply]',
+    );
   }
-  const team_id = args.team;
-  const team = await db.query.TeamTable.findFirst({
-    where: eq(TeamTable.team_id, team_id),
-  });
-  if (!team) throw new Error(`No team ${team_id}`);
+  const team = await resolveTeam(args.team);
+  const team_id = team.team_id;
 
   const { rows } = JSON.parse(readFileSync(args.file, 'utf8')) as {
     rows: Array<Array<SheetCell>>;
@@ -77,7 +80,7 @@ async function main() {
   ]);
 
   const byName = <T>(items: Array<T>, name: (item: T) => string) =>
-    new Map(items.map((item) => [normalizeName(name(item)), item]));
+    new Map(items.map((item) => [keyOf(name(item)), item]));
   const leagueIds = new Map(
     [...byName(leagues, (l) => l.name)].map(([k, l]) => [k, l.league_id]),
   );
@@ -91,16 +94,18 @@ async function main() {
 
   const all = [...plan.leagues.flatMap((l) => l.matches), ...plan.friendlies];
   const scored = all.filter((m) => m.score);
-  const newOpponents = [...new Set(scored.map((m) => m.opponent))].filter(
-    (name) => !opponentIds.has(normalizeName(name)),
-  );
+  const newOpponents = [
+    ...new Map(scored.map((m) => [keyOf(m.opponent), m.opponent])),
+  ]
+    .filter(([key]) => !opponentIds.has(key))
+    .map(([, name]) => name);
   const newLocations = [
     ...new Set(scored.flatMap((m) => (m.location ? [m.location.name] : []))),
-  ].filter((name) => !locationIds.has(normalizeName(name)));
+  ].filter((name) => !locationIds.has(keyOf(name)));
 
   console.log('\nLeagues:');
   for (const l of plan.leagues) {
-    const known = leagueIds.has(normalizeName(l.name));
+    const known = leagueIds.has(keyOf(l.name));
     console.log(
       `  ${known ? '=' : '+'} ${l.name} (${l.start_date} → ${l.end_date}), ${l.matches.length} matches${l.medal ? `, medal: ${l.medal}` : ''}`,
     );
@@ -125,7 +130,7 @@ async function main() {
     let skipped = 0;
 
     const opponentId = async (name: string) => {
-      const key = normalizeName(name);
+      const key = keyOf(name);
       if (!opponentIds.has(key)) {
         const [row] = await tx
           .insert(TeamTable)
@@ -138,7 +143,7 @@ async function main() {
 
     const locationId = async (location: PlannedMatch['location']) => {
       if (!location) return null;
-      const key = normalizeName(location.name);
+      const key = keyOf(location.name);
       if (!locationIds.has(key)) {
         const [row] = await tx
           .insert(LocationTable)
@@ -200,7 +205,7 @@ async function leagueId(
   league: ReturnType<typeof readMatchesTab>['leagues'][number],
   ids: Map<string, string>,
 ) {
-  const key = normalizeName(league.name);
+  const key = keyOf(league.name);
   if (!ids.has(key)) {
     const [row] = await tx
       .insert(LeagueTable)
@@ -215,9 +220,4 @@ async function leagueId(
   return ids.get(key)!;
 }
 
-main()
-  .then(() => process.exit(0))
-  .catch((err) => {
-    console.error('❌', err instanceof Error ? err.message : err);
-    process.exit(1);
-  });
+run(main);
