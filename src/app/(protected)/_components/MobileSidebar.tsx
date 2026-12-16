@@ -56,12 +56,14 @@ export default function MobileSidebar() {
         <Drawer.Backdrop />
         <Drawer.Positioner>
           <Drawer.Content maxWidth="224px">
+            <Drawer.Header justifyContent="flex-end" height={12} padding={1}>
+              <Drawer.CloseTrigger asChild position="static">
+                <CloseButton size="2xs" borderRadius="full" />
+              </Drawer.CloseTrigger>
+            </Drawer.Header>
             <Drawer.Body padding={0}>
               <Sidebar isExpanded />
             </Drawer.Body>
-            <Drawer.CloseTrigger asChild>
-              <CloseButton size="2xs" borderRadius="full" />
-            </Drawer.CloseTrigger>
           </Drawer.Content>
         </Drawer.Positioner>
       </Portal>
