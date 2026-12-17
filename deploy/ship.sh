@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Upload dist/app.tar.gz (scripts/bundle.sh) and run deploy/release.sh on the VPS.
 #
-# • CI: VPS_HOST, VPS_USER, VPS_SSH_KEY, VPS_KNOWN_HOSTS (production environment).
+# • CI: VPS_HOST, VPS_USER, VPS_SSH_KEY, VPS_KNOWN_HOSTS (repository secrets).
 #   SSH files go in a throwaway directory, never ~/.ssh.
 # • Mac: bash deploy/ship.sh [ssh-host]   (default: portal-prod from ~/.ssh/config)
 set -euo pipefail

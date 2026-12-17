@@ -5,7 +5,7 @@ name: 🚀 Deploy
 # (systemd + host Caddy; configs and .env.production pushed by deploy/sync.sh).
 # The VPS never builds or receives source files; .env files never leave the Mac/VPS.
 #
-# Secrets in the `production` environment:
+# Repository secrets (Settings → Secrets → Actions, not the `production` environment):
 #   • VPS_HOST
 #   • VPS_USER
 #   • VPS_SSH_KEY (private key whose public half is in the VPS user's
