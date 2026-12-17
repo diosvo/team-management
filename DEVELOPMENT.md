@@ -94,7 +94,7 @@ flowchart LR
 
 **New VPS**
 
-1. `ssh root@<host> 'bash -s' < deploy/harden-vm.sh`; `timedatectl set-timezone Etc/UTC`.
+1. `ssh root@<host> 'timedatectl set-timezone Etc/UTC'`.
 2. Install Node 26 (NodeSource → `/usr/bin/node`), `chromium fonts-dejavu-core`, Caddy (apt), `cron`, `rsync`, `goaccess`, Docker. aaPanel without nginx/Apache/PostgreSQL (`sync.sh` installs fail2ban; aaPanel only manages it). ufw: 22, 80, 443, aaPanel port.
 3. `mkdir -p ~/team-portal/{releases,shared/uploads,backups}`, then `bash deploy/sync.sh` from the Mac.
 4. `docker run -d --name db --restart unless-stopped --env-file ~/team-portal/shared/.env -p 127.0.0.1:5432:5432 -v pgdata18:/var/lib/postgresql postgres:18-alpine`
