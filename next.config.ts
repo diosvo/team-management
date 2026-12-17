@@ -24,7 +24,7 @@ const SECURITY_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
-  // Self-contained server bundle for the Docker image (see Dockerfile).
+  // Self-contained server bundle (scripts/bundle.sh, Dockerfile).
   output: 'standalone',
   poweredByHeader: false,
   async headers() {

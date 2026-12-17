@@ -92,6 +92,31 @@ describe('authErrorMessage', () => {
     );
   });
 
+  test.each([
+    [
+      'Access from your location is not allowed.',
+      'Chỉ có thể đăng nhập từ Việt Nam.',
+    ],
+    [
+      'Anonymous connections (VPN, proxy, Tor) are not allowed.',
+      'Bạn hãy tắt VPN hoặc proxy rồi thử lại nhé.',
+    ],
+    [
+      'Too many failed attempts. Please try again later.',
+      'Bạn thử quá nhiều lần. Vui lòng thử lại sau.',
+    ],
+  ])('translates the Sentinel message "%s"', (message, expected) => {
+    const error = context({ message }, 403);
+
+    expect(authErrorMessage(error, t('vi'))).toBe(expected);
+  });
+
+  test('keeps a Sentinel message as sent without a translator', () => {
+    const message = 'Access from your location is not allowed.';
+
+    expect(authErrorMessage(context({ message }, 403))).toBe(message);
+  });
+
   test("keeps the server's message for an unknown code", () => {
     const error = context({ code: 'SOMETHING_NEW', message: 'Server says no' });
 

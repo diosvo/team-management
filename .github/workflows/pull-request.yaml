@@ -26,7 +26,7 @@ jobs:
       - name: 📥 Checkout report script
         uses: actions/checkout@v7
         with:
-          sparse-checkout: deploy/scripts/pr-report.js
+          sparse-checkout: .github/scripts/pr-report.js
           sparse-checkout-cone-mode: false
 
       - name: 📥 Download reports
@@ -45,4 +45,4 @@ jobs:
           AUDIT_FILE: ${{ needs.test.outputs.audit_summary_file }}
         with:
           script: |
-            await require('./deploy/scripts/pr-report.js')({ github, context, core });
+            await require('./.github/scripts/pr-report.js')({ github, context, core });

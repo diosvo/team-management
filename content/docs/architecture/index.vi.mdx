@@ -3,7 +3,7 @@ title: Bối cảnh hệ thống
 description: C4 cấp 1. Ai dùng portal và portal dựa vào những hệ thống bên ngoài nào.
 ---
 
-- Một app **Next.js 16 App Router** chạy trên Vercel, giúp câu lạc bộ bóng rổ
+- Một app **Next.js 16 App Router** chạy trên một VPS Debian, giúp câu lạc bộ bóng rổ
   quản lý các đội của mình.
 - Các trang là React Server Component; app đọc ghi PostgreSQL qua Drizzle.
 - Mọi thao tác ghi đều là **server action**, có `withResource` canh cửa.
@@ -28,11 +28,6 @@ Kiến trúc được mô tả theo [mô hình C4](https://c4model.com), mỗi t
     title="Luồng xử lý"
     description="Các luồng request theo từng bước: chuyển trang, action, báo cáo."
   />
-  <Card
-    href="/docs/vi/architecture/deployment"
-    title="Triển khai"
-    description="Vercel, cron, biến môi trường và CI/CD."
-  />
 </Cards>
 
 ## Sơ đồ bối cảnh
@@ -48,13 +43,13 @@ Person(member, "Coach / Player / Guest", "Xem và ghi dữ liệu đội")
 
 System_Ext(resend, "Resend", "Email hệ thống")
 System_Ext(github, "GitHub", "Issue góp ý")
-System_Ext(vercel, "Nền tảng Vercel", "Lưu trữ, cron")
+System_Ext(vps, "VPS Debian", "Caddy, systemd, cron")
 
 Rel(admin, portal, "Quản lý đội, tài khoản")
 Rel(member, portal, "Đăng nhập, ghi nhận")
 Rel(portal, resend, "Gửi email, nhận webhook")
 Rel(portal, github, "Tạo issue")
-Rel(vercel, portal, "Chạy app, gọi cron")
+Rel(vps, portal, "Chạy app, gọi cron")
 
 UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 `}
@@ -86,9 +81,10 @@ UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
         'submitFeedback tạo issue trong diosvo/team-management (GITHUB_TOKEN).',
       required: true,
     },
-    'Vercel platform': {
+    'Debian VPS': {
       type: 'external',
-      description: 'Chạy app và gọi các cron trong vercel.json.',
+      description:
+        'Caddy đứng trước server Node (systemd); cron gọi các route báo cáo.',
       required: true,
     },
   }}

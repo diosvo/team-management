@@ -1,8 +1,10 @@
-import { dash } from '@better-auth/infra';
+import { dash, sentinel } from '@better-auth/infra';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { betterAuth, type BetterAuthOptions } from 'better-auth/minimal';
 import { nextCookies } from 'better-auth/next-js';
 import { customSession } from 'better-auth/plugins';
+import type { BetterAuthPlugin } from 'better-auth/types';
 
 import env from '@env';
 import { COOKIE, PASSWORD_LINK_TTL } from '@/utils/constants';
@@ -131,10 +133,79 @@ const options = {
   },
 } satisfies BetterAuthOptions;
 
+/**
+ * Unknown email on reset: say so instead of Better Auth's silent "sent".
+ * A plugin after sentinel(), since `options.hooks` run before every plugin
+ * and would let anyone probe emails past Sentinel's velocity checks.
+ */
+const resetKnownEmail = {
+  id: 'reset-known-email',
+  hooks: {
+    before: [
+      {
+        matcher: (ctx) => ctx.path === '/request-password-reset',
+        handler: createAuthMiddleware(async (ctx) => {
+          const email = String(ctx.body?.email ?? '')
+            .trim()
+            .toLowerCase();
+          const found =
+            email && (await ctx.context.internalAdapter.findUserByEmail(email));
+          if (!found) {
+            throw new APIError('NOT_FOUND', {
+              code: 'USER_NOT_FOUND',
+              message: 'User not found',
+            });
+          }
+        }),
+      },
+    ],
+  },
+} satisfies BetterAuthPlugin;
+
+/**
+ * Abuse checks on auth routes only (BETTER_AUTH_API_KEY).
+ * Production only, together with sentinelClient (lib/auth-client): without it,
+ * nothing solves the challenges sent here.
+ * Typed as an empty tuple so the plugins below keep their inferred types.
+ * https://better-auth.com/docs/infrastructure/plugins/sentinel
+ */
+const sentinelPlugins = (
+  process.env.NODE_ENV === 'production'
+    ? [
+        sentinel({
+          security: {
+            geoBlocking: { allowList: ['VN'], action: 'block' },
+            credentialStuffing: {
+              enabled: true,
+              thresholds: { challenge: 3, block: 5 },
+              windowSeconds: 3600,
+              cooldownSeconds: 900,
+            },
+            velocity: {
+              enabled: true,
+              maxSignInsPerIp: 50,
+              maxPasswordResetsPerIp: 10,
+              windowSeconds: 3600,
+              action: 'challenge',
+            },
+            botBlocking: { action: 'challenge' },
+            suspiciousIpBlocking: { action: 'block' },
+            impossibleTravel: { enabled: true, action: 'challenge' },
+            compromisedPassword: { enabled: true, action: 'block' },
+            // On by default: j.doe@gmail.com → jdoe@gmail.com misses stored emails
+            emailNormalization: { enabled: false },
+          },
+        }),
+      ]
+    : []
+) as [];
+
 export default betterAuth({
   ...options,
   plugins: [
     dash(),
+    ...sentinelPlugins,
+    resetKnownEmail,
     // `is_captain` is joined here for permission checks.
     customSession(
       async ({ user, session }) => ({

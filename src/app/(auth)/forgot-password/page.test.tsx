@@ -126,7 +126,7 @@ describe('ForgotPasswordPage', () => {
 
     expect(
       await screen.findByText(
-        /password reset instructions have been sent to your email/i,
+        'Password reset instructions have been sent to your email. Check your spam folder too.',
       ),
     ).toBeInTheDocument();
   });

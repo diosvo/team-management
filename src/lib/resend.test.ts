@@ -1,6 +1,13 @@
 import { sendEmail } from './resend';
 
-const { send } = vi.hoisted(() => ({ send: vi.fn() }));
+const { send, env } = vi.hoisted(() => ({
+  send: vi.fn(),
+  env: {
+    RESEND_API_KEY: 'test-api-key',
+    EMAIL_FROM: '',
+    EMAIL_REPLY_TO: '',
+  },
+}));
 
 vi.mock('resend', () => ({
   Resend: vi.fn(function () {
@@ -8,9 +15,7 @@ vi.mock('resend', () => ({
   }),
 }));
 
-vi.mock('@env', () => ({
-  default: { RESEND_API_KEY: 'test-api-key' },
-}));
+vi.mock('@env', () => ({ default: env }));
 
 describe('sendEmail', () => {
   const PAYLOAD = {
@@ -23,7 +28,7 @@ describe('sendEmail', () => {
     vi.clearAllMocks();
   });
 
-  test('sends with the shared sender and prefixed subject', async () => {
+  test('falls back to the sandbox sender', async () => {
     send.mockResolvedValue({ data: { id: 'email-id' }, error: null });
 
     await sendEmail(PAYLOAD);
@@ -31,9 +36,29 @@ describe('sendEmail', () => {
     expect(send).toHaveBeenCalledWith({
       from: 'Acme <onboarding@resend.dev>',
       to: ['player@example.com'],
-      subject: 'SGR - Welcome',
+      subject: 'Welcome',
       html: '<p>Hello</p>',
     });
+  });
+
+  test('sends from the configured sender with a reply-to mailbox', async () => {
+    send.mockResolvedValue({ data: { id: 'email-id' }, error: null });
+    env.EMAIL_FROM = 'Club <club@example.com>';
+    env.EMAIL_REPLY_TO = 'club@example.com';
+
+    try {
+      await sendEmail(PAYLOAD);
+    } finally {
+      env.EMAIL_FROM = '';
+      env.EMAIL_REPLY_TO = '';
+    }
+
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        from: 'Club <club@example.com>',
+        replyTo: 'club@example.com',
+      }),
+    );
   });
 
   test('supports multiple recipients', async () => {

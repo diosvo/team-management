@@ -1,3 +1,4 @@
+import { sentinelClient } from '@better-auth/infra/client';
 import {
   customSessionClient,
   inferAdditionalFields,
@@ -9,5 +10,20 @@ import type auth from './auth';
 type Auth = typeof auth;
 
 export default createAuthClient({
-  plugins: [inferAdditionalFields<Auth>(), customSessionClient<Auth>()],
+  plugins: [
+    inferAdditionalFields<Auth>(),
+    customSessionClient<Auth>(),
+    // Device fingerprint for Sentinel; solves its proof-of-work challenges.
+    ...(process.env.NODE_ENV === 'production'
+      ? [
+          sentinelClient({
+            identifyUrl: process.env.SENTINEL_IDENTIFY_URL,
+            autoSolveChallenge: true,
+            identifyOptions: {
+              timeout: 5000, // 5 seconds
+            },
+          }),
+        ]
+      : []),
+  ],
 });

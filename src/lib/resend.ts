@@ -4,8 +4,8 @@ import env from '@env';
 import { isDeliverable } from '@/utils/email';
 
 export const resend = new Resend(env.RESEND_API_KEY);
-/** Shared sender identity for all transactional emails. */
-const EMAIL_FROM = 'Acme <onboarding@resend.dev>';
+/** Resend's sandbox sender: delivers only to the Resend account owner (RC, dev). */
+const SANDBOX_FROM = 'Acme <onboarding@resend.dev>';
 
 export interface EmailProps {
   to: string | Array<string>;
@@ -30,9 +30,11 @@ export async function sendEmail({
   }
 
   const response = await resend.emails.send({
-    from: EMAIL_FROM,
+    // Shared sender identity for all transactional emails.
+    from: env.EMAIL_FROM || SANDBOX_FROM,
+    ...(env.EMAIL_REPLY_TO && { replyTo: env.EMAIL_REPLY_TO }),
     to: recipients,
-    subject: `SGR - ${subject}`,
+    subject,
     html,
     attachments,
   });

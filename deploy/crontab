@@ -1,4 +1,9 @@
-# min hour dom mon dow  command   (times in UTC; ICT = UTC+7)
-0 1 * * * /deploy/call.sh /api/reports/schedule
-0 2 * * * /deploy/call.sh /api/reports/retention
-30 19 * * * /deploy/backup.sh
+# Installed to /etc/cron.d/team-portal by deploy/sync.sh.
+# Times follow the VPS clock; these assume UTC (ICT = UTC+7).
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# min hour dom mon dow user command
+0 1 * * *   root /root/team-portal/cron.sh call /api/reports/schedule  >> /root/team-portal/cron.log 2>&1
+0 2 * * *   root /root/team-portal/cron.sh call /api/reports/retention >> /root/team-portal/cron.log 2>&1
+30 19 * * * root /root/team-portal/cron.sh backup                       >> /root/team-portal/cron.log 2>&1

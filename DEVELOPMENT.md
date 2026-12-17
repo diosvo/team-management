@@ -68,71 +68,38 @@ pnpm db:migrate
 - Relations: `fields`/`references` on the side that owns the FK; omit them on the other side.
 - `'use cache'` + `cacheTag()` only for stable, low-param data with a clear `revalidateTag()` on every write.
 
-## 🚀 Deployment (VPS)
+## 🚀 Deployment (VPS, saigon-rovers.com)
 
 ```mermaid
 flowchart LR
-  subgraph Build["Build (amd64 images)"]
-    CI["GitHub Actions<br/>production.yaml<br/>PR to main (trial) / dispatch"]
-    Mac["Mac (manual)<br/>container build + skopeo"]
+  Build["scripts/bundle.sh<br/>(GitHub runner or Mac)"] -- "dist/app.tar.gz" --> Ship["deploy/ship.sh<br/>rsync + release.sh"]
+  Ship --> Rel["~/team-portal/releases/&lt;ts&gt;<br/>current →"]
+  subgraph VPS["Debian VPS"]
+    Caddy["Caddy :443"] --> App["team-portal.service<br/>Node 26 :3000"] --> DB[("Postgres 18<br/>Docker :5432")]
+    Cron["/etc/cron.d/team-portal"] --> Caddy
   end
-
-  CI -- "package.sh" --> Dist
-  Mac -- "save + tar" --> Dist
-  Dist["dist/<br/>images*.tar.gz<br/>bundle.tar.gz"]
-
-  Dist -- "scp (ship.sh in CI)" --> Drop["VPS ~/.deploy"]
-  Drop -- "release.sh" --> Stack
-
-  subgraph Stack["VPS ~/team-portal (docker compose)"]
-    direction TB
-    db[(db)] --> migrate --> roles[db-roles] --> app
-    app --> caddy["caddy :80/:443"]
-    caddy --> cron
-  end
+  Rel --> App
 ```
 
-**🔨 1. Build** (never on the VPS; it never sees the source)
+- **Build:** [scripts/bundle.sh](scripts/bundle.sh) → `dist/app.tar.gz` (Next.js standalone + `migrate.cjs` + migrations + Linux `sharp`). The VPS never builds or sees the source.
+- **Ship:** [deploy/ship.sh](deploy/ship.sh) rsyncs it and streams [release.sh](deploy/release.sh): migrate as the owner, re-grant the app role ([app-role.sql](deploy/db/app-role.sql)), flip `~/team-portal/current`, restart, wait for `/login`, keep 3 releases.
+- **CI:** push to `main` or a manual run of [production.yaml](.github/workflows/production.yaml) (secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`). Manual: `bash scripts/bundle.sh && bash deploy/ship.sh`.
+- **Host config:** [deploy/](deploy/) (Caddyfile, systemd unit, crontab, `cron.sh`), pushed with the root `.env.production` by `bash deploy/sync.sh`. The app restarts only when the env changed.
+- **Secrets:** the gitignored root `.env.production` is the only copy off the VPS (`~/team-portal/shared/.env`).
+- **Security:** sign-in is geo-blocked (VN) and rate-checked by Sentinel ([src/lib/auth.ts](src/lib/auth.ts)); Better Auth limits sign-in and password links per IP ([src/lib/rate-limit.ts](src/lib/rate-limit.ts)).
+- **Scanners:** fail2ban ([deploy/fail2ban](deploy/fail2ban/jail.d/team-portal.local), pushed by `sync.sh`) bans an IP from the web ports for a day after 5 probes (`/.env`, `*.php`, `/wp-*`…) in 10 minutes.
+- **Cron (UTC):** 01:00 report schedules, 02:00 retention, 19:30 `pg_dump` to `~/team-portal/backups`.
+- **Logs:** `journalctl -u team-portal -f`; traffic (GoAccess) and CPU/RAM/disk: [traffic-report.sh](deploy/scripts/traffic-report.sh), e.g. `ssh -t portal-prod 'bash ~/team-portal/traffic-report.sh 1h live'`, or `resources`.
+- **Container:** [Dockerfile](Dockerfile) builds the same app on Node 26 + pnpm 12, for running it outside the VPS.
 
-- Where:
-  - CI: GitHub runner, [production.yaml](.github/workflows/production.yaml) (pull requests into `main` and manual dispatch while on trial; moves to push to `main` and monthly once stable).
-  - Manual: Mac with Apple `container` + `skopeo`.
-- Images (amd64):
-  - `app`: [Dockerfile](Dockerfile) `runner` target (Next.js standalone). It also carries `migrate.cjs` (the Drizzle migration script, bundled) for the `migrate` service.
-  - `caddy-geo`: [deploy/caddy](deploy/caddy/Dockerfile) (Caddy + country filter).
+**New VPS**
 
-**📦 2. Package** into `dist/`
-
-- `images*.tar.gz`: one archive in CI, one per image by hand.
-- `bundle.tar.gz`: `compose.yaml` + `deploy/`.
-- CI: [package.sh](deploy/scripts/package.sh).
-
-**🚚 3. Ship** to `~/.deploy` on the VPS
-
-- CI: [ship.sh](deploy/scripts/ship.sh) (SSH secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`).
-- Manual: `scp`.
-
-**🎬 4. Release** with [release.sh](deploy/scripts/release.sh) on the VPS
-
-- Unpacks the bundle into `~/team-portal`.
-- Loads every `images*.tar.gz`, then deletes them.
-- Points an `*.sslip.io` `DOMAIN` at the VM's current IP ([sync-domain.sh](deploy/scripts/sync-domain.sh)) and installs an `@reboot` crontab entry so it follows IP changes after a restart.
-- Runs `docker compose up -d --no-build --remove-orphans`.
-- Waits for `/login` to answer; prints logs if it doesn't.
-
-**🔢 5. Start order** ([compose.yaml](compose.yaml))
-
-- `db`: Postgres, waits until healthy.
-- `migrate`: applies migrations as the owner, then exits.
-- `db-roles`: grants the app's least-privilege login ([app-role.sql](deploy/db/app-role.sql)), then exits.
-- `app`: Next.js on :3000, runs as that login.
-- `caddy`: public :80/:443, TLS + country filter → `app`.
-- `cron`: report routes through the public domain + nightly `pg_dump` to `./backups`.
-
-**🔐 Secrets**
-
-- Only in `~/team-portal/.env.production` on the VPS.
-- Template: `deploy/.env.example`.
+1. `ssh root@<host> 'timedatectl set-timezone Etc/UTC'`.
+2. Install Node 26 (NodeSource → `/usr/bin/node`), `chromium fonts-dejavu-core`, Caddy (apt), `cron`, `rsync`, `goaccess`, Docker. aaPanel without nginx/Apache/PostgreSQL (`sync.sh` installs fail2ban; aaPanel only manages it). ufw: 22, 80, 443, aaPanel port.
+3. `mkdir -p ~/team-portal/{releases,shared/uploads,backups}`, then `bash deploy/sync.sh` from the Mac.
+4. `docker run -d --name db --restart unless-stopped --env-file ~/team-portal/shared/.env -p 127.0.0.1:5432:5432 -v pgdata18:/var/lib/postgresql postgres:18-alpine`
+5. DNS `A` (+ `www`) → VPS IP; Resend DKIM/SPF; webhook `https://saigon-rovers.com/api/webhooks/resend`; Google OAuth redirect `/google-callback`.
+6. GitHub → Environments → `production` secrets, then deploy.
 
 ## 📌 Others
 
