@@ -31,9 +31,6 @@ on:
 
 jobs:
   unit-test:
-    # [Temp] Skipped while the VPS deploy is on trial; a skipped job still
-    # satisfies the required check. Remove to run tests again.
-    if: false
     runs-on: ubuntu-latest
     steps:
       - name: 📥 Checkout Code

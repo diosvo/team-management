@@ -19,8 +19,7 @@ jobs:
 
   report-pr:
     needs: test
-    # [Temp] Skipped together with unit-test (test.yaml). Restore: ${{ !cancelled() }}
-    if: false
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       # Only the report script; the PR's code is not needed here.
