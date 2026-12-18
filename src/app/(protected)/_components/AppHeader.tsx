@@ -2,7 +2,7 @@
 
 import NextImage from 'next/image';
 import { useTranslations } from 'next-intl';
-import { Box, HStack, Image } from '@chakra-ui/react';
+import { Box, Grid, HStack, Image } from '@chakra-ui/react';
 
 import HeaderLogo from '@/assets/images/header-logo.webp';
 
@@ -11,17 +11,28 @@ import Breadcrumbs from './Breadcrumbs';
 import GlobalSearch from './GlobalSearch';
 import MobileSidebar from './MobileSidebar';
 
+/**
+ * Phones and tablets: menu, centred logo, actions.
+ * Desktop: logo, breadcrumb trail, actions. Hidden items skip grid placement.
+ */
 export default function Header() {
   const t = useTranslations('shell.header');
 
   return (
-    <HStack
+    <Grid
+      templateColumns={{ base: '1fr auto 1fr', lg: 'auto 1fr auto' }}
+      alignItems="center"
+      columnGap={{ base: 2, lg: 8 }}
       paddingBlock={2}
       paddingInline={4}
       borderBottom="1px solid"
       borderBottomColor="gray.200"
     >
-      <Image hideBelow="lg" width={192} alt={t('logoAlt')} asChild>
+      <Box hideFrom="lg">
+        <MobileSidebar />
+      </Box>
+
+      <Image width={{ base: 36, lg: 44 }} alt={t('logoAlt')} asChild>
         <NextImage
           priority
           quality={100}
@@ -31,31 +42,14 @@ export default function Header() {
         />
       </Image>
 
-      {/* Phones and tablets: icon, menu, then where you are. */}
-      <Image hideFrom="lg" flexShrink={0} alt={t('iconAlt')} asChild>
-        <NextImage
-          priority
-          src="/icon.png"
-          width={32}
-          height={32}
-          alt={t('iconAlt')}
-        />
-      </Image>
-      <MobileSidebar />
-
-      <Box flex={1} minWidth={0} marginLeft={{ base: 1, lg: 8 }}>
-        <Box hideFrom="lg">
-          <Breadcrumbs compact />
-        </Box>
-        <Box hideBelow="lg">
-          <Breadcrumbs />
-        </Box>
+      <Box hideBelow="lg" minWidth={0}>
+        <Breadcrumbs />
       </Box>
 
-      <HStack flexShrink={0} gap={{ base: 1, md: 3 }}>
+      <HStack justifySelf="end" gap={{ base: 1, md: 3 }}>
         <GlobalSearch />
         <AccountMenu />
       </HStack>
-    </HStack>
+    </Grid>
   );
 }

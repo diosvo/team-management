@@ -15,9 +15,7 @@ vi.mock('./MobileSidebar', () => ({
 }));
 
 vi.mock('./Breadcrumbs', () => ({
-  default: ({ compact }: { compact?: boolean }) => (
-    <div data-testid={compact ? 'breadcrumbs-compact' : 'breadcrumbs'} />
-  ),
+  default: () => <div data-testid="breadcrumbs" />,
 }));
 
 vi.mock('@/assets/images/header-logo.webp', () => ({
@@ -62,27 +60,22 @@ describe('AppHeader', () => {
     expect(screen.getByTestId('mobile-sidebar')).toBeInTheDocument();
   });
 
-  test('renders the small icon logo for mobile', () => {
+  test('renders the breadcrumb trail', () => {
     setup();
 
-    expect(screen.getByAltText('Saigon Rovers logo')).toHaveAttribute(
-      'src',
-      expect.stringContaining('icon.png'),
-    );
-  });
-
-  test('renders the compact path for mobile and the full trail for desktop', () => {
-    setup();
-
-    expect(screen.getByTestId('breadcrumbs-compact')).toBeInTheDocument();
     expect(screen.getByTestId('breadcrumbs')).toBeInTheDocument();
   });
 
-  test('places the mobile menu right after the icon logo', () => {
+  test('places the logo between the mobile menu and the trail', () => {
     setup();
 
-    expect(screen.getByAltText('Saigon Rovers logo').nextElementSibling).toBe(
-      screen.getByTestId('mobile-sidebar'),
+    const logo = screen.getByAltText('Text Logo');
+
+    expect(
+      screen.getByTestId('mobile-sidebar').parentElement!.nextElementSibling,
+    ).toBe(logo);
+    expect(logo.nextElementSibling).toContainElement(
+      screen.getByTestId('breadcrumbs'),
     );
   });
 });
