@@ -33,8 +33,6 @@
   },
   "table": {
     "actions": "Actions",
-    "deletePartial": "Deleted {count, plural, one {# user} other {# users}}, but some operations failed.",
-    "deleteSuccess": "Successfully deleted {count, plural, one {# user} other {# users}}.",
     "email": "Email",
     "empty": "No users found",
     "jerseyNumber": "No.",

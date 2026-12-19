@@ -1,6 +1,6 @@
 ---
 title: Roster
-description: The team's membership list, with invite, removal and the jersey order form for admins and captains.
+description: The team's membership list, with the jersey order form for admins and captains.
 ---
 
 <Callout title="Route /roster">
@@ -10,7 +10,7 @@ description: The team's membership list, with invite, removal and the jersey ord
 ## Purpose
 
 - Single list of who is on the team: role, state and jersey number.
-- Admins and captains manage membership here.
+- Invites and removals live on the Accounts settings page (`/accounts`).
 - Admins and captains also build the jersey order form here.
 - Personal details are edited on the member's [profile](/docs/features/profile).
 
@@ -21,26 +21,12 @@ description: The team's membership list, with invite, removal and the jersey ord
 - Every role can view.
 - COACH and captains (`roster:edit`) also see the **Verified** column and the
   role filter.
-- Captains inherit PLAYER plus full management: they invite and remove like a
-  SUPER_ADMIN.
 - **Jersey form** shows for SUPER_ADMIN and captains only (`isAdmin ||
-isCaptain`), separate from the `roster:create` check on **+ Add**.
+isCaptain`).
 
 ## Flows
 
 <Steps>
-  <Step>
-    ### Invite
-
-    - **+ Add** opens the invite dialog.
-    - `createUser` creates the account (temporary password) and the `player` or
-      `coach` row.
-    - It also opens a `user_team` stint from the join date, or the club's
-      founding date (`ESTABLISHED_DATE`) when none is given.
-    - Resend sends a "Create a new password" email.
-    - The invitee activates at `/new-password`; no separate verification step.
-
-  </Step>
   <Step>
     ### Filter
 
@@ -71,14 +57,6 @@ isCaptain`), separate from the `roster:create` check on **+ Add**.
     - Only shows when `GOOGLE_CLIENT_ID` is set.
 
   </Step>
-  <Step>
-    ### Remove
-
-    - Select rows and delete in bulk.
-    - Deleting a member also removes their membership history.
-    - A summary toast reports the outcome.
-
-  </Step>
 </Steps>
 
 ## Rules
@@ -90,7 +68,7 @@ isCaptain`), separate from the `roster:create` check on **+ Add**.
   to each member's open `user_team` stint.
 - **Jersey numbers are unique per team.** Checked by `isJerseyNumberTaken` in
   the action, not the DB, since `player` reaches its team through `user`.
-  - Set on the profile's Team tab; the invite form has no jersey number.
+  - Set on the profile's Team tab.
   - Duplicates only exist in the jersey order spreadsheet, never in the app.
 - **SUPER_ADMIN rows are excluded** from the list.
 - **Deep-linkable state.** `q`, `role` and `state` are URL query params.
@@ -162,35 +140,15 @@ Server actions in `src/actions/user.ts`, gated by `withResource('roster')`.
       required: true,
       description: 'All members of the caller’s team except SUPER_ADMIN.',
     },
-    'createUser(values)': {
-      type: 'Response',
-      required: true,
-      description: (
-        <ul>
-          <li>Creates the account, the role row and the membership stint.</li>
-          <li>Then sends the activation email.</li>
-        </ul>
-      ),
-    },
-    'removeUser(id)': {
-      type: 'Response',
-      required: true,
-      description: (
-        <ul>
-          <li>Deletes a member.</li>
-          <li>Cascades to sessions, accounts, memberships and role rows.</li>
-        </ul>
-      ),
-    },
   }}
 />
 
 ## Acceptance
 
 <Accordions>
-  <Accordion title="Viewers see the list without controls">
-    GUEST, non-captain PLAYER and COACH see every member, but no **+ Add** or
-    selection checkboxes. COACH still gets the **Verified** column.
+  <Accordion title="The list is read-only">
+    The table is read-only for every role: no **+ Add** and no selection
+    checkboxes. COACH and captains still get the **Verified** column.
   </Accordion>
   <Accordion title="A duplicate jersey number is rejected">
     Saving a member's profile with a jersey number used on the team fails:
@@ -214,9 +172,5 @@ Server actions in `src/actions/user.ts`, gated by `withResource('roster')`.
   </Accordion>
   <Accordion title="Personal data stays server-side">
     The page payload has no date of birth, phone number or citizen ID.
-  </Accordion>
-  <Accordion title="Activation email">
-    A successful invite sends a “Create a new password” email linking to
-    `/new-password`.
   </Accordion>
 </Accordions>
