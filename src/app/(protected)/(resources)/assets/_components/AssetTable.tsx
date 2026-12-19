@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
-import { Badge } from '@chakra-ui/react';
+import { Badge, Box } from '@chakra-ui/react';
 
 import { formatDate, formatDatetime } from '@/utils/datetime';
 import { buildPredicate } from '@/utils/filters';
@@ -85,7 +85,14 @@ export default function AssetTable({ data }: { data: Array<Asset> }) {
     },
     {
       header: t('note'),
-      cell: (item) => item.note && <RichTextViewer content={item.note} />,
+      // Bullet points keep to one line and paragraphs keep a readable width,
+      // so a narrow screen scrolls the table instead of squeezing the note
+      cell: (item) =>
+        item.note && (
+          <Box minW="2xs" css={{ '& li': { whiteSpace: 'nowrap' } }}>
+            <RichTextViewer content={item.note} />
+          </Box>
+        ),
     },
   ];
 
