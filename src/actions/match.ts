@@ -3,7 +3,7 @@
 import { forbidden } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
-import { MatchStatus } from '@/utils/enum';
+import { AuditVerb, MatchStatus, Resource } from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
 
 import { audited, recordAudit, toChanges } from '@/lib/audit';
@@ -31,10 +31,10 @@ import {
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
-const matches = withResource('matches');
+const matches = withResource(Resource.MATCHES);
 
 const AUDIT = {
-  resource: 'match',
+  resource: Resource.MATCHES,
   table: MatchTable,
   column: MatchTable.match_id,
 };
@@ -146,7 +146,8 @@ export const saveMatchPlayerStats = matches(
     try {
       await upsertMatchPlayerStats(match_id, team_id, rows, removed_player_ids);
       await recordAudit(user, {
-        action: 'match.stats_save',
+        resource: Resource.MATCHES,
+        action: AuditVerb.STATS_SAVE,
         target_id: match_id,
         changes: toChanges(null, { rows, removed_player_ids }),
       });

@@ -2,6 +2,7 @@
 
 import { getTranslations } from 'next-intl/server';
 
+import { Action, AuditSubject, AuditVerb, Resource } from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
 
 import { audited, recordAudit, toChanges } from '@/lib/audit';
@@ -23,10 +24,10 @@ import { TestResultTable } from '@/drizzle/schema';
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
-const periodicTesting = withResource('periodic-testing');
+const periodicTesting = withResource(Resource.PERIODIC_TESTING);
 
 const AUDIT = {
-  resource: 'test_result',
+  resource: AuditSubject.TEST_RESULT,
   table: TestResultTable,
   column: TestResultTable.result_id,
 };
@@ -74,7 +75,8 @@ export const createTestResult = periodicTesting(
       if (toUpdate.length > 0) await updateTestResults(toUpdate);
 
       await recordAudit(user, {
-        action: 'test_result.save',
+        resource: AuditSubject.TEST_RESULT,
+        action: AuditVerb.SAVE,
         changes: toChanges(null, { created: toCreate, updated: toUpdate }),
       });
 
@@ -99,7 +101,7 @@ export const updateTestResult = periodicTesting(
         user,
         {
           ...AUDIT,
-          verb: 'update',
+          action: Action.EDIT,
           id: result.result_id,
           values: result,
         },

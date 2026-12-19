@@ -51,6 +51,34 @@ export const PlayerPosition = createEnum([
   'unknown',
 ] as const);
 export type PlayerPosition = enumUnion<typeof PlayerPosition>;
+/** Permission pages, also the audit action prefixes. */
+export const Resource = {
+  ACCOUNTS: 'accounts',
+  ACHIEVEMENTS: 'achievements',
+  ASSETS: 'assets',
+  ATTENDANCE: 'attendance',
+  AUDIT_LOGS: 'audit-logs',
+  DASHBOARD: 'dashboard',
+  DOCUMENTS: 'documents',
+  EMAILS: 'emails',
+  LEAGUES: 'leagues',
+  LOCATIONS: 'locations',
+  MATCHES: 'matches',
+  PERFORMANCE: 'performance',
+  PERIODIC_TESTING: 'periodic-testing',
+  PROFILE: 'profile',
+  REGISTRATION: 'registration',
+  ROSTER: 'roster',
+  REPORTS: 'reports',
+  TEAM_RULE: 'team-rule',
+  TEAMS: 'teams',
+  TRAINING: 'training',
+} as const;
+export type Resource = enumUnion<typeof Resource>;
+
+export const Action = createEnum(['view', 'create', 'edit', 'delete'] as const);
+export type Action = enumUnion<typeof Action>;
+
 
 // Universal labels, kept uppercase in the database and on the jersey form.
 export const JERSEY_SIZES = [
@@ -230,6 +258,41 @@ export const ReportTrigger = createEnum(['manual', 'scheduled'] as const);
 export type ReportTrigger = enumUnion<typeof ReportTrigger>;
 
 /** A member, or a cron job / webhook */
+/** Page parts with their own audit actions, e.g. `test_result`. */
+export const AuditSubject = createEnum([
+  'jersey_order',
+  'report_schedule',
+  'session_template',
+  'test_note',
+  'test_result',
+  'test_type',
+] as const);
+export type AuditSubject = enumUnion<typeof AuditSubject>;
+
+/** Audit verbs beyond `Action`, e.g. `toggle` in `report_schedule.toggle`. */
+export const AuditVerb = createEnum([
+  'delivery_status',
+  'download',
+  'expire',
+  'generate',
+  'leave_submit',
+  'limited',
+  'logo_upload',
+  'password_link',
+  'personal_update',
+  'prune',
+  'publish',
+  'role_change',
+  'run',
+  'save',
+  'sheet_save',
+  'sign_out',
+  'stats_save',
+  'team_update',
+  'toggle',
+] as const);
+export type AuditVerb = enumUnion<typeof AuditVerb>;
+
 export const AuditActorType = createEnum(['user', 'system'] as const);
 export type AuditActorType = enumUnion<typeof AuditActorType>;
 

@@ -13,13 +13,14 @@ import { headers } from 'next/headers';
 import { forbidden, redirect, RedirectType } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
-import { AuditStatus, type UserRole } from '@/utils/enum';
 import {
   type Action,
-  defineAbility,
-  type Permission,
+  AuditStatus,
+  AuditVerb,
   type Resource,
-} from '@/utils/permissions';
+  type UserRole,
+} from '@/utils/enum';
+import { defineAbility, type Permission } from '@/utils/permissions';
 import { ResponseFactory } from '@/utils/response';
 
 import { auditContext, recordAudit } from '@/lib/audit';
@@ -31,6 +32,7 @@ import {
 } from '@/lib/rate-limit';
 
 import type { User } from '@/drizzle/schema/user';
+import type { AuditEntry } from '@/types/audit';
 import { LOGIN_PATH } from '@/routes';
 
 type ServerAction<T extends Array<unknown>, R> = (...args: T) => Promise<R>;
@@ -60,20 +62,18 @@ type RateLimitOption = ActionRateLimit | false;
  */
 async function overLimit(
   user: User,
-  scope: string,
   limit: RateLimitOption | undefined,
-  /** Audit action recorded when over the limit */
-  action: string,
+  attempt: AuditEntry, // Recorded when over the limit; its resource is the budget
 ) {
   if (!limit) return null;
 
   const { allowed, retryAfter } = consume(
-    `user:${user.id}|${limit.scope ?? scope}`,
+    `user:${user.id}|${limit.scope ?? attempt.resource}`,
     limit,
   );
   if (allowed) return null;
 
-  await recordAudit(user, { action, status: AuditStatus.RATE_LIMITED });
+  await recordAudit(user, { ...attempt, status: AuditStatus.RATE_LIMITED });
 
   // Relative: the server's clock zone isn't the member's.
   const minutes = Math.ceil(retryAfter / 60);
@@ -106,7 +106,10 @@ export function withAuth<T extends Array<unknown>, R>(
     };
 
     return auditContext.run(context, async () => {
-      const limited = await overLimit(user, 'auth', limit, 'auth.limited');
+      const limited = await overLimit(user, limit, {
+        resource: 'auth',
+        action: AuditVerb.LIMITED,
+      });
       if (limited) return limited as R;
 
       return serverAction(user, ...args);
@@ -153,19 +156,19 @@ export function withResource(resource: Resource) {
         user.is_captain ?? false,
       );
 
-      const attempt = `${resource}.${list.join('+')}`;
+      const attempt: AuditEntry = { resource, action: list };
 
       if (!ability.canAll(required)) {
         if (writes) {
           await recordAudit(user, {
-            action: attempt,
+            ...attempt,
             status: AuditStatus.FORBIDDEN,
           });
         }
         forbidden();
       }
 
-      const limited = await overLimit(user, resource, budget, attempt);
+      const limited = await overLimit(user, budget, attempt);
       if (limited) return limited as R;
 
       return serverAction(user, ...args);

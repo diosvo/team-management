@@ -1,6 +1,12 @@
 import { NextResponse } from 'next/server';
 
-import { ApiGuard, ReportStatus, UserRole } from '@/utils/enum';
+import {
+  ApiGuard,
+  AuditVerb,
+  ReportStatus,
+  Resource,
+  UserRole,
+} from '@/utils/enum';
 
 import { apiRoute } from '@/lib/api-route';
 import { recordAudit } from '@/lib/audit';
@@ -36,7 +42,11 @@ export const GET = apiRoute(ApiGuard.SESSION, async (req, { user }) => {
     );
   }
 
-  await recordAudit(user, { action: 'report.download', target_id: id });
+  await recordAudit(user, {
+    resource: Resource.REPORTS,
+    action: AuditVerb.DOWNLOAD,
+    target_id: id,
+  });
 
   return new Response(bytes, {
     headers: {

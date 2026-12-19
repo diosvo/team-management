@@ -61,7 +61,7 @@ describe('AuditChanges', () => {
 
     expect(within(dialog).getByText('Changes')).toBeInTheDocument();
     expect(
-      within(dialog).getByText('Matches · 0123456789abcdef'),
+      within(dialog).getByText(`Matches · ${MOCK_AUDIT_LOG.target_id}`),
     ).toBeInTheDocument();
     ['Field', 'Before', 'After'].forEach((header) =>
       expect(
@@ -69,7 +69,7 @@ describe('AuditChanges', () => {
       ).toBeInTheDocument(),
     );
     expect(within(dialog).getAllByRole('row')).toHaveLength(5);
-    expect(within(dialog).getByText('Acquired Date')).toBeInTheDocument();
+    expect(within(dialog).getByText('acquired_date')).toBeInTheDocument();
   });
 
   test('opens the comparison from "+n" too', async () => {
@@ -97,7 +97,10 @@ describe('AuditChanges', () => {
   });
 
   test('highlights nothing for a create, named by its page alone', async () => {
-    const { user } = setup({ action: 'match.create', recordId: null });
+    const { user } = setup({
+      action: 'matches.create',
+      recordId: null,
+    });
     await user.click(screen.getByRole('button', { name: 'note' }));
     const dialog = await screen.findByRole('dialog');
 

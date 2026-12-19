@@ -3,6 +3,7 @@
 import { getTranslations } from 'next-intl/server';
 import { z } from 'zod';
 
+import { AuditSubject, AuditVerb, Resource } from '@/utils/enum';
 import { hasPermissions } from '@/utils/permissions';
 import { ResponseFactory } from '@/utils/response';
 
@@ -18,7 +19,7 @@ import {
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
-const roster = withResource('roster');
+const roster = withResource(Resource.ROSTER);
 
 // Google Drive file IDs: URL-safe base64-ish, typically 44 characters.
 const SpreadsheetId = z.string().regex(/^[\w-]{20,128}$/);
@@ -61,7 +62,8 @@ export const saveJerseyOrderSheet = roster(
     try {
       await updateJerseyOrderSheet(user.team_id, parsed.data);
       await recordAudit(user, {
-        action: 'jersey_order.sheet_save',
+        resource: AuditSubject.JERSEY_ORDER,
+        action: AuditVerb.SHEET_SAVE,
         target_id: user.team_id,
         changes: toChanges(null, { spreadsheet_id: parsed.data }),
       });

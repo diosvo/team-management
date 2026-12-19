@@ -3,7 +3,13 @@
 import { cookies, headers } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
 
-import { ReportTrigger } from '@/utils/enum';
+import {
+  Action,
+  AuditSubject,
+  AuditVerb,
+  ReportTrigger,
+  Resource,
+} from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
 
 import { audited, recordAudit, toChanges } from '@/lib/audit';
@@ -27,10 +33,10 @@ import type { UpsertReportScheduleValues } from '@/schemas/report';
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
-const reports = withResource('reports');
+const reports = withResource(Resource.REPORTS);
 
 const AUDIT = {
-  resource: 'report_schedule',
+  resource: AuditSubject.REPORT_SCHEDULE,
   table: ReportScheduleTable,
   column: ReportScheduleTable.schedule_id,
 };
@@ -104,7 +110,8 @@ export const toggleReportSchedule = reports(
         next_run_at,
       });
       await recordAudit(user, {
-        action: 'report_schedule.toggle',
+        resource: AuditSubject.REPORT_SCHEDULE,
+        action: AuditVerb.TOGGLE,
         target_id: schedule_id,
         changes: toChanges({ enabled: !enabled }, { enabled }),
       });
@@ -127,7 +134,8 @@ export const removeReportSchedules = reports(
     try {
       await deleteReportSchedules(user.team_id, schedule_ids);
       await recordAudit(user, {
-        action: 'report_schedule.remove',
+        resource: AuditSubject.REPORT_SCHEDULE,
+        action: Action.DELETE,
         changes: toChanges({ schedule_ids }),
       });
 
@@ -176,7 +184,8 @@ export const runReportNow = reports(
     });
 
     await recordAudit(user, {
-      action: 'report.run',
+      resource: Resource.REPORTS,
+      action: AuditVerb.RUN,
       target_id: schedule_id,
       changes: toChanges(null, { outcome: result.outcome }),
     });

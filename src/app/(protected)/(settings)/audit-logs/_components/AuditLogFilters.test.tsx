@@ -2,7 +2,7 @@ import { AuditStatus } from '@/utils/enum';
 
 import { useSessionContext } from '@/providers/session';
 import { MOCK_AUDIT_FILTER_LOGS } from '@/test/mocks/audit';
-import { MOCK_SESSION_USER } from '@/test/mocks/user';
+import { MOCK_SESSION_USER, MOCK_USER } from '@/test/mocks/user';
 import {
   createSessionMock,
   expectNoA11yViolations,
@@ -85,32 +85,34 @@ describe('AuditLogFilters', () => {
 
     expect(screen.getByText('u-gone')).toBeInTheDocument();
     await user.click(screen.getByText('System'));
-    await user.click(screen.getByRole('checkbox', { name: 'Remove' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Delete' }));
     await user.click(screen.getByRole('button', { name: /apply/i }));
 
     expect(setSearchParams).toHaveBeenCalledWith(
       expect.objectContaining({
         actor: ['system'],
-        action: ['match.remove'],
+        action: ['matches.delete'],
         page: 1,
       }),
     );
   });
 
   test('offers the signed-in member as "Me"', async () => {
-    const { user } = setup({ signedIn: { ...MOCK_SESSION_USER, id: 'u-1' } });
+    const { user } = setup({
+      signedIn: { ...MOCK_SESSION_USER, id: MOCK_USER.id },
+    });
     await openDrawer(user);
 
     expect(screen.getByText('Me')).toBeInTheDocument();
-    expect(screen.queryByText('Dios Vo')).not.toBeInTheDocument();
+    expect(screen.queryByText(MOCK_USER.name)).not.toBeInTheDocument();
   });
 
   test('puts every action under its page, in plain words', async () => {
     const { user } = setup({
       logs: [
-        { actor_id: null, action: 'report.run' },
+        { actor_id: null, action: 'reports.run' },
         { actor_id: null, action: 'report_schedule.toggle' },
-        { actor_id: null, action: 'account.mystery_verb' },
+        { actor_id: null, action: 'accounts.mystery_verb' },
       ] as Array<AuditLogRow>,
     });
     await openDrawer(user);

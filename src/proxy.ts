@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { getCookieCache, getSessionCookie } from 'better-auth/cookies';
 
 import { COOKIE } from '@/utils/constants';
-import type { UserRole } from '@/utils/enum';
+import { Resource, type UserRole } from '@/utils/enum';
 import { Status } from '@/utils/response';
 
 import {
@@ -10,7 +10,6 @@ import {
   DEFAULT_LOGIN_REDIRECT,
   LOGIN_PATH,
   PUBLIC_ROUTES,
-  RESOURCES,
 } from '@/routes';
 
 import { docsUrl, i18n, parseDocsPath } from './app/docs/_lib/i18n';
@@ -22,7 +21,7 @@ import { can } from './utils/permissions';
  * _e.g.,_ `/periodic-testing/add-result` → `periodic-testing`
  */
 function resolveResource(pathname: string) {
-  for (const resource of RESOURCES) {
+  for (const resource of Object.values(Resource)) {
     if (pathname.startsWith(`/${resource}`)) {
       return resource;
     }

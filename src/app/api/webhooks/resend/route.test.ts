@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import type { NextRequest } from 'next/server';
 
-import { EmailStatus } from '@/utils/enum';
+import { AuditVerb, EmailStatus, Resource } from '@/utils/enum';
 
 import { recordSystemAudit } from '@/lib/audit';
 
@@ -240,7 +240,8 @@ describe('POST /api/webhooks/resend', () => {
     );
     expect(recordSystemAudit).toHaveBeenCalledWith({
       team_id: 'team-1',
-      action: 'report.delivery_status',
+      resource: Resource.REPORTS,
+      action: AuditVerb.DELIVERY_STATUS,
       target_id: 'report-1',
       changes: { delivery_status: [null, EmailStatus.BOUNCED] },
     });

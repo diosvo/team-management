@@ -3,7 +3,7 @@
 import { getTranslations } from 'next-intl/server';
 import { head } from 'es-toolkit';
 
-import { LeagueStatus } from '@/utils/enum';
+import { LeagueStatus, Resource } from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
 
 import { audited } from '@/lib/audit';
@@ -27,10 +27,10 @@ import type { UpsertLeagueSchemaValues } from '@/schemas/league';
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
-const leagues = withResource('leagues');
+const leagues = withResource(Resource.LEAGUES);
 
 const AUDIT = {
-  resource: 'league',
+  resource: Resource.LEAGUES,
   table: LeagueTable,
   column: LeagueTable.league_id,
 };

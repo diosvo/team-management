@@ -1,5 +1,11 @@
 import { ESTABLISHED_DATE, NO_EMAIL_DOMAIN } from '@/utils/constants';
-import { CoachPosition, PlayerPosition, UserRole } from '@/utils/enum';
+import {
+  Action,
+  CoachPosition,
+  PlayerPosition,
+  Resource,
+  UserRole,
+} from '@/utils/enum';
 
 import { recordAudit } from '@/lib/audit';
 import auth from '@/lib/auth';
@@ -620,7 +626,8 @@ describe('Account actions', () => {
       expect(recordAudit).toHaveBeenCalledWith(
         expect.anything(),
         expect.objectContaining({
-          action: 'account.remove',
+          resource: Resource.ACCOUNTS,
+          action: Action.DELETE,
           target_id: MEMBER.id,
           reason: 'Added twice',
         }),

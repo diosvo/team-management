@@ -2,6 +2,7 @@
 
 import { getTranslations } from 'next-intl/server';
 
+import { Action, Resource } from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
 
 import { recordAudit, toChanges } from '@/lib/audit';
@@ -12,7 +13,7 @@ import { selectRule, updateRule } from '@/db/rule';
 
 import { withAuth, withResource } from './auth';
 
-const teamRule = withResource('team-rule');
+const teamRule = withResource(Resource.TEAM_RULE);
 
 export const getRule = withAuth(
   async ({ team_id }) => await selectRule(team_id),
@@ -33,7 +34,8 @@ export const upsertRule = teamRule(
 
       await updateRule(team_id, content);
       await recordAudit(user, {
-        action: 'team_rule.update',
+        resource: Resource.TEAM_RULE,
+        action: Action.EDIT,
         target_id: team_id,
         changes: toChanges(
           { rule_content: existing?.rule_content },

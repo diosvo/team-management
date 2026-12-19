@@ -5,7 +5,13 @@ import { getTranslations } from 'next-intl/server';
 
 import { ESTABLISHED_DATE } from '@/utils/constants';
 import { isPlaceholderEmail, placeholderEmail } from '@/utils/email';
-import type { CoachPosition, PlayerPosition } from '@/utils/enum';
+import {
+  Action,
+  AuditVerb,
+  type CoachPosition,
+  type PlayerPosition,
+  Resource,
+} from '@/utils/enum';
 import { hasPermissions } from '@/utils/permissions';
 import { ResponseFactory } from '@/utils/response';
 
@@ -34,7 +40,7 @@ import type { AddUserValues } from '@/schemas/user';
 import { withResource } from './auth';
 import { revalidate } from './cache';
 
-const accounts = withResource('accounts');
+const accounts = withResource(Resource.ACCOUNTS);
 
 // when creating new accounts, limit to `max` per `minutes` to prevent abuse
 const CREATE_LIMIT = { max: 5, minutes: 10 };
@@ -111,7 +117,8 @@ export const createAccount = accounts(
       }
 
       await recordAudit(user, {
-        action: 'account.create',
+        resource: Resource.ACCOUNTS,
+        action: Action.CREATE,
         target_id: created.id,
         changes: toChanges(null, { ...values, email: realEmail }),
       });
@@ -162,7 +169,8 @@ export const updateAccount = accounts(
       if (emailChanged) await deletePasswordLinks(user_id);
 
       await recordAudit(user, {
-        action: 'account.update',
+        resource: Resource.ACCOUNTS,
+        action: Action.EDIT,
         target_id: user_id,
         changes: toChanges(target, { name: values.name, email }),
       });
@@ -207,7 +215,8 @@ export const sendPasswordLink = accounts(
     try {
       await sendPasswordSetup(target.email);
       await recordAudit(user, {
-        action: 'account.password_link',
+        resource: Resource.ACCOUNTS,
+        action: AuditVerb.PASSWORD_LINK,
         target_id: user_id,
       });
 
@@ -237,7 +246,8 @@ export const removeSessions = accounts(
     try {
       await deleteSessions(user_id);
       await recordAudit(user, {
-        action: 'account.sign_out',
+        resource: Resource.ACCOUNTS,
+        action: AuditVerb.SIGN_OUT,
         target_id: user_id,
       });
 
@@ -273,7 +283,8 @@ export const removeAccount = accounts(
     try {
       await deleteUser(user_id);
       await recordAudit(user, {
-        action: 'account.remove',
+        resource: Resource.ACCOUNTS,
+        action: Action.DELETE,
         target_id: user_id,
         changes: toChanges(target),
         reason: why,

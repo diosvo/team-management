@@ -1,4 +1,6 @@
-import { AUDIT_ACTION_PAGE, AUDIT_ACTION_SUBJECTS } from '@/utils/constants';
+import { AUDIT_SUBJECT_PAGE } from '@/utils/constants';
+import type { AuditSubject } from '@/utils/enum';
+
 import type { Selection } from '@/types/common';
 
 export type ActionLabels = {
@@ -23,12 +25,13 @@ export const splitAction = (action: string): [string, string] => {
  */
 export function describeAction(action: string, labels: ActionLabels) {
   const [prefix, rest] = splitAction(action);
-  const page = labels.page(AUDIT_ACTION_PAGE[prefix] ?? prefix);
-  // A denied attempt names every permission it needed: `edit+delete`
+  const subject = Object.hasOwn(AUDIT_SUBJECT_PAGE, prefix);
+  const page = labels.page(
+    subject ? AUDIT_SUBJECT_PAGE[prefix as AuditSubject] : prefix,
+  );
+  // Denied attempts join their actions: `edit+delete`
   const verbs = rest.split('+').filter(Boolean).map(labels.verb).join(' + ');
-  const label = AUDIT_ACTION_SUBJECTS.includes(prefix)
-    ? `${labels.subject(prefix)}: ${verbs}`
-    : verbs || page;
+  const label = subject ? `${labels.subject(prefix)}: ${verbs}` : verbs || page;
   return { page, label };
 }
 

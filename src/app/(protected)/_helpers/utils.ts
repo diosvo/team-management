@@ -28,8 +28,8 @@ import {
 } from 'lucide-react';
 
 import { ESTABLISHED_DATE } from '@/utils/constants';
+import type { Action, Resource } from '@/utils/enum';
 import { toLabel } from '@/utils/formatter';
-import type { Action, Resource } from '@/utils/permissions';
 
 import type { Locale } from '@/i18n/config';
 

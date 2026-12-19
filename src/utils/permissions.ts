@@ -1,17 +1,13 @@
-import { UserRole } from '@/utils/enum';
+import { Action, Resource, UserRole } from '@/utils/enum';
 
-import { RESOURCES } from '@/routes';
+const ALL_ACTIONS = Object.values(Action);
 
-export const ALL_ACTIONS = ['view', 'create', 'edit', 'delete'] as const;
-
-export type Action = (typeof ALL_ACTIONS)[number];
-export type Resource = (typeof RESOURCES)[number];
 export type Permission = `${Resource}:${Action}`;
 export type RoleConfig = Partial<Record<Resource, Array<Action>>>;
 
 export const ROLE_CONFIG: Record<UserRole, RoleConfig> = {
   [UserRole.SUPER_ADMIN]: Object.fromEntries(
-    RESOURCES.map((resource) => [resource, ALL_ACTIONS]),
+    Object.values(Resource).map((resource) => [resource, ALL_ACTIONS]),
   ),
   [UserRole.COACH]: {
     achievements: ['view', 'create', 'edit'],

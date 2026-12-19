@@ -1,5 +1,7 @@
 import type { NextRequest } from 'next/server';
 
+import { AuditVerb, Resource } from '@/utils/enum';
+
 import { recordSystemAudit } from '@/lib/audit';
 import { isAuthorizedCron } from '@/lib/request';
 import { deleteFile } from '@/lib/storage';
@@ -69,7 +71,8 @@ describe('GET /api/reports/retention', () => {
     expect(recordSystemAudit).toHaveBeenCalledTimes(1);
     expect(recordSystemAudit).toHaveBeenCalledWith({
       team_id: 'team-1',
-      action: 'report.expire',
+      resource: Resource.REPORTS,
+      action: AuditVerb.EXPIRE,
       target_id: '1',
     });
     expect(body).toEqual({ purged: 1 });

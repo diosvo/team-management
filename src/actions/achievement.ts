@@ -3,6 +3,7 @@
 import { getTranslations } from 'next-intl/server';
 import { isPast } from 'date-fns';
 
+import { Resource } from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
 
 import { audited } from '@/lib/audit';
@@ -22,10 +23,10 @@ import type { UpsertAchievementSchemaValues } from '@/schemas/achievement';
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
-const achievements = withResource('achievements');
+const achievements = withResource(Resource.ACHIEVEMENTS);
 
 const AUDIT = {
-  resource: 'achievement',
+  resource: Resource.ACHIEVEMENTS,
   table: AchievementTable,
   column: AchievementTable.achievement_id,
 };

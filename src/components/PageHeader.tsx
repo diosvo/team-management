@@ -2,7 +2,7 @@ import { useTranslations } from 'next-intl';
 import { Button, type ButtonProps, HStack } from '@chakra-ui/react';
 import { Plus } from 'lucide-react';
 
-import type { Resource } from '@/utils/permissions';
+import type { Resource } from '@/utils/enum';
 
 import Authorized from '@/components/Authorized';
 import PageTitle from '@/components/PageTitle';

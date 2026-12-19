@@ -1,4 +1,4 @@
-import { UserRole, UserState } from '@/utils/enum';
+import { AuditVerb, Resource, UserRole, UserState } from '@/utils/enum';
 
 import { recordAudit } from '@/lib/audit';
 import { ACTION_RATE_LIMIT } from '@/lib/rate-limit';
@@ -788,7 +788,8 @@ describe('User Actions', () => {
       expect(recordAudit).toHaveBeenCalledWith(
         expect.anything(),
         expect.objectContaining({
-          action: 'account.role_change',
+          resource: Resource.ACCOUNTS,
+          action: AuditVerb.ROLE_CHANGE,
           reason: 'Back on the court',
         }),
       );

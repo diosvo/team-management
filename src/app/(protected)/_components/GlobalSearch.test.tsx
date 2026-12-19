@@ -2,7 +2,7 @@ import { renderToString } from 'react-dom/server';
 import { head } from 'es-toolkit';
 import { nth } from 'es-toolkit/compat';
 
-import type { Resource } from '@/utils/permissions';
+import type { Resource } from '@/utils/enum';
 
 import usePermissions from '@/hooks/use-permissions';
 import type { Locale } from '@/i18n/config';

@@ -20,7 +20,8 @@
     "report_schedule": "Lịch gửi",
     "session_template": "Mẫu",
     "test_note": "Ghi chú",
-    "test_result": "Kết quả"
+    "test_result": "Kết quả",
+    "test_type": "Bài kiểm tra"
   },
   "system": "Hệ thống",
   "table": {
@@ -55,7 +56,6 @@
     "personal_update": "Cập nhật thông tin cá nhân",
     "prune": "Dọn mục cũ",
     "publish": "Công bố",
-    "remove": "Xóa",
     "role_change": "Đổi vai trò",
     "run": "Chạy",
     "save": "Lưu",
@@ -63,7 +63,6 @@
     "sign_out": "Đăng xuất",
     "stats_save": "Lưu thống kê trận",
     "toggle": "Bật/tắt",
-    "update": "Cập nhật",
     "view": "Xem"
   }
 }

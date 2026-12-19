@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 
-import { ReportStatus, UserRole } from '@/utils/enum';
+import { AuditVerb, ReportStatus, Resource, UserRole } from '@/utils/enum';
 
 import { recordAudit } from '@/lib/audit';
 import { getFileBytes } from '@/lib/storage';
@@ -137,7 +137,8 @@ describe('GET /api/reports/download', () => {
       `attachment; filename=${MOCK_REPORT_HISTORY.filename}`,
     );
     expect(recordAudit).toHaveBeenCalledWith(expect.anything(), {
-      action: 'report.download',
+      resource: Resource.REPORTS,
+      action: AuditVerb.DOWNLOAD,
       target_id: REPORT_ID,
     });
   });

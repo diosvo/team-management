@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { subYears } from 'date-fns';
 
-import { ApiGuard } from '@/utils/enum';
+import { ApiGuard, AuditVerb, Resource } from '@/utils/enum';
 
 import { apiRoute } from '@/lib/api-route';
 import { recordSystemAudit } from '@/lib/audit';
@@ -14,7 +14,8 @@ export const GET = apiRoute(ApiGuard.CRON, async () => {
 
   if (deleted > 0) {
     await recordSystemAudit({
-      action: 'audit_log.prune',
+      resource: Resource.AUDIT_LOGS,
+      action: AuditVerb.PRUNE,
       changes: { deleted: [null, deleted] },
     });
   }

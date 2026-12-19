@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 
-import { ReportTrigger } from '@/utils/enum';
+import { AuditVerb, ReportTrigger, Resource } from '@/utils/enum';
 
 import { recordSystemAudit } from '@/lib/audit';
 import { getServiceSession } from '@/lib/report';
@@ -113,7 +113,8 @@ describe('GET /api/reports/schedule', () => {
     });
     expect(recordSystemAudit).toHaveBeenCalledWith({
       team_id: schedule.team_id,
-      action: 'report.run',
+      resource: Resource.REPORTS,
+      action: AuditVerb.RUN,
       target_id: schedule.schedule_id,
       changes: { outcome: [null, 'sent'] },
     });

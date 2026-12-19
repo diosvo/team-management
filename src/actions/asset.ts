@@ -2,6 +2,7 @@
 
 import { getTranslations } from 'next-intl/server';
 
+import { Resource } from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
 
 import { audited } from '@/lib/audit';
@@ -19,10 +20,10 @@ import type { UpsertAssetSchemaValues } from '@/schemas/asset';
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
-const assets = withResource('assets');
+const assets = withResource(Resource.ASSETS);
 
 const AUDIT = {
-  resource: 'asset',
+  resource: Resource.ASSETS,
   table: AssetTable,
   column: AssetTable.asset_id,
 };

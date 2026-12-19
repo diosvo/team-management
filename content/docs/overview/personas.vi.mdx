@@ -74,8 +74,8 @@ description: Bốn vai trò cùng cờ đội trưởng, và mỗi người cầ
   quyền của `PLAYER`.
 - **Khách (`GUEST`) không có quyền `profile`.** `getUserProfile` gọi
   `forbidden()` trước khi đọc bất kỳ dữ liệu nào.
-- **Quyền của `SUPER_ADMIN` được tính tự động.** Mỗi mục trong `RESOURCES` đều
-  gán `ALL_ACTIONS`; resource mới chỉ admin dùng được cho tới khi cấp cho vai
+- **Quyền của `SUPER_ADMIN` được tính tự động.** Mỗi `Resource` đều
+  gán mọi `Action`; resource mới chỉ admin dùng được cho tới khi cấp cho vai
   trò khác.
 - **Quyền với dữ liệu "của mình" tách khỏi vai trò.** Action so điểm danh, hồ
   sơ với người dùng trong phiên, không dựa vào bảng phân quyền

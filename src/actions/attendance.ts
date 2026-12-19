@@ -3,7 +3,7 @@
 import { forbidden } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
-import type { AttendanceStatus } from '@/utils/enum';
+import { type AttendanceStatus, AuditVerb, Resource } from '@/utils/enum';
 import { hasPermissions } from '@/utils/permissions';
 import { ResponseFactory } from '@/utils/response';
 
@@ -24,11 +24,11 @@ import type { DateRange } from '@/types/common';
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
-const attendance = withResource('attendance');
+const attendance = withResource(Resource.ATTENDANCE);
 
 /** Attendance is judged against the team rule: keep its version. */
 const audit = async (team_id: string) => ({
-  resource: 'attendance',
+  resource: Resource.ATTENDANCE,
   table: AttendanceTable,
   column: AttendanceTable.attendance_id,
   rule_version: (await selectRule(team_id))?.rule_updated_at ?? null,
@@ -54,7 +54,7 @@ export const submitLeave = attendance(
         {
           ...(await audit(user.team_id)),
           id: null,
-          verb: 'leave_submit',
+          action: AuditVerb.LEAVE_SUBMIT,
           values,
         },
         () => insertAttendance(values),

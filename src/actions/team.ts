@@ -2,6 +2,7 @@
 
 import { getTranslations } from 'next-intl/server';
 
+import { AuditVerb, Resource } from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
 
 import { audited } from '@/lib/audit';
@@ -22,10 +23,10 @@ import type { UpsertTeamSchemaValues } from '@/schemas/team';
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
-const teams = withResource('teams');
+const teams = withResource(Resource.TEAMS);
 
 const AUDIT = {
-  resource: 'team',
+  resource: Resource.TEAMS,
   table: TeamTable,
   column: TeamTable.team_id,
 };
@@ -80,7 +81,7 @@ export const uploadLogo = teams(
         user,
         {
           ...AUDIT,
-          verb: 'logo_upload',
+          action: AuditVerb.LOGO_UPLOAD,
           id: team_id,
           values: { image: pathname },
         },

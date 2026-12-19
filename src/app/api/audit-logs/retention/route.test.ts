@@ -1,5 +1,7 @@
 import type { NextRequest } from 'next/server';
 
+import { AuditVerb, Resource } from '@/utils/enum';
+
 import { recordSystemAudit } from '@/lib/audit';
 import { isAuthorizedCron } from '@/lib/request';
 
@@ -45,7 +47,8 @@ describe('GET /api/audit-logs/retention', () => {
     );
     await expect(response.json()).resolves.toEqual({ deleted: 4 });
     expect(recordSystemAudit).toHaveBeenCalledWith({
-      action: 'audit_log.prune',
+      resource: Resource.AUDIT_LOGS,
+      action: AuditVerb.PRUNE,
       changes: { deleted: [null, 4] },
     });
   });

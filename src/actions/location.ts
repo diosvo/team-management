@@ -2,6 +2,7 @@
 
 import { getTranslations } from 'next-intl/server';
 
+import { Resource } from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
 
 import { audited } from '@/lib/audit';
@@ -19,10 +20,10 @@ import type { UpsertLocationSchemaValues } from '@/schemas/location';
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
-const locations = withResource('locations');
+const locations = withResource(Resource.LOCATIONS);
 
 const AUDIT = {
-  resource: 'location',
+  resource: Resource.LOCATIONS,
   table: LocationTable,
   column: LocationTable.location_id,
 };

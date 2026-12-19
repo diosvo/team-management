@@ -2,13 +2,11 @@
 
 import { useMemo } from 'react';
 
-import type { UserRole } from '@/utils/enum';
+import type { Action, Resource, UserRole } from '@/utils/enum';
 import {
-  type Action,
   defineAbility,
   hasPermissions,
   type Permission,
-  type Resource,
 } from '@/utils/permissions';
 
 import { useSessionContext } from '@/providers/session';

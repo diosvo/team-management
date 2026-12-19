@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { type NextRequest, NextResponse } from 'next/server';
 
 import env from '@env';
-import { ApiGuard, EmailStatus } from '@/utils/enum';
+import { ApiGuard, AuditVerb, EmailStatus, Resource } from '@/utils/enum';
 
 import { apiRoute } from '@/lib/api-route';
 import { recordSystemAudit } from '@/lib/audit';
@@ -86,7 +86,8 @@ export const POST = apiRoute(
       if (report) {
         await recordSystemAudit({
           team_id: report.team_id,
-          action: 'report.delivery_status',
+          resource: Resource.REPORTS,
+          action: AuditVerb.DELIVERY_STATUS,
           target_id: report.report_id,
           changes: { delivery_status: [null, status] },
         });

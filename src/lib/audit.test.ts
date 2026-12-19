@@ -1,3 +1,5 @@
+import { Action, AuditVerb, Resource } from '@/utils/enum';
+
 import { insertAuditLog, selectAuditSnapshot } from '@/db/audit';
 import { MOCK_USER } from '@/test/mocks/user';
 
@@ -73,7 +75,7 @@ describe('recordAudit', () => {
     await auditContext.run(context, () =>
       recordAudit(
         { ...MOCK_USER, is_captain: true },
-        { action: 'match.remove', target_id: 'm-1' },
+        { resource: Resource.MATCHES, action: Action.DELETE, target_id: 'm-1' },
       ),
     );
 
@@ -83,14 +85,28 @@ describe('recordAudit', () => {
       actor_type: 'user',
       actor_role: MOCK_USER.role,
       actor_is_captain: true,
-      action: 'match.remove',
+      action: 'matches.delete',
       target_id: 'm-1',
       ...context,
     });
   });
 
+  test('joins every action a denied attempt needed', async () => {
+    await recordAudit(MOCK_USER, {
+      resource: Resource.MATCHES,
+      action: [Action.EDIT, Action.DELETE],
+    });
+
+    expect(insertAuditLog).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'matches.edit+delete' }),
+    );
+  });
+
   test('works outside a request context', async () => {
-    await recordAudit(MOCK_USER, { action: 'match.remove' });
+    await recordAudit(MOCK_USER, {
+      resource: Resource.MATCHES,
+      action: Action.DELETE,
+    });
 
     expect(insertAuditLog).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -108,11 +124,14 @@ describe('recordAudit', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     await expect(
-      recordAudit(MOCK_USER, { action: 'match.remove' }),
+      recordAudit(MOCK_USER, {
+        resource: Resource.MATCHES,
+        action: Action.DELETE,
+      }),
     ).resolves.toBeUndefined();
 
     expect(log).toHaveBeenCalledWith(
-      '[audit] could not record match.remove',
+      '[audit] could not record matches.delete',
       error,
     );
     log.mockRestore();
@@ -127,7 +146,8 @@ describe('recordSystemAudit', () => {
   test('writes a row with no actor, tagged as the system', async () => {
     await recordSystemAudit({
       team_id: 'team-1',
-      action: 'report.run',
+      resource: Resource.REPORTS,
+      action: AuditVerb.RUN,
       target_id: 's-1',
     });
 
@@ -135,7 +155,7 @@ describe('recordSystemAudit', () => {
       team_id: 'team-1',
       actor_id: null,
       actor_type: 'system',
-      action: 'report.run',
+      action: 'reports.run',
       target_id: 's-1',
       request_id: expect.any(String),
     });
@@ -143,7 +163,10 @@ describe('recordSystemAudit', () => {
 
   test('defaults to no team and keeps the request it runs in', async () => {
     await auditContext.run({ request_id: 'req-1' }, () =>
-      recordSystemAudit({ action: 'audit_log.prune' }),
+      recordSystemAudit({
+        resource: Resource.AUDIT_LOGS,
+        action: AuditVerb.PRUNE,
+      }),
     );
 
     expect(insertAuditLog).toHaveBeenCalledWith(
@@ -156,7 +179,10 @@ describe('recordSystemAudit', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     await expect(
-      recordSystemAudit({ action: 'report.expire' }),
+      recordSystemAudit({
+        resource: Resource.REPORTS,
+        action: AuditVerb.EXPIRE,
+      }),
     ).resolves.toBeUndefined();
 
     expect(log).toHaveBeenCalled();
@@ -197,7 +223,13 @@ describe('audited', () => {
     await expect(
       audited(
         MOCK_USER,
-        { resource: 'location', table, column, id: '', values: { name: 'A' } },
+        {
+          resource: Resource.LOCATIONS,
+          table,
+          column,
+          id: '',
+          values: { name: 'A' },
+        },
         write,
       ),
     ).resolves.toBe('done');
@@ -205,7 +237,7 @@ describe('audited', () => {
     expect(selectAuditSnapshot).not.toHaveBeenCalled();
     expect(insertAuditLog).toHaveBeenCalledWith(
       expect.objectContaining({
-        action: 'location.create',
+        action: 'locations.create',
         target_id: null,
         changes: { name: [null, 'A'] },
       }),
@@ -217,14 +249,20 @@ describe('audited', () => {
 
     await audited(
       MOCK_USER,
-      { resource: 'location', table, column, id: 'l-1', values: { name: 'B' } },
+      {
+        resource: Resource.LOCATIONS,
+        table,
+        column,
+        id: 'l-1',
+        values: { name: 'B' },
+      },
       vi.fn(),
     );
 
     expect(selectAuditSnapshot).toHaveBeenCalledWith(table, column, 'l-1');
     expect(insertAuditLog).toHaveBeenCalledWith(
       expect.objectContaining({
-        action: 'location.update',
+        action: 'locations.edit',
         target_id: 'l-1',
         changes: { name: ['A', 'B'] },
       }),
@@ -236,27 +274,33 @@ describe('audited', () => {
 
     await audited(
       MOCK_USER,
-      { resource: 'location', table, column, id: 'l-1' },
+      { resource: Resource.LOCATIONS, table, column, id: 'l-1' },
       vi.fn(),
     );
 
     expect(insertAuditLog).toHaveBeenCalledWith(
       expect.objectContaining({
-        action: 'location.remove',
+        action: 'locations.delete',
         changes: { name: ['A', null] },
       }),
     );
   });
 
-  test('takes an explicit verb', async () => {
+  test('takes an explicit action', async () => {
     await audited(
       MOCK_USER,
-      { resource: 'session', verb: 'publish', table, column, id: 's-1' },
+      {
+        resource: Resource.TRAINING,
+        action: AuditVerb.PUBLISH,
+        table,
+        column,
+        id: 's-1',
+      },
       vi.fn(),
     );
 
     expect(insertAuditLog).toHaveBeenCalledWith(
-      expect.objectContaining({ action: 'session.publish' }),
+      expect.objectContaining({ action: 'training.publish' }),
     );
   });
 
@@ -265,7 +309,13 @@ describe('audited', () => {
 
     await audited(
       MOCK_USER,
-      { resource: 'attendance', table, column, id: 'a-1', rule_version },
+      {
+        resource: Resource.ATTENDANCE,
+        table,
+        column,
+        id: 'a-1',
+        rule_version,
+      },
       vi.fn(),
     );
 
@@ -278,7 +328,7 @@ describe('audited', () => {
     await expect(
       audited(
         MOCK_USER,
-        { resource: 'location', table, column, id: 'l-1' },
+        { resource: Resource.LOCATIONS, table, column, id: 'l-1' },
         vi.fn().mockRejectedValue(new Error('fk')),
       ),
     ).rejects.toThrow('fk');

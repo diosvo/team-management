@@ -2,6 +2,7 @@
 
 import { getTranslations } from 'next-intl/server';
 
+import { AuditSubject, Resource } from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
 
 import { audited } from '@/lib/audit';
@@ -20,10 +21,10 @@ import type { UpsertTestTypeSchemaValues } from '@/schemas/periodic-testing';
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
-const periodicTesting = withResource('periodic-testing');
+const periodicTesting = withResource(Resource.PERIODIC_TESTING);
 
 const AUDIT = {
-  resource: 'test_type',
+  resource: AuditSubject.TEST_TYPE,
   table: TestTypeTable,
   column: TestTypeTable.type_id,
 };

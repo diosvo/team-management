@@ -23,9 +23,9 @@ describe('describeAction', () => {
   });
 
   test('names the verb alone for the page itself', () => {
-    expect(describeAction('match.remove', MOCK_ACTION_LABELS)).toEqual({
+    expect(describeAction('matches.delete', MOCK_ACTION_LABELS)).toEqual({
       page: '[matches]',
-      label: 'REMOVE',
+      label: 'DELETE',
     });
   });
 
@@ -54,7 +54,7 @@ describe('actionOptions', () => {
   test('puts each action under its page, once', () => {
     expect(
       actionOptions(
-        ['report.run', 'report_schedule.toggle', 'report.run'],
+        ['reports.run', 'report_schedule.toggle', 'reports.run'],
         MOCK_ACTION_LABELS,
       ),
     ).toEqual([
@@ -63,22 +63,22 @@ describe('actionOptions', () => {
         label: '<report_schedule>: TOGGLE',
         group: '[reports]',
       },
-      { value: 'report.run', label: 'RUN', group: '[reports]' },
+      { value: 'reports.run', label: 'RUN', group: '[reports]' },
     ]);
   });
 
   test('gives a page with a single action its heading too', () => {
-    expect(actionOptions(['match.remove'], MOCK_ACTION_LABELS)).toEqual([
-      { value: 'match.remove', label: 'REMOVE', group: '[matches]' },
+    expect(actionOptions(['matches.delete'], MOCK_ACTION_LABELS)).toEqual([
+      { value: 'matches.delete', label: 'DELETE', group: '[matches]' },
     ]);
   });
 
   test('orders by page, then by label', () => {
     expect(
       actionOptions(
-        ['team_rule.update', 'account.remove', 'account.create'],
+        ['team-rule.edit', 'accounts.delete', 'accounts.create'],
         MOCK_ACTION_LABELS,
       ).map(({ value }) => value),
-    ).toEqual(['account.create', 'account.remove', 'team_rule.update']);
+    ).toEqual(['accounts.create', 'accounts.delete', 'team-rule.edit']);
   });
 });

@@ -1,7 +1,7 @@
 import { headers } from 'next/headers';
 import { forbidden, redirect, RedirectType } from 'next/navigation';
 
-import { UserRole } from '@/utils/enum';
+import { Resource, UserRole } from '@/utils/enum';
 
 import { auditContext, recordAudit } from '@/lib/audit';
 import auth from '@/lib/auth';
@@ -183,7 +183,7 @@ describe('Auth Actions', () => {
   });
 
   describe('withResource', () => {
-    const roster = withResource('roster');
+    const roster = withResource(Resource.ROSTER);
 
     test('calls the server action when the user has every required permission', async () => {
       const mockSession = {
@@ -265,7 +265,7 @@ describe('Auth Actions', () => {
   });
 
   describe('rate limiting', () => {
-    const roster = withResource('roster');
+    const roster = withResource(Resource.ROSTER);
     const RULE = { window: 60, max: 2 };
     const LIMITED = {
       success: false,
@@ -307,7 +307,7 @@ describe('Auth Actions', () => {
       );
 
       await expect(
-        withResource('matches')(['create'], mockServerAction)(),
+        withResource(Resource.MATCHES)(['create'], mockServerAction)(),
       ).resolves.toBe('ok');
     });
 
@@ -353,7 +353,7 @@ describe('Auth Actions', () => {
       await callTimes(roster(['edit'], mockServerAction, scoped), RULE.max);
 
       await expect(
-        withResource('teams')(['edit'], mockServerAction, scoped)(),
+        withResource(Resource.TEAMS)(['edit'], mockServerAction, scoped)(),
       ).resolves.toEqual(LIMITED);
     });
 
@@ -378,7 +378,7 @@ describe('Auth Actions', () => {
     });
   });
   describe('audit log', () => {
-    const roster = withResource('roster');
+    const roster = withResource(Resource.ROSTER);
 
     const signInAs = (role: UserRole, forwardedFor?: string) => {
       vi.mocked(headers).mockResolvedValue(
@@ -427,16 +427,20 @@ describe('Auth Actions', () => {
 
       expect(recordAudit).toHaveBeenCalledWith(
         expect.objectContaining({ role: UserRole.GUEST }),
-        { action: 'roster.create+edit', status: 'forbidden' },
+        {
+          resource: 'roster',
+          action: ['create', 'edit'],
+          status: 'forbidden',
+        },
       );
     });
 
     test('does not record a denied read', async () => {
       signInAs(UserRole.GUEST);
 
-      await expect(withResource('accounts')('view', vi.fn())()).rejects.toThrow(
-        'FORBIDDEN',
-      );
+      await expect(
+        withResource(Resource.ACCOUNTS)('view', vi.fn())(),
+      ).rejects.toThrow('FORBIDDEN');
 
       expect(recordAudit).not.toHaveBeenCalled();
     });
@@ -450,7 +454,8 @@ describe('Auth Actions', () => {
 
       expect(recordAudit).toHaveBeenCalledTimes(1);
       expect(recordAudit).toHaveBeenCalledWith(expect.anything(), {
-        action: 'roster.edit',
+        resource: 'roster',
+        action: ['edit'],
         status: 'rate_limited',
       });
     });

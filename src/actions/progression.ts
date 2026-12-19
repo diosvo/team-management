@@ -3,6 +3,7 @@
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
+import { Action, AuditSubject, Resource } from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
 
 import { recordAudit, toChanges } from '@/lib/audit';
@@ -25,7 +26,7 @@ import type { TestNoteSchemaValues } from '@/schemas/periodic-testing';
 import { withResource } from './auth';
 import { revalidate } from './cache';
 
-const periodicTesting = withResource('periodic-testing');
+const periodicTesting = withResource(Resource.PERIODIC_TESTING);
 
 export const getProgression = periodicTesting(
   'view',
@@ -81,7 +82,8 @@ export const saveTestNote = periodicTesting(
       }
 
       await recordAudit(user, {
-        action: existing ? 'test_note.update' : 'test_note.create',
+        resource: AuditSubject.TEST_NOTE,
+        action: existing ? Action.EDIT : Action.CREATE,
         target_id: existing ?? player_id,
         changes: toChanges(null, { player_id, ...values }),
       });
@@ -110,7 +112,8 @@ export const removeTestNote = periodicTesting(
       if (deleted) revalidate.testNotes(deleted.player_id);
 
       await recordAudit(user, {
-        action: 'test_note.remove',
+        resource: AuditSubject.TEST_NOTE,
+        action: Action.DELETE,
         target_id: note_id,
         changes: toChanges(note),
       });

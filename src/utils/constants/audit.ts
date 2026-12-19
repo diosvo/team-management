@@ -1,5 +1,6 @@
-import { AuditStatus } from '../enum';
 import type { Selection } from '@/types/common';
+
+import { AuditStatus, AuditSubject, Resource } from '../enum';
 
 export const SELECTABLE_AUDIT_STATUS = [
   AuditStatus.SUCCESS,
@@ -12,43 +13,22 @@ export const AUDIT_STATUS_SELECTION: Selection<string> = [
   { label: 'Rate Limited', value: AuditStatus.RATE_LIMITED },
 ];
 
-/**
- * Audit action prefix (`report_schedule` of `report_schedule.toggle`) → the
- * page it belongs to, as a `shell.nav` key. Covers both the resource an
- * `audited` write names and the permission resource a denied attempt names.
- * An unlisted prefix is its own group.
- */
-export const AUDIT_ACTION_PAGE: Record<string, string> = {
-  account: 'accounts',
-  achievement: 'achievements',
-  asset: 'assets',
-  audit_log: 'audit-logs',
-  document: 'documents',
-  jersey_order: 'roster',
-  league: 'leagues',
-  location: 'locations',
-  match: 'matches',
-  report: 'reports',
-  report_schedule: 'reports',
-  session: 'training',
-  session_template: 'training',
-  team: 'teams',
-  team_rule: 'team-rule',
-  test_note: 'periodic-testing',
-  test_result: 'periodic-testing',
+/** Maps each audit subject to its page. */
+export const AUDIT_SUBJECT_PAGE: Record<AuditSubject, Resource> = {
+  [AuditSubject.JERSEY_ORDER]: Resource.ROSTER,
+  [AuditSubject.REPORT_SCHEDULE]: Resource.REPORTS,
+  [AuditSubject.SESSION_TEMPLATE]: Resource.TRAINING,
+  [AuditSubject.TEST_NOTE]: Resource.PERIODIC_TESTING,
+  [AuditSubject.TEST_RESULT]: Resource.PERIODIC_TESTING,
+  [AuditSubject.TEST_TYPE]: Resource.PERIODIC_TESTING,
 };
-
-/** Prefixes that are a part of their page, so their actions name it */
-export const AUDIT_ACTION_SUBJECTS: ReadonlyArray<string> = [
-  'jersey_order',
-  'report_schedule',
-  'session_template',
-  'test_note',
-  'test_result',
-];
-
-/** Sign-in events live here, not in `audit_log` */
-export const BETTER_AUTH_DASHBOARD_URL = 'https://dash.better-auth.com';
 
 /** Newest rows shown at once */
 export const AUDIT_LOG_LIMIT = 1000;
+/** Never kept in `changes` */
+export const AUDIT_SECRET_FIELD = /password|token|secret|hash|otp/i;
+/** Change on every write */
+export const AUDIT_IGNORED_FIELDS = new Set(['created_at', 'updated_at']);
+
+/** Sign-in events live here, not in `audit_log` */
+export const BETTER_AUTH_DASHBOARD_URL = 'https://dash.better-auth.com';

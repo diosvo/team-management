@@ -20,7 +20,8 @@
     "report_schedule": "Schedule",
     "session_template": "Template",
     "test_note": "Note",
-    "test_result": "Result"
+    "test_result": "Result",
+    "test_type": "Test"
   },
   "system": "System",
   "table": {
@@ -55,7 +56,6 @@
     "personal_update": "Update Personal Info",
     "prune": "Prune Old Rows",
     "publish": "Publish",
-    "remove": "Remove",
     "role_change": "Role Change",
     "run": "Run",
     "save": "Save",
@@ -63,7 +63,6 @@
     "sign_out": "Sign Out",
     "stats_save": "Save Box Score",
     "toggle": "Turn On/Off",
-    "update": "Update",
     "view": "View"
   }
 }

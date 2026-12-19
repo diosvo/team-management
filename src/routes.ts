@@ -23,29 +23,3 @@ export const PUBLIC_ROUTES = new Set([...AUTH_ROUTES]);
  * The default redirect path after logging in.
  */
 export const DEFAULT_LOGIN_REDIRECT = '/dashboard' as const;
-
-/**
- * All resources in the application that permissions can be applied to.
- */
-export const RESOURCES = [
-  'accounts',
-  'achievements',
-  'assets',
-  'attendance',
-  'audit-logs',
-  'dashboard',
-  'documents',
-  'emails',
-  'leagues',
-  'locations',
-  'matches',
-  'performance',
-  'periodic-testing',
-  'profile',
-  'registration',
-  'roster',
-  'reports',
-  'team-rule',
-  'teams',
-  'training',
-] as const;

@@ -1,6 +1,6 @@
 import { ClipboardPlus, type LucideIcon, UserRound } from 'lucide-react';
 
-import type { Action, Resource } from '@/utils/permissions';
+import type { Action, Resource } from '@/utils/enum';
 
 import {
   closestPath,

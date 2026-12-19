@@ -67,10 +67,12 @@ describe('audit data', () => {
     const query = chain(undefined);
     vi.mocked(db.insert).mockReturnValue(query as never);
 
-    await insertAuditLog({ action: 'match.remove' });
+    await insertAuditLog({ action: 'matches.delete' });
 
     expect(db.insert).toHaveBeenCalledWith(AuditLogTable);
-    expect(query.values).toHaveBeenCalledWith({ action: 'match.remove' });
+    expect(query.values).toHaveBeenCalledWith({
+      action: 'matches.delete',
+    });
   });
 
   describe('selectAuditLogs', () => {

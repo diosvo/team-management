@@ -4,7 +4,13 @@ import { getTranslations } from 'next-intl/server';
 import { countBy, head } from 'es-toolkit';
 
 import { toIsoDay } from '@/utils/datetime';
-import { RepeatUnit, SessionStatus } from '@/utils/enum';
+import {
+  AuditSubject,
+  AuditVerb,
+  RepeatUnit,
+  Resource,
+  SessionStatus,
+} from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
 
 import { audited, recordAudit, toChanges } from '@/lib/audit';
@@ -44,10 +50,10 @@ import type { TemplateOccurrence } from '@/types/training-session';
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
-const training = withResource('training');
+const training = withResource(Resource.TRAINING);
 
 const AUDIT = {
-  resource: 'session_template',
+  resource: AuditSubject.SESSION_TEMPLATE,
   table: SessionTemplateTable,
   column: SessionTemplateTable.template_id,
 };
@@ -283,7 +289,8 @@ export const createSessionsFromTemplate = training(
       );
 
       await recordAudit(user, {
-        action: 'session_template.generate',
+        resource: AuditSubject.SESSION_TEMPLATE,
+        action: AuditVerb.GENERATE,
         target_id: template_id,
         changes: toChanges(null, { dates: planned.map(({ date }) => date) }),
       });

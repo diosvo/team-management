@@ -1,17 +1,12 @@
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 import { type TypeNode, TypeTable } from 'fumadocs-ui/components/type-table';
 
-import { UserRole } from '@/utils/enum';
+import { Action, Resource, UserRole } from '@/utils/enum';
 import {
-  type Action,
-  ALL_ACTIONS,
   CAPTAIN_PERMISSIONS,
-  type Resource,
   ROLE_CONFIG,
   type RoleConfig,
 } from '@/utils/permissions';
-
-import { RESOURCES } from '@/routes';
 
 const ROLES = [
   UserRole.GUEST,
@@ -40,7 +35,8 @@ const CAPTAIN_DESCRIPTION = 'Added on top of PLAYER when `is_captain` is true.';
 
 function formatActions(actions: ReadonlyArray<Action> | undefined) {
   if (!actions?.length) return '—';
-  if (ALL_ACTIONS.every((action) => actions.includes(action))) return 'all';
+  if (Object.values(Action).every((action) => actions.includes(action)))
+    return 'all';
   return actions.join(', ');
 }
 
@@ -99,7 +95,7 @@ export function PermissionMatrix({ resource }: PermissionMatrixProps) {
     ? Array.isArray(resource)
       ? resource
       : [resource]
-    : RESOURCES;
+    : Object.values(Resource);
 
   const [only] = resources;
   if (only && resources.length === 1) {

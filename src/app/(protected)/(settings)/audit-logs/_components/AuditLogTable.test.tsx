@@ -4,7 +4,8 @@ import { AuditStatus } from '@/utils/enum';
 import usePermissions from '@/hooks/use-permissions';
 import { useSessionContext } from '@/providers/session';
 import { MOCK_AUDIT_LOG, MOCK_AUDIT_LOG_DENIED } from '@/test/mocks/audit';
-import { MOCK_SESSION_USER } from '@/test/mocks/user';
+import { MOCK_LOCATION } from '@/test/mocks/location';
+import { MOCK_SESSION_USER, MOCK_USER } from '@/test/mocks/user';
 import {
   createPermissionsMock,
   createSessionMock,
@@ -51,10 +52,12 @@ describe('AuditLogTable', () => {
   test('shows who did what on which page, to which record, and the outcome', () => {
     setup([MOCK_AUDIT_LOG]);
 
-    expect(screen.getByText('Dios Vo')).toBeInTheDocument();
+    expect(screen.getByText(MOCK_USER.name)).toBeInTheDocument();
     expect(screen.getByText('Matches')).toBeInTheDocument();
-    expect(screen.getByTitle('match.remove')).toHaveTextContent('Remove');
-    expect(screen.getByText('01234567')).toBeInTheDocument();
+    expect(screen.getByTitle('matches.delete')).toHaveTextContent('Delete');
+    expect(
+      screen.getByText(MOCK_LOCATION.location_id.slice(0, 8)),
+    ).toBeInTheDocument();
     expect(screen.getByText('Success')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'venue' })).toBeInTheDocument();
   });
@@ -79,7 +82,7 @@ describe('AuditLogTable', () => {
     signedIn = null;
 
     expect(screen.getByText('Me')).toBeInTheDocument();
-    expect(screen.queryByText('Dios Vo')).not.toBeInTheDocument();
+    expect(screen.queryByText(MOCK_USER.name)).not.toBeInTheDocument();
     expect(screen.getByText('System')).toBeInTheDocument();
   });
 
@@ -103,21 +106,21 @@ describe('AuditLogTable', () => {
   test('filters by outcome', () => {
     setup(undefined, { status: [AuditStatus.FORBIDDEN] });
 
-    expect(screen.queryByTitle('match.remove')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('matches.delete')).not.toBeInTheDocument();
     expect(screen.getByTitle('roster.create')).toBeInTheDocument();
   });
 
   test('filters by actor, with system jobs as `system`', () => {
     setup(undefined, { actor: ['system'] });
 
-    expect(screen.queryByTitle('match.remove')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('matches.delete')).not.toBeInTheDocument();
     expect(screen.getByTitle('roster.create')).toBeInTheDocument();
   });
 
   test('filters by action', () => {
-    setup(undefined, { action: ['match.remove'] });
+    setup(undefined, { action: ['matches.delete'] });
 
-    expect(screen.getByTitle('match.remove')).toBeInTheDocument();
+    expect(screen.getByTitle('matches.delete')).toBeInTheDocument();
     expect(screen.queryByTitle('roster.create')).not.toBeInTheDocument();
   });
 
@@ -135,17 +138,18 @@ describe('AuditLogTable', () => {
   });
 
   test('searches the record id, with the match highlighted', () => {
-    setup(undefined, { q: '0123' });
+    const q = MOCK_LOCATION.location_id.slice(0, 4);
+    setup(undefined, { q });
 
-    expect(screen.getByTitle('match.remove')).toBeInTheDocument();
+    expect(screen.getByTitle('matches.delete')).toBeInTheDocument();
     expect(screen.queryByTitle('roster.create')).not.toBeInTheDocument();
-    expect(screen.getByText('0123').tagName).toBe('MARK');
+    expect(screen.getByText(q).tagName).toBe('MARK');
   });
 
   test('leaves who, page and action to the filters', () => {
-    ['Dios Vo', 'Matches', 'Remove'].forEach((q) => {
+    [MOCK_USER.name, 'Matches', 'Delete'].forEach((q) => {
       const { unmount } = setup(undefined, { q });
-      expect(screen.queryByTitle('match.remove')).not.toBeInTheDocument();
+      expect(screen.queryByTitle('matches.delete')).not.toBeInTheDocument();
       unmount();
     });
   });

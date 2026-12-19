@@ -3,6 +3,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { DRIVE_ID_PATTERN, parseDriveUrl } from '@/utils/drive';
+import { Resource } from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
 
 import { audited } from '@/lib/audit';
@@ -24,10 +25,10 @@ import {
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
-const documents = withResource('documents');
+const documents = withResource(Resource.DOCUMENTS);
 
 const AUDIT = {
-  resource: 'document',
+  resource: Resource.DOCUMENTS,
   table: DocumentTable,
   column: DocumentTable.document_id,
 };

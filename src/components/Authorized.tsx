@@ -9,7 +9,7 @@
  * - `actions`: optional array form, checked with every/some semantics
  */
 
-import type { Action, Resource } from '@/utils/permissions';
+import type { Action, Resource } from '@/utils/enum';
 
 import usePermissions from '@/hooks/use-permissions';
 

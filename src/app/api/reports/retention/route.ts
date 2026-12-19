@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-import { ApiGuard } from '@/utils/enum';
+import { ApiGuard, AuditVerb, Resource } from '@/utils/enum';
 
 import { apiRoute } from '@/lib/api-route';
 import { recordSystemAudit } from '@/lib/audit';
@@ -34,7 +34,8 @@ export const GET = apiRoute(ApiGuard.CRON, async () => {
         .map(({ report_id, team_id }) =>
           recordSystemAudit({
             team_id,
-            action: 'report.expire',
+            resource: Resource.REPORTS,
+            action: AuditVerb.EXPIRE,
             target_id: report_id,
           }),
         ),

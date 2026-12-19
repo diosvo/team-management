@@ -1,44 +1,23 @@
-/**
- * Audit log: who changed what, when and why.
- * Rows are written after the change and never throw.
- */
+/** Audit log writers: record after the change, never throw. */
 
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
-import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import { isEqual, isPlainObject } from 'es-toolkit';
 
-import { AuditActorType, type AuditStatus } from '@/utils/enum';
+import { AUDIT_IGNORED_FIELDS, AUDIT_SECRET_FIELD } from '@/utils/constants';
+import { Action, AuditActorType } from '@/utils/enum';
 
 import { insertAuditLog, selectAuditSnapshot } from '@/db/audit';
 import type { AuditChanges } from '@/drizzle/schema/audit';
 import type { User } from '@/drizzle/schema/user';
-
-export type AuditContext = {
-  request_id: string;
-  session_id?: string;
-  ip?: Nullable<string>;
-};
+import type {
+  AuditContext,
+  AuditedWrite,
+  AuditEntry,
+  AuditSnapshot,
+} from '@/types/audit';
 
 export const auditContext = new AsyncLocalStorage<AuditContext>();
-
-export type AuditEntry = {
-  /** `resource.verb`, _e.g.,_ `match.remove` */
-  action: string;
-  target_id?: Nullable<string>;
-  changes?: Nullable<AuditChanges>;
-  status?: AuditStatus;
-  reason?: Nullable<string>;
-  /** Team rule version the fact is judged against */
-  rule_version?: Nullable<Date>;
-};
-
-/** Never kept */
-const SECRET_FIELD = /password|token|secret|hash|otp/i;
-/** Change on every write */
-const IGNORED_FIELDS = new Set(['created_at', 'updated_at']);
-
-type Row = Nullable<Record<string, unknown>>;
 
 /** Drops secret fields at any depth */
 function stripSecrets(value: unknown): unknown {
@@ -47,20 +26,26 @@ function stripSecrets(value: unknown): unknown {
 
   return Object.fromEntries(
     Object.entries(value)
-      .filter(([field]) => !SECRET_FIELD.test(field))
+      .filter(([field]) => !AUDIT_SECRET_FIELD.test(field))
       .map(([field, nested]) => [field, stripSecrets(nested)]),
   );
 }
 
 /** `{ field: [before, after] }` of the fields that differ; `null` if none */
-export function toChanges(before?: Row, after?: Row): Nullable<AuditChanges> {
+export function toChanges(
+  before?: AuditSnapshot,
+  after?: AuditSnapshot,
+): Nullable<AuditChanges> {
   const fields = Object.keys(after ?? before ?? {});
   const changes: AuditChanges = {};
 
   for (const field of fields) {
-    if (IGNORED_FIELDS.has(field) || SECRET_FIELD.test(field)) continue;
+    if (AUDIT_IGNORED_FIELDS.has(field) || AUDIT_SECRET_FIELD.test(field))
+      continue;
+
     const from = stripSecrets(before?.[field] ?? null);
     const to = stripSecrets(after?.[field] ?? null);
+
     if (isEqual(from, to)) continue;
 
     changes[field] = [from, to];
@@ -69,9 +54,18 @@ export function toChanges(before?: Row, after?: Row): Nullable<AuditChanges> {
   return Object.keys(changes).length > 0 ? changes : null;
 }
 
+/** `{ resource: 'matches', action: ['edit', 'delete'] }` → `matches.edit+delete` */
+const toAction = ({ resource, action }: AuditEntry) =>
+  `${resource}.${[action].flat().join('+')}`;
+
 /** Writes `user`'s audit row; logs any failure */
-export async function recordAudit(user: User, entry: AuditEntry) {
+export async function recordAudit(
+  user: User,
+  { resource, action, ...entry }: AuditEntry,
+) {
   const context = auditContext.getStore();
+  const name = toAction({ resource, action });
+  const { request_id, session_id, ip } = context ?? {};
 
   try {
     await insertAuditLog({
@@ -81,21 +75,25 @@ export async function recordAudit(user: User, entry: AuditEntry) {
       actor_role: user.role,
       actor_is_captain: user.is_captain ?? false,
       ...entry,
-      request_id: context?.request_id,
-      session_id: context?.session_id,
-      ip: context?.ip,
+      action: name,
+      request_id,
+      session_id,
+      ip,
     });
   } catch (error) {
-    console.error(`[audit] could not record ${entry.action}`, error);
+    console.error(`[audit] could not record ${name}`, error);
   }
 }
 
 /** Writes a cron or webhook audit row; logs any failure */
 export async function recordSystemAudit({
   team_id = null,
+  resource,
+  action,
   ...entry
 }: AuditEntry & { team_id?: Nullable<string> }) {
   const context = auditContext.getStore();
+  const name = toAction({ resource, action });
 
   try {
     await insertAuditLog({
@@ -103,17 +101,18 @@ export async function recordSystemAudit({
       actor_id: null,
       actor_type: AuditActorType.SYSTEM,
       ...entry,
+      action: name,
       request_id: context?.request_id ?? randomUUID(),
     });
   } catch (error) {
-    console.error(`[audit] could not record ${entry.action}`, error);
+    console.error(`[audit] could not record ${name}`, error);
   }
 }
 
 /** The row before it changes; `null` if unreadable */
 export async function snapshot(
   ...args: Parameters<typeof selectAuditSnapshot>
-): Promise<Row> {
+): Promise<AuditSnapshot> {
   try {
     return (await selectAuditSnapshot(...args)) ?? null;
   } catch {
@@ -121,36 +120,25 @@ export async function snapshot(
   }
 }
 
-export type AuditedWrite = {
-  /** _e.g.,_ `location` → `location.update` */
-  resource: string;
-  verb?: string;
-  table: PgTable;
-  /** Key column `id` is matched on */
-  column: PgColumn;
-  /** Empty for a create */
-  id: Nullish<string>;
-  /** What the write sets; none for a delete */
-  values?: Row;
-  /** Team rule version the fact is judged against */
-  rule_version?: Nullable<Date>;
-};
-
 /**
- * Runs `write`, then records `create` (no `id`), `update` (`values`) or
- * `remove`. A failed write records nothing.
+ * Runs `write`, then records:
+ * - create (no `id`)
+ * - edit (`values`)
+ * - delete
+ * A failed write records nothing.
  */
 export async function audited<T>(
   user: User,
-  { resource, verb, table, column, id, values, rule_version }: AuditedWrite,
+  { resource, action, table, column, id, values, rule_version }: AuditedWrite,
   write: () => Promise<T>,
 ): Promise<T> {
   const before = id ? await snapshot(table, column, id) : null;
   const result = await write();
-  const derived = !id ? 'create' : values ? 'update' : 'remove';
+  const verb = !id ? Action.CREATE : values ? Action.EDIT : Action.DELETE;
 
   await recordAudit(user, {
-    action: `${resource}.${verb ?? derived}`,
+    resource,
+    action: action ?? verb,
     target_id: id || null,
     changes: toChanges(before, values),
     rule_version,

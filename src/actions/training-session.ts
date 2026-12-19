@@ -3,7 +3,13 @@
 import { getTranslations } from 'next-intl/server';
 import { head } from 'es-toolkit';
 
-import { SessionStatus, type UserRole } from '@/utils/enum';
+import {
+  Action,
+  AuditVerb,
+  Resource,
+  SessionStatus,
+  type UserRole,
+} from '@/utils/enum';
 import { can } from '@/utils/permissions';
 import { ResponseFactory } from '@/utils/response';
 
@@ -38,10 +44,10 @@ import type { DateRange } from '@/types/common';
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
-const training = withResource('training');
+const training = withResource(Resource.TRAINING);
 
 const AUDIT = {
-  resource: 'session',
+  resource: Resource.TRAINING,
   table: TrainingSessionTable,
   column: TrainingSessionTable.session_id,
 };
@@ -181,7 +187,8 @@ export const publishSessions = training(
       ]);
 
       await recordAudit(user, {
-        action: 'session.publish',
+        resource: Resource.TRAINING,
+        action: AuditVerb.PUBLISH,
         reason: blocked.length > 0 ? reason : null,
         changes: toChanges(null, {
           published: clean,
@@ -241,7 +248,8 @@ export const updateSessionDetails = training(
 
       const [updated] = await updateSession(session_id, parsed.data);
       await recordAudit(user, {
-        action: 'session.update',
+        resource: Resource.TRAINING,
+        action: Action.EDIT,
         target_id: session_id,
         changes: toChanges(session, parsed.data),
       });

@@ -70,7 +70,7 @@ description: The four roles and the Captain flag, and what each needs from the a
 - **No other role gains from the flag**, and a captain keeps every PLAYER right.
 - **GUEST has no `profile` permission.** `getUserProfile` calls `forbidden()`
   before reading any record.
-- **SUPER_ADMIN is computed.** Every `RESOURCES` entry maps to `ALL_ACTIONS`;
+- **SUPER_ADMIN is computed.** Every `Resource` maps to every `Action`;
   a new resource is admin-only until granted to another role.
 - **Row ownership is separate from role.** The action checks own attendance and
   profile against the session user, not the matrix

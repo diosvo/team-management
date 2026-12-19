@@ -5,7 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import { isEmptyObject, isEqual, pick } from 'es-toolkit';
 
 import { toIsoDay } from '@/utils/datetime';
-import { UserState } from '@/utils/enum';
+import { AuditVerb, Resource, UserState } from '@/utils/enum';
 import { maskId } from '@/utils/formatter';
 import { hasPermissions } from '@/utils/permissions';
 import { ResponseFactory } from '@/utils/response';
@@ -38,8 +38,8 @@ import type {
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
-const profile = withResource('profile');
-const registration = withResource('registration');
+const profile = withResource(Resource.PROFILE);
+const registration = withResource(Resource.REGISTRATION);
 
 export const getActivePlayers = withAuth(async ({ team_id }) => {
   if (!team_id) return [];
@@ -180,7 +180,8 @@ export const updatePersonalInfo = profile(
       await updateUser(user_id, values);
       // Field names only: personal details stay out of the log
       await recordAudit(user, {
-        action: 'profile.personal_update',
+        resource: Resource.PROFILE,
+        action: AuditVerb.PERSONAL_UPDATE,
         target_id: user_id,
         changes: toChanges(null, { fields: Object.keys(values) }),
       });
@@ -289,7 +290,9 @@ export const updateTeamInfo = profile(
       const details = (row: object, values: object) =>
         pick(row as Record<string, unknown>, Object.keys(values));
       await recordAudit(user, {
-        action: switching ? 'account.role_change' : 'profile.team_update',
+        ...(switching
+          ? { resource: Resource.ACCOUNTS, action: AuditVerb.ROLE_CHANGE }
+          : { resource: Resource.PROFILE, action: AuditVerb.TEAM_UPDATE }),
         target_id: user_id,
         reason: switching ? why : null,
         changes: toChanges(
