@@ -1,5 +1,6 @@
+import type { Selection } from '@/types/common';
+
 import { PerformanceBand, ProgressStatus, TestTypeUnit } from '../enum';
-import type { Selection } from '../type';
 
 export const SELECTABLE_TEST_TYPES = [
   TestTypeUnit.METERS,

@@ -11,3 +11,12 @@ export interface DateRange {
 
 /** Inclusive ISO-day bounds a date control may offer. */
 export type DateBounds = Partial<{ min: string; max: string }>;
+
+export interface Option<T> {
+  label: string;
+  value: T;
+  max?: number;
+  description?: string;
+  group?: string; // Heading this option sits under (checkbox filters)
+}
+export type Selection<T> = Array<Option<T>>;

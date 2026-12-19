@@ -1,5 +1,5 @@
 import { AUDIT_ACTION_PAGE, AUDIT_ACTION_SUBJECTS } from '@/utils/constants';
-import type { Selection } from '@/utils/type';
+import type { Selection } from '@/types/common';
 
 export type ActionLabels = {
   /** Page name for a `shell.nav` key */

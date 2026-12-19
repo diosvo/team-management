@@ -1,5 +1,6 @@
+import type { Selection } from '@/types/common';
+
 import { CoachPosition, PlayerPosition, UserRole, UserState } from '../enum';
-import type { Selection } from '../type';
 
 export const SELECTABLE_USER_ROLES = [
   UserRole.COACH,

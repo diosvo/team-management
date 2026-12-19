@@ -1,7 +1,8 @@
+import type { Selection } from '@/types/common';
+
 import { ALL } from './app';
 
 import { MatchStatus, MatchType } from '../enum';
-import type { Selection } from '../type';
 
 export const GAME_TYPE_SELECTION: Selection<string> = [
   {

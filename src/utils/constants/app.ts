@@ -1,4 +1,4 @@
-import type { Option } from '../type';
+import type { Option } from '@/types/common';
 
 export const TEAM_ID = 'saigon.rovers';
 export const FOUNDING_YEAR = 2024;

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 
 import type { DateSelection } from '@/utils/datetime';
-import type { Option } from '@/utils/type';
 
+import type { Option } from '@/types/common';
 import type { DateBounds } from '@/types/common';
 
 export type FilterControl =

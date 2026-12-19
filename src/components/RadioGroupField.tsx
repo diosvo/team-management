@@ -15,10 +15,9 @@ import {
   type SimpleGridProps,
 } from '@chakra-ui/react';
 
-import type { Option } from '@/utils/type';
-
 import { Radio, RadioGroup } from '@/components/ui/radio';
 import { Tooltip } from '@/components/ui/tooltip';
+import type { Option } from '@/types/common';
 
 type RadioGroupFieldProps<T extends FieldValues> = Required<{
   control: Control<T>;

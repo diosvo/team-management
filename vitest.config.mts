@@ -32,7 +32,6 @@ export default defineConfig({
         // Pure data/type definitions
         '**/utils/constants/**',
         '**/utils/enum.ts',
-        '**/utils/type.ts',
         // Drizzle ORM setup & schema definitions
         '**/drizzle/**',
         // Zod schema declarations

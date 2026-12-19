@@ -1,5 +1,6 @@
+import type { Selection } from '@/types/common';
+
 import { DocumentType } from '../enum';
-import type { Selection } from '../type';
 
 export const SELECTABLE_DOCUMENT_TYPES = [
   DocumentType.ALBUM,

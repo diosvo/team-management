@@ -1,5 +1,5 @@
 import { AuditStatus } from '../enum';
-import type { Selection } from '../type';
+import type { Selection } from '@/types/common';
 
 export const SELECTABLE_AUDIT_STATUS = [
   AuditStatus.SUCCESS,

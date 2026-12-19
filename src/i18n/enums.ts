@@ -1,6 +1,6 @@
 import { type Messages, useTranslations } from 'next-intl';
 
-import type { Selection } from '@/utils/type';
+import type { Selection } from '@/types/common';
 
 type Enums = Messages['enums'];
 export type EnumGroup = Exclude<keyof Enums, `${string}Hint` | 'all'>;

@@ -1,5 +1,6 @@
+import type { Selection } from '@/types/common';
+
 import { Interval } from '../enum';
-import type { Selection } from '../type';
 
 /**
  * Timezone every schedule is anchored to. Cadence math runs in this zone so

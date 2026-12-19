@@ -11,7 +11,7 @@ import {
 } from '@chakra-ui/react';
 
 import { getColor } from '@/utils/helper';
-import type { Option, Selection } from '@/utils/type';
+import type { Option, Selection } from '@/types/common';
 
 import { Checkbox } from '@/components/ui/checkbox';
 

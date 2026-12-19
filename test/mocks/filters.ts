@@ -1,4 +1,4 @@
-import type { Option } from '@/utils/type';
+import type { Option } from '@/types/common';
 
 // Two-value checkbox-group options shared by the filter component tests.
 export const MOCK_ACTIVE_OPTION: Option<string> = {
