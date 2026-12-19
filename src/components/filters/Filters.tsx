@@ -19,10 +19,11 @@ type FiltersProps<T extends Record<string, unknown>> = {
   values: T; // Commited values from URL
   defaults: T;
   onApply: (values: Partial<T>) => void;
-  disabled?: boolean; // Disable search + all inline controls
-  searchPlaceholder?: string; // Says what the search matches
-  actions?: ReactNode; // Right-aligned (button), not counted
-};
+} & Partial<{
+  disabled: boolean; // Disable search + all inline controls
+  searchPlaceholder: string; // Says what the search matches
+  actions: ReactNode; // Right-aligned (button), not counted
+}>;
 
 // Categorical (checkbox-group) filters are always string arrays.
 type CategoricalValues = Record<string, Array<string>>;

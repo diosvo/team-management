@@ -63,8 +63,7 @@ export default function DatePicker({
 }: DatePickerProps) {
   // `undefined` outside a `<Field>` - the context is registered non-strict.
   const field = useFieldContext() as
-    | ReturnType<typeof useFieldContext>
-    | undefined;
+    ReturnType<typeof useFieldContext> | undefined;
 
   const locale = useLocale();
   const day = parseIsoDay(value);

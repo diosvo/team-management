@@ -1,5 +1,3 @@
-'use client';
-
 import { useTranslations } from 'next-intl';
 import {
   Button,
@@ -19,7 +17,7 @@ type CheckboxGroupFilterProps = {
   label: string;
   value: Array<string>;
   options: Selection<string>;
-  onChange: (value: string[]) => void;
+  onChange: (value: Array<string>) => void;
 };
 
 type GroupedOptionsProps = Omit<CheckboxGroupFilterProps, 'label'>;

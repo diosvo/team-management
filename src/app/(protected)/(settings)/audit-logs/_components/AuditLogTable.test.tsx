@@ -56,7 +56,7 @@ describe('AuditLogTable', () => {
     expect(screen.getByTitle('match.remove')).toHaveTextContent('Remove');
     expect(screen.getByText('01234567')).toBeInTheDocument();
     expect(screen.getByText('Success')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Venue' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'venue' })).toBeInTheDocument();
   });
 
   test('shows the time before the date', () => {
@@ -96,7 +96,7 @@ describe('AuditLogTable', () => {
 
     expect(screen.getByText('—')).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Venue' }),
+      screen.queryByRole('button', { name: 'venue' }),
     ).not.toBeInTheDocument();
   });
 

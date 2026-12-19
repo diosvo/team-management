@@ -40,10 +40,10 @@ describe('AuditChanges', () => {
   test('names the first three fields, and folds the rest into "+n"', () => {
     setup();
 
-    ['Note', 'Venue', 'Quantity'].forEach((name) =>
+    ['note', 'venue', 'quantity'].forEach((name) =>
       expect(screen.getByRole('button', { name })).toBeInTheDocument(),
     );
-    expect(screen.getByRole('button', { name: 'Venue' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'venue' })).toHaveAttribute(
       'title',
       'venue',
     );
@@ -57,7 +57,7 @@ describe('AuditChanges', () => {
   });
 
   test('compares every field, for the page and record, from a field', async () => {
-    const { dialog } = await open('Venue');
+    const { dialog } = await open('venue');
 
     expect(within(dialog).getByText('Changes')).toBeInTheDocument();
     expect(
@@ -79,9 +79,9 @@ describe('AuditChanges', () => {
   });
 
   test('highlights only the words a partial change touched', async () => {
-    const { dialog } = await open('Note');
+    const { dialog } = await open('note');
 
-    const row = within(dialog).getByText('Note').closest('tr')!;
+    const row = within(dialog).getByText('note').closest('tr')!;
     const marked = [...row.querySelectorAll('p span')].map(
       (span) => span.textContent,
     );
@@ -89,16 +89,16 @@ describe('AuditChanges', () => {
   });
 
   test('colors a whole change as one, and shows an empty side as ∅', async () => {
-    const { dialog } = await open('Venue');
+    const { dialog } = await open('venue');
 
-    const row = within(dialog).getByText('Venue').closest('tr')!;
+    const row = within(dialog).getByText('venue').closest('tr')!;
     expect(within(row).getByText('Court A').querySelector('span')).toBeNull();
     expect(within(row).getByText('∅')).toBeInTheDocument();
   });
 
   test('highlights nothing for a create, named by its page alone', async () => {
     const { user } = setup({ action: 'match.create', recordId: null });
-    await user.click(screen.getByRole('button', { name: 'Note' }));
+    await user.click(screen.getByRole('button', { name: 'note' }));
     const dialog = await screen.findByRole('dialog');
 
     expect(within(dialog).getByText('Matches')).toBeInTheDocument();
@@ -106,7 +106,7 @@ describe('AuditChanges', () => {
   });
 
   test('closes', async () => {
-    const { user, dialog } = await open('Venue');
+    const { user, dialog } = await open('venue');
 
     await user.click(within(dialog).getByRole('button', { name: /close/i }));
 

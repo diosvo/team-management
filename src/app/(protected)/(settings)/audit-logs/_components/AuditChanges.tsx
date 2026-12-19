@@ -4,8 +4,6 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button, Span, Table, Text, Wrap } from '@chakra-ui/react';
 
-import { toLabel } from '@/utils/formatter';
-
 import { Dialog } from '@/components/Dialog';
 import type { AuditLogRow } from '@/types/audit';
 
@@ -22,8 +20,7 @@ type WordsProps = {
   text: string;
   other: string;
   color: 'red' | 'green';
-  /** Off for a create: every value is new, nothing to compare */
-  highlight: boolean;
+  highlight: boolean; // Off for a create
 };
 
 /**
@@ -65,14 +62,12 @@ function Words({ text, other, color, highlight }: WordsProps) {
 }
 
 type ChangesDialogProps = {
-  changes: Changes;
-  /** Field that opened the dialog, marked in the table */
-  field: Nullable<string>;
   open: boolean;
-  onClose: () => void;
+  changes: Changes;
   highlight: boolean;
-  /** Under the title: the page, and the record when there is one */
+  field: Nullable<string>; // Field that opened the dialog, marked in the table
   description: string;
+  onClose: () => void;
 };
 
 /** Every changed field: its name, the value before and after, words marked */
@@ -124,7 +119,7 @@ function ChangesDialog({
                   verticalAlign="top"
                   bg={name === field ? 'bg.muted' : undefined}
                 >
-                  <Table.Cell title={name}>{toLabel(name)}</Table.Cell>
+                  <Table.Cell title={name}>{name}</Table.Cell>
                   <Table.Cell>
                     <Words
                       text={before}
@@ -182,7 +177,7 @@ export default function AuditChanges({
 
   return (
     <>
-      <Wrap gap={1}>
+      <Wrap>
         {names.slice(0, VISIBLE_FIELDS).map((name) => (
           <Button
             key={name}
@@ -191,7 +186,7 @@ export default function AuditChanges({
             title={name}
             onClick={() => show(name)}
           >
-            {toLabel(name)}
+            {name}
           </Button>
         ))}
         {hidden > 0 && (
