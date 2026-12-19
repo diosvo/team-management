@@ -120,7 +120,7 @@ describe('recordAudit', () => {
 
   test('logs and swallows a failed write', async () => {
     const error = new Error('down');
-    vi.mocked(insertAuditLog).mockRejectedValue(error);
+    vi.mocked(insertAuditLog).mockRejectedValueOnce(error);
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     await expect(
@@ -175,7 +175,7 @@ describe('recordSystemAudit', () => {
   });
 
   test('logs and swallows a failed write', async () => {
-    vi.mocked(insertAuditLog).mockRejectedValue(new Error('down'));
+    vi.mocked(insertAuditLog).mockRejectedValueOnce(new Error('down'));
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     await expect(
