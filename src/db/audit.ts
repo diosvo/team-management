@@ -1,4 +1,13 @@
-import { and, between, desc, eq, inArray, lt, sql } from 'drizzle-orm';
+import {
+  and,
+  between,
+  desc,
+  eq,
+  getTableColumns,
+  inArray,
+  lt,
+  sql,
+} from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 
 import { AUDIT_LOG_LIMIT, DEFAULT_TIMEZONE } from '@/utils/constants';
@@ -68,12 +77,24 @@ export async function deleteAuditLogs(cutoff: Date) {
   return result.rowCount ?? 0;
 }
 
+/** The row before a write; scoped to `team_id` like a team-owned write */
 export async function selectAuditSnapshot(
   table: PgTable,
   column: PgColumn,
   id: string,
+  team_id: string,
 ) {
-  const [row] = await db.select().from(table).where(eq(column, id)).limit(1);
+  const owner = getTableColumns(table).team_id;
+  const [row] = await db
+    .select()
+    .from(table)
+    .where(
+      and(
+        eq(column, id),
+        owner && owner !== column ? eq(owner, team_id) : undefined,
+      ),
+    )
+    .limit(1);
 
   return row as Record<string, unknown> | undefined;
 }

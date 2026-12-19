@@ -39,10 +39,8 @@ export const upsertTeam = teams(
   async function upsert(user, team_id: string, team: UpsertTeamSchemaValues) {
     const t = await getTranslations('actions.team');
     try {
-      await audited<unknown>(
-        user,
-        { ...AUDIT, id: team_id, values: team },
-        () => (team_id ? updateTeam(team_id, team) : insertTeam(team)),
+      await audited(user, { ...AUDIT, id: team_id, values: team }, () =>
+        team_id ? updateTeam(team_id, team) : insertTeam(team),
       );
 
       revalidate.teams();

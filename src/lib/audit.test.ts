@@ -191,7 +191,7 @@ describe('recordSystemAudit', () => {
 });
 
 describe('snapshot', () => {
-  const args = [{}, {}, 'id-1'] as unknown as Parameters<typeof snapshot>;
+  const args = [{}, {}, 'id-1', 'team-1'] as unknown as Parameters<typeof snapshot>;
 
   test('returns the row', async () => {
     vi.mocked(selectAuditSnapshot).mockResolvedValue({ name: 'A' });
@@ -211,7 +211,7 @@ describe('snapshot', () => {
 
 describe('audited', () => {
   const table = {} as never;
-  const column = 'location_id' as never;
+  const column = { name: 'location_id' } as never;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -244,6 +244,21 @@ describe('audited', () => {
     );
   });
 
+  test.each([
+    ['rows', [{ location_id: 'l-9' }]],
+    ['one row', { location_id: 'l-9' }],
+  ])('keeps the key a create returned as %s', async (_, returned) => {
+    await audited(
+      MOCK_USER,
+      { resource: Resource.LOCATIONS, table, column, id: null },
+      vi.fn().mockResolvedValue(returned),
+    );
+
+    expect(insertAuditLog).toHaveBeenCalledWith(
+      expect.objectContaining({ target_id: 'l-9' }),
+    );
+  });
+
   test('records an update against the row it replaced', async () => {
     vi.mocked(selectAuditSnapshot).mockResolvedValue({ name: 'A', x: 1 });
 
@@ -259,7 +274,12 @@ describe('audited', () => {
       vi.fn(),
     );
 
-    expect(selectAuditSnapshot).toHaveBeenCalledWith(table, column, 'l-1');
+    expect(selectAuditSnapshot).toHaveBeenCalledWith(
+      table,
+      column,
+      'l-1',
+      MOCK_USER.team_id,
+    );
     expect(insertAuditLog).toHaveBeenCalledWith(
       expect.objectContaining({
         action: 'locations.edit',

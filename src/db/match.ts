@@ -143,7 +143,10 @@ export async function countTeamMatches(team_id: string): Promise<number> {
 }
 
 export async function insertMatch(match: InsertMatch) {
-  return await db.insert(MatchTable).values(match);
+  return await db
+    .insert(MatchTable)
+    .values(match)
+    .returning({ match_id: MatchTable.match_id });
 }
 
 export async function updateMatch(

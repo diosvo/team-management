@@ -146,11 +146,39 @@ describe('audit data', () => {
     const table = {} as never;
     const column = 'location_id' as never;
 
-    await expect(selectAuditSnapshot(table, column, 'id-1')).resolves.toEqual({
-      name: 'A',
-    });
+    await expect(
+      selectAuditSnapshot(table, column, 'id-1', 'team-1'),
+    ).resolves.toEqual({ name: 'A' });
     expect(query.from).toHaveBeenCalledWith(table);
     expect(eq).toHaveBeenCalledWith(column, 'id-1');
+    expect(eq).not.toHaveBeenCalledWith(undefined, 'team-1');
     expect(query.limit).toHaveBeenCalledWith(1);
+  });
+
+  test('selectAuditSnapshot keeps a team-owned row to the team', async () => {
+    vi.mocked(db.select).mockReturnValue(chain([]) as never);
+    const table = { document_id: 'document_id', team_id: 'team_id' };
+
+    await selectAuditSnapshot(
+      table as never,
+      table.document_id as never,
+      'd-1',
+      'team-1',
+    );
+    expect(eq).toHaveBeenCalledWith('team_id', 'team-1');
+  });
+
+  test('selectAuditSnapshot reads a team by its key alone', async () => {
+    vi.mocked(db.select).mockReturnValue(chain([]) as never);
+    const table = { team_id: 'team_id' };
+
+    await selectAuditSnapshot(
+      table as never,
+      table.team_id as never,
+      'team-2',
+      'team-1',
+    );
+    expect(eq).toHaveBeenCalledWith('team_id', 'team-2');
+    expect(eq).not.toHaveBeenCalledWith('team_id', 'team-1');
   });
 });

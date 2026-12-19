@@ -20,8 +20,8 @@ import type { UpsertMatchSchemaValues } from '@/schemas/match';
 import {
   mockDeleteFailure,
   mockDeleteSuccess,
-  mockInsertFailure,
-  mockInsertSuccess,
+  mockInsertReturningFailure,
+  mockInsertReturningSuccess,
   mockSelectFailure,
   mockSelectSuccess,
   mockUpdateFailure,
@@ -360,7 +360,7 @@ describe('insertMatch', () => {
   });
 
   test('inserts match successfully', async () => {
-    const mockValues = mockInsertSuccess({ match_id: MOCK_MATCH.match_id });
+    const { mockValues } = mockInsertReturningSuccess({ match_id: MOCK_MATCH.match_id });
 
     const result = await insertMatch(MOCK_MATCH_INPUT);
 
@@ -372,7 +372,7 @@ describe('insertMatch', () => {
 
   test('throws error when insert fails', async () => {
     const message = 'Insert failed';
-    mockInsertFailure(message);
+    mockInsertReturningFailure(message);
 
     await expect(insertMatch({} as InsertMatch)).rejects.toThrow(message);
   });

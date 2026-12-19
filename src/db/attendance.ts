@@ -77,7 +77,10 @@ export async function selectAttendances(
 }
 
 export async function insertAttendance(attendance: InsertAttendance) {
-  return await db.insert(AttendanceTable).values(attendance);
+  return await db
+    .insert(AttendanceTable)
+    .values(attendance)
+    .returning({ attendance_id: AttendanceTable.attendance_id });
 }
 
 export async function updateAttendance(

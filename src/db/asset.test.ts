@@ -5,8 +5,8 @@ import { AssetTable, type InsertAsset } from '@/drizzle/schema/asset';
 import {
   mockDeleteFailure,
   mockDeleteSuccess,
-  mockInsertFailure,
-  mockInsertSuccess,
+  mockInsertReturningFailure,
+  mockInsertReturningSuccess,
   mockUpdateFailure,
   mockUpdateSuccess,
 } from '@/test/db-operations';
@@ -111,7 +111,7 @@ describe('insertAsset', () => {
   };
 
   test('inserts asset successfully', async () => {
-    const mockValues = mockInsertSuccess({ asset_id: MOCK_ASSET.asset_id });
+    const { mockValues } = mockInsertReturningSuccess({ asset_id: MOCK_ASSET.asset_id });
 
     const result = await insertAsset(mockInsertData);
 
@@ -123,7 +123,7 @@ describe('insertAsset', () => {
 
   test('throws error when insert fails', async () => {
     const message = 'Insert failed';
-    mockInsertFailure(message);
+    mockInsertReturningFailure(message);
 
     await expect(insertAsset(mockInsertData)).rejects.toThrow(message);
   });

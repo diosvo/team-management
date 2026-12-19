@@ -136,10 +136,9 @@ describe('Attendance Actions', () => {
     });
 
     test('submits leave successfully and revalidates cache', async () => {
-      vi.mocked(insertAttendance).mockResolvedValue({
-        ...mockResult,
-        command: 'INSERT',
-      });
+      vi.mocked(insertAttendance).mockResolvedValue([
+        { attendance_id: 'new-id' },
+      ]);
 
       const result = await submitLeave(leaveData);
 

@@ -9,8 +9,8 @@ import { UserTable } from '@/drizzle/schema/user';
 import {
   mockDeleteFailure,
   mockDeleteSuccess,
-  mockInsertFailure,
-  mockInsertSuccess,
+  mockInsertReturningFailure,
+  mockInsertReturningSuccess,
   mockSelectFailure,
   mockSelectSuccess,
   mockUpdateFailure,
@@ -164,7 +164,7 @@ describe('insertAttendance', () => {
   const mockInsertData: InsertAttendance = MOCK_ATTENDANCE_INPUT;
 
   test('inserts attendance successfully', async () => {
-    const mockValues = mockInsertSuccess({
+    const { mockValues } = mockInsertReturningSuccess({
       attendance_id: MOCK_ATTENDANCE_ON_TIME.attendance_id,
     });
 
@@ -181,7 +181,7 @@ describe('insertAttendance', () => {
 
   test('throws error when insert fails', async () => {
     const message = 'Insert failed';
-    mockInsertFailure(message);
+    mockInsertReturningFailure(message);
 
     await expect(insertAttendance(mockInsertData)).rejects.toThrow(message);
   });

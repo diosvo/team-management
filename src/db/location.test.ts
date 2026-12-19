@@ -5,8 +5,8 @@ import { type InsertLocation, LocationTable } from '@/drizzle/schema';
 import {
   mockDeleteFailure,
   mockDeleteSuccess,
-  mockInsertFailure,
-  mockInsertSuccess,
+  mockInsertReturningFailure,
+  mockInsertReturningSuccess,
   mockUpdateFailure,
   mockUpdateSuccess,
 } from '@/test/db-operations';
@@ -92,7 +92,7 @@ describe('insertLocation', () => {
   });
 
   test('inserts location successfully', async () => {
-    const mockValues = mockInsertSuccess({
+    const { mockValues } = mockInsertReturningSuccess({
       location_id: MOCK_LOCATION.location_id,
     });
 
@@ -106,7 +106,7 @@ describe('insertLocation', () => {
 
   test('throws error when insert fails', async () => {
     const message = 'Insert failed';
-    mockInsertFailure(message);
+    mockInsertReturningFailure(message);
 
     await expect(insertLocation(MOCK_LOCATION)).rejects.toThrow(message);
   });

@@ -120,6 +120,13 @@ export async function snapshot(
   }
 }
 
+/** A create's key, from the row its insert returned; `null` if none */
+function createdId<T>(result: T, key: string) {
+  const row = Array.isArray(result) ? result[0] : result;
+  const value = isPlainObject(row) ? row[key] : undefined;
+  return typeof value === 'string' ? value : null;
+}
+
 /**
  * Runs `write`, then records:
  * - create (no `id`)
@@ -130,16 +137,16 @@ export async function snapshot(
 export async function audited<T>(
   user: User,
   { resource, action, table, column, id, values, rule_version }: AuditedWrite,
-  write: () => Promise<T>,
-): Promise<T> {
-  const before = id ? await snapshot(table, column, id) : null;
+  write: () => T,
+): Promise<Awaited<T>> {
+  const before = id ? await snapshot(table, column, id, user.team_id) : null;
   const result = await write();
   const verb = !id ? Action.CREATE : values ? Action.EDIT : Action.DELETE;
 
   await recordAudit(user, {
     resource,
     action: action ?? verb,
-    target_id: id || null,
+    target_id: id || createdId(result, column.name),
     changes: toChanges(before, values),
     rule_version,
   });

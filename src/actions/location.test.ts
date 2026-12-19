@@ -116,10 +116,7 @@ describe('Location Actions', () => {
     });
 
     test('inserts new location when location_id is empty', async () => {
-      vi.mocked(insertLocation).mockResolvedValue({
-        ...mockResult,
-        command: 'INSERT',
-      });
+      vi.mocked(insertLocation).mockResolvedValue([{ location_id: 'new-id' }]);
 
       const result = await upsertLocation('', MOCK_LOCATION);
 

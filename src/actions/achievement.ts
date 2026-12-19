@@ -66,7 +66,7 @@ export const upsertAchievement = achievements(
     try {
       const isUpdate = !!achievement_id;
 
-      await audited<unknown>(
+      await audited(
         user,
         { ...AUDIT, id: achievement_id, values: achievement },
         () =>
