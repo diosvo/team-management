@@ -20,6 +20,7 @@ type FiltersProps<T extends Record<string, unknown>> = {
   defaults: T;
   onApply: (values: Partial<T>) => void;
   disabled?: boolean; // Disable search + all inline controls
+  searchPlaceholder?: string; // Says what the search matches
   actions?: ReactNode; // Right-aligned (button), not counted
 };
 
@@ -40,6 +41,7 @@ export default function Filters<T extends Record<string, unknown>>({
   defaults,
   onApply,
   disabled = false,
+  searchPlaceholder,
   actions,
 }: FiltersProps<T>) {
   const t = useTranslations('components.filters');
@@ -74,7 +76,11 @@ export default function Filters<T extends Record<string, unknown>>({
   return (
     <HStack {...TOOLBAR_PROPS}>
       <Box {...SEARCH_SLOT_PROPS}>
-        <SearchInput disabled={disabled} />
+        <SearchInput
+          disabled={disabled}
+          // Unset keeps the input's own placeholder
+          {...(searchPlaceholder && { placeholder: searchPlaceholder })}
+        />
       </Box>
       {hasControls && (
         <HStack {...CONTROLS_ROW_PROPS}>

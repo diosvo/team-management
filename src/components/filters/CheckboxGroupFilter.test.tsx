@@ -1,5 +1,6 @@
 import {
   MOCK_ACTIVE_OPTION,
+  MOCK_GROUPED_OPTIONS,
   MOCK_INACTIVE_OPTION,
   MOCK_STATUS_OPTIONS,
 } from '@/test/mocks/filters';
@@ -145,6 +146,87 @@ describe('CheckboxGroupFilter', () => {
       await setup({ options: FOUR_OPTIONS });
 
       verifyOptionsRendered(FOUR_OPTIONS);
+    });
+  });
+
+  describe('grouped options', () => {
+    const heading = () => screen.getByRole('checkbox', { name: 'Accounts' });
+
+    test('should be accessible', async () => {
+      const { container } = await setup({ options: MOCK_GROUPED_OPTIONS });
+
+      await expectNoA11yViolations(container);
+    });
+
+    test('shows each group heading over its options, and ungrouped ones flat', async () => {
+      await setup({ options: MOCK_GROUPED_OPTIONS });
+
+      expect(heading()).toBeInTheDocument();
+      ['Create', 'Remove', 'Matches: Remove'].forEach((name) =>
+        expect(screen.getByRole('checkbox', { name })).toBeInTheDocument(),
+      );
+    });
+
+    test('ticks the heading when all its options are picked', async () => {
+      await setup({
+        options: MOCK_GROUPED_OPTIONS,
+        value: ['account.create', 'account.remove'],
+      });
+
+      expect(heading()).toBeChecked();
+    });
+
+    test('half-ticks the heading when only some options are picked', async () => {
+      await setup({ options: MOCK_GROUPED_OPTIONS, value: ['account.create'] });
+
+      expect(heading().closest('label')).toHaveAttribute(
+        'data-state',
+        'indeterminate',
+      );
+    });
+
+    test('the heading picks every option under it', async () => {
+      const { user } = await setup({
+        options: MOCK_GROUPED_OPTIONS,
+        value: ['match.remove', 'account.create'],
+      });
+
+      await user.click(heading());
+
+      expect(onChange).toHaveBeenCalledWith([
+        'match.remove',
+        'account.create',
+        'account.remove',
+      ]);
+    });
+
+    test('the heading clears its options once all are picked', async () => {
+      const { user } = await setup({
+        options: MOCK_GROUPED_OPTIONS,
+        value: ['account.create', 'account.remove', 'match.remove'],
+      });
+
+      await user.click(heading());
+
+      expect(onChange).toHaveBeenCalledWith(['match.remove']);
+    });
+
+    test('toggles a single option', async () => {
+      const { user } = await setup({
+        options: MOCK_GROUPED_OPTIONS,
+        value: ['match.remove'],
+      });
+
+      await user.click(screen.getByRole('checkbox', { name: 'Create' }));
+      expect(onChange).toHaveBeenLastCalledWith([
+        'match.remove',
+        'account.create',
+      ]);
+
+      await user.click(
+        screen.getByRole('checkbox', { name: 'Matches: Remove' }),
+      );
+      expect(onChange).toHaveBeenLastCalledWith([]);
     });
   });
 });
