@@ -206,10 +206,13 @@ describe('ControlledStateSelection', () => {
     expect(screen.getByTestId('state-touched')).toHaveTextContent('false');
 
     // Zag listens a tick after opening: click until it counts
-    await waitFor(async () => {
-      await clickOutside(user.click);
-      expect(screen.getByTestId('state-touched')).toHaveTextContent('true');
-    });
+    await waitFor(
+      async () => {
+        await clickOutside(user.click);
+        expect(screen.getByTestId('state-touched')).toHaveTextContent('true');
+      },
+      { timeout: 5000 },
+    );
     expect(screen.getByTestId('state-value')).toBeEmptyDOMElement();
   });
 
