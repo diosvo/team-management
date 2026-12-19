@@ -17,12 +17,8 @@ import type { AuditLogRow } from '@/types/audit';
 import type { FilterDef } from '@/types/filters';
 
 import { actionOptions as toActionOptions } from '../_helpers/actions';
+import { actorKey, actorLabel } from '../_helpers/actor';
 import useActionLabels from '../_helpers/use-action-labels';
-
-/** Actor filter value: a user id, or `system` */
-export const SYSTEM_ACTOR = 'system';
-export const actorKey = (log: Pick<AuditLogRow, 'actor_id'>) =>
-  log.actor_id ?? SYSTEM_ACTOR;
 
 type AuditLogFiltersProps = {
   logs: Array<AuditLogRow>;
@@ -36,15 +32,11 @@ export default function AuditLogFilters({ logs }: AuditLogFiltersProps) {
   const statusOptions = useSelection(AUDIT_STATUS_SELECTION, 'auditStatus');
 
   const actorOptions = useMemo(() => {
-    const label = ({ actor_id, actor_name }: AuditLogRow) => {
-      if (!actor_id) return t('system');
-      if (actor_id === user?.id) return t('me');
-      return actor_name ?? actor_id;
-    };
+    const labels = { me: t('me'), system: t('system') };
     return sortBy(
       uniqBy(logs, actorKey).map((log) => ({
         value: actorKey(log),
-        label: label(log),
+        label: actorLabel(log, user?.id, labels),
       })),
       ['label'],
     );

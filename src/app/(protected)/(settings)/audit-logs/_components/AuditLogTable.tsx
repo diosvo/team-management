@@ -24,9 +24,9 @@ import { useSessionContext } from '@/providers/session';
 import type { AuditLogRow } from '@/types/audit';
 
 import AuditChanges from './AuditChanges';
-import { actorKey } from './AuditLogFilters';
 
 import { describeAction } from '../_helpers/actions';
+import { actorKey, actorLabel } from '../_helpers/actor';
 import useActionLabels from '../_helpers/use-action-labels';
 
 /** Time before date. */
@@ -63,7 +63,7 @@ export default function AuditLogTable({ logs }: AuditLogTableProps) {
     {
       header: t('table.actor'),
       cell: (item) =>
-        item.actor_id === user?.id ? t('me') : (item.actor_name ?? t('system')),
+        actorLabel(item, user?.id, { me: t('me'), system: t('system') }),
     },
     {
       header: t('table.page'),

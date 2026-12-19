@@ -94,6 +94,13 @@ describe('AuditLogTable', () => {
     expect(screen.getByText('—')).toBeInTheDocument();
   });
 
+  test("shows a deleted account's id, not the system", () => {
+    setup([{ ...MOCK_AUDIT_LOG, actor_id: 'u-gone', actor_name: null }]);
+
+    expect(screen.getByText('u-gone')).toBeInTheDocument();
+    expect(screen.queryByText('System')).not.toBeInTheDocument();
+  });
+
   test('shows a blank for changes that list no field', () => {
     setup([{ ...MOCK_AUDIT_LOG, changes: {} }]);
 
