@@ -52,7 +52,7 @@ jobs:
   # Each shard runs a quarter of the files and keeps its results and coverage
   # in a blob. A shard covers only part of the code, so thresholds are off
   # here; the merge job below checks them on the whole run.
-  unit-test:
+  unit-test-shard:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -83,8 +83,9 @@ jobs:
           name: unit-test-blob-${{ matrix.shard }}
           path: vitest-reports/
 
-  unit-test-report:
-    needs: unit-test
+  # Keeps the `unit-test` name: branch protection requires that check.
+  unit-test:
+    needs: unit-test-shard
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
