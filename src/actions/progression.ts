@@ -28,6 +28,12 @@ import { revalidate } from './cache';
 
 const periodicTesting = withResource(Resource.PERIODIC_TESTING);
 
+/** The note a save replaces: by id, else the player's note for the type. */
+async function findNote(player_id: string, type_id?: string, note_id?: string) {
+  if (note_id) return await selectTestNote(note_id);
+  return type_id ? await selectTypeNote(player_id, type_id) : undefined;
+}
+
 export const getProgression = periodicTesting(
   'view',
   async function getProgression({ team_id }, type_id: string) {
@@ -70,11 +76,9 @@ export const saveTestNote = periodicTesting(
         type_id: data.type_id || null,
         goal: data.type_id && data.goal ? data.goal : null,
       };
-      const existing =
-        note_id ??
-        (data.type_id
-          ? (await selectTypeNote(player_id, data.type_id))?.note_id
-          : undefined);
+      const found = await findNote(player_id, data.type_id, note_id);
+      const before = found?.player_id === player_id ? found : undefined;
+      const existing = note_id ?? before?.note_id;
 
       if (existing) {
         await updateTestNote(existing, player_id, values);
@@ -86,7 +90,7 @@ export const saveTestNote = periodicTesting(
         resource: AuditSubject.TEST_NOTE,
         action: existing ? Action.EDIT : Action.CREATE,
         target_id: existing ?? player_id,
-        changes: toChanges(null, { player_id, ...values }),
+        changes: toChanges(before, { player_id, ...values }),
       });
 
       revalidate.testNotes(player_id);

@@ -84,7 +84,14 @@ test('selectTypeNote looks up the note for a player and test type', async () => 
   ).resolves.toEqual({ note_id: MOCK_TEST_NOTE.note_id });
 
   expect(findFirst).toHaveBeenCalledWith({
-    columns: { note_id: true },
+    columns: {
+      note_id: true,
+      player_id: true,
+      author_id: true,
+      content: true,
+      type_id: true,
+      goal: true,
+    },
     where: and(
       eq(TestNoteTable.player_id, MOCK_PLAYER.id),
       eq(TestNoteTable.type_id, MOCK_PROGRESSION_TYPE.type_id),
@@ -128,7 +135,14 @@ test('selectTestNote looks up a note with its player', async () => {
     player_id: MOCK_PLAYER.id,
   });
   expect(findFirst).toHaveBeenCalledWith({
-    columns: { note_id: true, player_id: true },
+    columns: {
+      note_id: true,
+      player_id: true,
+      author_id: true,
+      content: true,
+      type_id: true,
+      goal: true,
+    },
     where: eq(TestNoteTable.note_id, MOCK_TEST_NOTE.note_id),
   });
 });

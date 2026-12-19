@@ -1,5 +1,7 @@
 import { notFound } from 'next/navigation';
 
+import { toChanges } from '@/lib/audit';
+
 import { revalidate } from '@/actions/cache';
 import { getDbErrorMessage } from '@/db/pg-error';
 import {
@@ -55,12 +57,18 @@ const dbError = () => {
   });
 };
 
+const STORED_NOTE = {
+  note_id: MOCK_TEST_NOTE.note_id,
+  player_id: MOCK_PLAYER.id,
+  author_id: MOCK_USER.id,
+  content: MOCK_TEST_NOTE.content,
+  type_id: null,
+  goal: null,
+};
+
 beforeEach(() => {
   vi.mocked(isPlayerInTeamScope).mockResolvedValue(true);
-  vi.mocked(selectTestNote).mockResolvedValue({
-    note_id: MOCK_TEST_NOTE.note_id,
-    player_id: MOCK_PLAYER.id,
-  });
+  vi.mocked(selectTestNote).mockResolvedValue(STORED_NOTE);
 });
 
 afterEach(() => {
@@ -192,14 +200,37 @@ describe('saveTestNote', () => {
       },
     );
     expect(insertTestNote).not.toHaveBeenCalled();
+    expect(toChanges).toHaveBeenCalledWith(
+      STORED_NOTE,
+      expect.objectContaining({ content: 'Edited' }),
+    );
     expect(result).toEqual({
       success: true,
       message: 'Note updated successfully',
     });
   });
 
+  test("diffs nothing when the edited note is another player's", async () => {
+    vi.mocked(selectTestNote).mockResolvedValueOnce({
+      ...STORED_NOTE,
+      player_id: 'p9',
+    });
+
+    await saveTestNote(
+      MOCK_PLAYER.id,
+      { type_id: '', content: 'Edited', goal: '' },
+      MOCK_TEST_NOTE.note_id,
+    );
+
+    expect(toChanges).toHaveBeenCalledWith(
+      undefined,
+      expect.objectContaining({ content: 'Edited' }),
+    );
+  });
+
   test("updates the player's existing note for the same focus area", async () => {
     vi.mocked(selectTypeNote).mockResolvedValueOnce({
+      ...STORED_NOTE,
       note_id: MOCK_GENERAL_NOTE.note_id,
     });
 

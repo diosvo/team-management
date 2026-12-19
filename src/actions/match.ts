@@ -2,6 +2,7 @@
 
 import { forbidden } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
+import { omit } from 'es-toolkit';
 
 import { AuditVerb, MatchStatus, Resource } from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
@@ -144,12 +145,27 @@ export const saveMatchPlayerStats = matches(
     if (submitted.some((id) => !allowed.has(id))) forbidden();
 
     try {
+      const current = await selectMatchPlayerStats(match_id, team_id);
       await upsertMatchPlayerStats(match_id, team_id, rows, removed_player_ids);
+
+      // Stats keyed by player; a removed player becomes `null`.
+      const before = Object.fromEntries(
+        current
+          .filter(({ player_id }) => allowed.has(player_id))
+          .map((row) => [
+            row.player_id,
+            omit(row, ['player_id', 'player_name']),
+          ]),
+      );
+      const after = Object.fromEntries([
+        ...removed_player_ids.map((id) => [id, null]),
+        ...rows.map((row) => [row.player_id, omit(row, ['player_id'])]),
+      ]);
       await recordAudit(user, {
         resource: Resource.MATCHES,
         action: AuditVerb.STATS_SAVE,
         target_id: match_id,
-        changes: toChanges(null, { rows, removed_player_ids }),
+        changes: toChanges(before, after),
       });
 
       revalidate.matchStats();

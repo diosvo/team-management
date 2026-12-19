@@ -2,6 +2,7 @@ import { cookies, headers } from 'next/headers';
 
 import { Interval, ReportTrigger } from '@/utils/enum';
 
+import { toChanges } from '@/lib/audit';
 import { executeSchedule } from '@/lib/report-schedule';
 import { requestOrigin } from '@/lib/request';
 
@@ -236,12 +237,28 @@ describe('Report Actions', () => {
   });
 
   describe('removeReportSchedules', () => {
-    test('deletes the schedules', async () => {
+    test('deletes the schedules and records what they were', async () => {
+      vi.mocked(deleteReportSchedules).mockResolvedValueOnce([
+        {
+          schedule_id,
+          interval: Interval.LAST_MONTH,
+          recipients: ['a@b.co'],
+          enabled: true,
+        },
+      ]);
+
       const result = await removeReportSchedules([schedule_id]);
 
       expect(deleteReportSchedules).toHaveBeenCalledWith(MOCK_TEAM.team_id, [
         schedule_id,
       ]);
+      expect(toChanges).toHaveBeenCalledWith({
+        [schedule_id]: {
+          interval: Interval.LAST_MONTH,
+          recipients: ['a@b.co'],
+          enabled: true,
+        },
+      });
       expect(result.success).toBe(true);
     });
 

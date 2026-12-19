@@ -72,7 +72,7 @@ export const upsertReportSchedule = reports(
     };
 
     try {
-      await audited<unknown>(user, { ...AUDIT, id: schedule_id, values }, () =>
+      await audited(user, { ...AUDIT, id: schedule_id, values }, () =>
         schedule_id
           ? updateReportSchedule(user.team_id, schedule_id, values)
           : insertReportSchedule(values),
@@ -130,11 +130,15 @@ export const removeReportSchedules = reports(
   async function remove(user, schedule_ids: Array<string>) {
     const t = await getTranslations('actions.report');
     try {
-      await deleteReportSchedules(user.team_id, schedule_ids);
+      const deleted = await deleteReportSchedules(user.team_id, schedule_ids);
+      // Deleted schedules keyed by id.
+      const before = Object.fromEntries(
+        deleted.map(({ schedule_id, ...schedule }) => [schedule_id, schedule]),
+      );
       await recordAudit(user, {
         resource: AuditSubject.REPORT_SCHEDULE,
         action: Action.DELETE,
-        changes: toChanges({ schedule_ids }),
+        changes: toChanges(before),
       });
 
       revalidate.reports();

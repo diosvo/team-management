@@ -162,7 +162,13 @@ export async function deleteReportSchedules(
         eq(ReportScheduleTable.team_id, team_id),
         inArray(ReportScheduleTable.schedule_id, schedule_ids),
       ),
-    );
+    )
+    .returning({
+      schedule_id: ReportScheduleTable.schedule_id,
+      interval: ReportScheduleTable.interval,
+      recipients: ReportScheduleTable.recipients,
+      enabled: ReportScheduleTable.enabled,
+    });
 }
 
 /* -------------------------------------------------------------------------- */

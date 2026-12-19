@@ -6,7 +6,7 @@ import { hasRealEmail } from '@/db/account';
 import db from '@/drizzle';
 import { PlayerTable, UserTable } from '@/drizzle/schema';
 import {
-  mockDeleteSuccess,
+  mockDeleteReturningSuccess,
   mockInsertReturningSuccess,
   mockUpdateSuccess,
 } from '@/test/db-operations';
@@ -328,11 +328,17 @@ describe('deleteReportSchedules', () => {
   });
 
   test('deletes the given schedules scoped to the team', async () => {
-    const mockWhere = mockDeleteSuccess(undefined);
+    const deleted = [{ schedule_id: 'schedule-123', enabled: true }];
+    const { mockWhere, mockReturning } = mockDeleteReturningSuccess(deleted);
 
-    await deleteReportSchedules(MOCK_TEAM.team_id, ['schedule-123']);
+    await expect(
+      deleteReportSchedules(MOCK_TEAM.team_id, ['schedule-123']),
+    ).resolves.toEqual(deleted);
 
     expect(mockWhere).toHaveBeenCalled();
+    expect(mockReturning).toHaveBeenCalledWith(
+      expect.objectContaining({ schedule_id: expect.anything() }),
+    );
   });
 });
 
