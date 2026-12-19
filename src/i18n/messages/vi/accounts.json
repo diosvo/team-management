@@ -25,6 +25,14 @@
     "description": "Mời thành viên và quản lý việc đăng nhập.",
     "title": "Tài khoản"
   },
+  "remove": {
+    "confirm": "Xóa",
+    "description": "Không thể hoàn tác. Thành viên đã có dữ liệu lịch sử sẽ được giữ lại; hãy chuyển họ sang Inactive.",
+    "reason": "Lý do",
+    "reasonHelper": "Được lưu trong nhật ký thao tác.",
+    "reasonPlaceholder": "VD: Thêm trùng do nhầm lẫn",
+    "title": "{count, plural, other {Xóa # tài khoản}}"
+  },
   "stats": {
     "activated": "Đã kích hoạt",
     "invited": "Đã mời",

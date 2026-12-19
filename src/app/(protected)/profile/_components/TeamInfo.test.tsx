@@ -217,6 +217,7 @@ describe('TeamInfo', () => {
         expect.objectContaining({
           user: expect.objectContaining({ join_date: '2024-03-01' }),
         }),
+        undefined,
       );
     });
   });
@@ -365,6 +366,42 @@ describe('TeamInfo', () => {
         expect.objectContaining({
           player: expect.objectContaining({ jersey_number: expect.anything() }),
         }),
+        undefined,
+      ),
+    );
+  });
+
+  test('asks why before saving a role change, and sends the reason', async () => {
+    mockUpdateTeamInfo.mockResolvedValue({ success: true, message: 'Updated' });
+    const { container, user } = setup({ isAdmin: true });
+
+    await enterEditMode(user);
+    expect(
+      screen.queryByText('Reason for the role change'),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getAllByRole('combobox')[0]!);
+    await user.click(await screen.findByRole('option', { name: 'Coach' }));
+
+    const submit = container.querySelector(
+      'button[type="submit"]',
+    ) as HTMLButtonElement;
+    const reason = await screen.findByRole('textbox', {
+      name: /Reason for the role change/,
+    });
+    expect(submit).toBeDisabled();
+
+    await user.type(reason, 'Moved to coaching');
+    await waitFor(() => expect(submit).toBeEnabled());
+    await user.click(submit);
+
+    await waitFor(() =>
+      expect(mockUpdateTeamInfo).toHaveBeenCalledWith(
+        MOCK_USER_WITH_PLAYER.id,
+        expect.objectContaining({
+          user: expect.objectContaining({ role: UserRole.COACH }),
+        }),
+        'Moved to coaching',
       ),
     );
   });

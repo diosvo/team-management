@@ -4,6 +4,8 @@ import { getTranslations } from 'next-intl/server';
 
 import { ResponseFactory } from '@/utils/response';
 
+import { audited, recordAudit, toChanges } from '@/lib/audit';
+
 import { getDbErrorMessage } from '@/db/pg-error';
 import {
   deleteTestResultById,
@@ -16,11 +18,18 @@ import {
   updateTestResults,
 } from '@/db/test-result';
 import type { InsertTestResult } from '@/drizzle/schema';
+import { TestResultTable } from '@/drizzle/schema';
 
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
 const periodicTesting = withResource('periodic-testing');
+
+const AUDIT = {
+  resource: 'test_result',
+  table: TestResultTable,
+  column: TestResultTable.result_id,
+};
 
 export const canCreateTestResult = periodicTesting(
   ['create'],
@@ -42,7 +51,7 @@ export const getTestResult = withAuth(async (_: unknown, date: string) => {
 
 export const createTestResult = periodicTesting(
   ['create'],
-  async function create(_, results: Array<InsertTestResult>) {
+  async function create(user, results: Array<InsertTestResult>) {
     const t = await getTranslations('actions.testResult');
     const toCreate: Array<InsertTestResult> = [];
     const toUpdate: Array<InsertTestResult> = [];
@@ -64,6 +73,11 @@ export const createTestResult = periodicTesting(
       if (toCreate.length > 0) await insertTestResult(toCreate);
       if (toUpdate.length > 0) await updateTestResults(toUpdate);
 
+      await recordAudit(user, {
+        action: 'test_result.save',
+        changes: toChanges(null, { created: toCreate, updated: toUpdate }),
+      });
+
       revalidate.testResults();
 
       return ResponseFactory.success(
@@ -78,10 +92,19 @@ export const createTestResult = periodicTesting(
 
 export const updateTestResult = periodicTesting(
   ['edit'],
-  async function updateById(_, result: Partial<InsertTestResult>) {
+  async function updateById(user, result: Partial<InsertTestResult>) {
     const t = await getTranslations('actions.testResult');
     try {
-      await updateTestResultById(result);
+      await audited(
+        user,
+        {
+          ...AUDIT,
+          verb: 'update',
+          id: result.result_id,
+          values: result,
+        },
+        () => updateTestResultById(result),
+      );
 
       revalidate.testResults();
 
@@ -95,10 +118,12 @@ export const updateTestResult = periodicTesting(
 
 export const removeTestResult = periodicTesting(
   ['delete'],
-  async function deleteById(_, result_id: string) {
+  async function deleteById(user, result_id: string) {
     const t = await getTranslations('actions.testResult');
     try {
-      await deleteTestResultById(result_id);
+      await audited(user, { ...AUDIT, id: result_id }, () =>
+        deleteTestResultById(result_id),
+      );
 
       revalidate.testResults();
 

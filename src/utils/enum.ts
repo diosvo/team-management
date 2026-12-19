@@ -229,6 +229,17 @@ export type ReportStatus = enumUnion<typeof ReportStatus>;
 export const ReportTrigger = createEnum(['manual', 'scheduled'] as const);
 export type ReportTrigger = enumUnion<typeof ReportTrigger>;
 
+/** A member, or a cron job / webhook */
+export const AuditActorType = createEnum(['user', 'system'] as const);
+export type AuditActorType = enumUnion<typeof AuditActorType>;
+
+export const AuditStatus = createEnum([
+  'success',
+  'forbidden',
+  'rate_limited',
+] as const);
+export type AuditStatus = enumUnion<typeof AuditStatus>;
+
 // Lowercase keys match the email provider's webhook event names.
 export const EmailStatus = createEnum([
   'bounced',

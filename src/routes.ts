@@ -32,6 +32,7 @@ export const RESOURCES = [
   'achievements',
   'assets',
   'attendance',
+  'audit-logs',
   'dashboard',
   'documents',
   'emails',

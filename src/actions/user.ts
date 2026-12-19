@@ -2,7 +2,7 @@
 
 import { forbidden, notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { isEmptyObject, isEqual } from 'es-toolkit';
+import { isEmptyObject, isEqual, pick } from 'es-toolkit';
 
 import { toIsoDay } from '@/utils/datetime';
 import { UserState } from '@/utils/enum';
@@ -10,6 +10,7 @@ import { maskId } from '@/utils/formatter';
 import { hasPermissions } from '@/utils/permissions';
 import { ResponseFactory } from '@/utils/response';
 
+import { recordAudit, toChanges } from '@/lib/audit';
 import { ACTION_RATE_LIMIT } from '@/lib/rate-limit';
 import {
   deleteFile,
@@ -177,6 +178,12 @@ export const updatePersonalInfo = profile(
 
     try {
       await updateUser(user_id, values);
+      // Field names only: personal details stay out of the log
+      await recordAudit(user, {
+        action: 'profile.personal_update',
+        target_id: user_id,
+        changes: toChanges(null, { fields: Object.keys(values) }),
+      });
 
       revalidate.user(user_id);
 
@@ -190,7 +197,13 @@ export const updatePersonalInfo = profile(
 
 export const updateTeamInfo = profile(
   ['edit'],
-  async function updateTeam(user, user_id: string, values: EditTeamInfoValues) {
+  async function updateTeam(
+    user,
+    user_id: string,
+    values: EditTeamInfoValues,
+    /** Required when the role changes */
+    reason?: string,
+  ) {
     const { isAdmin } = hasPermissions(user.role);
     // Non-admins may only edit themselves and never change their own role
     if (
@@ -231,6 +244,11 @@ export const updateTeamInfo = profile(
       const previous = hasPermissions(target.role);
       const switching = !isEqual(target.role, userData.role);
 
+      const why = reason?.trim() || null;
+      if (switching && !why) {
+        return ResponseFactory.error(t('roleReasonRequired'));
+      }
+
       // `join_date` belongs to the open membership stint, so it is corrected
       // there instead of on the user row.
       const { join_date, ...userColumns } = userData;
@@ -265,6 +283,27 @@ export const updateTeamInfo = profile(
           player: switching && previous.isPlayer,
           coach: switching && previous.isCoach,
         },
+      });
+
+      // The form sends both role sets; keep the target role's
+      const details = (row: object, values: object) =>
+        pick(row as Record<string, unknown>, Object.keys(values));
+      await recordAudit(user, {
+        action: switching ? 'account.role_change' : 'profile.team_update',
+        target_id: user_id,
+        reason: switching ? why : null,
+        changes: toChanges(
+          {
+            ...details(target, userData),
+            ...details({ ...target.player }, isPlayer ? playerData : {}),
+            ...details({ ...target.coach }, isCoach ? coachData : {}),
+          },
+          {
+            ...userData,
+            ...(isPlayer && playerData),
+            ...(isCoach && coachData),
+          },
+        ),
       });
 
       revalidate.user(user_id);

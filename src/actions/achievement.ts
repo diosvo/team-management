@@ -5,6 +5,8 @@ import { isPast } from 'date-fns';
 
 import { ResponseFactory } from '@/utils/response';
 
+import { audited } from '@/lib/audit';
+
 import {
   deleteAchievement,
   insertAchievement,
@@ -14,12 +16,19 @@ import {
 } from '@/db/achievement';
 import { selectLeagueById } from '@/db/league';
 import { getDbErrorMessage } from '@/db/pg-error';
+import { AchievementTable } from '@/drizzle/schema';
 import type { UpsertAchievementSchemaValues } from '@/schemas/achievement';
 
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
 const achievements = withResource('achievements');
+
+const AUDIT = {
+  resource: 'achievement',
+  table: AchievementTable,
+  column: AchievementTable.achievement_id,
+};
 
 export const getAchievements = withAuth(
   async ({ team_id }) => await selectAchievements(team_id),
@@ -34,10 +43,11 @@ export const getPlayerLeagueStatSuggestions = achievements(
 export const upsertAchievement = achievements(
   ['create', 'edit'],
   async function upsert(
-    { team_id },
+    user,
     achievement_id: string,
     achievement: UpsertAchievementSchemaValues,
   ) {
+    const { team_id } = user;
     const t = await getTranslations('actions.achievement');
 
     if (achievement.league_id) {
@@ -55,11 +65,14 @@ export const upsertAchievement = achievements(
     try {
       const isUpdate = !!achievement_id;
 
-      if (isUpdate) {
-        await updateAchievement(team_id, achievement_id, achievement);
-      } else {
-        await insertAchievement({ ...achievement, team_id });
-      }
+      await audited<unknown>(
+        user,
+        { ...AUDIT, id: achievement_id, values: achievement },
+        () =>
+          isUpdate
+            ? updateAchievement(team_id, achievement_id, achievement)
+            : insertAchievement({ ...achievement, team_id }),
+      );
 
       revalidate.achievements();
 
@@ -73,10 +86,12 @@ export const upsertAchievement = achievements(
 
 export const removeAchievement = achievements(
   ['delete'],
-  async function remove({ team_id }, achievement_id: string) {
+  async function remove(user, achievement_id: string) {
     const t = await getTranslations('actions.achievement');
     try {
-      await deleteAchievement(team_id, achievement_id);
+      await audited(user, { ...AUDIT, id: achievement_id }, () =>
+        deleteAchievement(user.team_id, achievement_id),
+      );
 
       revalidate.achievements();
 

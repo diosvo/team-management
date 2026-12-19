@@ -7,6 +7,7 @@ import {
   AccountStatus,
   AssetCondition,
   AttendanceStatus,
+  AuditStatus,
   DocumentType,
   EmailStatus,
   LeagueStatus,
@@ -41,6 +42,7 @@ const COLOR_MAP: Partial<Record<ColorPalette, Array<string>>> = {
   green: [
     AccountStatus.ACTIVATED,
     AssetCondition.GOOD,
+    AuditStatus.SUCCESS,
     AttendanceStatus.ON_TIME,
     EmailStatus.CLICKED,
     EmailStatus.DELIVERED,
@@ -55,6 +57,7 @@ const COLOR_MAP: Partial<Record<ColorPalette, Array<string>>> = {
     AccountStatus.LINK_EXPIRED,
     AssetCondition.FAIR,
     AttendanceStatus.LATE,
+    AuditStatus.RATE_LIMITED,
     DocumentType.TACTIC,
     EmailStatus.DELIVERY_DELAYED,
     EmailStatus.SCHEDULED,
@@ -68,6 +71,7 @@ const COLOR_MAP: Partial<Record<ColorPalette, Array<string>>> = {
   red: [
     AssetCondition.POOR,
     AttendanceStatus.ABSENT,
+    AuditStatus.FORBIDDEN,
     EmailStatus.BOUNCED,
     EmailStatus.COMPLAINED,
     EmailStatus.FAILED,

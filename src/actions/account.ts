@@ -9,6 +9,7 @@ import type { CoachPosition, PlayerPosition } from '@/utils/enum';
 import { hasPermissions } from '@/utils/permissions';
 import { ResponseFactory } from '@/utils/response';
 
+import { recordAudit, toChanges } from '@/lib/audit';
 import auth from '@/lib/auth';
 import { sendPasswordSetup } from '@/lib/password-setup';
 import { ACTION_RATE_LIMIT } from '@/lib/rate-limit';
@@ -56,8 +57,9 @@ export const getAccounts = accounts(['view'], async function list({ team_id }) {
  */
 export const createAccount = accounts(
   ['create'],
-  async function invite({ team_id }, values: AddUserValues) {
+  async function invite(user, values: AddUserValues) {
     const t = await getTranslations('actions.account');
+    const { team_id } = user;
 
     try {
       const since = new Date(Date.now() - CREATE_LIMIT.minutes * 60_000);
@@ -108,6 +110,12 @@ export const createAccount = accounts(
         });
       }
 
+      await recordAudit(user, {
+        action: 'account.create',
+        target_id: created.id,
+        changes: toChanges(null, { ...values, email: realEmail }),
+      });
+
       if (realEmail) await sendPasswordSetup(realEmail);
 
       revalidate.roster();
@@ -153,6 +161,12 @@ export const updateAccount = accounts(
 
       if (emailChanged) await deletePasswordLinks(user_id);
 
+      await recordAudit(user, {
+        action: 'account.update',
+        target_id: user_id,
+        changes: toChanges(target, { name: values.name, email }),
+      });
+
       revalidate.accounts();
       revalidate.roster();
       revalidate.user(user_id);
@@ -192,6 +206,10 @@ export const sendPasswordLink = accounts(
 
     try {
       await sendPasswordSetup(target.email);
+      await recordAudit(user, {
+        action: 'account.password_link',
+        target_id: user_id,
+      });
 
       revalidate.accounts();
 
@@ -218,6 +236,10 @@ export const removeSessions = accounts(
 
     try {
       await deleteSessions(user_id);
+      await recordAudit(user, {
+        action: 'account.sign_out',
+        target_id: user_id,
+      });
 
       revalidate.accounts();
 
@@ -234,12 +256,15 @@ export const removeSessions = accounts(
  */
 export const removeAccount = accounts(
   ['delete'],
-  async function remove(user, user_id: string) {
+  async function remove(user, user_id: string, reason: string) {
     // An admin can't lock themselves out
     if (user.id === user_id) forbidden();
     const target = await findTeamMember(user, user_id);
 
     const t = await getTranslations('actions.account');
+
+    const why = reason?.trim();
+    if (!why) return ResponseFactory.error(t('reasonRequired'));
 
     if (await isHistoryRecorded(user_id)) {
       return ResponseFactory.error(t('hasHistory', { name: target.name }));
@@ -247,6 +272,12 @@ export const removeAccount = accounts(
 
     try {
       await deleteUser(user_id);
+      await recordAudit(user, {
+        action: 'account.remove',
+        target_id: user_id,
+        changes: toChanges(target),
+        reason: why,
+      });
 
       revalidate.accounts();
       revalidate.roster();

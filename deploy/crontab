@@ -6,4 +6,5 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # min hour dom mon dow user command
 0 1 * * *   root /root/team-portal/cron.sh call /api/reports/schedule  >> /root/team-portal/cron.log 2>&1
 0 2 * * *   root /root/team-portal/cron.sh call /api/reports/retention >> /root/team-portal/cron.log 2>&1
+0 3 * * *   root /root/team-portal/cron.sh call /api/audit-logs/retention >> /root/team-portal/cron.log 2>&1
 30 19 * * * root /root/team-portal/cron.sh backup                       >> /root/team-portal/cron.log 2>&1

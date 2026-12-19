@@ -24,3 +24,6 @@ SELECT format(
   'GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO %I',
   :'app_user'
 ) \gexec
+
+-- audit_log is insert-only (a trigger also guards deletes).
+SELECT format('REVOKE UPDATE ON audit_log FROM %I', :'app_user') \gexec

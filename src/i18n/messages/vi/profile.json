@@ -40,6 +40,8 @@
     "number": "Số áo",
     "position": "Vị trí",
     "role": "Vai trò",
+    "roleReason": "Lý do đổi vai trò",
+    "roleReasonHelper": "Được lưu trong nhật ký thao tác.",
     "shirtSize": "Size áo",
     "shortForm": "Loại quần",
     "shortSize": "Size quần",

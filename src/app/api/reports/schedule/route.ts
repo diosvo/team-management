@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { ApiGuard, ReportTrigger } from '@/utils/enum';
 
 import { apiRoute } from '@/lib/api-route';
+import { recordSystemAudit } from '@/lib/audit';
 import { getServiceSession } from '@/lib/report';
 import { executeSchedule } from '@/lib/report-schedule';
 import { requestOrigin } from '@/lib/request';
@@ -57,18 +58,24 @@ export const GET = apiRoute(ApiGuard.CRON, async (req) => {
 
     // `scheduled_for` is the planned occurrence, never `now()`: retries and
     // late ticks must produce identical report content and idempotency keys.
-    results.push(
-      await executeSchedule({
-        schedule,
-        scheduled_for: schedule.next_run_at,
-        trigger: ReportTrigger.SCHEDULED,
-        ...request,
-        cookies: session.cookies,
-        // The dashboard renders under the service account's team; schedules of
-        // any other team fail instead of receiving this team's data.
-        session_team_id: session.team_id,
-      }),
-    );
+    const result = await executeSchedule({
+      schedule,
+      scheduled_for: schedule.next_run_at,
+      trigger: ReportTrigger.SCHEDULED,
+      ...request,
+      cookies: session.cookies,
+      // The dashboard renders under the service account's team; schedules of
+      // any other team fail instead of receiving this team's data.
+      session_team_id: session.team_id,
+    });
+    results.push(result);
+
+    await recordSystemAudit({
+      team_id: schedule.team_id,
+      action: 'report.run',
+      target_id: schedule.schedule_id,
+      changes: { outcome: [null, result.outcome] },
+    });
   }
 
   return NextResponse.json({ processed: results.length, results });

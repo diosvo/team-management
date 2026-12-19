@@ -6,6 +6,8 @@ import { z } from 'zod';
 import { hasPermissions } from '@/utils/permissions';
 import { ResponseFactory } from '@/utils/response';
 
+import { recordAudit, toChanges } from '@/lib/audit';
+
 import {
   type JerseyOrderSheetLink,
   selectJerseyOrderSheet,
@@ -58,6 +60,11 @@ export const saveJerseyOrderSheet = roster(
 
     try {
       await updateJerseyOrderSheet(user.team_id, parsed.data);
+      await recordAudit(user, {
+        action: 'jersey_order.sheet_save',
+        target_id: user.team_id,
+        changes: toChanges(null, { spreadsheet_id: parsed.data }),
+      });
       revalidate.roster();
       return ResponseFactory.success(t('saved'));
     } catch {

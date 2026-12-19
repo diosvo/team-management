@@ -276,7 +276,11 @@ export async function updateDeliveryStatus(
   return await db
     .update(ReportHistoryTable)
     .set({ delivery_status })
-    .where(eq(ReportHistoryTable.resend_email_id, resend_email_id));
+    .where(eq(ReportHistoryTable.resend_email_id, resend_email_id))
+    .returning({
+      report_id: ReportHistoryTable.report_id,
+      team_id: ReportHistoryTable.team_id,
+    });
 }
 
 /**

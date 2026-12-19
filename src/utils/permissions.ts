@@ -70,6 +70,7 @@ export const CAPTAIN_PERMISSIONS: RoleConfig = {
   'periodic-testing': [...ALL_ACTIONS],
   // Captains manage report schedules (create/edit/disable) alongside admins.
   reports: [...ALL_ACTIONS],
+  'audit-logs': ['view'],
 };
 
 export type Ability = {

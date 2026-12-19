@@ -5,6 +5,7 @@ import env from '@env';
 import { ApiGuard, EmailStatus } from '@/utils/enum';
 
 import { apiRoute } from '@/lib/api-route';
+import { recordSystemAudit } from '@/lib/audit';
 
 import { updateDeliveryStatus } from '@/db/report';
 
@@ -81,7 +82,15 @@ export const POST = apiRoute(
     const email_id = event.data?.email_id;
 
     if (status && email_id) {
-      await updateDeliveryStatus(email_id, status);
+      const [report] = await updateDeliveryStatus(email_id, status);
+      if (report) {
+        await recordSystemAudit({
+          team_id: report.team_id,
+          action: 'report.delivery_status',
+          target_id: report.report_id,
+          changes: { delivery_status: [null, status] },
+        });
+      }
     }
 
     // Unhandled event types are acknowledged so Resend stops retrying them.

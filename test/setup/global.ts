@@ -13,6 +13,16 @@ vi.mock('@/db/pg-error', () => ({
   getDbErrorMessage: vi.fn(),
 }));
 
+// Actions write audit rows; `src/lib/audit.test.ts` tests the real module.
+vi.mock('@/lib/audit', () => ({
+  auditContext: { run: vi.fn((_context, callback) => callback()) },
+  audited: vi.fn((_user, _write, write) => write()),
+  recordAudit: vi.fn(),
+  recordSystemAudit: vi.fn(),
+  snapshot: vi.fn(async () => null),
+  toChanges: vi.fn((before, after) => ({ before, after })),
+}));
+
 // ♻️ Run cleanup after each test
 afterEach(() => {
   cleanup();

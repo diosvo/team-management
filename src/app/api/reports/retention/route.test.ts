@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server';
 
+import { recordSystemAudit } from '@/lib/audit';
 import { isAuthorizedCron } from '@/lib/request';
 import { deleteFile } from '@/lib/storage';
 
@@ -52,8 +53,8 @@ describe('GET /api/reports/retention', () => {
   test('deletes blobs and marks only the successfully deleted reports expired', async () => {
     mockIsAuthorizedCron.mockReturnValue(true);
     mockFetchExpired.mockResolvedValue([
-      { report_id: '1', pathname: 'reports/1.pdf' },
-      { report_id: '2', pathname: 'reports/2.pdf' },
+      { report_id: '1', team_id: 'team-1', pathname: 'reports/1.pdf' },
+      { report_id: '2', team_id: 'team-1', pathname: 'reports/2.pdf' },
     ] as never);
     mockDeleteFile
       .mockResolvedValueOnce(undefined as never)
@@ -65,6 +66,12 @@ describe('GET /api/reports/retention', () => {
     expect(mockDeleteFile).toHaveBeenCalledWith('reports/1.pdf');
     expect(mockDeleteFile).toHaveBeenCalledWith('reports/2.pdf');
     expect(mockMarkExpired).toHaveBeenCalledWith(['1']);
+    expect(recordSystemAudit).toHaveBeenCalledTimes(1);
+    expect(recordSystemAudit).toHaveBeenCalledWith({
+      team_id: 'team-1',
+      action: 'report.expire',
+      target_id: '1',
+    });
     expect(body).toEqual({ purged: 1 });
   });
 });

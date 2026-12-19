@@ -7,6 +7,8 @@ import type { AttendanceStatus } from '@/utils/enum';
 import { hasPermissions } from '@/utils/permissions';
 import { ResponseFactory } from '@/utils/response';
 
+import { audited } from '@/lib/audit';
+
 import {
   deleteAttendance,
   insertAttendance,
@@ -14,13 +16,23 @@ import {
   updateAttendance,
 } from '@/db/attendance';
 import { getDbErrorMessage } from '@/db/pg-error';
+import { selectRule } from '@/db/rule';
 import type { InsertAttendance } from '@/drizzle/schema';
+import { AttendanceTable } from '@/drizzle/schema';
 import type { DateRange } from '@/types/common';
 
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
 const attendance = withResource('attendance');
+
+/** Attendance is judged against the team rule: keep its version. */
+const audit = async (team_id: string) => ({
+  resource: 'attendance',
+  table: AttendanceTable,
+  column: AttendanceTable.attendance_id,
+  rule_version: (await selectRule(team_id))?.rule_updated_at ?? null,
+});
 
 export const getAttendances = withAuth(
   async ({ team_id }, range: DateRange) =>
@@ -37,7 +49,16 @@ export const submitLeave = attendance(
     const t = await getTranslations('actions.attendance');
 
     try {
-      await insertAttendance(values);
+      await audited(
+        user,
+        {
+          ...(await audit(user.team_id)),
+          id: null,
+          verb: 'leave_submit',
+          values,
+        },
+        () => insertAttendance(values),
+      );
 
       revalidate.attendances();
 
@@ -64,12 +85,18 @@ export const submitLeave = attendance(
 
 export const updateStatus = attendance(
   ['edit'],
-  async function update(_, attendance_id: string, status: AttendanceStatus) {
+  async function update(user, attendance_id: string, status: AttendanceStatus) {
     const t = await getTranslations('actions.attendance');
     try {
-      await updateAttendance(attendance_id, {
-        status,
-      });
+      await audited(
+        user,
+        {
+          ...(await audit(user.team_id)),
+          id: attendance_id,
+          values: { status },
+        },
+        () => updateAttendance(attendance_id, { status }),
+      );
 
       revalidate.attendances();
 
@@ -84,10 +111,14 @@ export const updateStatus = attendance(
 
 export const removeAttendance = attendance(
   ['delete'],
-  async function remove(_, attendance_id: string) {
+  async function remove(user, attendance_id: string) {
     const t = await getTranslations('actions.attendance');
     try {
-      await deleteAttendance(attendance_id);
+      await audited(
+        user,
+        { ...(await audit(user.team_id)), id: attendance_id },
+        () => deleteAttendance(attendance_id),
+      );
 
       revalidate.attendances();
 

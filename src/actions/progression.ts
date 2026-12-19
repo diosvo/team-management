@@ -5,6 +5,8 @@ import { getTranslations } from 'next-intl/server';
 
 import { ResponseFactory } from '@/utils/response';
 
+import { recordAudit, toChanges } from '@/lib/audit';
+
 import { getDbErrorMessage } from '@/db/pg-error';
 import {
   isPlayerInTeamScope,
@@ -78,6 +80,12 @@ export const saveTestNote = periodicTesting(
         await insertTestNote({ player_id, ...values });
       }
 
+      await recordAudit(user, {
+        action: existing ? 'test_note.update' : 'test_note.create',
+        target_id: existing ?? player_id,
+        changes: toChanges(null, { player_id, ...values }),
+      });
+
       revalidate.testNotes(player_id);
 
       return ResponseFactory.success(t(existing ? 'updated' : 'added'));
@@ -90,16 +98,22 @@ export const saveTestNote = periodicTesting(
 
 export const removeTestNote = periodicTesting(
   ['delete'],
-  async function remove({ team_id }, note_id: string) {
+  async function remove(user, note_id: string) {
     const t = await getTranslations('actions.testNote');
     try {
       const note = await selectTestNote(note_id);
-      if (!note || !(await isPlayerInTeamScope(team_id, note.player_id))) {
+      if (!note || !(await isPlayerInTeamScope(user.team_id, note.player_id))) {
         return ResponseFactory.error(t('notFound'));
       }
 
       const [deleted] = await deleteTestNote(note_id, note.player_id);
       if (deleted) revalidate.testNotes(deleted.player_id);
+
+      await recordAudit(user, {
+        action: 'test_note.remove',
+        target_id: note_id,
+        changes: toChanges(note),
+      });
 
       return ResponseFactory.success(t('removed'));
     } catch (error) {

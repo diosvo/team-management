@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import { DRIVE_ID_PATTERN, parseDriveUrl } from '@/utils/drive';
 import { ResponseFactory } from '@/utils/response';
 
+import { audited } from '@/lib/audit';
 import { listDriveFolder } from '@/lib/drive';
 
 import {
@@ -14,6 +15,7 @@ import {
   updateDocument,
 } from '@/db/document';
 import { getDbErrorMessage } from '@/db/pg-error';
+import { DocumentTable } from '@/drizzle/schema';
 import {
   UpsertDocumentSchema,
   type UpsertDocumentSchemaValues,
@@ -23,6 +25,12 @@ import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
 const documents = withResource('documents');
+
+const AUDIT = {
+  resource: 'document',
+  table: DocumentTable,
+  column: DocumentTable.document_id,
+};
 
 export const getDocuments = withAuth(
   async ({ team_id }) => await selectDocuments(team_id),
@@ -54,11 +62,11 @@ export const upsertDocument = documents(
     };
 
     try {
-      if (document_id) {
-        await updateDocument(user.team_id, document_id, newData);
-      } else {
-        await insertDocument(newData);
-      }
+      await audited(user, { ...AUDIT, id: document_id, values: newData }, () =>
+        document_id
+          ? updateDocument(user.team_id, document_id, newData)
+          : insertDocument(newData),
+      );
 
       revalidate.documents();
 
@@ -74,10 +82,12 @@ export const upsertDocument = documents(
 
 export const removeDocument = documents(
   ['delete'],
-  async function remove({ team_id }, document_id: string) {
+  async function remove(user, document_id: string) {
     const t = await getTranslations('actions.document');
     try {
-      await deleteDocument(team_id, document_id);
+      await audited(user, { ...AUDIT, id: document_id }, () =>
+        deleteDocument(user.team_id, document_id),
+      );
 
       revalidate.documents();
 

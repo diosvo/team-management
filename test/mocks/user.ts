@@ -41,6 +41,9 @@ export const MOCK_USER: User = {
   role: UserRole.PLAYER,
 };
 
+export const MOCK_SUPER_ADMIN = { ...MOCK_USER, role: UserRole.SUPER_ADMIN };
+export const MOCK_CAPTAIN = { ...MOCK_USER, is_captain: true };
+
 /**
  * The user as better-auth projects it onto the session, which is what
  * `useSessionContext` hands to components.

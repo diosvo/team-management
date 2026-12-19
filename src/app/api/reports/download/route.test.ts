@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 
 import { ReportStatus, UserRole } from '@/utils/enum';
 
+import { recordAudit } from '@/lib/audit';
 import { getFileBytes } from '@/lib/storage';
 
 import { verifySession } from '@/actions/auth';
@@ -135,6 +136,10 @@ describe('GET /api/reports/download', () => {
     expect(response.headers.get('Content-Disposition')).toBe(
       `attachment; filename=${MOCK_REPORT_HISTORY.filename}`,
     );
+    expect(recordAudit).toHaveBeenCalledWith(expect.anything(), {
+      action: 'report.download',
+      target_id: REPORT_ID,
+    });
   });
 
   test('falls back to a default filename when none is stored', async () => {

@@ -6,6 +6,7 @@ import { getTranslations } from 'next-intl/server';
 import { ReportTrigger } from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
 
+import { audited, recordAudit, toChanges } from '@/lib/audit';
 import { ACTION_RATE_LIMIT } from '@/lib/rate-limit';
 import { computeNextRun, executeSchedule } from '@/lib/report-schedule';
 import { requestOrigin } from '@/lib/request';
@@ -20,12 +21,19 @@ import {
   selectReportSchedules,
   updateReportSchedule,
 } from '@/db/report';
+import { ReportScheduleTable } from '@/drizzle/schema';
 import type { UpsertReportScheduleValues } from '@/schemas/report';
 
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
 const reports = withResource('reports');
+
+const AUDIT = {
+  resource: 'report_schedule',
+  table: ReportScheduleTable,
+  column: ReportScheduleTable.schedule_id,
+};
 
 export const getReportRecipients = withAuth(async ({ team_id }) => {
   if (!team_id) return [];
@@ -59,11 +67,11 @@ export const upsertReportSchedule = reports(
     };
 
     try {
-      if (schedule_id) {
-        await updateReportSchedule(user.team_id, schedule_id, values);
-      } else {
-        await insertReportSchedule(values);
-      }
+      await audited<unknown>(user, { ...AUDIT, id: schedule_id, values }, () =>
+        schedule_id
+          ? updateReportSchedule(user.team_id, schedule_id, values)
+          : insertReportSchedule(values),
+      );
 
       revalidate.reports();
 
@@ -95,6 +103,11 @@ export const toggleReportSchedule = reports(
         enabled,
         next_run_at,
       });
+      await recordAudit(user, {
+        action: 'report_schedule.toggle',
+        target_id: schedule_id,
+        changes: toChanges({ enabled: !enabled }, { enabled }),
+      });
 
       revalidate.reports();
 
@@ -113,6 +126,10 @@ export const removeReportSchedules = reports(
     const t = await getTranslations('actions.report');
     try {
       await deleteReportSchedules(user.team_id, schedule_ids);
+      await recordAudit(user, {
+        action: 'report_schedule.remove',
+        changes: toChanges({ schedule_ids }),
+      });
 
       revalidate.reports();
 
@@ -156,6 +173,12 @@ export const runReportNow = reports(
       ...request,
       cookies: cookieStore.getAll().map(({ name, value }) => ({ name, value })),
       session_team_id: user.team_id,
+    });
+
+    await recordAudit(user, {
+      action: 'report.run',
+      target_id: schedule_id,
+      changes: toChanges(null, { outcome: result.outcome }),
     });
 
     revalidate.reports();

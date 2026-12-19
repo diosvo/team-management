@@ -16,6 +16,7 @@ import {
   SELECTABLE_ASSET_CATEGORIES,
   SELECTABLE_ASSET_CONDITIONS,
   SELECTABLE_ATTENDANCE_STATUS,
+  SELECTABLE_AUDIT_STATUS,
   SELECTABLE_DOCUMENT_TYPES,
   SELECTABLE_EMAIL_STATUS,
   SELECTABLE_GAME_TYPES,
@@ -31,7 +32,7 @@ import {
   SELECTABLE_USER_STATES,
   TRAINING_VIEWS,
 } from '@/utils/constants';
-import { thisDay, thisYear } from '@/utils/datetime';
+import { thisDay, thisMonth, thisYear } from '@/utils/datetime';
 import { AccountStatus, ActivityKind, enumValues } from '@/utils/enum';
 
 import type { DateRange } from '@/types/common';
@@ -192,6 +193,17 @@ const performanceFilters = {
   window: thisYear,
 };
 
+const auditLogSearchParams = {
+  ...commonParams,
+  ...dateRangeParams,
+  actor: parseAsArrayOf(parseAsString).withDefault([]),
+  action: parseAsArrayOf(parseAsString).withDefault([]),
+  status: parseAsArrayOf(
+    parseAsStringEnum([...SELECTABLE_AUDIT_STATUS]),
+  ).withDefault([]),
+};
+const auditLogFilters = { params: auditLogSearchParams, window: thisMonth };
+
 const emailSearchParams = {
   ...commonParams,
   status: parseAsArrayOf(
@@ -283,6 +295,9 @@ export const useDashboardFilters = createRangeFilters(dashboardFilters, {
   shallow: false,
 });
 export const useEmailFilters = createFilters(emailSearchParams);
+export const useAuditLogFilters = createRangeFilters(auditLogFilters, {
+  shallow: false,
+});
 export const useAccountFilters = createFilters(accountSearchParams);
 // Client-only by default: chart selection and activity filter never hit the
 // server. The date range and the tab (only the open tab is fetched) opt into
@@ -298,6 +313,7 @@ export const loadProgressionFilters = createLoader(progressionSearchParams);
 export const loadMatchFilters = createRangeLoader(matchFilters);
 export const loadAttendanceFilters = createRangeLoader(attendanceFilters);
 export const loadDashboardFilters = createRangeLoader(dashboardFilters);
+export const loadAuditLogFilters = createRangeLoader(auditLogFilters);
 export const loadTrainingFilters = createRangeLoader(trainingFilters);
 export const loadPerformanceFilters = createRangeLoader(performanceFilters);
 

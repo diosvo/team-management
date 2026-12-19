@@ -6,6 +6,8 @@ import { head } from 'es-toolkit';
 import { LeagueStatus } from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
 
+import { audited } from '@/lib/audit';
+
 import {
   deleteLeague,
   deleteLeagueRosterPlayer,
@@ -19,12 +21,19 @@ import {
 } from '@/db/league';
 import { getDbErrorMessage } from '@/db/pg-error';
 import { selectTeamPlayerIds } from '@/db/player';
+import { LeagueTable } from '@/drizzle/schema';
 import type { UpsertLeagueSchemaValues } from '@/schemas/league';
 
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
 const leagues = withResource('leagues');
+
+const AUDIT = {
+  resource: 'league',
+  table: LeagueTable,
+  column: LeagueTable.league_id,
+};
 
 /**
  * A league that has started is history: the UI shows it read-only, and the
@@ -61,9 +70,16 @@ export const upsertLeague = leagues(
         if (!(await assertUpcoming(league_id))) {
           return ResponseFactory.error(t('notUpcoming'));
         }
-        await updateLeague(league_id, league);
+        await audited(user, { ...AUDIT, id: league_id, values: league }, () =>
+          updateLeague(league_id, league),
+        );
       } else {
-        leagueId = head(await insertLeague(league))!.league_id;
+        const inserted = await audited(
+          user,
+          { ...AUDIT, id: null, values: league },
+          () => insertLeague(league),
+        );
+        leagueId = head(inserted)!.league_id;
       }
 
       // Roster rows point at a (league, team) pair in `league_team`, so the
@@ -93,14 +109,16 @@ export const upsertLeague = leagues(
 
 export const removeLeague = leagues(
   ['delete'],
-  async function remove(_, league_id: string) {
+  async function remove(user, league_id: string) {
     const t = await getTranslations('actions.league');
     try {
       if (!(await assertUpcoming(league_id))) {
         return ResponseFactory.error(t('notUpcoming'));
       }
 
-      await deleteLeague(league_id);
+      await audited(user, { ...AUDIT, id: league_id }, () =>
+        deleteLeague(league_id),
+      );
 
       revalidate.leagues();
 

@@ -7,12 +7,13 @@
  * 5. Return success/error state within a message
  */
 
+import { randomUUID } from 'node:crypto';
 import { cache } from 'react';
 import { headers } from 'next/headers';
 import { forbidden, redirect, RedirectType } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
-import type { UserRole } from '@/utils/enum';
+import { AuditStatus, type UserRole } from '@/utils/enum';
 import {
   type Action,
   defineAbility,
@@ -21,6 +22,7 @@ import {
 } from '@/utils/permissions';
 import { ResponseFactory } from '@/utils/response';
 
+import { auditContext, recordAudit } from '@/lib/audit';
 import auth from '@/lib/auth';
 import {
   ACTION_RATE_LIMIT,
@@ -60,6 +62,8 @@ async function overLimit(
   user: User,
   scope: string,
   limit: RateLimitOption | undefined,
+  /** Audit action recorded when over the limit */
+  action: string,
 ) {
   if (!limit) return null;
 
@@ -68,6 +72,8 @@ async function overLimit(
     limit,
   );
   if (allowed) return null;
+
+  await recordAudit(user, { action, status: AuditStatus.RATE_LIMITED });
 
   // Relative: the server's clock zone isn't the member's.
   const minutes = Math.ceil(retryAfter / 60);
@@ -92,10 +98,19 @@ export function withAuth<T extends Array<unknown>, R>(
     }
 
     const user = session.user as User;
-    const limited = await overLimit(user, 'auth', limit);
-    if (limited) return limited as R;
+    const context = {
+      request_id: randomUUID(),
+      session_id: session.session.id,
+      // First hop is the client
+      ip: (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim(),
+    };
 
-    return serverAction(user, ...args);
+    return auditContext.run(context, async () => {
+      const limited = await overLimit(user, 'auth', limit, 'auth.limited');
+      if (limited) return limited as R;
+
+      return serverAction(user, ...args);
+    });
   };
 }
 
@@ -138,9 +153,19 @@ export function withResource(resource: Resource) {
         user.is_captain ?? false,
       );
 
-      if (!ability.canAll(required)) forbidden();
+      const attempt = `${resource}.${list.join('+')}`;
 
-      const limited = await overLimit(user, resource, budget);
+      if (!ability.canAll(required)) {
+        if (writes) {
+          await recordAudit(user, {
+            action: attempt,
+            status: AuditStatus.FORBIDDEN,
+          });
+        }
+        forbidden();
+      }
+
+      const limited = await overLimit(user, resource, budget, attempt);
       if (limited) return limited as R;
 
       return serverAction(user, ...args);

@@ -7,6 +7,7 @@ import { SessionStatus, type UserRole } from '@/utils/enum';
 import { can } from '@/utils/permissions';
 import { ResponseFactory } from '@/utils/response';
 
+import { audited, recordAudit, toChanges } from '@/lib/audit';
 import type { TrainingSearchParams } from '@/lib/nuqs';
 import {
   detectConflicts,
@@ -25,6 +26,7 @@ import {
   updateSessions,
 } from '@/db/training-session';
 import { selectTeamHeadCoach } from '@/db/user';
+import { TrainingSessionTable } from '@/drizzle/schema';
 import { localizeIssue } from '@/i18n/zod';
 import {
   PatchSessionSchema,
@@ -37,6 +39,12 @@ import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
 const training = withResource('training');
+
+const AUDIT = {
+  resource: 'session',
+  table: TrainingSessionTable,
+  column: TrainingSessionTable.session_id,
+};
 
 const dayRange = (date: string): DateRange => ({ from: date, to: date });
 
@@ -87,11 +95,12 @@ export const getSessions = withAuth(
 export const upsertSession = training(
   ['create', 'edit'],
   async function upsert(
-    { team_id },
+    user,
     session_id: string,
     values: UpsertSessionSchemaValues,
   ) {
     const t = await getTranslations('actions.training');
+    const { team_id } = user;
     try {
       const coach = await selectTeamHeadCoach(team_id);
 
@@ -99,15 +108,11 @@ export const upsertSession = training(
         return ResponseFactory.error(t('noCoach'));
       }
 
-      if (session_id) {
-        await updateSession(session_id, values);
-      } else {
-        await insertSession({
-          ...values,
-          team_id,
-          coach_id: coach.id,
-        });
-      }
+      await audited(user, { ...AUDIT, id: session_id, values }, () =>
+        session_id
+          ? updateSession(session_id, values)
+          : insertSession({ ...values, team_id, coach_id: coach.id }),
+      );
 
       revalidate.sessions();
 
@@ -127,11 +132,12 @@ export const upsertSession = training(
 export const publishSessions = training(
   ['edit'],
   async function publish(
-    { team_id },
+    user,
     session_ids: Array<string>,
     override_reason?: string,
   ) {
     const t = await getTranslations('actions.training');
+    const { team_id } = user;
     try {
       const sessions = (
         await selectTeamSessionsByIds(team_id, session_ids)
@@ -174,6 +180,15 @@ export const publishSessions = training(
         }),
       ]);
 
+      await recordAudit(user, {
+        action: 'session.publish',
+        reason: blocked.length > 0 ? reason : null,
+        changes: toChanges(null, {
+          published: clean,
+          published_with_conflicts: [...blockedIds],
+        }),
+      });
+
       revalidate.sessions();
 
       return ResponseFactory.success(
@@ -193,10 +208,11 @@ export const publishSessions = training(
 export const updateSessionDetails = training(
   ['edit'],
   async function patch(
-    { team_id },
+    user,
     session_id: string,
     changes: PatchSessionSchemaValues,
   ) {
+    const { team_id } = user;
     const [t, tValidation] = await Promise.all([
       getTranslations('actions.training'),
       getTranslations('validation'),
@@ -224,6 +240,11 @@ export const updateSessionDetails = training(
       }
 
       const [updated] = await updateSession(session_id, parsed.data);
+      await recordAudit(user, {
+        action: 'session.update',
+        target_id: session_id,
+        changes: toChanges(session, parsed.data),
+      });
 
       revalidate.sessions();
 
@@ -246,10 +267,12 @@ export const updateSessionDetails = training(
 
 export const removeSession = training(
   ['delete'],
-  async function remove(_, session_id: string) {
+  async function remove(user, session_id: string) {
     const t = await getTranslations('actions.training');
     try {
-      await deleteSession(session_id);
+      await audited(user, { ...AUDIT, id: session_id }, () =>
+        deleteSession(session_id),
+      );
 
       revalidate.sessions();
 

@@ -18,6 +18,7 @@ import {
   Package,
   PersonStanding,
   Repeat,
+  ScrollText,
   Settings,
   ShieldCheck,
   Swords,
@@ -191,13 +192,14 @@ export const SIDEBAR_GROUP: Array<SidebarGroup> = [
       { icon: Swords, resource: 'teams', searchable: true },
       { icon: Trophy, resource: 'leagues', searchable: true },
       { icon: MapPinHouse, resource: 'locations', searchable: true },
-      // Admin-only pages; the folder hides when none of them is allowed.
+      // Admin pages (Audit Logs also for captains); the folder hides when none is allowed.
       {
         icon: Settings,
         label: 'administration',
         children: [
           { icon: MailSearch, resource: 'emails', searchable: true },
           { icon: KeyRound, resource: 'accounts', searchable: true },
+          { icon: ScrollText, resource: 'audit-logs', searchable: true },
         ],
       },
     ],

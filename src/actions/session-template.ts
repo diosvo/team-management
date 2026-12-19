@@ -7,6 +7,7 @@ import { toIsoDay } from '@/utils/datetime';
 import { RepeatUnit, SessionStatus } from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
 
+import { audited, recordAudit, toChanges } from '@/lib/audit';
 import {
   type Conflict,
   detectConflicts,
@@ -32,6 +33,7 @@ import {
 import { updateSession } from '@/db/training-session';
 import { selectTeamHeadCoach } from '@/db/user';
 import type { SessionTemplate } from '@/drizzle/schema';
+import { SessionTemplateTable } from '@/drizzle/schema';
 import { localizeIssue } from '@/i18n/zod';
 import {
   UpsertTemplateSchema,
@@ -43,6 +45,12 @@ import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
 const training = withResource('training');
+
+const AUDIT = {
+  resource: 'session_template',
+  table: SessionTemplateTable,
+  column: SessionTemplateTable.template_id,
+};
 
 const DUPLICATE: Conflict = {
   code: 'duplicate',
@@ -126,7 +134,7 @@ export const getTemplateImpact = withAuth(
 export const upsertTemplate = training(
   ['create', 'edit'],
   async function upsert(
-    { team_id },
+    user,
     template_id: string,
     values: UpsertTemplateSchemaValues,
     { applyToUpcoming = false }: { applyToUpcoming?: boolean } = {},
@@ -148,10 +156,13 @@ export const upsertTemplate = training(
       );
     }
     const data = parsed.data;
+    const { team_id } = user;
 
     try {
       if (!template_id) {
-        await insertTemplate({ ...data, team_id });
+        await audited(user, { ...AUDIT, id: null, values: data }, () =>
+          insertTemplate({ ...data, team_id }),
+        );
         revalidate.templates();
         return ResponseFactory.success(t('created'));
       }
@@ -160,7 +171,9 @@ export const upsertTemplate = training(
         return ResponseFactory.error(t('notFound'));
       }
 
-      await updateTemplate(template_id, data);
+      await audited(user, { ...AUDIT, id: template_id, values: data }, () =>
+        updateTemplate(template_id, data),
+      );
 
       let applied = 0;
       if (applyToUpcoming) {
@@ -198,10 +211,12 @@ export const upsertTemplate = training(
 
 export const removeTemplate = training(
   ['delete'],
-  async function remove(_, template_id: string) {
+  async function remove(user, template_id: string) {
     const t = await getTranslations('actions.sessionTemplate');
     try {
-      await deleteTemplate(template_id);
+      await audited(user, { ...AUDIT, id: template_id }, () =>
+        deleteTemplate(template_id),
+      );
 
       revalidate.templates();
 
@@ -231,7 +246,8 @@ export const getTemplatePreview = training(
  */
 export const createSessionsFromTemplate = training(
   ['create'],
-  async function generate({ team_id }, template_id: string, weeks: number) {
+  async function generate(user, template_id: string, weeks: number) {
+    const { team_id } = user;
     const [t, tTraining] = await Promise.all([
       getTranslations('actions.sessionTemplate'),
       getTranslations('actions.training'),
@@ -265,6 +281,12 @@ export const createSessionsFromTemplate = training(
           status: SessionStatus.DRAFT,
         })),
       );
+
+      await recordAudit(user, {
+        action: 'session_template.generate',
+        target_id: template_id,
+        changes: toChanges(null, { dates: planned.map(({ date }) => date) }),
+      });
 
       revalidate.sessions();
 

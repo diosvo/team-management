@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { ApiGuard } from '@/utils/enum';
 
 import { apiRoute } from '@/lib/api-route';
+import { recordSystemAudit } from '@/lib/audit';
 import { deleteFile } from '@/lib/storage';
 
 import { selectExpiredReports, updateExpiredReports } from '@/db/report';
@@ -26,6 +27,18 @@ export const GET = apiRoute(ApiGuard.CRON, async () => {
 
   if (purged.length > 0) {
     await updateExpiredReports(purged);
+
+    await Promise.all(
+      expired
+        .filter(({ report_id }) => purged.includes(report_id))
+        .map(({ report_id, team_id }) =>
+          recordSystemAudit({
+            team_id,
+            action: 'report.expire',
+            target_id: report_id,
+          }),
+        ),
+    );
   }
 
   return NextResponse.json({ purged: purged.length });

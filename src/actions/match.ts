@@ -6,6 +6,7 @@ import { getTranslations } from 'next-intl/server';
 import { MatchStatus } from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
 
+import { audited, recordAudit, toChanges } from '@/lib/audit';
 import type { MatchSearchParams } from '@/lib/nuqs';
 
 import {
@@ -20,6 +21,7 @@ import {
 } from '@/db/match';
 import { getDbErrorMessage } from '@/db/pg-error';
 import { selectTeamPlayerIds } from '@/db/player';
+import { MatchTable } from '@/drizzle/schema';
 import {
   SaveMatchPlayerStatsSchema,
   type SaveMatchPlayerStatsValues,
@@ -30,6 +32,12 @@ import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
 const matches = withResource('matches');
+
+const AUDIT = {
+  resource: 'match',
+  table: MatchTable,
+  column: MatchTable.match_id,
+};
 
 export const getMatches = withAuth(
   async ({ team_id }, params: MatchSearchParams) =>
@@ -47,11 +55,9 @@ export const upsertMatch = matches(
     const extended = { ...match, home_team: user.team_id };
 
     try {
-      if (match_id) {
-        await updateMatch(match_id, match);
-      } else {
-        await insertMatch(extended);
-      }
+      await audited(user, { ...AUDIT, id: match_id, values: extended }, () =>
+        match_id ? updateMatch(match_id, match) : insertMatch(extended),
+      );
 
       revalidate.matches();
 
@@ -65,10 +71,12 @@ export const upsertMatch = matches(
 
 export const removeMatch = matches(
   ['delete'],
-  async function remove(_, match_id: string) {
+  async function remove(user, match_id: string) {
     const t = await getTranslations('actions.match');
     try {
-      await deleteMatch(match_id);
+      await audited(user, { ...AUDIT, id: match_id }, () =>
+        deleteMatch(match_id),
+      );
 
       revalidate.matches();
 
@@ -104,7 +112,8 @@ export const getMatchPlayerStats = matches(
 
 export const saveMatchPlayerStats = matches(
   ['edit'],
-  async function save({ team_id }, values: SaveMatchPlayerStatsValues) {
+  async function save(user, values: SaveMatchPlayerStatsValues) {
+    const { team_id } = user;
     const t = await getTranslations('actions.match');
     const parsed = SaveMatchPlayerStatsSchema.safeParse(values);
     if (!parsed.success) {
@@ -136,6 +145,11 @@ export const saveMatchPlayerStats = matches(
 
     try {
       await upsertMatchPlayerStats(match_id, team_id, rows, removed_player_ids);
+      await recordAudit(user, {
+        action: 'match.stats_save',
+        target_id: match_id,
+        changes: toChanges(null, { rows, removed_player_ids }),
+      });
 
       revalidate.matchStats();
 

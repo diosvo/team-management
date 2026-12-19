@@ -41,6 +41,11 @@
     "late": "Đi muộn",
     "on_time": "Đúng giờ"
   },
+  "auditStatus": {
+    "forbidden": "Bị từ chối",
+    "rate_limited": "Vượt giới hạn",
+    "success": "Thành công"
+  },
   "coachPosition": {
     "assistant_coach": "Trợ lý",
     "head_coach": "Trưởng",

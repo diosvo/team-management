@@ -10,6 +10,7 @@ import {
   InputGroup,
   SimpleGrid,
   Stack,
+  Textarea,
 } from '@chakra-ui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Edit, Save } from 'lucide-react';
@@ -60,6 +61,7 @@ export default function TeamInfo({
 
   const [isPending, startTransition] = useTransition();
   const [isEditing, setIsEditing] = useState<boolean>(false);
+  const [roleReason, setRoleReason] = useState('');
   const { mutate } = useSWRConfig();
 
   const {
@@ -102,6 +104,11 @@ export default function TeamInfo({
   );
 
   const selectedRole = watch('user.role');
+  const switchingRole =
+    user.role !== UserRole.SUPER_ADMIN &&
+    !!selectedRole &&
+    selectedRole !== user.role;
+  const needsReason = switchingRole && roleReason.trim().length === 0;
   // Read mode follows the profile's own role, never the viewer's. Edit mode
   // follows the picked role, so an admin switching to Player gets the kit.
   const isTargetPlayer = user.role === UserRole.PLAYER;
@@ -115,7 +122,11 @@ export default function TeamInfo({
         title: t('team.updating'),
       });
 
-      const { success, message: title } = await updateTeamInfo(user.id, data);
+      const { success, message: title } = await updateTeamInfo(
+        user.id,
+        data,
+        switchingRole ? roleReason : undefined,
+      );
 
       toaster.update(id, {
         type: success ? 'success' : 'error',
@@ -124,6 +135,7 @@ export default function TeamInfo({
 
       if (success) {
         setIsEditing(false);
+        setRoleReason('');
 
         if (data.user.state === UserState.ACTIVE) mutate(CACHE_KEY.PLAYERS);
       }
@@ -132,6 +144,7 @@ export default function TeamInfo({
 
   const onCancel = () => {
     setIsEditing(false);
+    setRoleReason('');
     reset();
   };
 
@@ -150,7 +163,7 @@ export default function TeamInfo({
                 size="sm"
                 type="submit"
                 aria-label={tCommon('save')}
-                disabled={!isDirty || !isValid || isPending}
+                disabled={!isDirty || !isValid || isPending || needsReason}
               >
                 <Save />
               </IconButton>
@@ -185,6 +198,21 @@ export default function TeamInfo({
               disabled={isPending}
               setValue={setValue}
             />
+          )}
+          {switchingRole && (
+            <Field
+              required
+              label={t('team.roleReason')}
+              helperText={t('team.roleReasonHelper')}
+            >
+              <Textarea
+                autoresize
+                maxLength={256}
+                value={roleReason}
+                disabled={isPending}
+                onChange={(e) => setRoleReason(e.target.value)}
+              />
+            </Field>
           )}
           <SimpleGrid minChildWidth="12rem" gap={4}>
             <ControlledStateSelection

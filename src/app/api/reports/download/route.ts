@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { ApiGuard, ReportStatus, UserRole } from '@/utils/enum';
 
 import { apiRoute } from '@/lib/api-route';
+import { recordAudit } from '@/lib/audit';
 import { getFileBytes } from '@/lib/storage';
 
 import { selectReportById } from '@/db/report';
@@ -34,6 +35,8 @@ export const GET = apiRoute(ApiGuard.SESSION, async (req, { user }) => {
       { status: 404 },
     );
   }
+
+  await recordAudit(user, { action: 'report.download', target_id: id });
 
   return new Response(bytes, {
     headers: {

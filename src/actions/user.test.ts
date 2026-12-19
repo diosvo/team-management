@@ -1,5 +1,6 @@
 import { UserRole, UserState } from '@/utils/enum';
 
+import { recordAudit } from '@/lib/audit';
 import { ACTION_RATE_LIMIT } from '@/lib/rate-limit';
 import {
   deleteFile,
@@ -744,10 +745,11 @@ describe('User Actions', () => {
       asAdmin();
       const user = { ...teamInfoData.user, role: UserRole.COACH };
 
-      const result = await updateTeamInfo(MOCK_PLAYER.id, {
-        ...teamInfoData,
-        user,
-      });
+      const result = await updateTeamInfo(
+        MOCK_PLAYER.id,
+        { ...teamInfoData, user },
+        'Moved to coaching',
+      );
 
       const { join_date, ...columns } = user;
 
@@ -769,7 +771,11 @@ describe('User Actions', () => {
         role: UserRole.COACH,
       });
 
-      const result = await updateTeamInfo(MOCK_COACH.id, teamInfoData);
+      const result = await updateTeamInfo(
+        MOCK_COACH.id,
+        teamInfoData,
+        'Back on the court',
+      );
 
       const { join_date, ...columns } = teamInfoData.user;
       expect(updateUserTeamInfo).toHaveBeenCalledWith(MOCK_COACH.id, {
@@ -779,17 +785,41 @@ describe('User Actions', () => {
         coach: undefined,
         remove: { player: false, coach: true },
       });
+      expect(recordAudit).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          action: 'account.role_change',
+          reason: 'Back on the court',
+        }),
+      );
       expect(result.success).toBe(true);
+    });
+
+    test('refuses a role change without a reason', async () => {
+      asAdmin();
+      vi.mocked(selectUserById).mockResolvedValue({
+        ...MOCK_USER_WITH_COACH,
+        role: UserRole.COACH,
+      });
+
+      const result = await updateTeamInfo(MOCK_COACH.id, teamInfoData, '  ');
+
+      expect(updateUserTeamInfo).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        success: false,
+        message: 'Give a reason for changing the role',
+      });
     });
 
     test('removes the previous row when switching to a role without one', async () => {
       asAdmin();
       const user = { ...teamInfoData.user, role: UserRole.GUEST };
 
-      const result = await updateTeamInfo(MOCK_PLAYER.id, {
-        ...teamInfoData,
-        user,
-      });
+      const result = await updateTeamInfo(
+        MOCK_PLAYER.id,
+        { ...teamInfoData, user },
+        'No longer playing',
+      );
 
       const { join_date, ...columns } = user;
 

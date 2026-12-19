@@ -491,10 +491,19 @@ describe('updateDeliveryStatus', () => {
     vi.clearAllMocks();
   });
 
-  test('stamps the delivery status for the matching run', async () => {
-    const { mockSet } = mockUpdateSuccess(undefined);
+  test('stamps the delivery status and returns the matching run', async () => {
+    const { mockSet, mockWhere } = mockUpdateSuccess(undefined);
+    const run = {
+      report_id: MOCK_REPORT_HISTORY.report_id,
+      team_id: MOCK_REPORT_HISTORY.team_id,
+    };
+    mockWhere.mockReturnValue({
+      returning: vi.fn().mockResolvedValue([run]),
+    });
 
-    await updateDeliveryStatus('email-123', EmailStatus.DELIVERED);
+    await expect(
+      updateDeliveryStatus('email-123', EmailStatus.DELIVERED),
+    ).resolves.toEqual([run]);
 
     expect(mockSet).toHaveBeenCalledWith({
       delivery_status: EmailStatus.DELIVERED,

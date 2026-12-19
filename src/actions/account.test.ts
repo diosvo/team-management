@@ -1,6 +1,7 @@
 import { ESTABLISHED_DATE, NO_EMAIL_DOMAIN } from '@/utils/constants';
 import { CoachPosition, PlayerPosition, UserRole } from '@/utils/enum';
 
+import { recordAudit } from '@/lib/audit';
 import auth from '@/lib/auth';
 import { sendPasswordSetup } from '@/lib/password-setup';
 import { ACTION_RATE_LIMIT } from '@/lib/rate-limit';
@@ -353,7 +354,7 @@ describe('Account actions', () => {
       ['updateAccount', () => updateAccount(MEMBER.id, MEMBER)],
       ['sendPasswordLink', () => sendPasswordLink(MEMBER.id)],
       ['removeSessions', () => removeSessions(MEMBER.id)],
-      ['removeAccount', () => removeAccount(MEMBER.id)],
+      ['removeAccount', () => removeAccount(MEMBER.id, 'Added twice')],
     ] as const;
 
     test.each(runs)('%s 404s for a missing member', async (_, run) => {
@@ -379,7 +380,7 @@ describe('Account actions', () => {
       ['updateAccount', () => updateAccount(MOCK_USER.id, MOCK_USER)],
       ['sendPasswordLink', () => sendPasswordLink(MOCK_USER.id)],
       ['removeSessions', () => removeSessions(MOCK_USER.id)],
-      ['removeAccount', () => removeAccount(MOCK_USER.id)],
+      ['removeAccount', () => removeAccount(MOCK_USER.id, 'Added twice')],
     ] as const)('%s refuses the admin’s own account', async (_, run) => {
       await expect(run()).rejects.toThrow('FORBIDDEN');
       expect(selectUserById).not.toHaveBeenCalled();
@@ -588,7 +589,7 @@ describe('Account actions', () => {
     test('deletes a member with no recorded history', async () => {
       vi.mocked(isHistoryRecorded).mockResolvedValue(false);
 
-      const result = await removeAccount(MEMBER.id);
+      const result = await removeAccount(MEMBER.id, 'Added twice');
 
       expect(deleteUser).toHaveBeenCalledWith(MEMBER.id);
       expect(revalidate.accounts).toHaveBeenCalled();
@@ -599,10 +600,37 @@ describe('Account actions', () => {
       });
     });
 
+    test('requires a reason and deletes nothing without one', async () => {
+      vi.mocked(isHistoryRecorded).mockResolvedValue(false);
+
+      const result = await removeAccount(MEMBER.id, '   ');
+
+      expect(deleteUser).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        success: false,
+        message: 'Give a reason for deleting this account',
+      });
+    });
+
+    test('keeps the reason in the audit log', async () => {
+      vi.mocked(isHistoryRecorded).mockResolvedValue(false);
+
+      await removeAccount(MEMBER.id, '  Added twice ');
+
+      expect(recordAudit).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          action: 'account.remove',
+          target_id: MEMBER.id,
+          reason: 'Added twice',
+        }),
+      );
+    });
+
     test('keeps a member with recorded history', async () => {
       vi.mocked(isHistoryRecorded).mockResolvedValue(true);
 
-      const result = await removeAccount(MEMBER.id);
+      const result = await removeAccount(MEMBER.id, 'Added twice');
 
       expect(isHistoryRecorded).toHaveBeenCalledWith(MEMBER.id);
       expect(deleteUser).not.toHaveBeenCalled();
@@ -616,7 +644,7 @@ describe('Account actions', () => {
       vi.mocked(isHistoryRecorded).mockResolvedValue(false);
       vi.mocked(deleteUser).mockRejectedValueOnce(new Error('db'));
 
-      const result = await removeAccount(MEMBER.id);
+      const result = await removeAccount(MEMBER.id, 'Added twice');
 
       expect(result).toEqual({
         success: false,

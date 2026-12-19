@@ -1,6 +1,7 @@
 export * from './schema/achievement';
 export * from './schema/asset';
 export * from './schema/attendance';
+export * from './schema/audit';
 export * from './schema/coach';
 export * from './schema/document';
 export * from './schema/league';
