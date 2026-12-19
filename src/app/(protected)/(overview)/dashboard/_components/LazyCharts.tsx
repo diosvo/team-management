@@ -4,9 +4,8 @@ import dynamic from 'next/dynamic';
 import { Skeleton } from '@chakra-ui/react';
 
 /**
- * recharts (~300KB min) must stay out of the route's first-load JS, so each
- * chart loads in its own client-only chunk. `ssr: false` requires a client
- * module — that is this file's only job.
+ * Loads each chart in a client-only chunk, keeping recharts out of first load.
+ * - `ssr: false` needs a client module.
  */
 const loading = () => <Skeleton height="320px" borderRadius="md" />;
 

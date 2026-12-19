@@ -7,8 +7,7 @@ import {
   TestRadarChart,
 } from './LazyCharts';
 
-// Each chart is a client-only dynamic chunk; stub the real recharts modules so
-// the test asserts the lazy wiring rather than the charts themselves.
+// Stub recharts to assert the lazy wiring, not the charts
 vi.mock('./attendance/AttendanceTrendChart', () => ({
   default: () => <div data-testid="attendance-trend" />,
 }));

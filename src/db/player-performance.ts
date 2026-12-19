@@ -58,10 +58,7 @@ import {
 } from './attendance-utils';
 import { calculatePercentage, withinRange } from './utils';
 
-/*
- * Every read here is scoped to one player. Callers pass the id from the
- * session, never from the request, so a player can only ever see themselves.
- */
+/* Every read is scoped to one player, from the session id only. */
 
 const EMPTY_ATTENDANCE: AttendanceOverview = {
   total: 0,
@@ -99,10 +96,7 @@ const EMPTY_MATCHES: MatchesOverview = {
 
 //#region Attendance
 
-/**
- * React `cache` compares arguments by identity, so the cached reads take the
- * range as two strings: a fresh `{ from, to }` object would never hit.
- */
+/** Range as two strings: React `cache` compares by identity. */
 export const selectPlayerAttendanceOverview = (
   player_id: string,
   team_id: string,
@@ -292,8 +286,7 @@ export const selectPlayerTestingOverview = cache(
 
       const typeIds = [...new Set(mine.map(({ type_id }) => type_id))];
 
-      // Everyone on the team, for the same types: feeds the team average per
-      // testing date and the percentile on the latest date.
+      // The team on the same types: averages per date and the latest percentile
       const team = await db
         .select({
           type_id: TestResultTable.type_id,

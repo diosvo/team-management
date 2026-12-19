@@ -20,6 +20,7 @@ vi.mock('drizzle-orm', () => ({
   count: vi.fn(() => ({ fn: 'count' })),
   desc: vi.fn((field) => ({ field, direction: 'desc' })),
   eq: vi.fn((field, value) => ({ field, value, type: 'eq' })),
+  getTableColumns: vi.fn((table) => table),
   inArray: vi.fn((field, values) => ({ field, values, type: 'in' })),
   notInArray: vi.fn((field, values) => ({ field, values, type: 'notIn' })),
   isNull: vi.fn((field) => ({ field, type: 'isNull' })),

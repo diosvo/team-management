@@ -1,26 +1,28 @@
 /**
- * @description Typical steps for implementing a server action
- * 1. Create a server action function,
- * 2. Validate input data,
- * 3. Check user authentication,
- * 4. Perform database operation,
- * 5. Return success/error state within a message
+ * Server action steps:
+ * 1. Validate input
+ * 2. Check authentication
+ * 3. Run the database operation
+ * 4. Return a success or error message
  */
 
+import { randomUUID } from 'node:crypto';
 import { cache } from 'react';
 import { headers } from 'next/headers';
 import { forbidden, redirect, RedirectType } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
-import type { UserRole } from '@/utils/enum';
 import {
   type Action,
-  defineAbility,
-  type Permission,
+  AuditStatus,
+  AuditVerb,
   type Resource,
-} from '@/utils/permissions';
+  type UserRole,
+} from '@/utils/enum';
+import { defineAbility, type Permission } from '@/utils/permissions';
 import { ResponseFactory } from '@/utils/response';
 
+import { auditContext, recordAudit } from '@/lib/audit';
 import auth from '@/lib/auth';
 import {
   ACTION_RATE_LIMIT,
@@ -30,13 +32,14 @@ import {
 
 import type { User } from '@/drizzle/schema/user';
 import { LOGIN_PATH } from '@/routes';
+import type { AuditEntry } from '@/types/audit';
 
 type ServerAction<T extends Array<unknown>, R> = (...args: T) => Promise<R>;
 
 /**
- * Request-scoped session lookup. Reads the session table, not the signed
- * cookie cache, so a revoked session (Accounts → Sign out everywhere) stops
- * working on its next request instead of when the cache expires.
+ * Request-scoped session lookup:
+ * - Reads the session table, not the cookie cache
+ * - Revoked sessions stop working on the next request
  */
 export const verifySession = cache(async () => {
   const session = await auth.api.getSession({
@@ -49,25 +52,29 @@ export const verifySession = cache(async () => {
   return session;
 });
 
+/** Whether `error` is the interrupt `forbidden()` throws */
+const isForbidden = (error: unknown) =>
+  (error as Nullish<{ digest?: unknown }>)?.digest ===
+  'NEXT_HTTP_ERROR_FALLBACK;403';
+
 /** Which budget an action spends: `false` for reads that never write. */
 type RateLimitOption = ActionRateLimit | false;
 
-/**
- * Spends one request of the user's budget. Returns the error response when
- * it's used up; a mutating action returns `Response`, so callers can pass it on.
- */
+/** Returns an error response when the user's rate limit is exceeded. */
 async function overLimit(
   user: User,
-  scope: string,
   limit: RateLimitOption | undefined,
+  attempt: AuditEntry, // Recorded when over the limit; its resource is the budget
 ) {
   if (!limit) return null;
 
   const { allowed, retryAfter } = consume(
-    `user:${user.id}|${limit.scope ?? scope}`,
+    `user:${user.id}|${limit.scope ?? attempt.resource}`,
     limit,
   );
   if (allowed) return null;
+
+  await recordAudit(user, { ...attempt, status: AuditStatus.RATE_LIMITED });
 
   // Relative: the server's clock zone isn't the member's.
   const minutes = Math.ceil(retryAfter / 60);
@@ -77,8 +84,8 @@ async function overLimit(
 }
 
 /**
- * Pass `limit` to rate-limit the action per user (see `ACTION_RATE_LIMIT`).
- * Without it, nothing is limited: plain `withAuth` actions only read.
+ * - Pass `limit` to enable per-user rate limiting.
+ * - Plain `withAuth` actions are not limited.
  */
 export function withAuth<T extends Array<unknown>, R>(
   serverAction: (user: User, ...args: T) => Promise<R>,
@@ -92,10 +99,22 @@ export function withAuth<T extends Array<unknown>, R>(
     }
 
     const user = session.user as User;
-    const limited = await overLimit(user, 'auth', limit);
-    if (limited) return limited as R;
+    const context = {
+      request_id: randomUUID(),
+      session_id: session.session.id,
+      // First hop is the client
+      ip: (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim(),
+    };
 
-    return serverAction(user, ...args);
+    return auditContext.run(context, async () => {
+      const limited = await overLimit(user, limit, {
+        resource: 'auth',
+        action: AuditVerb.LIMITED,
+      });
+      if (limited) return limited as R;
+
+      return serverAction(user, ...args);
+    });
   };
 }
 
@@ -103,7 +122,7 @@ export function withAuth<T extends Array<unknown>, R>(
  * Usage:
  * ```ts
  * 'use server';
- * const roster = withResource('roster');
+ * const roster = withResource(Resource.ROSTER);
  *
  * export const upsertPlayer = roster(['create', 'edit'], async (user, data) => {
  *   // action logic - `user` is guaranteed authenticated & authorized
@@ -116,8 +135,7 @@ export function withAuth<T extends Array<unknown>, R>(
  * export const uploadAvatar = profile(['edit'], upload, ACTION_RATE_LIMIT.upload);
  * ```
  *
- * Any action needing `create`, `edit` or `delete` is rate-limited per user
- * with `ACTION_RATE_LIMIT.mutation`, one budget per resource.
+ * Write actions share one `ACTION_RATE_LIMIT.mutation` budget per resource.
  */
 export function withResource(resource: Resource) {
   return <T extends Array<unknown>, R>(
@@ -138,12 +156,31 @@ export function withResource(resource: Resource) {
         user.is_captain ?? false,
       );
 
-      if (!ability.canAll(required)) forbidden();
+      const attempt: AuditEntry = { resource, action: list };
+      const recordDenied = async () => {
+        if (writes) {
+          await recordAudit(user, {
+            ...attempt,
+            status: AuditStatus.FORBIDDEN,
+          });
+        }
+      };
 
-      const limited = await overLimit(user, resource, budget);
+      if (!ability.canAll(required)) {
+        await recordDenied();
+        forbidden();
+      }
+
+      const limited = await overLimit(user, budget, attempt);
       if (limited) return limited as R;
 
-      return serverAction(user, ...args);
+      try {
+        return await serverAction(user, ...args);
+      } catch (error) {
+        // The action's own checks, e.g. ownership
+        if (isForbidden(error)) await recordDenied();
+        throw error;
+      }
     });
   };
 }

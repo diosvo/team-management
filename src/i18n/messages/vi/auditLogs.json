@@ -1,0 +1,68 @@
+{
+  "dashboardHint": "Đăng nhập, đặt lại mật khẩu và phiên đăng nhập được lưu ở trang quản trị Better Auth.",
+  "dashboardLink": "Lịch sử đăng nhập",
+  "error": "Không tải được nhật ký thao tác.",
+  "filters": {
+    "action": "Thao tác",
+    "actor": "Người thực hiện",
+    "date": "Ngày",
+    "status": "Kết quả"
+  },
+  "limited": "Đang hiện {count} mục mới nhất. Thu hẹp khoảng ngày để xem các mục cũ hơn.",
+  "me": "Tui",
+  "metadata": {
+    "description": "Ai đã thay đổi dữ liệu của CLB, vào lúc nào. Lưu trong 1 năm.",
+    "title": "Nhật ký thao tác"
+  },
+  "searchPlaceholder": "Tìm mã bản ghi...",
+  "subjects": {
+    "jersey_order": "Đặt áo",
+    "report_schedule": "Lịch gửi",
+    "session_template": "Mẫu",
+    "test_note": "Ghi chú",
+    "test_result": "Kết quả",
+    "test_type": "Bài kiểm tra"
+  },
+  "system": "Hệ thống",
+  "table": {
+    "action": "Thao tác",
+    "actor": "Người thực hiện",
+    "after": "Sau",
+    "before": "Trước",
+    "changes": "Thay đổi",
+    "changesFor": "{page} · {record}",
+    "empty": "Không có thao tác nào trong khoảng ngày này.",
+    "field": "Trường",
+    "moreChanges": "+{count}",
+    "noChanges": "—",
+    "page": "Trang",
+    "reason": "Lý do: {reason}",
+    "ruleVersion": "Theo nội quy đội ngày {date}",
+    "status": "Kết quả",
+    "target": "Bản ghi",
+    "time": "Thời gian"
+  },
+  "verbs": {
+    "create": "Tạo",
+    "delete": "Xóa",
+    "delivery_status": "Trạng thái gửi",
+    "download": "Tải xuống",
+    "edit": "Sửa",
+    "expire": "Hết hạn",
+    "generate": "Tạo buổi tập",
+    "leave_submit": "Gửi đơn nghỉ",
+    "logo_upload": "Tải logo lên",
+    "password_link": "Gửi liên kết mật khẩu",
+    "personal_update": "Cập nhật thông tin cá nhân",
+    "prune": "Dọn mục cũ",
+    "publish": "Công bố",
+    "role_change": "Đổi vai trò",
+    "run": "Chạy",
+    "save": "Lưu",
+    "sheet_save": "Lưu bảng",
+    "sign_out": "Đăng xuất",
+    "stats_save": "Lưu thống kê trận",
+    "toggle": "Bật/tắt",
+    "view": "Xem"
+  }
+}

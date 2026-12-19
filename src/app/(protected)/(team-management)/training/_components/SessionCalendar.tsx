@@ -71,8 +71,7 @@ function SessionItem({
   const type = enumLabel(te, 'sessionType', session.type);
   const status = enumLabel(te, 'sessionStatus', session.status);
 
-  // The dot's colour is the status, so spell it out for hover and screen
-  // readers. Not a button itself: it holds the venue's map link.
+  // Spell out the status color for hover and screen readers; holds the map link
   return (
     <HStack
       as="article"
@@ -149,10 +148,7 @@ function SessionItem({
   );
 }
 
-/**
- * Week calendar with drag-and-drop rescheduling and the conflict panel on
- * the right. The week is the one `from` falls in.
- */
+/** Week calendar (the week of `from`) with drag-and-drop and the conflict panel. */
 export default function SessionCalendar({
   sessions: allSessions,
   weekStart,

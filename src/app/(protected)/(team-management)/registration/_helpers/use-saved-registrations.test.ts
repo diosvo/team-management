@@ -14,11 +14,7 @@ const newEntry = (overrides = {}) => ({
 });
 const NAME = MOCK_SAVED_REGISTRATION.leagueName;
 
-/**
- * Node 26's own global `localStorage` is gated behind `--localstorage-file`
- * and shadows jsdom's implementation, so neither is usable as-is here.
- * A minimal in-memory stand-in is enough for what this hook needs.
- */
+/** In-memory `localStorage`: Node 26's global shadows jsdom's. */
 const createMemoryStorage = (): Storage => {
   let store = new Map<string, string>();
 

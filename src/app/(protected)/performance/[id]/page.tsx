@@ -34,11 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('title'), description: t('description') };
 }
 
-/*
- * The shell renders immediately; each section streams in with a matching
- * skeleton. The player lookup is request-cached, so the header and body share
- * one query.
- */
+/* The shell renders first; sections stream with skeletons and share one cached player query. */
 export default async function PerformancePage({
   params,
   searchParams,

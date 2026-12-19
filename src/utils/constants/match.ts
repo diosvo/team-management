@@ -1,7 +1,8 @@
+import type { Selection } from '@/types/common';
+
 import { ALL } from './app';
 
 import { MatchStatus, MatchType } from '../enum';
-import type { Selection } from '../type';
 
 export const GAME_TYPE_SELECTION: Selection<string> = [
   {
@@ -61,11 +62,7 @@ export const MATCH_STATUS_SELECTION: Selection<string> = [
 ];
 export const MATCH_STATUS_VALUES = [ALL.value, ...SELECTABLE_MATCH_STATUS];
 
-/**
- * Box-score columns recorded per player per match, in display order.
- * `label`/`short` are the English fallback; UI text comes from
- * `matches.boxScore.stats.<key>.{label,short}`.
- */
+/** Box-score columns, in display order; UI text from `matches.boxScore.stats.<key>`. */
 export const MATCH_STAT_FIELDS = [
   { key: 'points_scored', label: 'Points', short: 'PTS', max: 200 },
   { key: 'rebounds', label: 'Rebounds', short: 'REB', max: 100 },

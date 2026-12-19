@@ -25,8 +25,7 @@ vi.mock('@/hooks/use-permissions', () => ({ default: vi.fn() }));
 
 vi.mock('@/components/ui/toaster', () => createToasterMock());
 
-// Stub TextEditor: the Tiptap editor is tested in isolation. Capture its props
-// so tests can inspect them and invoke onSave.
+// Stub TextEditor and capture its props, to inspect them and call onSave
 type EditorProps = ComponentProps<typeof TextEditor>;
 
 const editorSpy = {} as EditorProps;
@@ -64,8 +63,7 @@ describe('RuleEditor', () => {
     test('passes the page title as the editor header', async () => {
       await setup();
 
-      // PageTitle embeds an SVG image inside the heading, so the accessible
-      // name becomes "Team RuleSquiggle". Match with a leading-text regex.
+      // The heading's SVG joins the name ("Team RuleSquiggle"): match the start
       expect(
         screen.getByRole('heading', { name: /^team rule/i }),
       ).toBeInTheDocument();

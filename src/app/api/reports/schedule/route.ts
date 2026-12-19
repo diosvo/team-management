@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 
-import { ApiGuard, ReportTrigger } from '@/utils/enum';
+import { ApiGuard, AuditVerb, ReportTrigger, Resource } from '@/utils/enum';
 
 import { apiRoute } from '@/lib/api-route';
+import { recordSystemAudit } from '@/lib/audit';
 import { getServiceSession } from '@/lib/report';
 import { executeSchedule } from '@/lib/report-schedule';
 import { requestOrigin } from '@/lib/request';
@@ -12,9 +13,8 @@ import { selectDueSchedulesForUpdate } from '@/db/report';
 export const maxDuration = 60; // in seconds (Vercel Hobby plan ceiling)
 
 /**
- * Wall-clock budget for one tick, with headroom under `maxDuration` so a run
- * started just inside the budget still finishes writing before the function
- * is killed. Anything left over is still overdue on the next daily tick.
+ * Wall-clock budget per tick, under `maxDuration`.
+ * - Leftover schedules run next tick.
  */
 const TICK_BUDGET_MS = 40_000;
 
@@ -22,11 +22,9 @@ const TICK_BUDGET_MS = 40_000;
 const CLAIM_SIZE = 20;
 
 /**
- * Daily tick (08:00 ICT): claim schedules whose precomputed `next_run_at` has
- * passed and run each sequentially (puppeteer is memory-hungry) through
- * `executeSchedule` — the same path "Run now" uses. Each occurrence is guarded
- * by the unique run index, so overlapping or replayed invocations can never
- * double-send. Most days nothing is due: schedules only fall on the 1st.
+ * Daily 08:00 ICT tick:
+ * - Claims schedules past `next_run_at`.
+ * - Runs them in turn; the run index prevents duplicate sends.
  */
 export const GET = apiRoute(ApiGuard.CRON, async (req) => {
   const request = requestOrigin(req.headers);
@@ -55,20 +53,25 @@ export const GET = apiRoute(ApiGuard.CRON, async (req) => {
   for (const schedule of due) {
     if (Date.now() - started >= TICK_BUDGET_MS) break;
 
-    // `scheduled_for` is the planned occurrence, never `now()`: retries and
-    // late ticks must produce identical report content and idempotency keys.
-    results.push(
-      await executeSchedule({
-        schedule,
-        scheduled_for: schedule.next_run_at,
-        trigger: ReportTrigger.SCHEDULED,
-        ...request,
-        cookies: session.cookies,
-        // The dashboard renders under the service account's team; schedules of
-        // any other team fail instead of receiving this team's data.
-        session_team_id: session.team_id,
-      }),
-    );
+    // Use the planned occurrence for stable retries and idempotency.
+    const result = await executeSchedule({
+      schedule,
+      scheduled_for: schedule.next_run_at,
+      trigger: ReportTrigger.SCHEDULED,
+      ...request,
+      cookies: session.cookies,
+      // Other teams' schedules fail to prevent cross-team data access.
+      session_team_id: session.team_id,
+    });
+    results.push(result);
+
+    await recordSystemAudit({
+      team_id: schedule.team_id,
+      resource: Resource.REPORTS,
+      action: AuditVerb.RUN,
+      target_id: schedule.schedule_id,
+      changes: { outcome: [null, result.outcome] },
+    });
   }
 
   return NextResponse.json({ processed: results.length, results });

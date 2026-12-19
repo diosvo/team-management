@@ -1,9 +1,9 @@
 ---
 title: Luồng xử lý
-description: 'Các luồng request theo từng bước: chuyển trang, server action và quy trình báo cáo.'
+description: 'Các luồng request theo từng bước: chuyển trang, server action, ghi audit log và quy trình báo cáo.'
 ---
 
-- Bốn luồng dưới đây gần như gói gọn mọi request.
+- Các luồng dưới đây gần như gói gọn mọi request.
 - Đăng nhập, tạo tài khoản và đặt lại mật khẩu xem ở
   [Đăng nhập & tài khoản](/docs/vi/user-flows/authentication).
 
@@ -70,6 +70,45 @@ sequenceDiagram
     end
 `}
 />
+
+## Ghi audit log
+
+Mỗi lần ghi dữ liệu đều lưu lại ai đã làm gì, sau khi thay đổi thành công.
+
+<Mermaid
+  chart={`
+sequenceDiagram
+    autonumber
+    participant SA as withResource(resource)(actions, fn)
+    participant A as audited() · recordAudit()
+    participant J as Cron · webhook
+    participant DB as PostgreSQL
+    SA->>SA: canAll(actions), then the rate limit
+    alt denied write
+        SA->>A: { resource, action: actions, status: forbidden }
+    else over the limit
+        SA->>A: { resource, action: actions, status: rate_limited }
+    else allowed
+        SA->>A: audited(user, { resource, table, id, values }, write)
+        A->>DB: snapshot(table, id) – row before an edit or delete
+        A->>DB: write()
+        A->>A: verb – no id: create · values: edit · else: delete
+        A->>A: toChanges(before, values) – drops secrets and timestamps
+    end
+    J->>A: recordSystemAudit({ resource, action })
+    A->>DB: insert audit_log – action = resource.action, actor, request_id
+`}
+/>
+
+- `action` là một `Action` (`create` / `edit` / `delete`) hoặc một `AuditVerb`
+  (`toggle`, `run`, `publish`…), lưu dạng `resource.action`: `matches.delete`.
+- `resource` là một trang `Resource` hoặc một `AuditSubject` thuộc trang đó
+  (`test_result`, `report_schedule`…), nên trang **Audit Logs** nhóm theo trang.
+- Lần bị từ chối ghi lại mọi action cần có: `matches.edit+delete`. Lần xem bị
+  từ chối thì không ghi.
+- Ghi dữ liệu lỗi thì không có dòng audit; ghi audit lỗi chỉ log ra, không
+  ném lỗi.
+- Dòng audit được giữ 1 năm: `GET /api/audit-logs/retention` chạy lúc 03:00 UTC.
 
 ## Báo cáo theo lịch
 

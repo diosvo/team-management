@@ -29,8 +29,7 @@ vi.mock('@/components/user/PlayerSelection', () => ({
   ),
 }));
 
-// The note editor is TipTap with its own tests; stand in with a plain
-// textarea that speaks the same `value`/`onChange` contract.
+// Stand in for the TipTap note editor with a textarea
 vi.mock('@/components/editor/RichTextInput', () => ({
   default: ({
     value,
@@ -167,9 +166,7 @@ describe('UpsertAsset', () => {
 
     const name = await screen.findByPlaceholderText('Ball #');
     await user.type(name, 'New Ball');
-    // The note field has no default value, so it must be touched once to
-    // satisfy the schema (a real editor fires this on mount; the test double
-    // doesn't).
+    // Touch the note once: the real editor does it on mount
     await user.type(screen.getByLabelText('Note editor'), 'note');
 
     const submit = await screen.findByRole('button', { name: /^add$/i });

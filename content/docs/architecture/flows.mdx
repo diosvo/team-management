@@ -1,9 +1,9 @@
 ---
 title: Flows
-description: 'Numbered request flows: page navigation, server actions and the report pipeline.'
+description: 'Numbered request flows: page navigation, server actions, audit writes and the report pipeline.'
 ---
 
-- Four flows cover almost every request.
+- These flows cover almost every request.
 - Sign-in, provisioning and password reset:
   [Authentication](/docs/user-flows/authentication).
 
@@ -70,6 +70,45 @@ sequenceDiagram
     end
 `}
 />
+
+## Audit writes
+
+Every write records who did what, after the change succeeds.
+
+<Mermaid
+  chart={`
+sequenceDiagram
+    autonumber
+    participant SA as withResource(resource)(actions, fn)
+    participant A as audited() · recordAudit()
+    participant J as Cron · webhook
+    participant DB as PostgreSQL
+    SA->>SA: canAll(actions), then the rate limit
+    alt denied write
+        SA->>A: { resource, action: actions, status: forbidden }
+    else over the limit
+        SA->>A: { resource, action: actions, status: rate_limited }
+    else allowed
+        SA->>A: audited(user, { resource, table, id, values }, write)
+        A->>DB: snapshot(table, id) – row before an edit or delete
+        A->>DB: write()
+        A->>A: verb – no id: create · values: edit · else: delete
+        A->>A: toChanges(before, values) – drops secrets and timestamps
+    end
+    J->>A: recordSystemAudit({ resource, action })
+    A->>DB: insert audit_log – action = resource.action, actor, request_id
+`}
+/>
+
+- `action` is an `Action` (`create` / `edit` / `delete`) or an `AuditVerb`
+  (`toggle`, `run`, `publish`…), stored as `resource.action`:
+  `matches.delete`.
+- `resource` is a `Resource` page or an `AuditSubject` part of one
+  (`test_result`, `report_schedule`…), so Audit Logs groups by page.
+- A denied attempt joins every action it needed: `matches.edit+delete`.
+  Denied reads are not recorded.
+- A failed write records nothing; a failed insert is logged, never thrown.
+- Rows are kept 1 year: `GET /api/audit-logs/retention` runs at 03:00 UTC.
 
 ## Scheduled report
 

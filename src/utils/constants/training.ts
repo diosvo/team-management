@@ -1,7 +1,8 @@
+import type { Selection } from '@/types/common';
+
 import { ALL } from './app';
 
 import { SessionStatus, SessionType } from '../enum';
-import type { Selection } from '../type';
 
 export const SELECTABLE_SESSION_STATUS = [
   SessionStatus.DRAFT,

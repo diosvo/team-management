@@ -160,10 +160,7 @@ describe('Test Type Actions', () => {
 
     test('inserts new test type when not found and revalidates cache', async () => {
       vi.mocked(selectTestTypeById).mockResolvedValue(undefined);
-      vi.mocked(insertTestType).mockResolvedValue({
-        ...mockResult,
-        command: 'INSERT',
-      });
+      vi.mocked(insertTestType).mockResolvedValue([{ type_id: 'new-id' }]);
 
       const result = await upsertTestType('', typeData);
 
@@ -181,10 +178,7 @@ describe('Test Type Actions', () => {
 
     test('maps a lower-is-better direction and keeps a set target', async () => {
       vi.mocked(selectTestTypeById).mockResolvedValue(undefined);
-      vi.mocked(insertTestType).mockResolvedValue({
-        ...mockResult,
-        command: 'INSERT',
-      });
+      vi.mocked(insertTestType).mockResolvedValue([{ type_id: 'new-id' }]);
 
       await upsertTestType('', {
         ...typeData,

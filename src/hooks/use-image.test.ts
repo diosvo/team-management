@@ -16,11 +16,7 @@ vi.mock('@/actions/team', () => ({
   getLogo: vi.fn(),
 }));
 
-/**
- * Each render gets an isolated SWR cache so cached avatars never leak between
- * tests. `useSWRImmutable` is keyed on `['user-avatar', image]`, so a fresh
- * provider guarantees every test starts from a cold fetch.
- */
+/** A fresh SWR cache per render, so every test starts cold. */
 const wrapper = ({ children }: PropsWithChildren) =>
   createElement(SWRConfig, { value: { provider: () => new Map() }, children });
 

@@ -16,18 +16,13 @@ import {
 
 import { RolePositionSelection, RoleSelection } from './RolePositionSelection';
 
-// Unmount before the global rAF mock drops pending frames: zag clears a closed
-// layer two frames later, and a stale one swallows every later outside interaction.
+// Unmount first: a stale zag layer swallows later outside interactions
 afterEach(async () => {
   cleanup();
   await new Promise((resolve) => setTimeout(resolve, 10));
 });
 
-/**
- * Move focus outside the open dropdown. Zag attaches its outside listeners a
- * frame after opening and defers the focus check by another, so wait one out
- * and then run frames inline to fire `onInteractOutside`.
- */
+/** Moves focus outside the open dropdown and runs zag's deferred frames. */
 const focusOutside = async () => {
   await act(
     () => new Promise((resolve) => requestAnimationFrame(() => resolve(null))),
@@ -51,10 +46,7 @@ const focusOutside = async () => {
 };
 
 // ---------------------------------------------------------------------------
-// RoleSelection
-//
-// Note: Always used inside a Field wrapper (e.g.RolePositionSelection),
-// which provides the label context required for full accessibility compliance.
+// RoleSelection (always inside a Field, which provides the label)
 // ---------------------------------------------------------------------------
 
 describe('RoleSelection', () => {

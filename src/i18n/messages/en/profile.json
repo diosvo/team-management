@@ -40,6 +40,8 @@
     "number": "Number",
     "position": "Position",
     "role": "Role",
+    "roleReason": "Reason for the role change",
+    "roleReasonHelper": "Kept in the audit log.",
     "shirtSize": "Shirt Size",
     "shortForm": "Short Type",
     "shortSize": "Short Size",

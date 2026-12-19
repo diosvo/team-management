@@ -2,7 +2,10 @@
 
 import { getTranslations } from 'next-intl/server';
 
+import { Resource } from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
+
+import { audited } from '@/lib/audit';
 
 import {
   deleteAsset,
@@ -11,12 +14,19 @@ import {
   updateAsset,
 } from '@/db/asset';
 import { getDbErrorMessage } from '@/db/pg-error';
+import { AssetTable } from '@/drizzle/schema';
 import type { UpsertAssetSchemaValues } from '@/schemas/asset';
 
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
-const assets = withResource('assets');
+const assets = withResource(Resource.ASSETS);
+
+const AUDIT = {
+  resource: Resource.ASSETS,
+  table: AssetTable,
+  column: AssetTable.asset_id,
+};
 
 export const getAssets = withAuth(
   async ({ team_id }) => await selectAssets(team_id),
@@ -33,11 +43,9 @@ export const upsertAsset = assets(
     const newData = { ...asset, team_id: user.team_id };
 
     try {
-      if (asset_id) {
-        await updateAsset(asset_id, newData);
-      } else {
-        await insertAsset(newData);
-      }
+      await audited(user, { ...AUDIT, id: asset_id, values: newData }, () =>
+        asset_id ? updateAsset(asset_id, newData) : insertAsset(newData),
+      );
 
       revalidate.assets();
 
@@ -51,10 +59,12 @@ export const upsertAsset = assets(
 
 export const removeAsset = assets(
   ['delete'],
-  async function remove(_, asset_id: string) {
+  async function remove(user, asset_id: string) {
     const t = await getTranslations('actions.asset');
     try {
-      await deleteAsset(asset_id);
+      await audited(user, { ...AUDIT, id: asset_id }, () =>
+        deleteAsset(asset_id),
+      );
 
       revalidate.assets();
 

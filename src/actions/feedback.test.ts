@@ -80,8 +80,7 @@ describe('submitFeedback', () => {
   });
 
   test('translates the message when the schema reports a validation key', async () => {
-    // Every real failure here localizes to a final string already, so a
-    // spy is the only way to exercise this (defensive) translation-key path.
+    // Spy: no real failure reaches this translation-key fallback
     const safeParseSpy = vi
       .spyOn(SubmitFeedbackSchema, 'safeParse')
       .mockReturnValue({

@@ -2,8 +2,7 @@ import type { MatchResult } from '@/utils/enum';
 
 import type { Match, Team } from '@/drizzle/schema';
 
-// The `home_team` / `away_team` columns hold team ids; the query layer
-// replaces them with the joined team rows.
+// Team ids, replaced by joined team rows in the query layer
 export interface MatchWithTeams extends Omit<Match, 'home_team' | 'away_team'> {
   home_team: Pick<Team, 'name' | 'team_id'>;
   away_team: Pick<Team, 'name' | 'team_id'>;

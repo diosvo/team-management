@@ -27,9 +27,7 @@ import {
 /** Roles that always receive scheduled reports and are not user-selectable. */
 const DEFAULT_REPORT_ROLES = [UserRole.COACH, UserRole.SUPER_ADMIN];
 
-/**
- * @description Team members a user can pick as report recipients.
- */
+/** Members a user can pick as report recipients. */
 export async function selectReportRecipients(team_id: string) {
   try {
     return await db.query.UserTable.findMany({
@@ -47,7 +45,7 @@ export async function selectReportRecipients(team_id: string) {
 }
 
 /**
- * @description Emails that always receive a report.
+ * Emails that always receive a report.
  * @default Coach, Super Admin and team captain
  */
 export async function selectDefaultRecipientEmails(
@@ -78,9 +76,7 @@ export async function selectDefaultRecipientEmails(
 /*                              Report schedules                              */
 /* -------------------------------------------------------------------------- */
 
-/**
- * @description All report schedules for a team, newest first.
- */
+/** A team's report schedules, newest first. */
 export async function selectReportSchedules(team_id: string) {
   try {
     return await db.query.ReportScheduleTable.findMany({
@@ -93,10 +89,9 @@ export async function selectReportSchedules(team_id: string) {
 }
 
 /**
- * @description Claim schedules that are due (enabled, `next_run_at` in the
- * past), oldest first. `FOR UPDATE SKIP LOCKED` keeps overlapping cron
- * invocations from grabbing the same rows; the unique run occurrence index is
- * the second line of defense.
+ * Claims due schedules, oldest first.
+ * - `FOR UPDATE SKIP LOCKED` keeps overlapping ticks apart.
+ * - The unique run index is the backup.
  */
 export async function selectDueSchedulesForUpdate(limit: number) {
   try {
@@ -119,8 +114,7 @@ export async function selectDueSchedulesForUpdate(limit: number) {
   }
 }
 
-// Schedule accessors are team-scoped so tenancy is enforced once, here, and
-// no caller can reach another team's schedule by guessing an id.
+// Team-scoped: no caller reaches another team's schedule by id
 
 export async function selectReportSchedule(
   team_id: string,
@@ -168,16 +162,20 @@ export async function deleteReportSchedules(
         eq(ReportScheduleTable.team_id, team_id),
         inArray(ReportScheduleTable.schedule_id, schedule_ids),
       ),
-    );
+    )
+    .returning({
+      schedule_id: ReportScheduleTable.schedule_id,
+      interval: ReportScheduleTable.interval,
+      recipients: ReportScheduleTable.recipients,
+      enabled: ReportScheduleTable.enabled,
+    });
 }
 
 /* -------------------------------------------------------------------------- */
 /*                               Report history                               */
 /* -------------------------------------------------------------------------- */
 
-/**
- * @description Generated reports for a team, newest first.
- */
+/** A team's generated reports, newest first. */
 export async function selectReportHistory(team_id: string) {
   try {
     return await db.query.ReportHistoryTable.findMany({
@@ -213,11 +211,9 @@ export async function updateReportHistory(
 }
 
 /**
- * @description Take over a run of the same occurrence that was left `pending`
- * since before `stale_before` — its invocation died (timeout, OOM) before it
- * could close the run, which would otherwise wedge the schedule forever. The
- * conditional update makes the takeover atomic, so overlapping ticks can never
- * both reclaim it. Returns nothing when the run is live or already closed.
+ * Takes over a run left `pending` since before `stale_before` (its tick died).
+ * - Atomic: overlapping ticks can't both reclaim it.
+ * - Returns nothing when live or closed.
  */
 export async function updateStaleReportRun(
   schedule_id: string,
@@ -242,11 +238,7 @@ export async function updateStaleReportRun(
   return run as typeof run | undefined;
 }
 
-/**
- * @description Close a report run and advance its schedule atomically, so a
- * crash between the two writes can never leave a sent report with a stale
- * `next_run_at` (which would double-send on the next tick).
- */
+/** Closes a run and advances its schedule atomically, so it can't double-send. */
 export async function updateCompletedReportRun(
   report_id: string,
   report: Partial<InsertReportHistory>,
@@ -265,10 +257,7 @@ export async function updateCompletedReportRun(
   });
 }
 
-/**
- * @description Stamp the delivery status reported by the Resend webhook onto
- * the run that sent the email.
- */
+/** Stores the Resend webhook's delivery status on the run. */
 export async function updateDeliveryStatus(
   resend_email_id: string,
   delivery_status: EmailStatus,
@@ -276,13 +265,14 @@ export async function updateDeliveryStatus(
   return await db
     .update(ReportHistoryTable)
     .set({ delivery_status })
-    .where(eq(ReportHistoryTable.resend_email_id, resend_email_id));
+    .where(eq(ReportHistoryTable.resend_email_id, resend_email_id))
+    .returning({
+      report_id: ReportHistoryTable.report_id,
+      team_id: ReportHistoryTable.team_id,
+    });
 }
 
-/**
- * @description Stored reports whose file is past its expiry and not yet
- * cleaned up — targeted by the retention job.
- */
+/** Stored reports past expiry, for the retention job. */
 export async function selectExpiredReports(now: Date) {
   try {
     return await db.query.ReportHistoryTable.findMany({
@@ -298,9 +288,7 @@ export async function selectExpiredReports(now: Date) {
   }
 }
 
-/**
- * @description Mark reports expired and drop their file references.
- */
+/** Marks reports expired and drops their files. */
 export async function updateExpiredReports(report_ids: Array<string>) {
   return await db
     .update(ReportHistoryTable)

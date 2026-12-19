@@ -24,7 +24,10 @@ export async function selectTestTypeById(type_id: string) {
 }
 
 export async function insertTestType(data: InsertTestType) {
-  return await db.insert(TestTypeTable).values(data);
+  return await db
+    .insert(TestTypeTable)
+    .values(data)
+    .returning({ type_id: TestTypeTable.type_id });
 }
 
 export async function updateTestType(

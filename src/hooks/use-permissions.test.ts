@@ -16,12 +16,7 @@ vi.mock('@/lib/auth-client', () => ({
   },
 }));
 
-/**
- * `usePermissions` reads from `useSessionContext`, so exercise it through a
- * real `SessionProvider`. The provider derives its value from the mocked
- * `authClient.useSession()`, so each test still controls the session by
- * mocking that hook.
- */
+/** Runs through a real `SessionProvider`; tests mock `authClient.useSession()`. */
 const wrapper = ({ children }: PropsWithChildren) =>
   createElement(SessionProvider, { initialUser: null, children });
 

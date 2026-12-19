@@ -2,7 +2,7 @@ import { renderToString } from 'react-dom/server';
 import { head } from 'es-toolkit';
 import { nth } from 'es-toolkit/compat';
 
-import type { Resource } from '@/utils/permissions';
+import type { Resource } from '@/utils/enum';
 
 import usePermissions from '@/hooks/use-permissions';
 import type { Locale } from '@/i18n/config';
@@ -239,11 +239,12 @@ describe('GlobalSearch', () => {
       expect(screen.getByText('Search “admin” within…')).toBeInTheDocument();
       expect(options()).toEqual([
         'AccountsInvite members and manage how they sign in.Administration',
+        "Audit LogsWho changed what in the club's data, and when. Kept for 1 year.Administration",
         'AccountsAdministration',
+        'Audit LogsAdministration',
         'RosterTeam',
         'AttendanceTeam',
         'Tournament RegistrationTeam',
-        'Training SessionsTraining & Games',
       ]);
       expect(highlighted()).toBe(options()[0]);
     });
@@ -253,8 +254,8 @@ describe('GlobalSearch', () => {
       const input = await open(view);
 
       await view.user.type(input, 'admin');
-      await view.user.keyboard('{ArrowDown}');
-      expect(highlighted()).toBe(options()[1]);
+      await view.user.keyboard('{ArrowDown}{ArrowDown}');
+      expect(highlighted()).toBe(options()[2]);
 
       await view.user.keyboard('{Enter}');
       expect(mockPush).toHaveBeenCalledWith('/accounts?q=admin');

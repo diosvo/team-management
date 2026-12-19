@@ -4,9 +4,16 @@ import { getTranslations } from 'next-intl/server';
 import { countBy, head } from 'es-toolkit';
 
 import { toIsoDay } from '@/utils/datetime';
-import { RepeatUnit, SessionStatus } from '@/utils/enum';
+import {
+  AuditSubject,
+  AuditVerb,
+  RepeatUnit,
+  Resource,
+  SessionStatus,
+} from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
 
+import { audited, recordAudit, toChanges } from '@/lib/audit';
 import {
   type Conflict,
   detectConflicts,
@@ -32,6 +39,7 @@ import {
 import { updateSession } from '@/db/training-session';
 import { selectTeamHeadCoach } from '@/db/user';
 import type { SessionTemplate } from '@/drizzle/schema';
+import { SessionTemplateTable } from '@/drizzle/schema';
 import { localizeIssue } from '@/i18n/zod';
 import {
   UpsertTemplateSchema,
@@ -42,7 +50,13 @@ import type { TemplateOccurrence } from '@/types/training-session';
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
-const training = withResource('training');
+const training = withResource(Resource.TRAINING);
+
+const AUDIT = {
+  resource: AuditSubject.SESSION_TEMPLATE,
+  table: SessionTemplateTable,
+  column: SessionTemplateTable.template_id,
+};
 
 const DUPLICATE: Conflict = {
   code: 'duplicate',
@@ -73,8 +87,7 @@ async function planOccurrences(
     selectTeamHeadCoach(team_id),
   ]);
   const generated = new Set(existing);
-  // A session moved to another day keeps its week covered, so a week counts
-  // as generated once it holds a session per picked weekday.
+  // A moved session still covers its week: one session per picked weekday
   const perWeek = countBy(existing, weekOf);
   const isGenerated = (date: string) =>
     generated.has(date) ||
@@ -126,7 +139,7 @@ export const getTemplateImpact = withAuth(
 export const upsertTemplate = training(
   ['create', 'edit'],
   async function upsert(
-    { team_id },
+    user,
     template_id: string,
     values: UpsertTemplateSchemaValues,
     { applyToUpcoming = false }: { applyToUpcoming?: boolean } = {},
@@ -148,10 +161,13 @@ export const upsertTemplate = training(
       );
     }
     const data = parsed.data;
+    const { team_id } = user;
 
     try {
       if (!template_id) {
-        await insertTemplate({ ...data, team_id });
+        await audited(user, { ...AUDIT, id: null, values: data }, () =>
+          insertTemplate({ ...data, team_id }),
+        );
         revalidate.templates();
         return ResponseFactory.success(t('created'));
       }
@@ -160,7 +176,9 @@ export const upsertTemplate = training(
         return ResponseFactory.error(t('notFound'));
       }
 
-      await updateTemplate(template_id, data);
+      await audited(user, { ...AUDIT, id: template_id, values: data }, () =>
+        updateTemplate(template_id, data),
+      );
 
       let applied = 0;
       if (applyToUpcoming) {
@@ -198,10 +216,12 @@ export const upsertTemplate = training(
 
 export const removeTemplate = training(
   ['delete'],
-  async function remove(_, template_id: string) {
+  async function remove(user, template_id: string) {
     const t = await getTranslations('actions.sessionTemplate');
     try {
-      await deleteTemplate(template_id);
+      await audited(user, { ...AUDIT, id: template_id }, () =>
+        deleteTemplate(template_id),
+      );
 
       revalidate.templates();
 
@@ -225,13 +245,13 @@ export const getTemplatePreview = training(
 );
 
 /**
- * "Create next N weeks": inserts the previewed dates as drafts linked to the
- * template. Dates that already have a session from it are skipped, so
- * running it again only fills the gaps.
+ * Inserts the previewed dates as drafts linked to the template.
+ * - Skips dates that already have a session from it.
  */
 export const createSessionsFromTemplate = training(
   ['create'],
-  async function generate({ team_id }, template_id: string, weeks: number) {
+  async function generate(user, template_id: string, weeks: number) {
+    const { team_id } = user;
     const [t, tTraining] = await Promise.all([
       getTranslations('actions.sessionTemplate'),
       getTranslations('actions.training'),
@@ -265,6 +285,13 @@ export const createSessionsFromTemplate = training(
           status: SessionStatus.DRAFT,
         })),
       );
+
+      await recordAudit(user, {
+        resource: AuditSubject.SESSION_TEMPLATE,
+        action: AuditVerb.GENERATE,
+        target_id: template_id,
+        changes: toChanges(null, { dates: planned.map(({ date }) => date) }),
+      });
 
       revalidate.sessions();
 

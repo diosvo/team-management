@@ -20,11 +20,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Tooltip } from '@/components/ui/tooltip';
 import { toggleSelection } from '@/hooks/use-table-state';
 
-/**
- * Hidden until hovered or focused; always visible on touch devices. Hovered
- * rows use a subtle palette, so the action stays slightly stronger to remain
- * readable.
- */
+/** Shown on hover or focus, always on touch; slightly stronger on hovered rows. */
 const ROW_ACTION_CSS = {
   opacity: 0,
   transition: 'opacity 0.15s ease-in-out',
@@ -33,9 +29,7 @@ const ROW_ACTION_CSS = {
   '@media (hover: none)': { opacity: 1 },
 } as const;
 
-/**
- * Shows a spinner while the route is pending; must render inside the `Link`.
- */
+/** Spinner while the route is pending; render inside the `Link`. */
 function RowActionIcon({ icon: Icon }: { icon: LucideIcon }) {
   const { pending } = useLinkStatus();
 
@@ -51,11 +45,7 @@ type RowActionBaseProps = { label: string } & Omit<
   'aria-label'
 >;
 
-/**
- * Shared look of a per-row action: a small ghost icon button with a tooltip,
- * shown on row hover. Swallows the click so the row's own `onRowClick` stays
- * out of it.
- */
+/** Per-row ghost icon button with a tooltip; doesn't trigger `onRowClick`. */
 function RowActionBase({ label, onClick, ...props }: RowActionBaseProps) {
   return (
     <Tooltip content={label}>

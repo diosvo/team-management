@@ -9,11 +9,7 @@ const sameValue = (a: unknown, b: unknown): boolean => {
   return a === b;
 };
 
-/**
- * @description Counts how many filters differ from their defaults, ignoring `page`/`q`.
- *
- * Array-aware and order-insensitive (URL-decoded arrays may arrive reordered).
- */
+/** Counts filters that differ from defaults, ignoring `page`/`q`; order-insensitive arrays. */
 export const countActiveFilters = <T extends Record<string, unknown>>(
   values: T,
   defaults: T,
@@ -30,28 +26,20 @@ const read = <T>(item: T, field: FieldAccessor<T>): unknown =>
 
 interface PredicateConfig<T> {
   /**
-   * Case-insensitive text search. Passes when ANY field includes the query.
-   * Use a key for direct props or an accessor for nested/derived values
-   * (e.g. `(item) => item.location?.name`).
+   * Case-insensitive search; passes when any field includes the query.
+   * - A key, or an accessor like `(item) => item.location?.name`.
    */
   search?: { query: string; fields: Array<FieldAccessor<T>> };
-  /**
-   * Multi-select filters, AND-ed together. Each key maps a URL query value
-   * (selected options) to the matching item property; an empty selection is
-   * ignored, otherwise `item[key]` must be one of the selected values.
-   */
+  /** Multi-select filters, AND-ed; an empty selection is ignored. */
   match?: Partial<Record<keyof T, ReadonlyArray<unknown>>>;
-  /**
-   * Inclusive ISO-day window on a date field. Ignored until both ends are set;
-   * then items without a date are excluded.
-   */
+  /** Inclusive ISO-day window on a date field, once both ends are set; dateless items excluded. */
   within?: { field: FieldAccessor<T>; range: DateRange };
 }
 
 /**
- * @description Replacing the hand-written boolean chains in each table component.
- *
- * Behavior is inferred from the config shape: `search` does case-insensitive OR matching, while `match` does AND-ed `includes` checks keyed by item property.
+ * Filters items by config:
+ * - `search`: case-insensitive OR
+ * - `match`: AND-ed `includes` by property
  */
 export function buildPredicate<T>({
   search,

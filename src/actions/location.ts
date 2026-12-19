@@ -2,7 +2,10 @@
 
 import { getTranslations } from 'next-intl/server';
 
+import { Resource } from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
+
+import { audited } from '@/lib/audit';
 
 import {
   deleteLocation,
@@ -11,29 +14,39 @@ import {
   updateLocation,
 } from '@/db/location';
 import { getDbErrorMessage } from '@/db/pg-error';
+import { LocationTable } from '@/drizzle/schema';
 import type { UpsertLocationSchemaValues } from '@/schemas/location';
 
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
-const locations = withResource('locations');
+const locations = withResource(Resource.LOCATIONS);
+
+const AUDIT = {
+  resource: Resource.LOCATIONS,
+  table: LocationTable,
+  column: LocationTable.location_id,
+};
 
 export const getLocations = withAuth(selectLocations);
 
 export const upsertLocation = locations(
   ['create', 'edit'],
   async function upsert(
-    _,
+    user,
     location_id: string,
     location: UpsertLocationSchemaValues,
   ) {
     const t = await getTranslations('actions.location');
     try {
-      if (location_id) {
-        await updateLocation(location_id, location);
-      } else {
-        await insertLocation(location);
-      }
+      await audited(
+        user,
+        { ...AUDIT, id: location_id, values: location },
+        () =>
+          location_id
+            ? updateLocation(location_id, location)
+            : insertLocation(location),
+      );
 
       revalidate.locations();
 
@@ -47,10 +60,12 @@ export const upsertLocation = locations(
 
 export const removeLocation = locations(
   ['delete'],
-  async function remove(_, location_id: string) {
+  async function remove(user, location_id: string) {
     const t = await getTranslations('actions.location');
     try {
-      await deleteLocation(location_id);
+      await audited(user, { ...AUDIT, id: location_id }, () =>
+        deleteLocation(location_id),
+      );
 
       revalidate.locations();
 

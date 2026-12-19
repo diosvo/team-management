@@ -1,9 +1,6 @@
 import type { StackProps } from '@chakra-ui/react';
 
-/*
- * Toolbar layout shared by `Filters` and `FiltersSkeleton`. Not in a
- * `'use client'` module, so server `loading.tsx` files can import it.
- */
+/* Toolbar layout for `Filters` and `FiltersSkeleton`; server-importable. */
 
 /** Gap between toolbar controls. */
 const GAP = { base: 3, lg: 4 } as const;

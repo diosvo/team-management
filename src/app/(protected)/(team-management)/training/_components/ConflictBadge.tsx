@@ -54,10 +54,7 @@ export function ConflictList({ conflicts }: { conflicts: Array<Conflict> }) {
   );
 }
 
-/**
- * Red / yellow / gray badge for a session's worst conflict; click it for
- * "Why is this conflicting?".
- */
+/** Badge for a session's worst conflict; click for the explanation. */
 export default function ConflictBadge({
   conflicts,
 }: {

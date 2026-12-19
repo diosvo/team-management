@@ -2,14 +2,15 @@
 
 import { forbidden, notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { isEmptyObject, isEqual } from 'es-toolkit';
+import { isEmptyObject, isEqual, pick } from 'es-toolkit';
 
 import { toIsoDay } from '@/utils/datetime';
-import { UserState } from '@/utils/enum';
+import { AuditVerb, Resource, UserState } from '@/utils/enum';
 import { maskId } from '@/utils/formatter';
 import { hasPermissions } from '@/utils/permissions';
 import { ResponseFactory } from '@/utils/response';
 
+import { recordAudit, toChanges } from '@/lib/audit';
 import { ACTION_RATE_LIMIT } from '@/lib/rate-limit';
 import {
   deleteFile,
@@ -37,18 +38,15 @@ import type {
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
-const profile = withResource('profile');
-const registration = withResource('registration');
+const profile = withResource(Resource.PROFILE);
+const registration = withResource(Resource.REGISTRATION);
 
 export const getActivePlayers = withAuth(async ({ team_id }) => {
   if (!team_id) return [];
   return await selectActivePlayers(team_id);
 });
 
-/**
- * Full player rows (dob, phone, citizen id) for the registration export,
- * limited to the selected players and to roles that can file a registration.
- */
+/** Full player rows for the registration export. */
 export const getRegistrationPlayers = registration(
   ['create'],
   async function registrationPlayers({ team_id }, ids: Array<string>) {
@@ -73,16 +71,14 @@ export const getUserProfile = withAuth(async (user, target_id: string) => {
   const targetUser = await selectUserById(target_id);
   if (!targetUser) notFound();
 
-  // Do NOT enable button if:
-  // 1. Current profile is Admin
-  // 2. View only mode
+  // Disabled for:
+  // 1. An admin's own profile
+  // 2. View-only mode
   const isOwnProfile = isEqual(user.id, targetUser.id);
   const viewOnly =
     (isAdmin && isOwnProfile) || ((isPlayer || isCoach) && !isOwnProfile);
 
-  // The full citizen ID goes to the member (to edit it) and to admins and
-  // captains (to reveal it). Everyone else gets it masked here, so the full
-  // number never reaches their browser.
+  // Reveal the full ID only to the member, admins, and captains.
   const { citizen_identification } = targetUser;
   const showCitizenId = isAdmin || isOwnProfile || !!user.is_captain;
 
@@ -102,8 +98,7 @@ export const getAvatar = profile(
   ['view'],
   async function getAvatar(_, image_path: Nullish<string>) {
     if (!image_path) return null;
-    // users/<user_id> only
-    // reject any path traversal attempts
+    // users/<user_id> only; rejects path traversal
     if (
       !image_path.startsWith('users/') ||
       image_path.includes('..') ||
@@ -130,8 +125,7 @@ export const uploadAvatar = profile(
 
     const t = await getTranslations('actions.user');
 
-    // Delete only an avatar currently owned by this user:
-    // - Legacy keys may have random suffixes (for example, `users/1-abc`).
+    // Deletes only this user's avatar; legacy keys may have suffixes (`users/1-abc`)
     if (old_path) {
       const target = await selectUserById(user_id);
       if (!isEqual(old_path, target?.image)) forbidden();
@@ -177,6 +171,13 @@ export const updatePersonalInfo = profile(
 
     try {
       await updateUser(user_id, values);
+      // Log field names only, not personal details
+      await recordAudit(user, {
+        resource: Resource.PROFILE,
+        action: AuditVerb.PERSONAL_UPDATE,
+        target_id: user_id,
+        changes: toChanges(null, { fields: Object.keys(values) }),
+      });
 
       revalidate.user(user_id);
 
@@ -190,7 +191,13 @@ export const updatePersonalInfo = profile(
 
 export const updateTeamInfo = profile(
   ['edit'],
-  async function updateTeam(user, user_id: string, values: EditTeamInfoValues) {
+  async function updateTeam(
+    user,
+    user_id: string,
+    values: EditTeamInfoValues,
+    /** Required when the role changes */
+    reason?: string,
+  ) {
     const { isAdmin } = hasPermissions(user.role);
     // Non-admins may only edit themselves and never change their own role
     if (
@@ -231,18 +238,20 @@ export const updateTeamInfo = profile(
       const previous = hasPermissions(target.role);
       const switching = !isEqual(target.role, userData.role);
 
-      // `join_date` belongs to the open membership stint, so it is corrected
-      // there instead of on the user row.
+      const why = reason?.trim() || null;
+      if (switching && !why) {
+        return ResponseFactory.error(t('roleReasonRequired'));
+      }
+
+      // Update `join_date` on the open membership stint, not the user row.
       const { join_date, ...userColumns } = userData;
 
-      // Going inactive closes the open stint today; coming back opens a new
-      // one, so the team history keeps every period the member played.
+      // Going inactive closes the stint; returning starts a new one.
       const today = toIsoDay(new Date());
       const leaving =
         !isEqual(target.state, UserState.INACTIVE) &&
         isEqual(userData.state, UserState.INACTIVE);
-      // `join_date` is only set while a stint is open; older inactive rows may
-      // still have one, and those just carry on.
+      // Older inactive rows may already have a join date.
       const returning =
         isEqual(target.state, UserState.INACTIVE) &&
         !isEqual(userData.state, UserState.INACTIVE) &&
@@ -265,6 +274,29 @@ export const updateTeamInfo = profile(
           player: switching && previous.isPlayer,
           coach: switching && previous.isCoach,
         },
+      });
+
+      // Keep only the target role's fields
+      const details = (row: object, values: object) =>
+        pick(row as Record<string, unknown>, Object.keys(values));
+      await recordAudit(user, {
+        ...(switching
+          ? { resource: Resource.ACCOUNTS, action: AuditVerb.ROLE_CHANGE }
+          : { resource: Resource.PROFILE, action: AuditVerb.TEAM_UPDATE }),
+        target_id: user_id,
+        reason: switching ? why : null,
+        changes: toChanges(
+          {
+            ...details(target, userData),
+            ...details({ ...target.player }, isPlayer ? playerData : {}),
+            ...details({ ...target.coach }, isCoach ? coachData : {}),
+          },
+          {
+            ...userData,
+            ...(isPlayer && playerData),
+            ...(isCoach && coachData),
+          },
+        ),
       });
 
       revalidate.user(user_id);

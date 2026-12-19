@@ -5,8 +5,8 @@ import { DocumentTable } from '@/drizzle/schema/document';
 import {
   mockDeleteFailure,
   mockDeleteSuccess,
-  mockInsertFailure,
-  mockInsertSuccess,
+  mockInsertReturningFailure,
+  mockInsertReturningSuccess,
   mockUpdateFailure,
   mockUpdateSuccess,
 } from '@/test/db-operations';
@@ -103,7 +103,7 @@ describe('selectDocuments', () => {
 
 describe('insertDocument', () => {
   test('inserts the document', async () => {
-    const mockValues = mockInsertSuccess({
+    const { mockValues } = mockInsertReturningSuccess({
       document_id: MOCK_DOCUMENT.document_id,
     });
 
@@ -115,7 +115,7 @@ describe('insertDocument', () => {
   });
 
   test('throws when the insert fails', async () => {
-    mockInsertFailure('Insert failed');
+    mockInsertReturningFailure('Insert failed');
 
     await expect(insertDocument(MOCK_DOCUMENT)).rejects.toThrow(
       'Insert failed',

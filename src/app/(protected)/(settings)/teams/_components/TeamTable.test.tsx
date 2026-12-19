@@ -66,8 +66,7 @@ describe('TeamTable', () => {
 
     const result = renderWithUI(<TeamTable teams={teams} />);
 
-    // The avatar in each row settles its load state asynchronously; flush it
-    // here so those updates land inside act(...).
+    // Flush the avatars' async load inside act(...)
     await waitForStable();
 
     return result;

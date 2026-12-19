@@ -426,12 +426,11 @@ const PostgresErrorHandlers: Record<
   }),
 };
 
-/**
- * @description Whether an error is a Postgres unique violation, optionally on
- * a specific constraint. Used as an idempotency signal (e.g. a report run that
- * was already executed for the same occurrence).
- */
-export function isUniqueViolation(error: unknown, constraint?: string): boolean {
+/** Whether an error is a unique violation, optionally on `constraint`; an idempotency signal. */
+export function isUniqueViolation(
+  error: unknown,
+  constraint?: string,
+): boolean {
   if (
     !(error instanceof DrizzleQueryError) ||
     !(error.cause instanceof DatabaseError) ||
@@ -443,10 +442,10 @@ export function isUniqueViolation(error: unknown, constraint?: string): boolean 
 }
 
 /**
- * @description Extracts a user-friendly message and constraint from a Drizzle ORM error.
+ * Extracts a readable message and constraint from a Drizzle error.
  *
- * @param error The error object from Drizzle.
- * @returns An object with the main error message and constraint name (if applicable).
+ * @param error The error from Drizzle.
+ * @returns The message and constraint name, if any.
  */
 export function getDbErrorMessage(error: unknown): ErrorHandler {
   if (

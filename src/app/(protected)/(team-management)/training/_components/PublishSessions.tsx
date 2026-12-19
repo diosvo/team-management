@@ -28,10 +28,7 @@ type PublishSessionsProps = {
   onPublished?: () => void;
 };
 
-/**
- * Publishes drafts. Sessions with a blocking conflict need an override
- * reason ("publish anyway"); the reason is kept on the session.
- */
+/** Publishes drafts; a blocking conflict needs an override reason, kept on the session. */
 export const PublishSessions = createOverlay<PublishSessionsProps>(
   ({ sessions, onPublished, ...rest }) => {
     const t = useTranslations('training.publish');

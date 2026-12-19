@@ -37,6 +37,7 @@ sequenceDiagram
 | Data      | `src/db/<entity>.ts`      | Drizzle queries only; no auth, no i18n                                                                                                  |
 
 - `team_id` always comes from the session; ids from the URL are checked against it.
+- Writes are audited ([`lib/audit.ts`](src/lib/audit.ts)): wrap the db call in `audited(user, { resource, table, column, id, values }, write)`, or call `recordAudit` for bulk and custom actions. Cron routes and webhooks call `recordSystemAudit`. Account removal and role changes require a `reason`; attendance rows keep the team rule version (`rule_version`). Denied and rate-limited writes are recorded by `withResource`. Rows are kept 1 year (`/api/audit-logs/retention`); sign-in events stay in the Better Auth dashboard.
 - Map DB errors with `getDbErrorMessage` (constraint names for friendly messages).
 - Tests sit next to each file (`*.test.ts(x)`).
 

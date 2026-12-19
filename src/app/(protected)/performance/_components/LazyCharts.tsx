@@ -4,10 +4,7 @@ import dynamic from 'next/dynamic';
 
 import { ChartSkeleton } from './PerformanceSkeleton';
 
-/**
- * Lazy-load charts to keep the route light.
- * Skeletons prevent layout jumps while chunks load.
- */
+/** Lazy-loaded charts, with skeletons against layout jumps. */
 const loading = () => <ChartSkeleton />;
 
 export const AttendanceTrendChart = dynamic(

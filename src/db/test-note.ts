@@ -3,6 +3,16 @@ import { and, eq } from 'drizzle-orm';
 import db from '@/drizzle';
 import { type InsertTestNote, TestNoteTable } from '@/drizzle/schema';
 
+/** Columns the audit log diffs. */
+const NOTE_COLUMNS = {
+  note_id: true,
+  player_id: true,
+  author_id: true,
+  content: true,
+  type_id: true,
+  goal: true,
+} as const;
+
 export async function insertTestNote(note: InsertTestNote) {
   return await db.insert(TestNoteTable).values(note);
 }
@@ -10,7 +20,7 @@ export async function insertTestNote(note: InsertTestNote) {
 /** The note a player already has for a test type: one per focus area. */
 export async function selectTypeNote(player_id: string, type_id: string) {
   return await db.query.TestNoteTable.findFirst({
-    columns: { note_id: true },
+    columns: NOTE_COLUMNS,
     where: and(
       eq(TestNoteTable.player_id, player_id),
       eq(TestNoteTable.type_id, type_id),
@@ -37,7 +47,7 @@ export async function updateTestNote(
 
 export async function selectTestNote(note_id: string) {
   return await db.query.TestNoteTable.findFirst({
-    columns: { note_id: true, player_id: true },
+    columns: NOTE_COLUMNS,
     where: eq(TestNoteTable.note_id, note_id),
   });
 }

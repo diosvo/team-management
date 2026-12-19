@@ -49,8 +49,7 @@ describe('PersonalInfo', () => {
       <PersonalInfo user={profile} viewOnly={viewOnly} />,
     );
 
-    // The form's initial validation resolves asynchronously; flush it here so
-    // that state update lands inside act(...).
+    // Flush initial validation inside act(...)
     await waitForStable();
 
     return result;

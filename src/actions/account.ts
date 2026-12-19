@@ -5,10 +5,17 @@ import { getTranslations } from 'next-intl/server';
 
 import { ESTABLISHED_DATE } from '@/utils/constants';
 import { isPlaceholderEmail, placeholderEmail } from '@/utils/email';
-import type { CoachPosition, PlayerPosition } from '@/utils/enum';
+import {
+  Action,
+  AuditVerb,
+  type CoachPosition,
+  type PlayerPosition,
+  Resource,
+} from '@/utils/enum';
 import { hasPermissions } from '@/utils/permissions';
 import { ResponseFactory } from '@/utils/response';
 
+import { recordAudit, toChanges } from '@/lib/audit';
 import auth from '@/lib/auth';
 import { sendPasswordSetup } from '@/lib/password-setup';
 import { ACTION_RATE_LIMIT } from '@/lib/rate-limit';
@@ -33,7 +40,7 @@ import type { AddUserValues } from '@/schemas/user';
 import { withResource } from './auth';
 import { revalidate } from './cache';
 
-const accounts = withResource('accounts');
+const accounts = withResource(Resource.ACCOUNTS);
 
 // when creating new accounts, limit to `max` per `minutes` to prevent abuse
 const CREATE_LIMIT = { max: 5, minutes: 10 };
@@ -51,13 +58,15 @@ export const getAccounts = accounts(['view'], async function list({ team_id }) {
 });
 
 /**
- * Creates a member without a password. With an email, they get a link to set
- * one; without, they're kept as "No email" until an admin adds it.
+ * Creates a member without a password.
+ * - With an email: sends a set-password link.
+ * - Without: kept as "No email" until an admin adds one.
  */
 export const createAccount = accounts(
   ['create'],
-  async function invite({ team_id }, values: AddUserValues) {
+  async function invite(user, values: AddUserValues) {
     const t = await getTranslations('actions.account');
+    const { team_id } = user;
 
     try {
       const since = new Date(Date.now() - CREATE_LIMIT.minutes * 60_000);
@@ -108,6 +117,13 @@ export const createAccount = accounts(
         });
       }
 
+      await recordAudit(user, {
+        resource: Resource.ACCOUNTS,
+        action: Action.CREATE,
+        target_id: created.id,
+        changes: toChanges(null, { ...values, email: realEmail }),
+      });
+
       if (realEmail) await sendPasswordSetup(realEmail);
 
       revalidate.roster();
@@ -153,6 +169,13 @@ export const updateAccount = accounts(
 
       if (emailChanged) await deletePasswordLinks(user_id);
 
+      await recordAudit(user, {
+        resource: Resource.ACCOUNTS,
+        action: Action.EDIT,
+        target_id: user_id,
+        changes: toChanges(target, { name: values.name, email }),
+      });
+
       revalidate.accounts();
       revalidate.roster();
       revalidate.user(user_id);
@@ -192,6 +215,11 @@ export const sendPasswordLink = accounts(
 
     try {
       await sendPasswordSetup(target.email);
+      await recordAudit(user, {
+        resource: Resource.ACCOUNTS,
+        action: AuditVerb.PASSWORD_LINK,
+        target_id: user_id,
+      });
 
       revalidate.accounts();
 
@@ -203,10 +231,7 @@ export const sendPasswordLink = accounts(
   ACTION_RATE_LIMIT.email,
 );
 
-/**
- * Ends every session of another member. Takes effect on their next request,
- * since `verifySession` reads the session table (no cookie cache).
- */
+/** Ends every session of another member, from their next request. */
 export const removeSessions = accounts(
   ['edit'],
   async function signOut(user, user_id: string) {
@@ -218,6 +243,11 @@ export const removeSessions = accounts(
 
     try {
       await deleteSessions(user_id);
+      await recordAudit(user, {
+        resource: Resource.ACCOUNTS,
+        action: AuditVerb.SIGN_OUT,
+        target_id: user_id,
+      });
 
       revalidate.accounts();
 
@@ -228,18 +258,18 @@ export const removeSessions = accounts(
   },
 );
 
-/**
- * Deletes a member added by mistake. Anyone with recorded history is kept:
- * deleting would cascade it away, so they're set Inactive instead.
- */
+/** Deletes a member added by mistake; one with history goes Inactive instead. */
 export const removeAccount = accounts(
   ['delete'],
-  async function remove(user, user_id: string) {
+  async function remove(user, user_id: string, reason: string) {
     // An admin can't lock themselves out
     if (user.id === user_id) forbidden();
     const target = await findTeamMember(user, user_id);
 
     const t = await getTranslations('actions.account');
+
+    const why = reason?.trim();
+    if (!why) return ResponseFactory.error(t('reasonRequired'));
 
     if (await isHistoryRecorded(user_id)) {
       return ResponseFactory.error(t('hasHistory', { name: target.name }));
@@ -247,6 +277,13 @@ export const removeAccount = accounts(
 
     try {
       await deleteUser(user_id);
+      await recordAudit(user, {
+        resource: Resource.ACCOUNTS,
+        action: Action.DELETE,
+        target_id: user_id,
+        changes: toChanges(target),
+        reason: why,
+      });
 
       revalidate.accounts();
       revalidate.roster();

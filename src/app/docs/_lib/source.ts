@@ -12,18 +12,14 @@ export const docs = defineDocs({
     postprocess: {
       includeProcessedMarkdown: true,
     },
-    // <AutoTypeTable path name /> becomes a static <TypeTable /> while the MDX
-    // compiles: the server never runs TypeScript, and a stale path or type
-    // name fails the build. Imported lazily, so only the compiler loads them.
+    // <AutoTypeTable /> compiles to a static <TypeTable />; a stale path fails the build
     mdxOptions: async (environment) => {
       const [{ applyMdxPreset }, typescript] = await Promise.all([
         import('fumadocs-mdx/config'),
         import('fumadocs-typescript'),
       ]);
 
-      // The program only holds files loaded explicitly, so the ambient helpers
-      // (`Nullable`, `Nullish`, …) from global.d.ts are preloaded, otherwise
-      // columns using them would render as `any`.
+      // Preload global.d.ts helpers (`Nullable`, …), or columns read as `any`
       const project = await typescript.createProject();
       project.getSourceFile('global.d.ts');
       const generator = typescript.createGenerator({
@@ -51,8 +47,7 @@ export const source = loader({
   source: docs.toFumadocsSource(),
   baseUrl: docsRoute,
   i18n,
-  // Overrides `baseUrl`: `/docs/<slug>` for English, `/docs/vi/<slug>` for
-  // Vietnamese, instead of the default `/vi/docs/<slug>`.
+  // `/docs/<slug>` for English, `/docs/vi/<slug>` for Vietnamese
   url: docsUrl,
 });
 

@@ -8,6 +8,7 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom', // Simulate a browser environment
+    pool: 'threads', // ~20% faster than the default forks pool on this suite
     setupFiles: ['./test/setup.ts'], // Reference a setup file
     globals: true, // Utilities functions (like describe, it, etc.)
     css: true, // CSS processing during tests
@@ -32,7 +33,6 @@ export default defineConfig({
         // Pure data/type definitions
         '**/utils/constants/**',
         '**/utils/enum.ts',
-        '**/utils/type.ts',
         // Drizzle ORM setup & schema definitions
         '**/drizzle/**',
         // Zod schema declarations

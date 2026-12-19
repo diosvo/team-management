@@ -32,8 +32,7 @@ export const AchievementTable = pgTable(
       .notNull()
       .references(() => TeamTable.team_id, { onDelete: 'cascade' }),
     type: achievementTypeEnum().notNull(),
-    // Only a custom honor needs its own title. Otherwise null means "show the
-    // type's label", translated at read time so it follows the UI locale.
+    // Custom honors only; null shows the type's translated label
     title: varchar({ length: 128 }),
     year: integer().notNull(),
     // "set null" so the honor survives deletion of its league record

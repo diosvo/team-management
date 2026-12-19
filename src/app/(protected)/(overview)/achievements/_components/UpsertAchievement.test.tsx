@@ -56,9 +56,7 @@ describe('UpsertAchievement', () => {
     action: 'Add' | 'Update' = 'Add',
     item: Record<string, unknown> = { achievement_id: '' },
   ) => {
-    // A fresh SWR cache per test: `getEndedLeagues` is keyed by a constant,
-    // so a shared cache would serve a prior test's leagues forever (useSWRImmutable
-    // never revalidates on its own).
+    // Fresh SWR cache: `useSWRImmutable` keeps a prior test's leagues
     const view = renderWithUI(withFreshSWR(<UpsertAchievement.Viewport />));
 
     const id = action === 'Update' ? 'update-achievement' : 'add-achievement';
@@ -177,8 +175,7 @@ describe('UpsertAchievement', () => {
   });
 
   test('shows the player field and stat suggestions for an individual achievement with a league selected', async () => {
-    // `league_id` is validated as a uuid by the schema — the shared league
-    // mock isn't formatted as one, so use a local league just for this test.
+    // A local league: the schema needs a uuid `league_id`
     const league = MOCK_LEAGUE_OPTION;
     mockGetLeagues.mockResolvedValue([league]);
     mockGetSuggestions.mockResolvedValue(MOCK_STAT_SUGGESTIONS);
@@ -187,8 +184,7 @@ describe('UpsertAchievement', () => {
       message: 'Saved',
     });
 
-    // MVP is an individual type, set directly rather than through the
-    // (portal-rendered, hard to scope in jsdom) Select UI.
+    // Set the MVP type directly; the portal Select is hard to scope in jsdom
     const { user } = await open('Add', {
       achievement_id: '',
       type: AchievementType.MVP,
@@ -1034,8 +1030,7 @@ describe('UpsertAchievement', () => {
     const typeSelect = head(await screen.findAllByRole('combobox'))!;
     await user.click(typeSelect);
 
-    // Zag's onFocusin defers the callback via requestAnimationFrame (defer: true).
-    // Spy on it to run callbacks synchronously so onInteractOutside fires inline.
+    // Run Zag's rAF-deferred focus callbacks synchronously
     const rafSpy = vi
       .spyOn(window, 'requestAnimationFrame')
       .mockImplementation((fn) => {
@@ -1045,8 +1040,7 @@ describe('UpsertAchievement', () => {
     const outsideEl = document.createElement('div');
     document.body.appendChild(outsideEl);
     try {
-      // FocusEvent has no clientX/Y → isEventPointWithin → false →
-      // isEventOutside → true → onInteractOutside → field.onBlur() (line 172).
+      // FocusEvent has no clientX/Y, so it counts as outside → field.onBlur()
       fireEvent(outsideEl, new FocusEvent('focusin', { bubbles: true }));
     } finally {
       rafSpy.mockRestore();

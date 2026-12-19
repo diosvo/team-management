@@ -27,14 +27,11 @@ const write = (items: Array<SavedRegistration>) => {
   }
 };
 
-/**
- * @description Saved registrations persisted to localStorage (per-browser).
- */
+/** Saved registrations in localStorage (per browser). */
 export function useSavedRegistrations() {
   const [items, setItems] = useState<Array<SavedRegistration>>([]);
 
-  // Load after mount (not a lazy initializer) so SSR and the first client
-  // render both start empty and hydration stays in sync.
+  // Load after mount so SSR and hydration both start empty
   useEffect(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -71,10 +68,7 @@ export function useSavedRegistrations() {
     });
   }, []);
 
-  /**
-   * @returns A name that does not collide with an existing saved
-   * registration, appending " (2)", " (3)", … to `base` until it is unique.
-   */
+  /** Returns `base`, or `base (2)`, `base (3)`… when taken. */
   const getUniqueName = useCallback(
     (base: string) => {
       const taken = new Set(items.map((item) => item.leagueName));

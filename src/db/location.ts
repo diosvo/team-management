@@ -14,7 +14,10 @@ export async function selectLocations() {
 }
 
 export async function insertLocation(match: InsertLocation) {
-  return await db.insert(LocationTable).values(match);
+  return await db
+    .insert(LocationTable)
+    .values(match)
+    .returning({ location_id: LocationTable.location_id });
 }
 
 export async function updateLocation(

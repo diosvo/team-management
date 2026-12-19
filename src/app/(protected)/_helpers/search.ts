@@ -1,6 +1,6 @@
 import { ClipboardPlus, type LucideIcon, UserRound } from 'lucide-react';
 
-import type { Action, Resource } from '@/utils/permissions';
+import type { Action, Resource } from '@/utils/enum';
 
 import {
   closestPath,
@@ -85,10 +85,7 @@ export function matchEntry(pathname: string): SearchEntry | undefined {
   return SEARCH_ENTRIES.find(({ path }) => path === closest);
 }
 
-/**
- * Lowercase, collapse spaces and strip accents so "doi hinh" matches "Đội
- * hình". `đ` is a letter of its own in Unicode, not `d` plus a mark.
- */
+/** Lowercases, collapses spaces, strips accents (and `đ`): "doi hinh" matches "Đội hình". */
 export function normalize(text: string): string {
   return text
     .normalize('NFD')
@@ -163,10 +160,9 @@ function prefixLength({ names }: IndexedEntry, words: Array<string>): number {
 export type SearchTarget = { entry: IndexedEntry; term: string };
 
 /**
- * Pages to search a non-empty term in via `?q=`. A query that starts with a
- * page name (_e.g.,_ "roster nguyen") is scoped to that page, the longest name
- * winning so "đội hình x" means Roster ("Đội hình"), not Teams ("Đội").
- * Otherwise every searchable page is offered, the matching ones first.
+ * Pages to search a term in via `?q=`.
+ * - A leading page name scopes to that page; the longest name wins.
+ * - Otherwise every searchable page, matches first.
  */
 export function searchTargets(
   entries: Array<IndexedEntry>,

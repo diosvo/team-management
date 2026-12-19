@@ -37,11 +37,7 @@ import {
 
 import { DetailItem, DetailList } from './DetailList';
 
-/**
- * The citizen ID masked to its last 4 digits, with an eye toggle for admins
- * and captains. `getUserProfile` sends the full number only to them and the
- * member; everyone else receives it already masked.
- */
+/** Citizen ID masked to its last 4; admins and captains get an eye toggle. */
 function CitizenId({ value }: { value: string }) {
   const t = useTranslations('profile.personal');
   const { isAdmin, isCaptain } = usePermissions();

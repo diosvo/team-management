@@ -18,8 +18,7 @@ export async function selectAttendances(
   { from, to }: DateRange,
 ): Promise<DataWithStats<AttendanceWithPlayer, AttendanceStats>> {
   try {
-    // Attendance is scoped to a team through its player, so the join both
-    // filters by team and supplies the name the table renders.
+    // Joining the player filters by team and supplies the name
     const rows = await db
       .select({
         attendance: AttendanceTable,
@@ -78,7 +77,10 @@ export async function selectAttendances(
 }
 
 export async function insertAttendance(attendance: InsertAttendance) {
-  return await db.insert(AttendanceTable).values(attendance);
+  return await db
+    .insert(AttendanceTable)
+    .values(attendance)
+    .returning({ attendance_id: AttendanceTable.attendance_id });
 }
 
 export async function updateAttendance(

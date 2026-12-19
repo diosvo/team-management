@@ -3,8 +3,11 @@
 import { getTranslations } from 'next-intl/server';
 import { z } from 'zod';
 
+import { AuditSubject, AuditVerb, Resource } from '@/utils/enum';
 import { hasPermissions } from '@/utils/permissions';
 import { ResponseFactory } from '@/utils/response';
+
+import { recordAudit, toChanges } from '@/lib/audit';
 
 import {
   type JerseyOrderSheetLink,
@@ -16,15 +19,12 @@ import {
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
-const roster = withResource('roster');
+const roster = withResource(Resource.ROSTER);
 
 // Google Drive file IDs: URL-safe base64-ish, typically 44 characters.
 const SpreadsheetId = z.string().regex(/^[\w-]{20,128}$/);
 
-/**
- * This year's uniform-order sheet, for the super admin and captains (the only
- * ones who see the jersey form); `null` for everyone else.
- */
+/** This year's jersey order sheet, visible only to super admins and captains. */
 export const getJerseyOrderSheet = withAuth(
   async (user): Promise<Nullable<JerseyOrderSheetLink>> => {
     const { isAdmin } = hasPermissions(user.role);
@@ -34,10 +34,7 @@ export const getJerseyOrderSheet = withAuth(
   },
 );
 
-/**
- * Who may tick "Đã thu tiền" in the shared sheet: the team's super admins and
- * captains. Empty for everyone else, who never sees the jersey form.
- */
+/** Returns payment-editor emails for admins and captains. */
 export const getPaymentEditors = withAuth(
   async (user): Promise<Array<string>> => {
     const { isAdmin } = hasPermissions(user.role);
@@ -58,6 +55,12 @@ export const saveJerseyOrderSheet = roster(
 
     try {
       await updateJerseyOrderSheet(user.team_id, parsed.data);
+      await recordAudit(user, {
+        resource: AuditSubject.JERSEY_ORDER,
+        action: AuditVerb.SHEET_SAVE,
+        target_id: user.team_id,
+        changes: toChanges(null, { spreadsheet_id: parsed.data }),
+      });
       revalidate.roster();
       return ResponseFactory.success(t('saved'));
     } catch {

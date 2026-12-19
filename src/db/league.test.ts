@@ -200,8 +200,7 @@ describe('selectPlayersInLeague', () => {
   });
 
   test('returns players in league when database query succeeds', async () => {
-    // TS can't automatically detect the extended type is because Drizzle's relational queries are runtime-based.
-    // The with option is evaluated at runtime, and TS doesn't have built-in type inference for this dynamic relation loading.
+    // Relational `with` loads at runtime, so TS can't infer the extended type
     vi.mocked(db.query.LeagueTeamRosterTable.findMany).mockResolvedValue([
       {
         player: {

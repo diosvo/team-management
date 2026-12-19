@@ -34,8 +34,7 @@ export const MatchTable = pgTable(
     location_id: uuid().references(() => LocationTable.location_id, {
       onDelete: 'set null',
     }),
-    // A team with match history is history: deleting it would silently rewrite
-    // the record, so the delete is blocked and `removeTeam` explains why.
+    // Blocked: deleting a team with history rewrites the record (`removeTeam` explains)
     home_team: uuid()
       .notNull()
       .references(() => TeamTable.team_id, { onDelete: 'restrict' }),
@@ -52,8 +51,7 @@ export const MatchTable = pgTable(
   },
   (table) => [
     check('diff_team', sql`${table.home_team} != ${table.away_team}`),
-    // Keeps the point of `status` intact: a fixture that was never played
-    // cannot carry a score, so 0-0 always means a real 0-0 draw.
+    // Unplayed fixtures hold no score, so 0-0 is a real draw
     check(
       'unplayed_match_has_no_score',
       sql`${table.status} = 'completed' OR (${table.home_team_score} = 0 AND ${table.away_team_score} = 0)`,
@@ -70,9 +68,7 @@ export const MatchPlayerStatsTable = pgTable(
     player_id: text()
       .notNull()
       .references(() => PlayerTable.id, { onDelete: 'cascade' }),
-    // The team the player turned out for in this match. Recorded per row
-    // because a player's current team can change; without it, historical box
-    // scores would silently re-attribute to wherever the player is today.
+    // The player's team for this match, so history survives transfers
     team_id: uuid()
       .notNull()
       .references(() => TeamTable.team_id, { onDelete: 'cascade' }),

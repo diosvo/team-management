@@ -5,8 +5,8 @@ import { type InsertTestType, TestTypeTable } from '@/drizzle/schema';
 import {
   mockDeleteFailure,
   mockDeleteSuccess,
-  mockInsertFailure,
-  mockInsertSuccess,
+  mockInsertReturningFailure,
+  mockInsertReturningSuccess,
   mockUpdateFailure,
   mockUpdateSuccess,
 } from '@/test/db-operations';
@@ -135,7 +135,7 @@ describe('insertTestType', () => {
   });
 
   test('inserts test type successfully', async () => {
-    const mockValues = mockInsertSuccess(MOCK_TEST_TYPE);
+    const { mockValues } = mockInsertReturningSuccess(MOCK_TEST_TYPE);
 
     const result = await insertTestType(MOCK_TEST_TYPE_INPUT);
 
@@ -146,7 +146,7 @@ describe('insertTestType', () => {
 
   test('throws error when insert fails', async () => {
     const message = 'Insert failed';
-    mockInsertFailure(message);
+    mockInsertReturningFailure(message);
 
     await expect(insertTestType({} as InsertTestType)).rejects.toThrow(message);
   });

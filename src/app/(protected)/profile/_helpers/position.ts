@@ -4,8 +4,8 @@ import type { User } from '@/drizzle/schema';
 import { enumLabel } from '@/i18n/enums';
 
 /**
- * Position label for the profile's own role, `null` for admins and guests.
- * Short ("PF") by default; pass `enumFullLabel` for the full name.
+ * Position label for the profile's role; `null` for admins and guests.
+ * - Short ("PF") unless given `enumFullLabel`.
  */
 export function positionLabel(
   t: Parameters<typeof enumLabel>[0],

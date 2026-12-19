@@ -23,8 +23,7 @@ import {
 } from './datetime';
 import { Interval } from './enum';
 
-// Local-time strings: a bare `yyyy-MM-dd` parses as UTC midnight and would
-// slip a day west of GMT.
+// Local-time strings: bare `yyyy-MM-dd` is UTC midnight
 const DATETIME = new Date('1999-12-12T14:30:00');
 
 describe('formatting', () => {
@@ -133,8 +132,7 @@ describe('presets', () => {
   });
 
   test('period presets run a current period to its end, not to today', () => {
-    // The whole point of not using the picker's built-in presets: matches and
-    // sessions already scheduled later this period must stay in range.
+    // Not the built-in presets: later scheduled items stay in range
     expect(byLabel(getPeriodPresets(TODAY))).toEqual({
       'This week': '2026-08-24..2026-08-30',
       'Last week': '2026-08-17..2026-08-23',

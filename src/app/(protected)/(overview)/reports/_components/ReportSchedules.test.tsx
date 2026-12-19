@@ -1,7 +1,7 @@
 import { SCHEDULED_INTERVAL_LABEL } from '@/utils/constants';
 import { formatDatetime } from '@/utils/datetime';
+import type { Action } from '@/utils/enum';
 import { Interval } from '@/utils/enum';
-import type { Action } from '@/utils/permissions';
 
 import {
   removeReportSchedules,

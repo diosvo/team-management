@@ -17,8 +17,7 @@ export type CreatedIssue = {
 };
 
 /**
- * @description Opens an issue on `FEEDBACK_REPOSITORY` with the app's own
- * token, so reporters do not need a GitHub account of their own.
+ * Opens an issue on `FEEDBACK_REPOSITORY` with the app's token.
  * @link https://docs.github.com/en/rest/issues/issues#create-an-issue
  */
 export async function createIssue({

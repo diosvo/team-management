@@ -18,6 +18,7 @@ import {
   Package,
   PersonStanding,
   Repeat,
+  ScrollText,
   Settings,
   ShieldCheck,
   Swords,
@@ -27,8 +28,8 @@ import {
 } from 'lucide-react';
 
 import { ESTABLISHED_DATE } from '@/utils/constants';
+import type { Action, Resource } from '@/utils/enum';
 import { toLabel } from '@/utils/formatter';
-import type { Action, Resource } from '@/utils/permissions';
 
 import type { Locale } from '@/i18n/config';
 
@@ -88,8 +89,7 @@ export const itemSegment = (item: SidebarItem) =>
   itemPath(item).split('/').pop()!;
 
 /**
- * The longest path that a pathname equals or sits under.
- *
+ * The longest path the pathname equals or sits under.
  * - `/periodic-testing/progression/user-1` → Progression
  * - `/periodic-testing/add-result` → Periodic Testing
  */
@@ -191,13 +191,14 @@ export const SIDEBAR_GROUP: Array<SidebarGroup> = [
       { icon: Swords, resource: 'teams', searchable: true },
       { icon: Trophy, resource: 'leagues', searchable: true },
       { icon: MapPinHouse, resource: 'locations', searchable: true },
-      // Admin-only pages; the folder hides when none of them is allowed.
+      // Admin pages; hidden when none is allowed.
       {
         icon: Settings,
         label: 'administration',
         children: [
           { icon: MailSearch, resource: 'emails', searchable: true },
           { icon: KeyRound, resource: 'accounts', searchable: true },
+          { icon: ScrollText, resource: 'audit-logs', searchable: true },
         ],
       },
     ],

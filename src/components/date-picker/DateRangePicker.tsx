@@ -49,16 +49,11 @@ export type DateRangePickerProps = {
 }>;
 
 /**
-- The picker is a button-triggered filter for the URL query window using the `?from=&to=` parameters.
-- The trigger always displays the currently committed date window, so the UI matches the actual URL state.
-- A user selection is committed in one step through a single `onChange` callback.
-- This includes:
-  - picking a single day,
-  - choosing both ends of a range,
-  - selecting a preset date window.
-- A partially selected range is not kept or committed if the picker closes before it is finished.
-- The intent is to avoid showing stale or transient selection state that hasn’t been saved to the URL yet.
-*/
+ * Button-triggered filter for the `?from=&to=` window.
+ * - The trigger shows the committed window.
+ * - Commits once via `onChange`: a day, both range ends, or a preset.
+ * - A half-picked range is dropped on close.
+ */
 export function DateRangePicker({
   value,
   onChange,

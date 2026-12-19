@@ -430,8 +430,20 @@ describe('AccountTable', () => {
       await selectRow(user, MOCK_ACCOUNT.name);
       await user.click(screen.getByRole('button', { name: /delete/i }));
 
+      // A reason is required before anything is deleted
+      const dialog = await screen.findByRole('dialog');
+      const confirm = within(dialog).getByRole('button', { name: /^delete$/i });
+      expect(confirm).toBeDisabled();
+      expect(removeAccount).not.toHaveBeenCalled();
+
+      await user.type(within(dialog).getByRole('textbox'), 'Added twice');
+      await user.click(confirm);
+
       await waitFor(() => {
-        expect(removeAccount).toHaveBeenCalledWith(MOCK_ACCOUNT.id);
+        expect(removeAccount).toHaveBeenCalledWith(
+          MOCK_ACCOUNT.id,
+          'Added twice',
+        );
       });
     });
   });

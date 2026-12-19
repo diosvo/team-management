@@ -233,8 +233,7 @@ describe('LoginPage', () => {
     expect(
       await screen.findByText(/unable to reach the server/i),
     ).toBeInTheDocument();
-    // `onResponse` never fires here, so the form would otherwise stay locked
-    // in its submitting state.
+    // `onResponse` never fires, so the form would stay submitting
     await waitFor(() => {
       expect(email).toBeEnabled();
       expect(password).toBeEnabled();

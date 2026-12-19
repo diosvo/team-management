@@ -25,6 +25,14 @@
     "description": "Invite members and manage how they sign in.",
     "title": "Accounts"
   },
+  "remove": {
+    "confirm": "Delete",
+    "description": "This can't be undone. Members with recorded history are kept; set them Inactive instead.",
+    "reason": "Reason",
+    "reasonHelper": "Kept in the audit log.",
+    "reasonPlaceholder": "e.g. Added twice by mistake",
+    "title": "{count, plural, one {Delete account} other {Delete # accounts}}"
+  },
   "stats": {
     "activated": "Activated",
     "invited": "Invited",

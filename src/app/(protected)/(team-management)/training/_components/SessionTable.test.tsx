@@ -54,8 +54,7 @@ describe('SessionTable', () => {
     suggested_venues: [],
   };
 
-  // Both fixtures share a location; give one its own so the search filter has
-  // something to discriminate on.
+  // Give one its own location so the search can tell them apart
   const OTHER_SESSION: TrainingSessionWithDetails = {
     ...COMPLETED_SESSION,
     session_id: 'session-9',
@@ -246,8 +245,7 @@ describe('SessionTable', () => {
 
     test('keeps the date link from opening the dialog', async () => {
       const { user } = setup({ sessions: [OTHER_SESSION] });
-      // jsdom can't follow the link to another document; cancel the default
-      // action so React handlers still run without the navigation warning.
+      // Prevent navigation: jsdom can't follow it
       const preventNavigation = (e: MouseEvent) => e.preventDefault();
       window.addEventListener('click', preventNavigation, true);
 

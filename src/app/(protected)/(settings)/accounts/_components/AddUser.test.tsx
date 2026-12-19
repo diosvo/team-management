@@ -27,8 +27,7 @@ vi.mock('./UpdateAccount', () => ({
 
 vi.mock('@/components/ui/toaster', () => createToasterMock());
 
-// The role/state selectors have their own tests; render markers here so the
-// dialog body mounts without their internal wiring.
+// Stub the role/state selectors
 vi.mock('@/components/user/RolePositionSelection', () => ({
   RolePositionSelection: () => <div>RolePositionSelection</div>,
 }));

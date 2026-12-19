@@ -1,7 +1,8 @@
 import type { NextRequest } from 'next/server';
 
-import { ReportTrigger } from '@/utils/enum';
+import { AuditVerb, ReportTrigger, Resource } from '@/utils/enum';
 
+import { recordSystemAudit } from '@/lib/audit';
 import { getServiceSession } from '@/lib/report';
 import { executeSchedule } from '@/lib/report-schedule';
 import { isAuthorizedCron, requestOrigin } from '@/lib/request';
@@ -93,7 +94,10 @@ describe('GET /api/reports/schedule', () => {
       team_id: MOCK_TEAM.team_id,
       cookies: [{ name: 'session', value: 'token' }],
     });
-    mockExecuteSchedule.mockResolvedValue({ success: true } as never);
+    mockExecuteSchedule.mockResolvedValue({
+      schedule_id: schedule.schedule_id,
+      outcome: 'sent',
+    });
 
     const response = await GET(createRequest(), NO_PARAMS);
     const body = await response.json();
@@ -107,9 +111,16 @@ describe('GET /api/reports/schedule', () => {
       cookies: [{ name: 'session', value: 'token' }],
       session_team_id: MOCK_TEAM.team_id,
     });
+    expect(recordSystemAudit).toHaveBeenCalledWith({
+      team_id: schedule.team_id,
+      resource: Resource.REPORTS,
+      action: AuditVerb.RUN,
+      target_id: schedule.schedule_id,
+      changes: { outcome: [null, 'sent'] },
+    });
     expect(body).toEqual({
       processed: 1,
-      results: [{ success: true }],
+      results: [{ schedule_id: schedule.schedule_id, outcome: 'sent' }],
     });
   });
 

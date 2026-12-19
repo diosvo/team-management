@@ -127,10 +127,7 @@ describe('Asset Actions', () => {
     });
 
     test('inserts new asset when asset_id is empty', async () => {
-      vi.mocked(insertAsset).mockResolvedValue({
-        ...mockResult,
-        command: 'INSERT',
-      });
+      vi.mocked(insertAsset).mockResolvedValue([{ asset_id: 'new-id' }]);
 
       const result = await upsertAsset('', MOCK_ASSET_INPUT);
 

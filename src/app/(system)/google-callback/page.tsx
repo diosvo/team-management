@@ -16,15 +16,10 @@ const readLanding = () =>
     typeof window === 'undefined' ? '' : window.location.hash.slice(1),
   );
 
-/**
- * Lands here from Google sign-in (or straight from the jersey form when a
- * token is cached), hands the token to the dialog's tab, and waits to be sent
- * to the finished Google Sheet.
- */
+/** Hands the Google token to the dialog's tab, then waits for the sheet. */
 export default function GoogleCallbackPage() {
   const t = useTranslations('roster.jerseyOrder');
-  // Read once per mount: Strict Mode runs the effect twice, and the first run
-  // strips the fragment from the URL.
+  // Read once: Strict Mode reruns the effect after the fragment is stripped
   const [params] = useState(readLanding);
   // `null` while waiting; otherwise why it failed ('' when unknown).
   const [failure, setFailure] = useState<Nullable<string>>(null);

@@ -31,9 +31,7 @@ export const UserTable = pgTable('user', {
   image: text(),
   createdAt: created_at,
   updatedAt: updated_at,
-  // Additional fields
-  // - Current team
-  // - Full membership history and join/leave dates: `user_team`
+  // Current team; history and join/leave dates live in `user_team`
   team_id: uuid()
     .notNull()
     .references(() => TeamTable.team_id, { onDelete: 'cascade' }),
@@ -42,8 +40,7 @@ export const UserTable = pgTable('user', {
   citizen_identification: varchar({ length: 12 }),
   state: userStateEnum().default(UserState.UNKNOWN).notNull(),
   role: userRoleEnum().default(UserRole.PLAYER).notNull(),
-  // Written on every sign-in (see `databaseHooks` in lib/auth). Kept on the
-  // user because sessions expire and are deleted on sign-out.
+  // Written on sign-in (`databaseHooks` in lib/auth); sessions get deleted
   last_sign_in_at: timestamp({ withTimezone: true }),
   last_sign_in_ip: text(),
 });
@@ -128,8 +125,7 @@ export type User = UserInfo &
     player: Player;
     coach: Coach;
     is_captain: boolean;
-    // Flattened from the user's open `user_team` stint, so callers keep reading
-    // `user.join_date` without knowing where the dates are stored.
+    // From the open `user_team` stint, read as `user.join_date`
     join_date: Nullish<string>;
     leave_date: Nullish<string>;
   }>;

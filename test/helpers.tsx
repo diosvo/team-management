@@ -69,8 +69,7 @@ export const mockUseQueryStates = (
 };
 
 /**
- * @description Standard test lifecycle setup that clears all mocks before each test
- * and cleans up act warnings after each test
+ * Clears mocks before each test and settles act warnings after.
  * @example
  * ```ts
  * describe('MyComponent', () => {
@@ -85,17 +84,13 @@ export const setupTestLifecycle = () => {
   });
 
   afterEach(async () => {
-    // An async act() scope drains the microtask queue and any effects those
-    // promises schedule. A sync act(() => {}) only flushes work React has
-    // already queued, so pending async state updates would still land after
-    // the test finished — exactly the act warnings this is meant to avoid.
+    // Async act() drains pending promises and their effects; sync act() doesn't
     await act(async () => {});
   });
 };
 
 /**
- * @description Create a mock for usePermissions hook. Everything defaults to
- * "no access" so a test only has to spell out the permissions it cares about.
+ * Mocks usePermissions; everything defaults to no access.
  * @example
  * ```ts
  * mockUsePermissions.mockReturnValue(createPermissionsMock({ isAdmin: true }));
@@ -117,8 +112,7 @@ export const createPermissionsMock = (
 });
 
 /**
- * @description Create a mock session context. `isAuthenticated` follows the
- * user unless a test overrides it, matching what the real provider computes.
+ * Mocks the session context; `isAuthenticated` follows the user.
  * @example
  * ```ts
  * vi.mocked(useSessionContext).mockReturnValue(
@@ -141,17 +135,9 @@ export const createSessionMock = (
 };
 
 /**
- * @description Narrow the `fetchOptions` argument a better-auth client method
- * was called with down to the lifecycle callbacks a spec needs to fire.
- *
- * better-auth types that argument as `ClientFetchOption | undefined` and hands
- * its callbacks rich context objects (`SuccessContext`, `ErrorContext`, ...)
- * that our pages never read. Reconstructing those in every spec would assert
- * nothing, so the cast lives here once instead of at each call site.
- *
- * Callbacks are picked up whether a page passes them inline (a method's own
- * `fetchOptions` argument) or nested under `fetchOptions` on the payload, so a
- * spec can hand over whichever argument its page uses.
+ * Picks the lifecycle callbacks out of a better-auth `fetchOptions` argument.
+ * - Inline or nested under `fetchOptions` on the payload.
+ * - Casts once, since pages never read the rich context objects.
  * @example
  * ```ts
  * mockSignIn.mockImplementation((_data, options) => {
@@ -187,10 +173,7 @@ export const authCallbacks = (options: unknown): AuthCallbacks => {
   return candidate.fetchOptions ?? candidate;
 };
 
-/**
- * @description Minimal stand-in for the `Response` on an `ErrorContext`. Our
- * pages only read `status` and `headers.get`, so the rest is left out.
- */
+/** Minimal `ErrorContext` response: pages read `status` and `headers.get` only. */
 export const mockAuthResponse = (
   status: number,
   headers: Record<string, string> = {},
@@ -200,9 +183,7 @@ export const mockAuthResponse = (
 });
 
 /**
- * @description Create a mock SWR response. Only `data` and the loading flags
- * matter to our components; the rest of `SWRResponse` is filled with inert
- * values so the mock satisfies the hook's return type.
+ * Mocks an SWR response; only `data` and the loading flags matter.
  * @example
  * ```ts
  * vi.mocked(useUserAvatar).mockReturnValue(createSWRMock({ data: null }));
@@ -221,9 +202,8 @@ export const createSWRMock = <T,>(
   }) as SWRResponse<T, any, any>;
 
 /**
- * @description Flush pending promises and the effects they schedule inside an
- * act() scope. Useful for components that perform async initialization.
- * Prefer `waitFor` with a real assertion when there is a condition to wait on.
+ * Flushes pending promises and their effects inside act().
+ * - Prefer `waitFor` when there is a condition to wait on.
  * @example
  * ```ts
  * test('should render', async () => {

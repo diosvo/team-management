@@ -1,8 +1,9 @@
 import { forbidden } from 'next/navigation';
 import { omit } from 'es-toolkit';
 
-import { MatchStatus } from '@/utils/enum';
+import { AuditVerb, MatchStatus, Resource } from '@/utils/enum';
 
+import { recordAudit, toChanges } from '@/lib/audit';
 import type { MatchSearchParams } from '@/lib/nuqs';
 
 import { revalidate } from '@/actions/cache';
@@ -178,10 +179,7 @@ describe('Match Actions', () => {
     });
 
     test('inserts new match when match_id is empty', async () => {
-      vi.mocked(insertMatch).mockResolvedValue({
-        ...mockResult,
-        command: 'INSERT',
-      });
+      vi.mocked(insertMatch).mockResolvedValue([{ match_id: 'new-id' }]);
 
       const result = await upsertMatch('', matchData);
 
@@ -363,6 +361,7 @@ describe('Match Actions', () => {
         'player-2',
         'player-3',
       ]);
+      vi.mocked(selectMatchPlayerStats).mockResolvedValue([]);
     });
 
     test('saves the box score and revalidates', async () => {
@@ -392,6 +391,36 @@ describe('Match Actions', () => {
         success: true,
         message: 'Saved box score for 2 players',
       });
+    });
+
+    test("records each player's stats before and after", async () => {
+      vi.mocked(selectMatchPlayerStats).mockResolvedValue([
+        { player_id: 'player-3', player_name: 'Bao', points_scored: 8 },
+        { player_id: 'player-9', player_name: 'Khoa', points_scored: 2 },
+      ] as never);
+
+      await saveMatchPlayerStats(values);
+
+      expect(selectMatchPlayerStats).toHaveBeenCalledWith(
+        MATCH_UUID,
+        MOCK_USER.team_id,
+      );
+      expect(toChanges).toHaveBeenCalledWith(
+        { 'player-3': { points_scored: 8 } },
+        {
+          'player-1': expect.objectContaining({ points_scored: 12 }),
+          'player-2': expect.objectContaining({ assists: 6 }),
+          'player-3': null,
+        },
+      );
+      expect(recordAudit).toHaveBeenCalledWith(
+        MOCK_USER,
+        expect.objectContaining({
+          resource: Resource.MATCHES,
+          action: AuditVerb.STATS_SAVE,
+          target_id: MATCH_UUID,
+        }),
+      );
     });
 
     test('rejects values that fail validation', async () => {

@@ -2,9 +2,10 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { type NextRequest, NextResponse } from 'next/server';
 
 import env from '@env';
-import { ApiGuard, EmailStatus } from '@/utils/enum';
+import { ApiGuard, AuditVerb, EmailStatus, Resource } from '@/utils/enum';
 
 import { apiRoute } from '@/lib/api-route';
+import { recordSystemAudit } from '@/lib/audit';
 
 import { updateDeliveryStatus } from '@/db/report';
 
@@ -26,10 +27,10 @@ const DELIVERY_EVENTS: Record<string, EmailStatus> = {
 };
 
 /**
- * Resend signs webhooks with Svix headers: the signature is an HMAC-SHA256 of
- * `{id}.{timestamp}.{payload}` keyed by the base64 part of the `whsec_`
- * signing secret, and the header may carry several space-separated
- * `v1,<base64>` candidates during secret rotation.
+ * Resend (Svix) signature check:
+ * - HMAC-SHA256 over `{id}.{timestamp}.{payload}`.
+ * - Keyed by the base64 part of the `whsec_` secret.
+ * - Several `v1,<base64>` candidates during rotation.
  */
 function isVerified(req: NextRequest, payload: string): boolean {
   if (!SIGNING_SECRET) return false;
@@ -62,10 +63,7 @@ function isVerified(req: NextRequest, payload: string): boolean {
   });
 }
 
-/**
- * Delivery-status webhook: stamps `delivered` / `bounced` / `complained` (etc.)
- * onto the report run that sent the email, keyed by the Resend email id.
- */
+/** Updates report delivery status by Resend email ID. */
 export const POST = apiRoute(
   ApiGuard.SIGNED,
   isVerified,
@@ -81,7 +79,16 @@ export const POST = apiRoute(
     const email_id = event.data?.email_id;
 
     if (status && email_id) {
-      await updateDeliveryStatus(email_id, status);
+      const [report] = await updateDeliveryStatus(email_id, status);
+      if (report) {
+        await recordSystemAudit({
+          team_id: report.team_id,
+          resource: Resource.REPORTS,
+          action: AuditVerb.DELIVERY_STATUS,
+          target_id: report.report_id,
+          changes: { delivery_status: [null, status] },
+        });
+      }
     }
 
     // Unhandled event types are acknowledged so Resend stops retrying them.

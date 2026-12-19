@@ -3,8 +3,10 @@
 import { getTranslations } from 'next-intl/server';
 import { head } from 'es-toolkit';
 
-import { LeagueStatus } from '@/utils/enum';
+import { LeagueStatus, Resource } from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
+
+import { audited } from '@/lib/audit';
 
 import {
   deleteLeague,
@@ -19,17 +21,21 @@ import {
 } from '@/db/league';
 import { getDbErrorMessage } from '@/db/pg-error';
 import { selectTeamPlayerIds } from '@/db/player';
+import { LeagueTable } from '@/drizzle/schema';
 import type { UpsertLeagueSchemaValues } from '@/schemas/league';
 
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
-const leagues = withResource('leagues');
+const leagues = withResource(Resource.LEAGUES);
 
-/**
- * A league that has started is history: the UI shows it read-only, and the
- * server has to agree, otherwise a crafted request could rewrite results.
- */
+const AUDIT = {
+  resource: Resource.LEAGUES,
+  table: LeagueTable,
+  column: LeagueTable.league_id,
+};
+
+/** Prevent editing a league after it has started.*/
 async function assertUpcoming(league_id: string) {
   const league = await selectLeagueById(league_id);
 
@@ -61,13 +67,19 @@ export const upsertLeague = leagues(
         if (!(await assertUpcoming(league_id))) {
           return ResponseFactory.error(t('notUpcoming'));
         }
-        await updateLeague(league_id, league);
+        await audited(user, { ...AUDIT, id: league_id, values: league }, () =>
+          updateLeague(league_id, league),
+        );
       } else {
-        leagueId = head(await insertLeague(league))!.league_id;
+        const inserted = await audited(
+          user,
+          { ...AUDIT, id: null, values: league },
+          () => insertLeague(league),
+        );
+        leagueId = head(inserted)!.league_id;
       }
 
-      // Roster rows point at a (league, team) pair in `league_team`, so the
-      // team has to be entered into the league before any player is added.
+      // Join the team before adding roster players.
       await insertLeagueTeam(leagueId, user.team_id);
 
       const rosterErrors = await syncLeagueRoster(
@@ -93,14 +105,16 @@ export const upsertLeague = leagues(
 
 export const removeLeague = leagues(
   ['delete'],
-  async function remove(_, league_id: string) {
+  async function remove(user, league_id: string) {
     const t = await getTranslations('actions.league');
     try {
       if (!(await assertUpcoming(league_id))) {
         return ResponseFactory.error(t('notUpcoming'));
       }
 
-      await deleteLeague(league_id);
+      await audited(user, { ...AUDIT, id: league_id }, () =>
+        deleteLeague(league_id),
+      );
 
       revalidate.leagues();
 
@@ -133,16 +147,14 @@ async function syncLeagueRoster(
   );
   const toRemove = currentPlayerIds.filter((id) => !player_ids.includes(id));
 
-  // A roster row names a team, but `player` carries no team of its own, so the
-  // database cannot stop someone else's player being registered under ours.
+  // Validate player ownership before roster insertion.
   const eligible = new Set(await selectTeamPlayerIds(team_id, requestedToAdd));
   const toAdd = requestedToAdd.filter((id) => eligible.has(id));
   const rejected = requestedToAdd
     .filter((id) => !eligible.has(id))
     .map((id) => t('playerNotOnTeam', { id: id.slice(0, 8) }));
 
-  // Each add/remove targets a distinct row, so run the whole batch in
-  // parallel and keep the per-player error messages via allSettled
+  // Run distinct add/remove operations in parallel.
   const tasks = [
     ...toAdd.map((player_id) => ({
       run: () => insertLeagueRosterPlayer(team_id, league_id, player_id),

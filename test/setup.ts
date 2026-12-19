@@ -4,8 +4,7 @@
 import './setup/global';
 // 2. Next.js specific configurations
 import './setup/next';
-// 3. Chakra UI specific configurations
-// 🔗 Refer to: https://chakra-ui.com/docs/components/concepts/testing#setup-test-file
+// 3. Chakra UI setup: https://chakra-ui.com/docs/components/concepts/testing#setup-test-file
 import './setup/chakra-ui';
 // 4. Third-party libraries configurations
 import './setup/third-parties';

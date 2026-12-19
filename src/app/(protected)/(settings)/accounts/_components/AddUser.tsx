@@ -35,9 +35,8 @@ import { AddUserSchema, type AddUserValues } from '@/schemas/user';
 import { UpdateAccount } from './UpdateAccount';
 
 /**
- * Adds a member. Warns when the name matches someone already listed: inviting
- * them means adding an email to that row, or their history ends up split
- * across two members.
+ * Adds a member.
+ * - Warns when the name matches an existing member: add an email to that row instead.
  */
 export default function AddUser({ members }: { members: Array<Account> }) {
   const t = useTranslations('accounts.addUser');

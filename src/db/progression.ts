@@ -99,10 +99,7 @@ function buildTypeProgression(
   };
 }
 
-/**
- * Progression of every tested player for one test type. Falls back to the
- * first type that has results when `type_id` is empty or not on the team.
- */
+/** Every tested player's progression for one type; falls back to the first with results. */
 export async function selectTeamProgression(
   team_id: string,
   type_id: string,

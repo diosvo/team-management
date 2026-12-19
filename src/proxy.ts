@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { getCookieCache, getSessionCookie } from 'better-auth/cookies';
 
 import { COOKIE } from '@/utils/constants';
-import type { UserRole } from '@/utils/enum';
+import { Resource, type UserRole } from '@/utils/enum';
 import { Status } from '@/utils/response';
 
 import {
@@ -10,19 +10,17 @@ import {
   DEFAULT_LOGIN_REDIRECT,
   LOGIN_PATH,
   PUBLIC_ROUTES,
-  RESOURCES,
 } from '@/routes';
 
 import { docsUrl, i18n, parseDocsPath } from './app/docs/_lib/i18n';
 import { can } from './utils/permissions';
 
 /**
- * Resolves the current pathname to a `Resource` using prefix matching.
- *
- * _e.g.,_ `/periodic-testing/add-result` → `periodic-testing`
+ * Resolves a pathname to its `Resource` by prefix.
+ * @example `/periodic-testing/add-result` → `periodic-testing`
  */
 function resolveResource(pathname: string) {
-  for (const resource of RESOURCES) {
+  for (const resource of Object.values(Resource)) {
     if (pathname.startsWith(`/${resource}`)) {
       return resource;
     }
@@ -41,11 +39,7 @@ const SESSION_COOKIE = new RegExp(
   `^(__Secure-)?${COOKIE.prefix}\\.session_(token|data)(\\.\\d+)?$`,
 );
 
-/**
- * Expires the session cookies on `res`. Without this, a token whose cache no
- * longer verifies (expired, or written with an older cookie-cache strategy)
- * bounces between `/login` and the dashboard forever.
- */
+/** Expires the session cookies, ending a `/login` ↔ dashboard loop on a stale cache. */
 function clearSessionCookies(req: NextRequest, res: NextResponse) {
   for (const { name } of req.cookies.getAll()) {
     if (!SESSION_COOKIE.test(name)) continue;
@@ -59,10 +53,9 @@ function clearSessionCookies(req: NextRequest, res: NextResponse) {
 }
 
 /**
- * Public docs live at `src/app/docs/[lang]`, but the default language is
- * unprefixed: `/docs/roster` is served by `/docs/en/roster`, `/docs/vi/roster`
- * is served as-is, and an explicit `/docs/en/...` redirects to the canonical
- * unprefixed URL so every page has exactly one address.
+ * Docs live at `src/app/docs/[lang]`, English unprefixed:
+ * - `/docs/roster` serves `/docs/en/roster`; `/docs/vi/roster` as-is.
+ * - `/docs/en/...` redirects to the unprefixed URL.
  */
 function handleDocs(
   req: NextRequest,
@@ -144,12 +137,11 @@ export default async function proxy(req: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * Match all request paths except for the ones starting with:
+     * Matches every path except:
      * - api (API routes)
-     * - llms (llms.txt / llms-full.txt / llms.mdx markdown exports of the docs)
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - static asset requests with common image extensions (png, svg, ico, etc.)
+     * - llms (markdown exports of the docs)
+     * - _next/static, _next/image
+     * - static assets (png, svg, ico, etc.)
      */
     '/((?!api|llms|_next/static|_next/image|.*\\.(?:png|svg|jpg|jpeg|gif|ico|webp)$).*)',
   ],

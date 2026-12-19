@@ -34,11 +34,7 @@ export function ChartSkeleton() {
   return <Skeleton width="full" aspectRatio="landscape" maxHeight="sm" />;
 }
 
-/**
- * Header placeholder. The title is known before any data (it only depends on
- * whose page this is), so it renders for real; the player line and the date
- * picker wait on the database.
- */
+/** Header placeholder: the title renders for real; the player line and date picker wait. */
 export function HeaderSkeleton({ title }: { title?: string }) {
   const t = useTranslations('performance');
   const te = useTranslations('enums');

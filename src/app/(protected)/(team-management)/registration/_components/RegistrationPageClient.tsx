@@ -45,10 +45,7 @@ import { useSavedRegistrations } from '../_helpers/use-saved-registrations';
 
 const NOTES_LIMIT = 256;
 
-/**
- * Field-name hints mirroring FIELD_PATTERNS in ../_helpers/pdf, so users know
- * how to name their AcroForm fields for auto-mapping to work.
- */
+/** Field-name hints matching FIELD_PATTERNS in ../_helpers/pdf, for auto-mapping. */
 const FIELD_GUIDE: Array<{ label: string; names: Array<string> }> = [
   { label: 'Họ tên', names: ['hoTen', 'fullName', 'name'] },
   { label: 'Năm sinh', names: ['namSinh', 'dob', 'birth'] },
@@ -62,8 +59,7 @@ export default function RegistrationPageClient() {
   const tCommon = useTranslations('common');
   const [league, setLeague] = useState<League>();
   const [selection, setSelection] = useState<Array<PlayerOption>>([]);
-  // The picker only carries names and jerseys; the PII the form needs (dob,
-  // phone, citizen id) is fetched server-side for the selected players only.
+  // The picker has names and jerseys only; PII is fetched server-side for the selection
   const selectedIds = selection.map(({ id }) => id);
   const { data: players = [] } = useSWR(
     selectedIds.length > 0 ? ['registration-players', ...selectedIds] : null,
@@ -85,8 +81,7 @@ export default function RegistrationPageClient() {
     try {
       // pdf-lib is loaded on demand so it stays out of the route's initial JS
       const { buildRegistrationPdf } = await import('../_helpers/pdf');
-      // Fetched here rather than read from the preview so a save right after
-      // a selection change never races the preview request.
+      // Fetch here so a save never races the preview request
       const { bytes } = await buildRegistrationPdf({
         players: await getRegistrationPlayers(selectedIds),
         league,

@@ -24,8 +24,7 @@ vi.mock('@/actions/league', () => ({
 
 vi.mock('@/components/ui/toaster', () => createToasterMock());
 
-// The player pickers have their own tests; expose a button that selects a
-// known player so the submitted ids can be asserted.
+// Stub the player pickers; a button selects a known player
 vi.mock('@/components/user/PlayerSelection', () => ({
   PlayerSelection: ({
     onSelectionChange,
@@ -48,8 +47,7 @@ describe('UpsertLeague', () => {
   const mockUpsertLeague = vi.mocked(upsertLeague);
   const mockGetPlayersInLeague = vi.mocked(getPlayersInLeague);
 
-  // The date inputs carry `min={ESTABLISHED_DATE}`; anything earlier fails
-  // HTML constraint validation and never reaches the submit handler.
+  // `min={ESTABLISHED_DATE}`: earlier dates never reach submit
   const UPCOMING_LEAGUE = {
     league_id: MOCK_LEAGUE.league_id,
     name: MOCK_LEAGUE.name,

@@ -30,10 +30,7 @@ function createAnalyticsAction<T>(
   );
 }
 
-/**
- * Cache this query per request so overview stats and the matches-rate chart
- * reuse the same result for a given window.
- */
+/** Cached per request: overview stats and the chart share one result. */
 const fetchGameMatches = cache((team_id: string, from: string, to: string) =>
   selectMatches({
     team_id,
@@ -41,8 +38,7 @@ const fetchGameMatches = cache((team_id: string, from: string, to: string) =>
     from,
     to,
     match_type: [],
-    // Unfiltered: `getMatches` already scopes the stats to played matches, and
-    // the overview needs the scheduled ones for its next-game countdown.
+    // Unfiltered: the overview needs scheduled matches for its countdown
     status: [],
     // TODO: it could be optional in the API, but the current implementation requires it
     page: 1,

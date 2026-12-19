@@ -102,10 +102,7 @@ export async function deleteLeague(league_id: string) {
     .where(eq(LeagueTable.league_id, league_id));
 }
 
-/**
- * Enters a team into a league. Roster rows carry a composite FK to
- * `league_team`, so this pair has to exist before any player is registered.
- */
+/** Enters a team into a league; needed before registering players. */
 export async function insertLeagueTeam(league_id: string, team_id: string) {
   return await db
     .insert(LeagueTeamTable)

@@ -42,7 +42,7 @@ const PATTERNS: Array<{ kind: DriveKind; regex: RegExp }> = [
 
 /**
  * Extracts the Drive item id and kind.
- * @return The Drive link, or `null` if the URL is not recognised.
+ * @returns The Drive link, or `null` if not recognized.
  */
 export function parseDriveUrl(url: Nullish<string>): Nullable<DriveLink> {
   if (!url) return null;
@@ -76,10 +76,9 @@ export const driveThumbnailUrl = (id: string, width = 400) =>
   `https://drive.google.com/thumbnail?id=${id}&sz=w${width}`;
 
 /**
- * @description Returns an embeddable Drive preview.
+ * Embeddable Drive preview (public access only):
  * - Folder: photo grid
  * - File: Google viewer
- * - Public access only; no API key or OAuth required
  */
 export const drivePreviewUrl = ({ id, kind }: DriveLink) =>
   kind === DriveKind.FOLDER

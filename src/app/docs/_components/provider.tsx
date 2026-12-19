@@ -10,12 +10,7 @@ import SearchDialog from './search';
 import { type Language, switchDocsLanguage } from '../_lib/i18n';
 import { translations } from '../_lib/translations';
 
-/**
- * Fumadocs root provider bound to the current docs language.
- *
- * The default language switcher assumes the locale is the first URL segment
- * (`/vi/docs`); ours sits after `/docs`, so the switch is handled here.
- */
+/** Fumadocs provider for the docs language; handles the switch (locale after `/docs`). */
 export function DocsProvider({
   lang,
   children,

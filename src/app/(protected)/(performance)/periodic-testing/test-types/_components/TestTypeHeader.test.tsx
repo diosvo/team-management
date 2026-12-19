@@ -13,8 +13,7 @@ vi.mock('@/hooks/use-permissions', () => ({
   default: vi.fn(),
 }));
 
-// The dialog is exercised by its own test; stub the overlay controller so we
-// can assert the header opens it in "Add" mode.
+// Stub the overlay to assert the header opens it in "Add" mode
 vi.mock('./UpsertTestType', () => ({
   UpsertTestType: { open: vi.fn() },
 }));

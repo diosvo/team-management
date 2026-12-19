@@ -23,10 +23,10 @@ import {
   USER_ROLE_SELECTION,
 } from '@/utils/constants';
 import { PlayerPosition, UserRole } from '@/utils/enum';
-import type { Option } from '@/utils/type';
 
 import { Field } from '@/components/ui/field';
 import { useSelection } from '@/i18n/enums';
+import type { Option } from '@/types/common';
 
 type StateRoleProps = Omit<SelectRootProps, 'collection'> &
   Partial<{

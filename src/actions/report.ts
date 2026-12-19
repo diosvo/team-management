@@ -3,9 +3,16 @@
 import { cookies, headers } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
 
-import { ReportTrigger } from '@/utils/enum';
+import {
+  Action,
+  AuditSubject,
+  AuditVerb,
+  ReportTrigger,
+  Resource,
+} from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
 
+import { audited, recordAudit, toChanges } from '@/lib/audit';
 import { ACTION_RATE_LIMIT } from '@/lib/rate-limit';
 import { computeNextRun, executeSchedule } from '@/lib/report-schedule';
 import { requestOrigin } from '@/lib/request';
@@ -20,12 +27,19 @@ import {
   selectReportSchedules,
   updateReportSchedule,
 } from '@/db/report';
+import { ReportScheduleTable } from '@/drizzle/schema';
 import type { UpsertReportScheduleValues } from '@/schemas/report';
 
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
-const reports = withResource('reports');
+const reports = withResource(Resource.REPORTS);
+
+const AUDIT = {
+  resource: AuditSubject.REPORT_SCHEDULE,
+  table: ReportScheduleTable,
+  column: ReportScheduleTable.schedule_id,
+};
 
 export const getReportRecipients = withAuth(async ({ team_id }) => {
   if (!team_id) return [];
@@ -50,8 +64,7 @@ export const upsertReportSchedule = reports(
     input: UpsertReportScheduleValues,
   ) {
     const t = await getTranslations('actions.report');
-    // `next_run_at` is recomputed on every save so it always matches the
-    // chosen window's cadence.
+    // Recompute `next_run_at` on every save
     const values = {
       ...input,
       team_id: user.team_id,
@@ -59,11 +72,11 @@ export const upsertReportSchedule = reports(
     };
 
     try {
-      if (schedule_id) {
-        await updateReportSchedule(user.team_id, schedule_id, values);
-      } else {
-        await insertReportSchedule(values);
-      }
+      await audited(user, { ...AUDIT, id: schedule_id, values }, () =>
+        schedule_id
+          ? updateReportSchedule(user.team_id, schedule_id, values)
+          : insertReportSchedule(values),
+      );
 
       revalidate.reports();
 
@@ -82,8 +95,7 @@ export const toggleReportSchedule = reports(
   async function toggle(user, schedule_id: string, enabled: boolean) {
     const t = await getTranslations('actions.report');
     try {
-      // Re-enabling recomputes `next_run_at` from now, so a schedule that was
-      // paused past its occurrence never fires a backlog of missed runs.
+      // Recompute from now: no backlog of missed runs
       let next_run_at: Date | undefined;
       if (enabled) {
         const schedule = await selectReportSchedule(user.team_id, schedule_id);
@@ -94,6 +106,12 @@ export const toggleReportSchedule = reports(
       await updateReportSchedule(user.team_id, schedule_id, {
         enabled,
         next_run_at,
+      });
+      await recordAudit(user, {
+        resource: AuditSubject.REPORT_SCHEDULE,
+        action: AuditVerb.TOGGLE,
+        target_id: schedule_id,
+        changes: toChanges({ enabled: !enabled }, { enabled }),
       });
 
       revalidate.reports();
@@ -112,7 +130,16 @@ export const removeReportSchedules = reports(
   async function remove(user, schedule_ids: Array<string>) {
     const t = await getTranslations('actions.report');
     try {
-      await deleteReportSchedules(user.team_id, schedule_ids);
+      const deleted = await deleteReportSchedules(user.team_id, schedule_ids);
+      // Deleted schedules keyed by id.
+      const before = Object.fromEntries(
+        deleted.map(({ schedule_id, ...schedule }) => [schedule_id, schedule]),
+      );
+      await recordAudit(user, {
+        resource: AuditSubject.REPORT_SCHEDULE,
+        action: Action.DELETE,
+        changes: toChanges(before),
+      });
 
       revalidate.reports();
 
@@ -126,10 +153,9 @@ export const removeReportSchedules = reports(
 );
 
 /**
- * Generate a report immediately for a schedule, rendering under the current
- * user's session so it works without the service account. `scheduled_for` is
- * `now()`, giving it a distinct idempotency key from the planned occurrence —
- * this is also the human recovery path after a failed scheduled run.
+ * Runs a schedule now under the current user's session.
+ * - `scheduled_for` is `now()`: its own idempotency key.
+ * - Also the recovery path after a failed scheduled run.
  */
 export const runReportNow = reports(
   ['create', 'edit'],
@@ -156,6 +182,13 @@ export const runReportNow = reports(
       ...request,
       cookies: cookieStore.getAll().map(({ name, value }) => ({ name, value })),
       session_team_id: user.team_id,
+    });
+
+    await recordAudit(user, {
+      resource: Resource.REPORTS,
+      action: AuditVerb.RUN,
+      target_id: schedule_id,
+      changes: toChanges(null, { outcome: result.outcome }),
     });
 
     revalidate.reports();

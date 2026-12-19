@@ -1,7 +1,8 @@
+import type { Selection } from '@/types/common';
+
 import { ALL } from './app';
 
 import { AssetCategory, AssetCondition } from '../enum';
-import type { Selection } from '../type';
 
 export const SELECTABLE_ASSET_CATEGORIES = [
   AssetCategory.EQUIPMENT,

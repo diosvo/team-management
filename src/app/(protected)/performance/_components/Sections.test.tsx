@@ -24,8 +24,7 @@ vi.mock('@/actions/player-performance', () => ({
   getPlayerTesting: vi.fn(),
 }));
 
-// Each overview is covered by its own test; capture the props each section
-// resolves and passes down.
+// Covered by their own tests; capture the props each section passes
 const propsSpy = {
   activity: undefined as unknown,
   attendance: undefined as unknown,

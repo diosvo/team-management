@@ -33,6 +33,7 @@ import useTableState from '@/hooks/use-table-state';
 import { enumLabel } from '@/i18n/enums';
 import { useSessionContext } from '@/providers/session';
 
+import { RemoveAccounts } from './RemoveAccounts';
 import { UpdateAccount } from './UpdateAccount';
 
 export default function AccountTable({
@@ -253,7 +254,15 @@ export default function AccountTable({
           disabled: busy,
           // Admins can't sign themselves out or delete themselves here
           isSelectable: (account) => account.id !== user?.id,
-          onDelete: () => removeSelected(removeAccount, 'account'),
+          onDelete: () =>
+            RemoveAccounts.open('remove-accounts', {
+              count: selection.length,
+              onConfirm: (reason) =>
+                removeSelected(
+                  (user_id) => removeAccount(user_id, reason),
+                  'account',
+                ),
+            }),
           actions: (
             <>
               <Button
@@ -290,6 +299,7 @@ export default function AccountTable({
         }}
       />
       <UpdateAccount.Viewport />
+      <RemoveAccounts.Viewport />
     </>
   );
 }

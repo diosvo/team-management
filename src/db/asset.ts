@@ -42,7 +42,10 @@ export async function selectAssets(team_id: string) {
 }
 
 export async function insertAsset(asset: InsertAsset) {
-  return await db.insert(AssetTable).values(asset);
+  return await db
+    .insert(AssetTable)
+    .values(asset)
+    .returning({ asset_id: AssetTable.asset_id });
 }
 
 export async function updateAsset(asset_id: string, asset: InsertAsset) {

@@ -29,8 +29,7 @@ export function baseOptions(lang?: string): BaseLayoutProps {
         ),
       },
     ],
-    // The main app is light-only; docs follow it (see RootProvider in the
-    // docs layout), so there is no theme to switch.
+    // Light-only like the main app: no theme switch
     themeSwitch: { enabled: false },
   };
 }

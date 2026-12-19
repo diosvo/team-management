@@ -41,6 +41,11 @@
     "late": "Late",
     "on_time": "On Time"
   },
+  "auditStatus": {
+    "forbidden": "Denied",
+    "rate_limited": "Rate Limited",
+    "success": "Success"
+  },
   "coachPosition": {
     "assistant_coach": "Assistant",
     "head_coach": "Head",

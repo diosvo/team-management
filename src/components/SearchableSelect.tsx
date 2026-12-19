@@ -57,11 +57,7 @@ export type SearchableSelectFieldProps<
   name: FieldPath<TFieldValues>;
 };
 
-/**
- * Select that owns its value directly.
- *
- * For a react-hook-form field, use {@link SearchableSelectField} instead.
- */
+/** Select that owns its value; use {@link SearchableSelectField} with react-hook-form. */
 export default function SearchableSelect<T>(props: SearchableSelectProps<T>) {
   const items = _useItems(props);
   const shared = { ...items, ..._toBaseProps(props) };
@@ -89,10 +85,8 @@ export default function SearchableSelect<T>(props: SearchableSelectProps<T>) {
 
 /**
  * Select bound to a react-hook-form field.
- *
- * Submits:
- * - `multiple`: `itemToValue(item)` - an array of ids
- * - `single`: `id` or `null`.
+ * - `multiple`: submits an array of `itemToValue(item)`
+ * - `single`: submits `id` or `null`
  */
 export function SearchableSelectField<
   T,
@@ -185,10 +179,7 @@ function _toBaseProps<T>(props: BaseProps<T>) {
   };
 }
 
-/**
- * Renders the combobox. Selection is always an array here; single-select
- * variants map to and from a one-item array at the boundary above.
- */
+/** Renders the combobox; single-select maps to a one-item array above. */
 type ComboboxBaseProps<T> = Omit<
   BaseProps<T>,
   'action' | 'swrOptions' | 'itemToString' | 'itemToValue'
@@ -234,8 +225,7 @@ function ComboboxBase<T>({
   const { contains } = useFilter({ sensitivity: 'base' });
   const [filterInput, setFilterInput] = useState('');
 
-  // Ensure selected item(s) are always present even while allItems is loading.
-  // This guarantees the Combobox can display the selected item's label on first render.
+  // Keep selected items present while allItems loads, so their labels show
   const itemsWithSelected = useMemo(() => {
     if (!allItems.length) return selected;
 

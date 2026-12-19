@@ -1,10 +1,7 @@
 /**
- * Single entry point for route handlers under `src/app/api/`.
- *
- * The proxy skips `/api` (cron jobs and webhooks carry no cookie), so every
- * handler must guard itself. `apiRoute` makes that guard a required argument:
- * a handler can't be exported without choosing who may call it, and
- * `route-guard.test.ts` fails when an exported method isn't built here.
+ * Entry point for every `src/app/api/` route handler.
+ * - The proxy skips `/api`, so each handler must name its guard.
+ * - `route-guard.test.ts` fails for a method not built here.
  */
 
 import { type NextRequest, NextResponse } from 'next/server';
@@ -36,8 +33,7 @@ type Grant = (
 ) => Promise<Nullable<Record<string, unknown>>>;
 
 /**
- * One check per guard; `Record<ApiGuard, …>` fails to compile when a guard is
- * added to the enum without a check here.
+ * One check per guard; a new `ApiGuard` fails to compile without one.
  * - `SESSION`: a signed-in user; the handler receives `user`.
  * - `CRON`: the Bearer `CRON_SECRET` of a scheduled job.
  * - `SIGNED`: a signed webhook; the handler receives the verified `body`.

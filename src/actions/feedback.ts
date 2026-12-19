@@ -19,10 +19,7 @@ import {
 
 import { withAuth } from './auth';
 
-/**
- * Files the feedback with the app's own token, for reporters without a
- * GitHub account. The signed-in user is credited in the issue body.
- */
+/** Files feedback with the app's token; credits the user in the body. */
 export const submitFeedback = withAuth(
   async (user, values: SubmitFeedbackSchemaValues) => {
     const [t, tValidation] = await Promise.all([

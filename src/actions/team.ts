@@ -2,8 +2,10 @@
 
 import { getTranslations } from 'next-intl/server';
 
+import { AuditVerb, Resource } from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
 
+import { audited } from '@/lib/audit';
 import { ACTION_RATE_LIMIT } from '@/lib/rate-limit';
 import {
   deleteFile,
@@ -15,26 +17,31 @@ import {
 import { countTeamMatches } from '@/db/match';
 import { getDbErrorMessage } from '@/db/pg-error';
 import { deleteTeam, insertTeam, selectTeams, updateTeam } from '@/db/team';
+import { TeamTable } from '@/drizzle/schema';
 import type { UpsertTeamSchemaValues } from '@/schemas/team';
 
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
-const teams = withResource('teams');
+const teams = withResource(Resource.TEAMS);
+
+const AUDIT = {
+  resource: Resource.TEAMS,
+  table: TeamTable,
+  column: TeamTable.team_id,
+};
 
 /** @returns A list of teams as opponents */
 export const getTeams = withAuth(selectTeams);
 
 export const upsertTeam = teams(
   ['create', 'edit'],
-  async function upsert(_, team_id: string, team: UpsertTeamSchemaValues) {
+  async function upsert(user, team_id: string, team: UpsertTeamSchemaValues) {
     const t = await getTranslations('actions.team');
     try {
-      if (team_id) {
-        await updateTeam(team_id, team);
-      } else {
-        await insertTeam(team);
-      }
+      await audited(user, { ...AUDIT, id: team_id, values: team }, () =>
+        team_id ? updateTeam(team_id, team) : insertTeam(team),
+      );
 
       revalidate.teams();
 
@@ -58,7 +65,7 @@ export const getLogo = teams(
 export const uploadLogo = teams(
   ['create', 'edit'],
   async function upload(
-    _,
+    user,
     team_id: string,
     old_path: Nullish<string>,
     file: File,
@@ -68,7 +75,16 @@ export const uploadLogo = teams(
     try {
       const { pathname } = await uploadImage('teams/' + team_id, file);
 
-      await updateTeam(team_id, { image: pathname });
+      await audited(
+        user,
+        {
+          ...AUDIT,
+          action: AuditVerb.LOGO_UPLOAD,
+          id: team_id,
+          values: { image: pathname },
+        },
+        () => updateTeam(team_id, { image: pathname }),
+      );
 
       if (old_path) {
         await deleteFile(old_path);
@@ -93,18 +109,17 @@ export const uploadLogo = teams(
 
 export const removeTeam = teams(
   ['delete'],
-  async function remove(_, team_id: string) {
+  async function remove(user, team_id: string) {
     const t = await getTranslations('actions.team');
     try {
-      // `match.home_team` / `away_team` are `restrict`: without this the
-      // delete comes back as a raw foreign key error naming a constraint.
+      // Matches restrict the delete; avoid a raw foreign key error
       const matchCount = await countTeamMatches(team_id);
 
       if (matchCount > 0) {
         return ResponseFactory.error(t('hasMatches', { count: matchCount }));
       }
 
-      await deleteTeam(team_id);
+      await audited(user, { ...AUDIT, id: team_id }, () => deleteTeam(team_id));
 
       revalidate.teams();
 

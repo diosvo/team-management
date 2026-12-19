@@ -33,8 +33,6 @@
   },
   "table": {
     "actions": "Thao tác",
-    "deletePartial": "Đã xóa {count} thành viên, nhưng một số thao tác bị lỗi.",
-    "deleteSuccess": "Đã xóa {count} thành viên.",
     "email": "Email",
     "empty": "Không tìm thấy thành viên",
     "jerseyNumber": "Số áo",

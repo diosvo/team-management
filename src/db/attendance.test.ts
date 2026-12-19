@@ -9,8 +9,8 @@ import { UserTable } from '@/drizzle/schema/user';
 import {
   mockDeleteFailure,
   mockDeleteSuccess,
-  mockInsertFailure,
-  mockInsertSuccess,
+  mockInsertReturningFailure,
+  mockInsertReturningSuccess,
   mockSelectFailure,
   mockSelectSuccess,
   mockUpdateFailure,
@@ -68,8 +68,7 @@ vi.mock('@/drizzle/schema/user', () => ({
 
 const MOCK_ATTENDANCE_ID = MOCK_ATTENDANCE_ON_TIME.attendance_id;
 
-// Rows as the joined query returns them, before they are folded back into the
-// nested `player.user.name` shape the table renders.
+// Joined rows, before folding into `player.user.name`
 const MOCK_JOINED_ROWS = MOCK_ATTENDANCE_BY_DATE.map(
   ({ player, ...attendance }) => ({ attendance, name: player.user.name }),
 );
@@ -165,7 +164,7 @@ describe('insertAttendance', () => {
   const mockInsertData: InsertAttendance = MOCK_ATTENDANCE_INPUT;
 
   test('inserts attendance successfully', async () => {
-    const mockValues = mockInsertSuccess({
+    const { mockValues } = mockInsertReturningSuccess({
       attendance_id: MOCK_ATTENDANCE_ON_TIME.attendance_id,
     });
 
@@ -182,7 +181,7 @@ describe('insertAttendance', () => {
 
   test('throws error when insert fails', async () => {
     const message = 'Insert failed';
-    mockInsertFailure(message);
+    mockInsertReturningFailure(message);
 
     await expect(insertAttendance(mockInsertData)).rejects.toThrow(message);
   });

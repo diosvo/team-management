@@ -59,10 +59,7 @@ export async function deleteTemplate(template_id: string) {
     .returning();
 }
 
-/**
- * Sessions generated from a template that are still ahead and still open
- * (draft or scheduled): the ones a template edit can carry over to.
- */
+/** Upcoming open sessions from a template, which an edit can update. */
 export async function selectUpcomingTemplateSessions(
   template_id: string,
   from: string,

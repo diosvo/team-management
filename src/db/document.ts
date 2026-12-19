@@ -59,7 +59,10 @@ export async function isTeamDriveItem(
 }
 
 export async function insertDocument(document: InsertDocument) {
-  return await db.insert(DocumentTable).values(document);
+  return await db
+    .insert(DocumentTable)
+    .values(document)
+    .returning({ document_id: DocumentTable.document_id });
 }
 
 /** Matches `document_id` only when it belongs to `team_id`. */

@@ -25,20 +25,16 @@ export const TeamTable = pgTable(
   {
     team_id: uuid().primaryKey().defaultRandom(),
     is_default: boolean().default(false).notNull(),
-    // Opponent-only record: carries no members and is hidden from the
-    // team-management UIs, which read the club's own team.
+    // Opponent only: no members, hidden from team management
     is_external: boolean().default(false).notNull(),
     name: varchar({ length: 128 }).notNull(),
     email: varchar({ length: 128 }).unique(),
     establish_year: integer().default(new Date().getFullYear()).notNull(),
     image: text(),
-    // The team's rule document. Its own timestamp, so renaming the team or
-    // swapping its logo does not read as a revision of the rules.
+    // Rule document, with its own timestamp
     rule_content: text(),
     rule_updated_at: timestamp('rule_updated_at', { withTimezone: true }),
-    // The Google Sheet the team fills in for this year's uniform order, so a
-    // second export reopens it. Its own timestamp: a sheet from an earlier
-    // year no longer counts.
+    // This year's uniform-order Google Sheet; the timestamp drops old years
     uniform_order_spreadsheet_id: text(),
     uniform_order_updated_at: timestamp('uniform_order_updated_at', {
       withTimezone: true,

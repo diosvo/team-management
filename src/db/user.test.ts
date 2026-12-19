@@ -238,8 +238,7 @@ describe('selectActivePlayers', () => {
     const result = await selectActivePlayers(MOCK_TEAM.team_id);
 
     expect(result).toEqual(mockPlayers);
-    // Verify query construction
-    // No PII: only what the pickers render
+    // Query shape: no PII, only what the pickers render
     expect(db.query.UserTable.findMany).toHaveBeenCalledWith({
       columns: { id: true, name: true, image: true },
       where: and(

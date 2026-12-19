@@ -1,6 +1,6 @@
 import { type Messages, useTranslations } from 'next-intl';
 
-import type { Selection } from '@/utils/type';
+import type { Selection } from '@/types/common';
 
 type Enums = Messages['enums'];
 export type EnumGroup = Exclude<keyof Enums, `${string}Hint` | 'all'>;
@@ -11,10 +11,7 @@ type EnumTranslator = {
   has(key: never): boolean;
 };
 
-/**
- * Label for an enum value, _e.g.,_ `enumLabel(t, 'userRole', 'coach')` → "Coach".
- * Falls back to the raw value when it has no message.
- */
+/** Enum value label, e.g. `enumLabel(t, 'userRole', 'coach')` → "Coach"; raw value if missing. */
 export function enumLabel(
   t: EnumTranslator,
   group: EnumGroup,
@@ -26,9 +23,8 @@ export function enumLabel(
 }
 
 /**
- * Full name of an enum value from its `<group>Hint` message, _e.g.,_
- * `enumFullLabel(t, 'playerPosition', 'power_forward')` → "Power Forward"
- * where `enumLabel` gives "PF". Falls back to `enumLabel` without a hint.
+ * Full enum name from `<group>Hint`, e.g. `power_forward` → "Power Forward" (label "PF").
+ * - Falls back to `enumLabel`.
  */
 export function enumFullLabel(
   t: EnumTranslator,

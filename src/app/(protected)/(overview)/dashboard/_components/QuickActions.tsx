@@ -15,8 +15,7 @@ import {
 
 import { Card } from '@/components/ui/card';
 
-// Each dialog is gated to a single role (player vs admin), so no visitor can
-// ever use both — load them lazily instead of shipping both to everyone.
+// Lazy: each dialog serves one role, so no one needs both
 const tileFallback = () => <Skeleton borderRadius="md" />;
 
 const SubmitLeaveRequest = dynamic(

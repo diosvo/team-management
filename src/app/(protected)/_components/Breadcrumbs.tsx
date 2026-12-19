@@ -9,8 +9,7 @@ import { Breadcrumb } from '@chakra-ui/react';
 import { navLabel } from '../_helpers/utils';
 
 /**
- * Segments that have no index route of their own, so they should be rendered
- * as plain text instead of a link
+ * Segments without an index route, shown as text instead of a link.
  *
  * @example `/profile` only exists as `/profile/[id]`, `/performance` as `/performance/[id]`
  */

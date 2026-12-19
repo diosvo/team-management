@@ -3,11 +3,7 @@ import type { z } from 'zod';
 
 type ValidationTranslator = ReturnType<typeof useTranslations<'validation'>>;
 
-/**
- * Localized message for a generic zod issue (length, range, format, required),
- * or `undefined` to keep zod's own. Schema-specific messages are `validation`
- * keys translated by `<Field />`.
- */
+/** Localized generic zod message, or `undefined` for zod's own. */
 export function localizeIssue(
   issue: z.core.$ZodRawIssue,
   t: ValidationTranslator,

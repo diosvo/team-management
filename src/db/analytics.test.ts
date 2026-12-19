@@ -236,8 +236,7 @@ describe('selectPlayersAttendanceSummary', () => {
     expect(mockWhereWithGroupBy).toHaveBeenCalled();
     expect(mockGroupBy).toHaveBeenCalled();
 
-    // The `having` predicates passed to drizzle aren't invoked by the mock
-    // chain, so call them directly to cover their bodies.
+    // The mock doesn't run `having` predicates: call them directly
     const [topHaving] = head(mockTopHaving.mock.calls)!;
     expect(topHaving({ attendance_rate: 80 } as never)).toEqual({
       field: 80,

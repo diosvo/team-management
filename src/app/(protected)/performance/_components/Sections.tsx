@@ -11,9 +11,7 @@ import AttendanceOverview from './attendance/AttendanceOverview';
 import MatchPerformance from './matches/MatchPerformance';
 import TestingOverview from './testing/TestingOverview';
 
-/**
- * One async server section per tab for independent fetch + streaming.
- */
+/** One async section per tab, fetched and streamed on its own. */
 
 type SectionProps = { target_id: string; range: DateRange };
 

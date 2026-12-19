@@ -30,10 +30,7 @@ type JerseySizeSelectionProps<T extends FieldValues> = {
   options?: Array<Option>;
 };
 
-/**
- * Clearable single pick for a player's jersey details: shirt or short size by
- * default (universal labels, not translated), or any `options` given.
- */
+/** Clearable pick for jersey details: shirt or short size, or the given `options`. */
 export default function JerseySizeSelection<T extends FieldValues>({
   control,
   name,

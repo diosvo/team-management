@@ -1,13 +1,12 @@
 import { expect, type Page, test } from '@playwright/test';
 
-// Screenshots of authenticated Chakra UI screens. Requires a working
-// PW_USERNAME/PW_PASSWORD login against the dev database (see the `setup`
-// project); runs under the `visual-app` project only.
+// Authenticated Chakra UI screenshots.
+// - Needs PW_USERNAME/PW_PASSWORD against the dev database (`setup` project).
+// - Runs under `visual-app` only.
 
 async function settle(page: Page) {
   await page.waitForLoadState('networkidle');
-  // Charts and skeletons animate via JS, outside Playwright's
-  // `animations: 'disabled'` reach — give them a moment to finish.
+  // Wait for JS-driven chart and skeleton animations
   await page.waitForTimeout(1_500);
 }
 

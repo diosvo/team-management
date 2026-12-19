@@ -110,9 +110,7 @@ const system = createSystem(defaultConfig, {
     },
     'html, body': {
       maxWidth: '100vw',
-      // `clip` (not `hidden`): hidden forces overflow-y to `auto`, turning
-      // body into a scroll container and silently disabling every
-      // `position: sticky` descendant (e.g. the /docs sidebar).
+      // `clip`, not `hidden`: hidden makes body scroll and breaks `position: sticky`
       overflowX: 'clip',
     },
   },

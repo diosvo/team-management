@@ -1,5 +1,7 @@
 import { AttendanceStatus } from '@/utils/enum';
 
+import { audited } from '@/lib/audit';
+
 import { revalidate } from '@/actions/cache';
 import {
   deleteAttendance,
@@ -8,6 +10,7 @@ import {
   updateAttendance,
 } from '@/db/attendance';
 import { getDbErrorMessage } from '@/db/pg-error';
+import { selectRule } from '@/db/rule';
 import {
   MOCK_ATTENDANCE_DATE,
   MOCK_ATTENDANCE_INPUT,
@@ -40,6 +43,8 @@ vi.mock('@/db/attendance', () => ({
   updateAttendance: vi.fn(),
   deleteAttendance: vi.fn(),
 }));
+
+vi.mock('@/db/rule', () => ({ selectRule: vi.fn() }));
 
 vi.mock('@/actions/cache', () => ({
   revalidate: {
@@ -131,10 +136,9 @@ describe('Attendance Actions', () => {
     });
 
     test('submits leave successfully and revalidates cache', async () => {
-      vi.mocked(insertAttendance).mockResolvedValue({
-        ...mockResult,
-        command: 'INSERT',
-      });
+      vi.mocked(insertAttendance).mockResolvedValue([
+        { attendance_id: 'new-id' },
+      ]);
 
       const result = await submitLeave(leaveData);
 
@@ -238,6 +242,27 @@ describe('Attendance Actions', () => {
         success: true,
         message: 'Updated attendance status successfully',
       });
+    });
+
+    test('keeps the team rule version the status is judged against', async () => {
+      const rule_updated_at = new Date('2026-11-01T00:00:00Z');
+      vi.mocked(selectRule).mockResolvedValue({
+        rule_content: 'Be on time',
+        rule_updated_at,
+      });
+
+      await updateStatus(MOCK_ATTENDANCE_ID, newStatus);
+
+      expect(selectRule).toHaveBeenCalledWith(MOCK_USER.team_id);
+      expect(audited).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          resource: 'attendance',
+          id: MOCK_ATTENDANCE_ID,
+          rule_version: rule_updated_at,
+        }),
+        expect.any(Function),
+      );
     });
 
     test('returns error response when update fails', async () => {

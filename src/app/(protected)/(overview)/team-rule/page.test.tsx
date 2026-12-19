@@ -8,8 +8,7 @@ vi.mock('@/actions/rule', () => ({
   upsertRule: vi.fn(),
 }));
 
-// RuleEditor is covered by its own test; capture only the props the page
-// wires through to it.
+// Covered by its own tests; capture the props passed through
 const ruleEditorSpy = { rule: undefined as unknown };
 
 vi.mock('./_components/RuleEditor', () => ({

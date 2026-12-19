@@ -80,10 +80,7 @@ const useIsMac = () =>
     () => false,
   );
 
-/**
- * ⌘K palette over page titles and descriptions from the loaded messages.
- * "Search within" items pass the term to a page's `?q=`.
- */
+/** ⌘K palette over page titles and descriptions; "Search within" passes `?q=`. */
 export default function GlobalSearch() {
   const t = useTranslations('shell.search');
   const isMac = useIsMac();
@@ -187,8 +184,7 @@ function SearchPalette({
   const recentIds = useRecentPages();
 
   const [query, setQuery] = useState('');
-  // The first item is highlighted whenever the query changes, so Enter always
-  // opens the top result; arrow keys and hover take over until the next change.
+  // Highlight the top result on every query change, so Enter opens it
   const [highlight, setHighlight] = useState<{
     query: Nullable<string>;
     value: Nullable<string>;

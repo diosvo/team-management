@@ -5,8 +5,7 @@ import type { MatchesRateRecord } from '@/types/analytics';
 
 import MatchesRate, { toMatchResultKey } from './MatchesRate';
 
-// Recharts renders chart props as config objects in tests, so stub callbacks
-// directly for tick formatting and click handling.
+// Recharts props are plain objects in tests: call the callbacks directly
 vi.mock('recharts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('recharts')>();
   return {

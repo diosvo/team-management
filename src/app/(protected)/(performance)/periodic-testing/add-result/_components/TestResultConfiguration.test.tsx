@@ -16,8 +16,7 @@ import {
 
 import TestResultConfiguration from './TestResultConfiguration';
 
-// The player and type selectors have their own tests; expose their callbacks
-// through simple markers so this test can drive the selection wiring.
+// Stub the selectors and expose their callbacks
 vi.mock('@/components/user/PlayerSelection', () => ({
   PlayerSelectionWithActions: ({
     onSelectionChange,

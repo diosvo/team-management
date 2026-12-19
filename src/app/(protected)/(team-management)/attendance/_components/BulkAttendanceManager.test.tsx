@@ -38,8 +38,7 @@ describe('BulkAttendanceManager', () => {
       withFreshSWR(<BulkAttendanceManager trigger={<button>Open</button>} />),
     );
 
-    // Flush the SWR players fetch and the form's initial validation so their
-    // state updates land inside act(...).
+    // Flush the SWR fetch and initial validation inside act(...)
     await waitFor(() => expect(mockGetActivePlayers).toHaveBeenCalled());
     await waitForStable();
 
@@ -100,8 +99,7 @@ describe('BulkAttendanceManager', () => {
     const combobox = screen.getByPlaceholderText('Type to search');
     await user.click(combobox);
     await user.click(await screen.findByText(MOCK_USER_WITH_PLAYER.name));
-    // Close the combobox popover so later queries don't also match its
-    // (still-rendered) selected option alongside the table row.
+    // Close the combobox so queries don't also match its selected option
     await user.keyboard('{Escape}');
     await screen.findByRole('table');
   };

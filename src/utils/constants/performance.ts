@@ -1,5 +1,6 @@
+import type { Selection } from '@/types/common';
+
 import { ActivityKind } from '../enum';
-import type { Selection } from '../type';
 
 /** Tabs on the My Performance page; the value doubles as the `tab` URL param. */
 export const PERFORMANCE_TABS = [

@@ -98,8 +98,7 @@ export const MOCK_TEST_RESULT_RESPONSE: TestResultType = {
     {
       player_id: MOCK_PLAYER.id,
       player_name: MOCK_USER.name,
-      // The second test type is intentionally missing so an empty cell can
-      // exercise the inline "create result" path.
+      // No second test type: an empty cell for the create path
       tests: {
         [MOCK_TEST_TYPE.name]: {
           result_id: MOCK_TEST_RESULT.result_id,

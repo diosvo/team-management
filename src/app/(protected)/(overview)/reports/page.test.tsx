@@ -10,8 +10,7 @@ vi.mock('@/actions/report', () => ({
   getReportHistory: vi.fn(),
 }));
 
-// Child components are covered by their own tests; render lightweight markers
-// here and capture the props the page wires through to them.
+// Covered by their own tests; render markers and capture the props
 const propsSpy = {
   schedules: undefined as unknown,
   history: undefined as unknown,

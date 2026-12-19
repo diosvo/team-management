@@ -71,10 +71,7 @@ export async function deleteAchievement(
     .where(ownAchievement(team_id, achievement_id));
 }
 
-/**
- * Top-performing players in a league, used to suggest MVP / Top Scorer
- * candidates when recording an individual honor.
- */
+/** A league's top players, suggested for individual honors. */
 export async function selectPlayerLeagueStatSuggestions(league_id: string) {
   try {
     const avgPointsSql = sql<number>`ROUND(${avg(MatchPlayerStatsTable.points_scored)}, 1)`;

@@ -7,8 +7,7 @@ import type { TestType } from '@/drizzle/schema';
 export interface PlayerTestResult {
   player_id: string;
   player_name: string;
-  // Keyed by test type name. Each cell carries its own `result_id` so an
-  // inline edit updates the correct player/type row.
+  // Keyed by test type name; each cell carries its `result_id`
   tests: Record<string, { result_id: string; result: string }>;
 }
 

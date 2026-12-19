@@ -1,6 +1,6 @@
 ---
 title: Danh sách đội
-description: Danh sách thành viên của đội, admin và đội trưởng có thể mời thêm, xoá người và tạo form đặt áo.
+description: Danh sách thành viên của đội, admin và đội trưởng có thể tạo form đặt áo.
 ---
 
 <Callout title="Route /roster">
@@ -11,7 +11,8 @@ description: Danh sách thành viên của đội, admin và đội trưởng c�
 
 - Danh sách đội (**Roster**) là nơi duy nhất cho biết ai đang trong đội: vai
   trò, trạng thái và số áo.
-- Admin và đội trưởng quản lý thành viên ngay tại đây.
+- Mời và xoá thành viên nằm ở trang **Accounts** trong phần cài đặt
+  (`/accounts`).
 - Admin và đội trưởng cũng tạo form đặt áo tại đây.
 - Thông tin cá nhân thì sửa trên [hồ sơ cá nhân](/docs/vi/features/profile) của
   từng người.
@@ -23,27 +24,12 @@ description: Danh sách thành viên của đội, admin và đội trưởng c�
 - Ai cũng xem được.
 - Huấn luyện viên và đội trưởng (`roster:edit`) thấy thêm cột **Verified** và bộ
   lọc vai trò.
-- Đội trưởng có mọi quyền của cầu thủ (`PLAYER`), cộng thêm toàn quyền quản lý:
-  mời và xoá thành viên giống hệt admin (`SUPER_ADMIN`).
 - Nút **Jersey form** chỉ hiện với admin và đội trưởng (`isAdmin ||
-isCaptain`), tách biệt với quyền `roster:create` của nút **+ Add**.
+isCaptain`).
 
 ## Luồng
 
 <Steps>
-  <Step>
-    ### Mời thành viên
-
-    - Bấm **+ Add** để mở hộp thoại mời.
-    - `createUser` tạo tài khoản (kèm mật khẩu tạm) và bản ghi `player` hoặc
-      `coach`.
-    - Đồng thời mở một lần gia nhập trong `user_team` từ ngày vào đội; không
-      nhập thì lấy ngày thành lập CLB (`ESTABLISHED_DATE`).
-    - Resend gửi email "Create a new password" cho người được mời.
-    - Người được mời kích hoạt tài khoản tại `/new-password`; không cần bước xác
-      minh nào khác.
-
-  </Step>
   <Step>
     ### Lọc danh sách
 
@@ -75,14 +61,6 @@ isCaptain`), tách biệt với quyền `roster:create` của nút **+ Add**.
     - Chỉ hiện khi đã đặt `GOOGLE_CLIENT_ID`.
 
   </Step>
-  <Step>
-    ### Xoá thành viên
-
-    - Chọn nhiều dòng rồi xoá một lần.
-    - Xoá thành viên thì lịch sử gia nhập đội của người đó cũng bị xoá.
-    - Xoá xong, một toast tổng kết sẽ báo kết quả.
-
-  </Step>
 </Steps>
 
 ## Quy tắc
@@ -94,7 +72,7 @@ isCaptain`), tách biệt với quyền `roster:create` của nút **+ Add**.
   trỏ tới lần gia nhập đang mở của mỗi người trong `user_team`.
 - **Mỗi số áo chỉ một người trong đội.** `isJerseyNumberTaken` kiểm tra trong
   action chứ không phải ở DB, vì `player` chỉ liên kết với đội thông qua `user`.
-  - Số áo được đặt ở tab Team trong hồ sơ; form mời không có ô số áo.
+  - Số áo được đặt ở tab Team trong hồ sơ.
   - Số áo chỉ có thể trùng trong file đặt áo, không bao giờ trùng trong app.
 - **Admin (`SUPER_ADMIN`) không hiện** trong danh sách.
 - **Gửi link là thấy đúng bộ lọc.** `q`, `role` và `state` là tham số trên URL.
@@ -168,39 +146,15 @@ Server action trong `src/actions/user.ts`, được bảo vệ bởi
       required: true,
       description: 'Mọi thành viên trong đội của bạn, trừ SUPER_ADMIN.',
     },
-    'createUser(values)': {
-      type: 'Response',
-      required: true,
-      description: (
-        <ul>
-          <li>Tạo tài khoản, bản ghi theo vai trò và lần gia nhập đội.</li>
-          <li>Rồi gửi email kích hoạt.</li>
-        </ul>
-      ),
-    },
-    'removeUser(id)': {
-      type: 'Response',
-      required: true,
-      description: (
-        <ul>
-          <li>Xoá một thành viên.</li>
-          <li>
-            Session, account, lịch sử gia nhập và bản ghi theo vai trò bị xoá
-            theo.
-          </li>
-        </ul>
-      ),
-    },
   }}
 />
 
 ## Tiêu chí chấp nhận
 
 <Accordions>
-  <Accordion title="Người chỉ xem không thấy nút quản lý">
-    Khách, cầu thủ không phải đội trưởng và huấn luyện viên thấy toàn bộ thành
-    viên, nhưng không có nút **+ Add** hay ô chọn dòng. Huấn luyện viên vẫn thấy
-    cột **Verified**.
+  <Accordion title="Danh sách chỉ để xem">
+    Bảng chỉ để xem với mọi vai trò: không có nút **+ Add** hay ô chọn dòng.
+    Huấn luyện viên và đội trưởng vẫn thấy cột **Verified**.
   </Accordion>
   <Accordion title="Không cho trùng số áo">
     Lưu hồ sơ với số áo đã có người dùng trong đội sẽ báo lỗi: “Jersey number
@@ -224,9 +178,5 @@ Server action trong `src/actions/user.ts`, được bảo vệ bởi
   </Accordion>
   <Accordion title="Thông tin cá nhân chỉ nằm trên server">
     Dữ liệu gửi xuống trang không có ngày sinh, số điện thoại hay CCCD.
-  </Accordion>
-  <Accordion title="Email kích hoạt">
-    Mời thành công sẽ gửi email “Create a new password” có link tới
-    `/new-password`.
   </Accordion>
 </Accordions>

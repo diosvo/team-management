@@ -11,8 +11,7 @@ import {
 
 import SessionFilters from './SessionFilters';
 
-// The generic Filters component is covered by its own tests; capture the props
-// SessionFilters wires through to it.
+// Covered by its own tests; capture the props passed through
 const propsSpy = {
   filters: [] as Array<{
     key: string;

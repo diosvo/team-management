@@ -36,10 +36,7 @@ vi.mock('@/drizzle', () => ({
   },
 }));
 
-/**
- * A query builder stand-in: every chained call returns itself and awaiting it
- * settles with `result` (or rejects when it is an `Error`).
- */
+/** Chaining query stand-in; awaiting yields `result`, or rejects for an `Error`. */
 function chain(result: unknown) {
   const promise =
     result instanceof Error ? Promise.reject(result) : Promise.resolve(result);

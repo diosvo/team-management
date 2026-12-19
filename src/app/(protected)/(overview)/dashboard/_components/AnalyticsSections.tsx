@@ -13,11 +13,7 @@ import {
 } from './LazyCharts';
 import PlayerAttendanceRanking from './PlayerAttendanceRanking';
 
-/**
- * One async server component per analytics card, so each section fetches in
- * parallel and streams into its own <Suspense> boundary instead of the whole
- * page waiting on the slowest query.
- */
+/** One async component per card, streaming in parallel. */
 
 type SectionProps = { range: DateRange };
 

@@ -22,8 +22,7 @@ export async function GET(
     return new Response('not found', { status: Status.NOT_FOUND });
   }
 
-  // `/llms.mdx/docs/vi/<slug>/content.md` mirrors the public URL: a leading
-  // language segment selects the translation, otherwise the default applies.
+  // Mirrors the public URL: a leading language segment picks the translation
   const [first, ...rest] = slug.slice(0, -1);
   const lang = isLanguage(first) ? first : i18n.defaultLanguage;
   const slugs = isLanguage(first) ? rest : slug.slice(0, -1);

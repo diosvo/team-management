@@ -39,10 +39,7 @@ function subscribe(listener: () => void) {
   };
 }
 
-/**
- * @description Search entry ids, most recently visited first (per-browser).
- * Ids rather than labels are stored so they re-translate on a locale switch.
- */
+/** Recently visited search ids, newest first (per browser); ids re-translate. */
 export function useRecentPages(): Array<string> {
   return useSyncExternalStore(subscribe, getSnapshot, () => EMPTY);
 }

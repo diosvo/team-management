@@ -13,8 +13,7 @@ import UiProvider from '@/providers/chakra';
 
 const ggSans = Google_Sans_Flex({
   display: 'swap',
-  // Latin-only preloading avoids warnings on English pages
-  // Vietnamese glyphs load on demand.
+  // Preload Latin only; Vietnamese glyphs load on demand
   subsets: ['latin'],
   adjustFontFallback: false,
   fallback: ['system-ui', 'arial'],

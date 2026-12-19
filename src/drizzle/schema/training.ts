@@ -59,8 +59,7 @@ export const SessionTemplateTable = pgTable(
     // "Repeat every <repeat_every> <repeat_unit>", counted from `created_at`.
     repeat_every: smallint().notNull().default(1),
     repeat_unit: sessionRepeatUnitEnum().notNull().default(RepeatUnit.WEEK),
-    // ISO weekdays (1 = Monday ... 7 = Sunday, matching date-fns `getISODay`)
-    // the sessions land on when repeating by week; unused when by day.
+    // ISO weekdays (1 = Monday … 7 = Sunday, like `getISODay`) for weekly repeats
     days_of_week: smallint()
       .array()
       .notNull()

@@ -19,9 +19,11 @@ type FiltersProps<T extends Record<string, unknown>> = {
   values: T; // Commited values from URL
   defaults: T;
   onApply: (values: Partial<T>) => void;
-  disabled?: boolean; // Disable search + all inline controls
-  actions?: ReactNode; // Right-aligned (button), not counted
-};
+} & Partial<{
+  disabled: boolean; // Disable search + all inline controls
+  searchPlaceholder: string; // Says what the search matches
+  actions: ReactNode; // Right-aligned (button), not counted
+}>;
 
 // Categorical (checkbox-group) filters are always string arrays.
 type CategoricalValues = Record<string, Array<string>>;
@@ -40,6 +42,7 @@ export default function Filters<T extends Record<string, unknown>>({
   defaults,
   onApply,
   disabled = false,
+  searchPlaceholder,
   actions,
 }: FiltersProps<T>) {
   const t = useTranslations('components.filters');
@@ -56,9 +59,7 @@ export default function Filters<T extends Record<string, unknown>>({
   const committed = pickArrays(values, keys);
   const defaultsSubset = pickArrays(defaults, keys);
 
-  // Draft mirrors the committed (URL) values, resyncing when they change
-  // externally - e.g. a stat card click that writes directly to the URL,
-  // bypassing the drawer's Apply flow.
+  // Draft mirrors the URL; resyncs after external updates (e.g. stat cards)
   const [draft, setDraft] = useSyncedState<CategoricalValues>(committed);
 
   const setField = <K extends keyof CategoricalValues>(
@@ -74,7 +75,10 @@ export default function Filters<T extends Record<string, unknown>>({
   return (
     <HStack {...TOOLBAR_PROPS}>
       <Box {...SEARCH_SLOT_PROPS}>
-        <SearchInput disabled={disabled} />
+        <SearchInput
+          disabled={disabled}
+          {...(searchPlaceholder && { placeholder: searchPlaceholder })}
+        />
       </Box>
       {hasControls && (
         <HStack {...CONTROLS_ROW_PROPS}>

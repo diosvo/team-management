@@ -11,9 +11,7 @@ import AbsenceReasonsBreakdown, {
 
 type LabelFn = (entry: { name?: unknown; value?: unknown }) => string;
 
-// jsdom has no layout, so the real PieChart never draws slices. Render each
-// slice's label directly, plus one with malformed name/value to exercise the
-// label fallbacks.
+// jsdom draws no slices: render each label, plus a malformed one for fallbacks
 vi.mock('recharts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('recharts')>();
   return {

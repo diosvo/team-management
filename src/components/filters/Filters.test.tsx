@@ -20,7 +20,10 @@ import type { FilterDef } from '@/types/filters';
 import Filters from './Filters';
 
 vi.mock('@/components/SearchInput', () => ({
-  default: () => <input data-testid="search-input" placeholder="Search..." />,
+  // Like the real input: its own placeholder unless one is passed
+  default: (props: React.ComponentProps<'input'>) => (
+    <input data-testid="search-input" placeholder="Search..." {...props} />
+  ),
 }));
 
 // ---------------------------------------------------------------------------
@@ -337,9 +340,7 @@ describe('Filters', () => {
       await openDrawer(user);
       await user.click(activeCheckbox());
 
-      // Click the backdrop to trigger onInteractOutside. The backdrop carries
-      // `pointer-events: none` while the modal is open, so this uses a user
-      // with the pointer-events guard disabled.
+      // The backdrop has `pointer-events: none`: skip the guard
       const backdrop = document.querySelector(
         '[data-scope="dialog"][data-part="backdrop"]',
       );
@@ -407,6 +408,22 @@ describe('Filters', () => {
       expect(row).toContainElement(button(/Time:/));
       expect(row).toContainElement(button(/Filters/));
       expect(row).toContainElement(button(/Export/));
+    });
+  });
+
+  describe('search placeholder', () => {
+    test("keeps the input's own placeholder when none is given", () => {
+      setup();
+
+      expect(screen.getByPlaceholderText('Search...')).toBeInTheDocument();
+    });
+
+    test('says what the search matches when given', () => {
+      setup({ searchPlaceholder: 'Search record ID...' });
+
+      expect(
+        screen.getByPlaceholderText('Search record ID...'),
+      ).toBeInTheDocument();
     });
   });
 

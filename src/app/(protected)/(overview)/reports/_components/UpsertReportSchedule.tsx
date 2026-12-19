@@ -23,7 +23,6 @@ import {
   SCHEDULED_INTERVAL_SELECTION,
   type ScheduledInterval,
 } from '@/utils/constants';
-import type { Option } from '@/utils/type';
 
 import { getReportRecipients, upsertReportSchedule } from '@/actions/report';
 import { Dialog } from '@/components/Dialog';
@@ -36,6 +35,7 @@ import {
   UpsertReportScheduleSchema,
   type UpsertReportScheduleValues,
 } from '@/schemas/report';
+import type { Option } from '@/types/common';
 
 export const UPSERT_SCHEDULE_ID = 'upsert-schedule';
 

@@ -1,8 +1,8 @@
 {
   "account": {
     "addedNoEmail": "Added {name}. Add their email later to invite them.",
-    "deleted": "Account deleted successfully",
     "deleteFailed": "Failed to delete account",
+    "deleted": "Account deleted successfully",
     "emailRequired": "Enter an email: a member who has one can't go back to none.",
     "emailTaken": "This email is already used by another account",
     "hasHistory": "{name} has recorded history, so they can’t be deleted. Set them to Inactive on their profile instead.",
@@ -11,8 +11,9 @@
     "linkSent": "Sent a password link to {email}",
     "noEmail": "{name} has no email yet. Add one to send a link.",
     "rateLimited": "Too many members added in the last {minutes} minutes. Try again in a few minutes.",
-    "signedOut": "Signed {name} out of every device",
+    "reasonRequired": "Give a reason for deleting this account",
     "signOutFailed": "Failed to sign out",
+    "signedOut": "Signed {name} out of every device",
     "updated": "Updated account successfully",
     "updatedLinkFailed": "Saved, but the email couldn't be sent. Try Send password link."
   },
@@ -153,6 +154,7 @@
     "avatarUploaded": "Uploaded avatar successfully",
     "jerseyTaken": "Jersey number ''{number}'' is already taken",
     "personalInfoUpdated": "Updated personal information successfully",
+    "roleReasonRequired": "Give a reason for changing the role",
     "teamInfoUpdated": "Updated team information successfully"
   }
 }

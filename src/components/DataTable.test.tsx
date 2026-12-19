@@ -235,8 +235,7 @@ describe('DataTable', () => {
         />,
       );
 
-      // The checkbox lives in the first cell of the row; clicking that cell
-      // must not bubble up to the row's onClick handler.
+      // A click on the checkbox cell must not reach the row's onClick
       const checkboxCell = container.querySelector('tbody tr td');
       await user.click(checkboxCell as Element);
 
@@ -325,8 +324,7 @@ describe('DataTable', () => {
         <DataTable {...baseProps} selection={withSelection()} />,
       );
 
-      // 3 rows, one of which (Bob) is not selectable. Chakra reflects the
-      // disabled state via `data-disabled` on the checkbox root.
+      // Bob isn't selectable: Chakra sets `data-disabled` on the root
       expect(container.querySelectorAll('label[data-disabled]')).toHaveLength(
         1,
       );

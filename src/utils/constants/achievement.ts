@@ -9,9 +9,9 @@ import {
 } from 'lucide-react';
 
 import type { AchievementStyle } from '@/types/achievements';
+import type { Selection } from '@/types/common';
 
 import { AchievementType } from '../enum';
-import type { Selection } from '../type';
 
 /** Gold / silver / bronze accents for placements, distinct hues for the rest */
 export const ACHIEVEMENT_STYLE: Record<AchievementType, AchievementStyle> = {

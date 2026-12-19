@@ -1,6 +1,4 @@
-/**
- * Shared wrapper for transactional emails: body slot and footer. Pass the section-specific markup as `children`.
- */
+/** Transactional email wrapper: `children` body plus footer. */
 export default function EmailLayout(children: string): string {
   const year = new Date().getFullYear();
 

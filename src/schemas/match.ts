@@ -43,10 +43,7 @@ export const MatchPlayerStatsRowSchema = z.object({
   ...statColumns,
 });
 
-/**
- * One save of the box-score grid. `removed_player_ids` are players that had a
- * row when the grid loaded and were taken off it, so their stats get deleted.
- */
+/** One box-score save; `removed_player_ids` lose their stats. */
 export const SaveMatchPlayerStatsSchema = z.object({
   match_id: z.uuid(),
   rows: z.array(MatchPlayerStatsRowSchema),

@@ -8,8 +8,7 @@ import {
 
 import TestTypeFilters from './TestTypeFilters';
 
-// The generic Filters component is covered by its own tests; capture the props
-// TestTypeFilters wires through to it.
+// Covered by its own tests; capture the props passed through
 const propsSpy = {
   filters: [] as Array<{ key: string }>,
   values: undefined as unknown,

@@ -29,8 +29,7 @@ vi.mock('@/lib/google-drive', () => ({
   shareWithAnyone: vi.fn(async () => {}),
 }));
 
-// Next imports images as `StaticImageData`; Vitest as plain URLs. Mock one
-// chart the Next way so both shapes are loaded.
+// Mock one chart Next-style (`StaticImageData`) to load both shapes
 vi.mock('@/assets/providers/hoops/size-chart.webp', () => ({
   default: { src: '/next/size-chart.webp', width: 1800, height: 1000 },
 }));
@@ -83,8 +82,7 @@ const reload = async (workbook: Workbook) => {
   return reloaded;
 };
 
-// `conditionalFormattings` is on the runtime model but missing from the
-// exceljs typings.
+// `conditionalFormattings` is missing from the exceljs typings
 const conditionalRules = (workbook: Workbook, name: string) =>
   (
     workbook.getWorksheet(name) as unknown as {

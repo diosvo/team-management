@@ -2,7 +2,10 @@
 
 import { getTranslations } from 'next-intl/server';
 
+import { AuditSubject, Resource } from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
+
+import { audited } from '@/lib/audit';
 
 import { getDbErrorMessage } from '@/db/pg-error';
 import {
@@ -12,12 +15,19 @@ import {
   selectTestTypes,
   updateTestType,
 } from '@/db/test-type';
+import { TestTypeTable } from '@/drizzle/schema';
 import type { UpsertTestTypeSchemaValues } from '@/schemas/periodic-testing';
 
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
 
-const periodicTesting = withResource('periodic-testing');
+const periodicTesting = withResource(Resource.PERIODIC_TESTING);
+
+const AUDIT = {
+  resource: AuditSubject.TEST_TYPE,
+  table: TestTypeTable,
+  column: TestTypeTable.type_id,
+};
 
 export const getTestTypes = withAuth(async () => await selectTestTypes());
 
@@ -33,10 +43,11 @@ export const getManageableTestTypes = periodicTesting(
 export const upsertTestType = periodicTesting(
   ['create', 'edit'],
   async function upsert(
-    { team_id },
+    user,
     type_id: string,
     data: UpsertTestTypeSchemaValues,
   ) {
+    const { team_id } = user;
     const t = await getTranslations('actions.testType');
     try {
       const existingTestType = await selectTestTypeById(type_id);
@@ -48,14 +59,14 @@ export const upsertTestType = periodicTesting(
         target: target === '' ? null : target,
       };
 
-      if (existingTestType) {
-        await updateTestType(existingTestType.type_id, values);
-      } else {
-        await insertTestType({
-          ...values,
-          team_id,
-        });
-      }
+      await audited(
+        user,
+        { ...AUDIT, id: existingTestType?.type_id ?? null, values },
+        () =>
+          existingTestType
+            ? updateTestType(existingTestType.type_id, values)
+            : insertTestType({ ...values, team_id }),
+      );
 
       revalidate.testTypes();
 
@@ -69,10 +80,12 @@ export const upsertTestType = periodicTesting(
 
 export const removeTestType = periodicTesting(
   ['delete'],
-  async function remove(_, type_id: string) {
+  async function remove(user, type_id: string) {
     const t = await getTranslations('actions.testType');
     try {
-      await deleteTestType(type_id);
+      await audited(user, { ...AUDIT, id: type_id }, () =>
+        deleteTestType(type_id),
+      );
 
       revalidate.testTypes();
 

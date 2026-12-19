@@ -40,9 +40,7 @@ vi.mock('@/actions/team', () => ({
 
 vi.mock('@/components/ui/toaster', () => createToasterMock());
 
-// The pickers fetch their own options and are covered by their own tests; the
-// form keeps the ids it was opened with. Invoke the render/string/value
-// callbacks with a sample item so their inline definitions are exercised.
+// Stub the pickers and call their item callbacks with a sample item
 vi.mock('@/components/SearchableSelect', () => ({
   SearchableSelectField: ({
     name,
@@ -362,8 +360,7 @@ describe('UpsertMatch', () => {
 
     await screen.findByText('Update match');
 
-    // The submit button is disabled when the form is initially invalid, so
-    // submit the form element directly to trigger react-hook-form validation.
+    // Submit the form directly: the button starts disabled
     act(() => {
       fireEvent.submit(document.querySelector('form')!);
     });
@@ -374,8 +371,7 @@ describe('UpsertMatch', () => {
   });
 
   test('shows the raw status error when it has no translation', async () => {
-    // An unknown status fails the enum check, whose zod message is not a
-    // validation key, so it is rendered as-is.
+    // An unknown status shows zod's raw message
     await open('Update', { ...EXISTING_MATCH, status: 'postponed' });
 
     await screen.findByText('Update match');

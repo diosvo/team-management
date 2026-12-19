@@ -33,11 +33,7 @@ function getYearTagline(taglines: Array<string>, index: number): string {
   return nth(rest, (index - 1) % rest.length)!;
 }
 
-/**
- * Distance from the top of a row to the middle of its first line. The year,
- * the timeline dot and the first honor all anchor here so they read as one
- * line, whatever the heading size is at the current breakpoint.
- */
+/** Offset to the first line's middle; year, dot and honor align here. */
 const ANCHOR = '1.25rem';
 
 type YearGroup = {

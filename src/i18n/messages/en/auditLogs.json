@@ -1,0 +1,68 @@
+{
+  "dashboardHint": "Sign-ins, password resets and sessions are kept in the Better Auth dashboard.",
+  "dashboardLink": "Sign-in history",
+  "error": "Could not load the audit log.",
+  "filters": {
+    "action": "Action",
+    "actor": "Who",
+    "date": "Date",
+    "status": "Outcome"
+  },
+  "limited": "Showing the newest {count} entries. Narrow the dates to see older ones.",
+  "me": "Me",
+  "metadata": {
+    "description": "Who changed what in the club's data, and when. Kept for 1 year.",
+    "title": "Audit Logs"
+  },
+  "searchPlaceholder": "Search record ID...",
+  "subjects": {
+    "jersey_order": "Jersey Order",
+    "report_schedule": "Schedule",
+    "session_template": "Template",
+    "test_note": "Note",
+    "test_result": "Result",
+    "test_type": "Test"
+  },
+  "system": "System",
+  "table": {
+    "action": "Action",
+    "actor": "Who",
+    "after": "After",
+    "before": "Before",
+    "changes": "Changes",
+    "changesFor": "{page} · {record}",
+    "empty": "Nothing recorded in these dates.",
+    "field": "Field",
+    "moreChanges": "+{count}",
+    "noChanges": "—",
+    "page": "Page",
+    "reason": "Reason: {reason}",
+    "ruleVersion": "Judged by the team rule of {date}",
+    "status": "Outcome",
+    "target": "Record",
+    "time": "When"
+  },
+  "verbs": {
+    "create": "Create",
+    "delete": "Delete",
+    "delivery_status": "Delivery Status",
+    "download": "Download",
+    "edit": "Edit",
+    "expire": "Expire",
+    "generate": "Generate Sessions",
+    "leave_submit": "Submit Leave",
+    "logo_upload": "Upload Logo",
+    "password_link": "Password Link",
+    "personal_update": "Update Personal Info",
+    "prune": "Prune Old Rows",
+    "publish": "Publish",
+    "role_change": "Role Change",
+    "run": "Run",
+    "save": "Save",
+    "sheet_save": "Save Sheet",
+    "sign_out": "Sign Out",
+    "stats_save": "Save Box Score",
+    "toggle": "Turn On/Off",
+    "view": "View"
+  }
+}

@@ -1,7 +1,9 @@
 import { createHmac } from 'node:crypto';
 import type { NextRequest } from 'next/server';
 
-import { EmailStatus } from '@/utils/enum';
+import { AuditVerb, EmailStatus, Resource } from '@/utils/enum';
+
+import { recordSystemAudit } from '@/lib/audit';
 
 import { updateDeliveryStatus } from '@/db/report';
 
@@ -51,6 +53,12 @@ const NO_PARAMS = { params: Promise.resolve({}) };
 
 describe('POST /api/webhooks/resend', () => {
   const mockUpdateDeliveryStatus = vi.mocked(updateDeliveryStatus);
+
+  beforeEach(() => {
+    mockUpdateDeliveryStatus.mockResolvedValue([
+      { report_id: 'report-1', team_id: 'team-1' },
+    ] as never);
+  });
 
   afterEach(() => {
     vi.doUnmock('@env');
@@ -230,7 +238,31 @@ describe('POST /api/webhooks/resend', () => {
       'email-1',
       EmailStatus.BOUNCED,
     );
+    expect(recordSystemAudit).toHaveBeenCalledWith({
+      team_id: 'team-1',
+      resource: Resource.REPORTS,
+      action: AuditVerb.DELIVERY_STATUS,
+      target_id: 'report-1',
+      changes: { delivery_status: [null, EmailStatus.BOUNCED] },
+    });
     expect(body).toEqual({ received: true });
+  });
+
+  test('records nothing when no report sent that email', async () => {
+    mockUpdateDeliveryStatus.mockResolvedValue([] as never);
+    const { POST } = await importRoute(WEBHOOK_SECRET);
+    const payload = JSON.stringify({
+      type: 'email.bounced',
+      data: { email_id: 'unknown' },
+    });
+
+    const response = await POST(
+      createRequest({ payload, headers: signedHeaders(payload) }),
+      NO_PARAMS,
+    );
+
+    expect(response.status).toBe(200);
+    expect(recordSystemAudit).not.toHaveBeenCalled();
   });
 
   test('accepts a signature from a rotated secret candidate list', async () => {
