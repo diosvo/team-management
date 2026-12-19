@@ -12,7 +12,9 @@ CREATE TYPE "public"."short_form" AS ENUM('short', 'standard');--> statement-bre
 CREATE TYPE "public"."report_interval" AS ENUM('this_month', 'last_month', 'this_year', 'last_year');--> statement-breakpoint
 CREATE TYPE "public"."report_status" AS ENUM('pending', 'success', 'failed', 'expired');--> statement-breakpoint
 CREATE TYPE "public"."report_trigger" AS ENUM('manual', 'scheduled');--> statement-breakpoint
-CREATE TYPE "public"."session_status" AS ENUM('scheduled', 'active', 'completed', 'cancelled');--> statement-breakpoint
+CREATE TYPE "public"."session_repeat_unit" AS ENUM('day', 'week');--> statement-breakpoint
+CREATE TYPE "public"."session_status" AS ENUM('draft', 'scheduled', 'active', 'completed', 'cancelled');--> statement-breakpoint
+CREATE TYPE "public"."session_type" AS ENUM('training', 'match_prep', 'fitness', 'recovery');--> statement-breakpoint
 CREATE TYPE "public"."user_role" AS ENUM('coach', 'player', 'guest', 'super_admin');--> statement-breakpoint
 CREATE TYPE "public"."user_state" AS ENUM('active', 'inactive', 'temporarily_absent', 'unknown');--> statement-breakpoint
 CREATE TABLE "achievement" (
@@ -248,18 +250,43 @@ CREATE TABLE "team" (
 	CONSTRAINT "default_team_not_external" CHECK (NOT ("team"."is_default" AND "team"."is_external"))
 );
 --> statement-breakpoint
+CREATE TABLE "session_template" (
+	"template_id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"team_id" uuid NOT NULL,
+	"location_id" uuid,
+	"name" varchar(64) NOT NULL,
+	"type" "session_type" DEFAULT 'training' NOT NULL,
+	"repeat_every" smallint DEFAULT 1 NOT NULL,
+	"repeat_unit" "session_repeat_unit" DEFAULT 'week' NOT NULL,
+	"days_of_week" smallint[] DEFAULT '{}' NOT NULL,
+	"start_time" time NOT NULL,
+	"end_time" time NOT NULL,
+	"is_active" boolean DEFAULT true NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "template_repeat_every" CHECK ("session_template"."repeat_every" BETWEEN 1 AND 30),
+	CONSTRAINT "template_days_of_week" CHECK ("session_template"."days_of_week" <@ ARRAY[1, 2, 3, 4, 5, 6, 7]::smallint[] AND ("session_template"."repeat_unit" = 'day' OR cardinality("session_template"."days_of_week") > 0)),
+	CONSTRAINT "template_time_range" CHECK ("session_template"."end_time" > "session_template"."start_time")
+);
+--> statement-breakpoint
 CREATE TABLE "training_session" (
 	"session_id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"team_id" uuid NOT NULL,
 	"coach_id" text,
 	"location_id" uuid,
+	"template_id" uuid,
+	"type" "session_type" DEFAULT 'training' NOT NULL,
 	"date" date NOT NULL,
 	"start_time" time NOT NULL,
 	"end_time" time NOT NULL,
 	"status" "session_status" DEFAULT 'scheduled' NOT NULL,
+	"min_players" smallint,
+	"notes" varchar(256),
+	"override_reason" varchar(256),
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "training_session_id_date_unique" UNIQUE("session_id","date")
+	CONSTRAINT "training_session_id_date_unique" UNIQUE("session_id","date"),
+	CONSTRAINT "session_min_players" CHECK ("training_session"."min_players" > 0)
 );
 --> statement-breakpoint
 CREATE TABLE "account" (
@@ -362,9 +389,12 @@ ALTER TABLE "player" ADD CONSTRAINT "player_id_user_id_fk" FOREIGN KEY ("id") RE
 ALTER TABLE "report_history" ADD CONSTRAINT "report_history_team_id_team_team_id_fk" FOREIGN KEY ("team_id") REFERENCES "public"."team"("team_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "report_history" ADD CONSTRAINT "report_history_schedule_id_report_schedule_schedule_id_fk" FOREIGN KEY ("schedule_id") REFERENCES "public"."report_schedule"("schedule_id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "report_schedule" ADD CONSTRAINT "report_schedule_team_id_team_team_id_fk" FOREIGN KEY ("team_id") REFERENCES "public"."team"("team_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "session_template" ADD CONSTRAINT "session_template_team_id_team_team_id_fk" FOREIGN KEY ("team_id") REFERENCES "public"."team"("team_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "session_template" ADD CONSTRAINT "session_template_location_id_location_location_id_fk" FOREIGN KEY ("location_id") REFERENCES "public"."location"("location_id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "training_session" ADD CONSTRAINT "training_session_team_id_team_team_id_fk" FOREIGN KEY ("team_id") REFERENCES "public"."team"("team_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "training_session" ADD CONSTRAINT "training_session_coach_id_coach_id_fk" FOREIGN KEY ("coach_id") REFERENCES "public"."coach"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "training_session" ADD CONSTRAINT "training_session_location_id_location_location_id_fk" FOREIGN KEY ("location_id") REFERENCES "public"."location"("location_id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "training_session" ADD CONSTRAINT "training_session_template_id_session_template_template_id_fk" FOREIGN KEY ("template_id") REFERENCES "public"."session_template"("template_id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "account" ADD CONSTRAINT "account_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "session" ADD CONSTRAINT "session_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "user" ADD CONSTRAINT "user_team_id_team_team_id_fk" FOREIGN KEY ("team_id") REFERENCES "public"."team"("team_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

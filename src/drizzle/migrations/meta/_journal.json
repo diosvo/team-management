@@ -15,13 +15,6 @@
       "when": 1797330458870,
       "tag": "0001_audit_log",
       "breakpoints": true
-    },
-    {
-      "idx": 25,
-      "version": "7",
-      "when": 1796135096957,
-      "tag": "0025_session_scheduling",
-      "breakpoints": true
     }
   ]
 }

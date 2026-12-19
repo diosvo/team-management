@@ -2037,6 +2037,147 @@
       },
       "isRLSEnabled": false
     },
+    "public.session_template": {
+      "name": "session_template",
+      "schema": "",
+      "columns": {
+        "template_id": {
+          "name": "template_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "team_id": {
+          "name": "team_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "location_id": {
+          "name": "location_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "session_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'training'"
+        },
+        "repeat_every": {
+          "name": "repeat_every",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "repeat_unit": {
+          "name": "repeat_unit",
+          "type": "session_repeat_unit",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'week'"
+        },
+        "days_of_week": {
+          "name": "days_of_week",
+          "type": "smallint[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
+        },
+        "start_time": {
+          "name": "start_time",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "end_time": {
+          "name": "end_time",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "is_active": {
+          "name": "is_active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "session_template_team_id_team_team_id_fk": {
+          "name": "session_template_team_id_team_team_id_fk",
+          "tableFrom": "session_template",
+          "tableTo": "team",
+          "columnsFrom": [
+            "team_id"
+          ],
+          "columnsTo": [
+            "team_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "session_template_location_id_location_location_id_fk": {
+          "name": "session_template_location_id_location_location_id_fk",
+          "tableFrom": "session_template",
+          "tableTo": "location",
+          "columnsFrom": [
+            "location_id"
+          ],
+          "columnsTo": [
+            "location_id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "template_repeat_every": {
+          "name": "template_repeat_every",
+          "value": "\"session_template\".\"repeat_every\" BETWEEN 1 AND 30"
+        },
+        "template_days_of_week": {
+          "name": "template_days_of_week",
+          "value": "\"session_template\".\"days_of_week\" <@ ARRAY[1, 2, 3, 4, 5, 6, 7]::smallint[] AND (\"session_template\".\"repeat_unit\" = 'day' OR cardinality(\"session_template\".\"days_of_week\") > 0)"
+        },
+        "template_time_range": {
+          "name": "template_time_range",
+          "value": "\"session_template\".\"end_time\" > \"session_template\".\"start_time\""
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.training_session": {
       "name": "training_session",
       "schema": "",
@@ -2066,6 +2207,20 @@
           "primaryKey": false,
           "notNull": false
         },
+        "template_id": {
+          "name": "template_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "type": {
+          "name": "type",
+          "type": "session_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'training'"
+        },
         "date": {
           "name": "date",
           "type": "date",
@@ -2091,6 +2246,24 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'scheduled'"
+        },
+        "min_players": {
+          "name": "min_players",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "varchar(256)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "override_reason": {
+          "name": "override_reason",
+          "type": "varchar(256)",
+          "primaryKey": false,
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -2147,6 +2320,19 @@
           ],
           "onDelete": "set null",
           "onUpdate": "no action"
+        },
+        "training_session_template_id_session_template_template_id_fk": {
+          "name": "training_session_template_id_session_template_template_id_fk",
+          "tableFrom": "training_session",
+          "tableTo": "session_template",
+          "columnsFrom": [
+            "template_id"
+          ],
+          "columnsTo": [
+            "template_id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2161,7 +2347,12 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "session_min_players": {
+          "name": "session_min_players",
+          "value": "\"training_session\".\"min_players\" > 0"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.account": {
@@ -2800,14 +2991,33 @@
         "scheduled"
       ]
     },
+    "public.session_repeat_unit": {
+      "name": "session_repeat_unit",
+      "schema": "public",
+      "values": [
+        "day",
+        "week"
+      ]
+    },
     "public.session_status": {
       "name": "session_status",
       "schema": "public",
       "values": [
+        "draft",
         "scheduled",
         "active",
         "completed",
         "cancelled"
+      ]
+    },
+    "public.session_type": {
+      "name": "session_type",
+      "schema": "public",
+      "values": [
+        "training",
+        "match_prep",
+        "fitness",
+        "recovery"
       ]
     },
     "public.user_role": {
