@@ -44,8 +44,7 @@ vi.mock('@/actions/test-result', () => ({
 
 vi.mock('@/components/ui/toaster', () => createToasterMock());
 
-// The first player's second-type cell is empty (see the mock), so it exercises
-// the "create result" path; the value shown for the first player.
+// The first player's second-type cell is empty: the create path
 const FIRST_RESULT = MOCK_TEST_RESULT_INPUT.result;
 
 describe('PlayerPerformanceMatrix', () => {
@@ -272,8 +271,7 @@ describe('PlayerPerformanceMatrix', () => {
   });
 
   test('reverts when a cell has a value but no resultId and is cleared', async () => {
-    // A cell where result is provided but result_id is absent: a defensive path
-    // that cannot arise from normal data but is guarded in the component.
+    // Defensive: a result without result_id
     const resultWithValueNoId: TestResult = {
       ...MOCK_TEST_RESULT_RESPONSE,
       players: [

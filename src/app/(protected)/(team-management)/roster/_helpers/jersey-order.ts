@@ -10,10 +10,9 @@ import hoopsSizeChart from '@/assets/providers/hoops/size-chart.webp';
 import hoopsStandardShort from '@/assets/providers/hoops/standard-short.webp';
 
 /**
- * Builds the jersey-order workbook players fill in together. Vietnamese
- * headers mirror the club's existing Google Sheet, like the registration
- * export does. Kept free of a static `exceljs` import: the caller passes a
- * `Workbook` so the engine is only loaded when someone actually exports.
+ * Builds the jersey-order workbook players fill in together.
+ * - Vietnamese headers match the club's Google Sheet.
+ * - The caller passes a `Workbook`, so exceljs loads on export only.
  */
 
 type ChartSource = { title: string; image: StaticImageData | string };
@@ -98,10 +97,7 @@ const FIRST_ROW = 3;
 const SPARE_TEAM_ROWS = 5;
 const OUTSIDE_ROWS = 30;
 
-/**
- * Where "Đã thu tiền" holds TRUE/FALSE. Excel files can't carry checkbox
- * cells, so Google Sheets turns these ranges into checkboxes after upload.
- */
+/** "Đã thu tiền" TRUE/FALSE ranges; Google Sheets makes them checkboxes after upload. */
 export const paidCheckboxRanges = (
   playerCount: number,
 ): Array<CheckboxRange> => [
@@ -149,11 +145,7 @@ const highlight = (argb: string) => ({
 const border = { style: 'thin', color: { argb: COLOR.BORDER } } as const;
 const box = { top: border, left: border, bottom: border, right: border };
 
-/**
- * Adds a dropdown to a whole range. Per-cell `cell.dataValidation` makes
- * exceljs merge cells into overlapping ranges (it sorts "E10" before "E3"),
- * which spreadsheet apps drop, so ranges go straight into the sheet model.
- */
+/** Adds a dropdown to a whole range; per-cell validation makes exceljs overlap ranges. */
 function dropdown(
   sheet: Worksheet,
   range: string,
@@ -173,8 +165,7 @@ function dropdown(
   });
 }
 
-/** Team players by jersey number, unnumbered players last. Copies before
- * sorting (no `toSorted`, which ES2022 targets lack) so the input is kept. */
+/** Team players by jersey number, unnumbered last; copies the input. */
 export const sortPlayers = (players: Array<JerseyOrderPlayer>) =>
   [...players].sort(
     (a, b) =>
@@ -300,10 +291,7 @@ function addOrderSheet(
   return { sheet, lastRow };
 }
 
-/**
- * Price is fixed per set, so totals count filled rows across both tabs and
- * multiply by the price cell.
- */
+/** Totals: filled rows across both tabs × the fixed price per set. */
 function addSummary(
   sheet: Worksheet,
   teamLastRow: number,
@@ -399,9 +387,7 @@ export function buildJerseyOrder(
     OUTSIDE_ROWS,
   );
 
-  // Only the team sheet flags duplicates; outside orders may share numbers.
-  // The rule re-evaluates on every edit, so once one player changes number the
-  // other row drops back to the normal background.
+  // Flags duplicates on the team sheet only; re-evaluates on every edit
   team.sheet.addConditionalFormatting({
     ref: `B${FIRST_ROW}:C${team.lastRow}`,
     rules: [
@@ -494,10 +480,9 @@ export async function downloadJerseyOrder(options: JerseyOrderOptions) {
 }
 
 /**
- * Uploads the form to the user's Google Drive as a native Google Sheet and
- * returns its URL. `getToken` runs first so the sign-in tab opens straight
- * from the click. Only `paymentEditors` (plus the owner) may tick "Đã thu
- * tiền".
+ * Uploads the form to Drive as a Google Sheet and returns its URL.
+ * - `getToken` runs first, so sign-in opens from the click.
+ * - Only `paymentEditors` and the owner may tick "Đã thu tiền".
  */
 export async function openJerseyOrderInSheets(
   options: JerseyOrderOptions,
@@ -525,9 +510,7 @@ export async function openJerseyOrderInSheets(
     jerseyOrderFilename(),
   );
 
-  // The sheet is usable either way, so report these instead of failing:
-  // without the Sheets API the paid column stays a TRUE/FALSE dropdown and
-  // unlocked, and without sharing only the uploader can open the link.
+  // Report, don't fail: the sheet works without the Sheets API or sharing
   const succeeded = (step: string) =>
     [
       () => true,

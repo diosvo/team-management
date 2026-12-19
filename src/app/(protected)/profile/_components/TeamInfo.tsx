@@ -109,8 +109,7 @@ export default function TeamInfo({
     !!selectedRole &&
     selectedRole !== user.role;
   const needsReason = switchingRole && roleReason.trim().length === 0;
-  // Read mode follows the profile's own role, never the viewer's. Edit mode
-  // follows the picked role, so an admin switching to Player gets the kit.
+  // Read mode follows the profile's role; edit mode the picked role
   const isTargetPlayer = user.role === UserRole.PLAYER;
   // Full name here ("Power Forward"); the header badge keeps "PF".
   const { player } = user;

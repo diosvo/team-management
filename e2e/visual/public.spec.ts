@@ -1,8 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// Screenshots of public (unauthenticated) Chakra UI screens. Baselines are
-// captured before the docs (Tailwind/Fumadocs) migration; any later diff
-// means docs CSS is bleeding into the main app.
+// Public Chakra UI screenshots; a diff means docs CSS leaks into the app
 
 test.use({ storageState: { cookies: [], origins: [] } });
 

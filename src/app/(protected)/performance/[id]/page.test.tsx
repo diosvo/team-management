@@ -20,8 +20,7 @@ vi.mock('@/actions/player-performance', () => ({
 }));
 vi.mock('@/lib/nuqs', () => ({ loadPerformanceFilters: vi.fn() }));
 
-// Child components are covered by their own tests; render lightweight markers
-// and surface the props the page wires through to them.
+// Covered by their own tests; render markers and capture the props
 vi.mock('../_components/PerformanceHeader', () => ({
   default: ({ identity }: { identity: PerformanceIdentity }) => (
     <div data-testid="header">{identity.name}</div>
@@ -80,8 +79,7 @@ type Element = ReactElement<{
   fallback?: ReactNode;
 }>;
 
-// The header and body are async server components streamed into their own
-// <Suspense>; resolve each one the way the server would before rendering it.
+// Resolve each streamed async section before rendering it
 const resolve = async (boundary: Element) => {
   const section = boundary.props.children as ReactElement<object>;
   const Component = section.type as (props: object) => Promise<ReactElement>;

@@ -8,10 +8,7 @@ import PersonalInfo from './PersonalInfo';
 import ProfileHeader from './ProfileHeader';
 import TeamInfo from './TeamInfo';
 
-/**
- * One page instead of tabs: the header carries the key facts, the two detail
- * cards sit side by side from `lg` and stack on smaller screens.
- */
+/** One page: key facts in the header, detail cards side by side from `lg`. */
 export default function ProfileLayout({
   user,
   viewOnly,

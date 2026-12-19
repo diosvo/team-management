@@ -59,9 +59,7 @@ export default function Filters<T extends Record<string, unknown>>({
   const committed = pickArrays(values, keys);
   const defaultsSubset = pickArrays(defaults, keys);
 
-  // Draft mirrors the committed (URL) values, resyncing when they change
-  // externally - e.g. a stat card click that writes directly to the URL,
-  // bypassing the drawer's Apply flow.
+  // Draft mirrors the URL; resyncs after external updates (e.g. stat cards)
   const [draft, setDraft] = useSyncedState<CategoricalValues>(committed);
 
   const setField = <K extends keyof CategoricalValues>(
@@ -79,7 +77,6 @@ export default function Filters<T extends Record<string, unknown>>({
       <Box {...SEARCH_SLOT_PROPS}>
         <SearchInput
           disabled={disabled}
-          // Unset keeps the input's own placeholder
           {...(searchPlaceholder && { placeholder: searchPlaceholder })}
         />
       </Box>

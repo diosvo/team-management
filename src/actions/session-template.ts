@@ -87,8 +87,7 @@ async function planOccurrences(
     selectTeamHeadCoach(team_id),
   ]);
   const generated = new Set(existing);
-  // A session moved to another day keeps its week covered, so a week counts
-  // as generated once it holds a session per picked weekday.
+  // A moved session still covers its week: one session per picked weekday
   const perWeek = countBy(existing, weekOf);
   const isGenerated = (date: string) =>
     generated.has(date) ||
@@ -246,9 +245,8 @@ export const getTemplatePreview = training(
 );
 
 /**
- * "Create next N weeks": inserts the previewed dates as drafts linked to the
- * template. Dates that already have a session from it are skipped, so
- * running it again only fills the gaps.
+ * Inserts the previewed dates as drafts linked to the template.
+ * - Skips dates that already have a session from it.
  */
 export const createSessionsFromTemplate = training(
   ['create'],

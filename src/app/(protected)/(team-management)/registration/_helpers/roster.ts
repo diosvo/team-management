@@ -2,17 +2,9 @@ import { triggerDownload, withExtension } from '@/lib/download';
 
 import type { User } from '@/drizzle/schema/user';
 
-/**
- * Roster columns and CSV/download helpers. Deliberately free of pdf-lib so
- * the preview table and download buttons don't pull the PDF engine (~400KB)
- * into the route's first-load JS — `./pdf` is dynamically imported only when
- * a PDF is actually built.
- */
+/** Roster columns and CSV helpers, free of pdf-lib (~400KB); `./pdf` loads on demand. */
 
-/**
- * @description Columns extracted for every player. The order is also the column
- * order used by the default (generated-from-scratch) form.
- */
+/** Columns per player, in the generated form's order. */
 export const COLUMNS = [
   { key: 'name', header: 'Họ tên', width: 200 },
   { key: 'dob', header: 'Năm sinh', width: 70 },

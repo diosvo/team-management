@@ -17,10 +17,7 @@ setup('authenticate as admin', async ({ page }) => {
   await page.locator('input[name="password"]').fill(env.PW_PASSWORD);
   await page.getByRole('button', { name: 'Sign In' }).click();
 
-  // Wait until the page receives the session.
-  //
-  // Sometimes login flow sets cookies in the process of several redirects.
-  // Wait for the final URL to ensure that the cookies are actually set.
+  // Wait for the final URL: sign-in sets cookies across several redirects
   await page.waitForURL(DEFAULT_LOGIN_REDIRECT);
 
   // End of authentication steps.

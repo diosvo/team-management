@@ -8,9 +8,7 @@ const CHANGE_THRESHOLD = 0.02;
 const BAND_MARGIN = 0.1;
 
 /**
- * Relative change from `from` to `to`, signed so a positive value is always an
- * improvement regardless of the test's direction.
- *
+ * Relative change from `from` to `to`; positive is always better.
  * @example relativeChange(10, 9, false); // 0.1 (a faster sprint)
  */
 export function relativeChange(
@@ -106,10 +104,7 @@ export function summarize(
 
 export type GoalOutcome = 'met' | 'missed' | 'pending';
 
-/**
- * Whether the first result after a goal was set reached it.
- * `pending` until the player is tested again.
- */
+/** Whether the first result after a goal reached it; `pending` until retested. */
 export function goalOutcome(
   goal: number,
   next: Nullish<number>,

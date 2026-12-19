@@ -11,8 +11,7 @@ vi.mock('next-intl', async () => {
   const actual = await vi.importActual<typeof import('next-intl')>('next-intl');
   return {
     ...actual,
-    // The real provider requires a `locale`/`messages` it infers from a
-    // request context that doesn't exist here, so supply them directly.
+    // No request context here: pass `locale`/`messages` directly
     NextIntlClientProvider: ({ children }: { children: React.ReactNode }) => (
       <actual.NextIntlClientProvider locale="en" messages={messages}>
         {children}

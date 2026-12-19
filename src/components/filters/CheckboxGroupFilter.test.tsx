@@ -24,9 +24,7 @@ const FOUR_OPTIONS = [
 describe('CheckboxGroupFilter', () => {
   const onChange = vi.fn();
 
-  // Chakra's CheckboxRoot syncs its state once on mount, so settle that update
-  // inside act() before a test asserts. Otherwise it lands after the test body
-  // and React logs an act() warning.
+  // Settle CheckboxRoot's mount sync inside act()
   const setup = async (
     overrides: Partial<React.ComponentProps<typeof CheckboxGroupFilter>> = {},
   ) => {
@@ -74,8 +72,7 @@ describe('CheckboxGroupFilter', () => {
     test('is hidden when no values are selected', async () => {
       await setup({ value: [] });
 
-      // The button lives inside a <legend>, which removes it from the ARIA
-      // role tree in JSDOM; query by text and check CSS visibility instead.
+      // Inside <legend>, so not in jsdom's ARIA tree: query by text
       expect(screen.getByText('clear')).not.toBeVisible();
     });
 

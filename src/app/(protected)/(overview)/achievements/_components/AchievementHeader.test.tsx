@@ -23,8 +23,7 @@ vi.mock('next/navigation', async () => ({
   useSearchParams: vi.fn(() => new URLSearchParams()),
 }));
 
-// The dialog is exercised by its own test; stub the overlay controller so we
-// can assert the header opens it in "Add" mode.
+// Stub the overlay to assert the header opens it in "Add" mode
 vi.mock('./UpsertAchievement', () => ({
   UpsertAchievement: Object.assign({ open: vi.fn() }, { Viewport: () => null }),
 }));

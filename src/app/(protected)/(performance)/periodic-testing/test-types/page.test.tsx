@@ -16,8 +16,7 @@ vi.mock('@/actions/test-type', () => ({
   getManageableTestTypes: vi.fn(),
 }));
 
-// Child components are covered by their own tests; render markers here and
-// capture the props the page wires through to them.
+// Covered by their own tests; render markers and capture the props
 const propsSpy = {
   table: undefined as unknown,
 };

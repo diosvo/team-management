@@ -2,11 +2,7 @@ import { act } from '@testing-library/react';
 import type { Editor, EditorOptions } from '@tiptap/react';
 import type { Mock } from 'vitest';
 
-/**
- * Commands the toolbar controls reach through `chain().focus()…run()`. Each one
- * is chainable on the mock, so a click is observable as `editor.toggleBold`
- * having been called.
- */
+/** Chainable toolbar commands; a click shows as e.g. `editor.toggleBold` called. */
 const CHAIN_COMMANDS = [
   'toggleBold',
   'toggleItalic',
@@ -48,8 +44,7 @@ export type MockEditor = ChainCommands & {
 };
 
 /**
- * @description A fake Tiptap editor covering the surface the editor components
- * touch. Build a fresh one per test so no state leaks between them.
+ * A fake Tiptap editor; build one per test.
  * @example
  * ```ts
  * beforeEach(() => {
@@ -94,9 +89,7 @@ export const useEditorMock =
   vi.fn<(options?: Partial<EditorOptions>) => Editor | null>();
 
 /**
- * @description Module factory for `@tiptap/react`. Rendering a real editor
- * needs a DOM ProseMirror can drive, so specs assert against the options the
- * component hands to `useEditor` instead.
+ * Module factory for `@tiptap/react`; specs assert the `useEditor` options.
  * @example
  * ```ts
  * vi.mock('@tiptap/react', async () =>

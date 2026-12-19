@@ -13,7 +13,7 @@ vi.mock('@/db/pg-error', () => ({
   getDbErrorMessage: vi.fn(),
 }));
 
-// Actions write audit rows; `src/lib/audit.test.ts` tests the real module.
+// Mocked for actions; `src/lib/audit.test.ts` tests the real module.
 vi.mock('@/lib/audit', () => ({
   auditContext: { run: vi.fn((_context, callback) => callback()) },
   audited: vi.fn((_user, _write, write) => write()),

@@ -1,10 +1,6 @@
 import { NO_EMAIL_DOMAIN } from './constants';
 
-/**
- * A unique stand-in email: `email` is required and unique on the user row,
- * and Better Auth needs one. The member's records hang off their user id, so
- * swapping in the real email later keeps all of them.
- */
+/** Unique stand-in email: required and unique on the user; swap in the real one later. */
 export const placeholderEmail = (): string =>
   `${crypto.randomUUID()}@${NO_EMAIL_DOMAIN}`;
 

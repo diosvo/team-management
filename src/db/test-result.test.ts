@@ -111,8 +111,7 @@ describe('selectTestResultByDate', () => {
   });
 
   test('returns headers and players for a given date', async () => {
-    // A second player with the same test type exercises player aggregation
-    // and header de-duplication (headers are derived from the result rows).
+    // A second player: aggregation and header de-duplication
     const secondRow = {
       ...MOCK_TEST_RESULT_DB_ROW,
       result_id: 'result-456',
@@ -225,8 +224,7 @@ describe('selectExistingTestResults', () => {
   });
 
   test('ignores rows outside the submitted cells', async () => {
-    // The IN filters return the cross product, so a row for another player's
-    // test type can come back even though it was never submitted
+    // IN filters return a cross product, including unsubmitted cells
     mockSelect([{ ...MOCK_TEST_RESULT, player_id: MOCK_TEST_PLAYER_2.id }]);
 
     const result = await selectExistingTestResults([MOCK_TEST_RESULT_INPUT]);

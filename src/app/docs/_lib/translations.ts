@@ -2,10 +2,7 @@ import { uiTranslations } from 'fumadocs-ui/i18n';
 
 import { i18n } from './i18n';
 
-/**
- * Fumadocs UI strings per language. Keys come from `fumadocs-ui/i18n`;
- * English is the built-in default, so only `displayName` is set for it.
- */
+/** Fumadocs UI strings per language (`fumadocs-ui/i18n`); English only sets `displayName`. */
 export const translations = i18n
   .translations()
   .extend(uiTranslations())

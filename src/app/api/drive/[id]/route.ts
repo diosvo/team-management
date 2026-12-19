@@ -8,10 +8,7 @@ import { driveParents, streamDriveFile } from '@/lib/drive';
 
 import { isTeamDriveItem } from '@/db/document';
 
-/**
- * A file belongs to the member's team when the team links it directly (a
- * video document) or links the folder it sits in (an album).
- */
+/** In the team when linked directly (video) or via its folder (album). */
 async function ownsDriveFile(team_id: string, file_id: string) {
   if (await isTeamDriveItem(team_id, [file_id])) return true;
   return isTeamDriveItem(team_id, await driveParents(file_id));

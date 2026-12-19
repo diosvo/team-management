@@ -28,10 +28,7 @@ export interface ProcessedImage {
   size: number;
 }
 
-/**
- * Validate an uploaded JPEG/PNG and convert it to a resized WebP:
- * EXIF orientation applied, fitted inside `maxDimension`, never enlarged.
- */
+/** Validates a JPEG/PNG and converts it to WebP within `maxDimension` (EXIF-rotated, never enlarged). */
 export async function processImage(
   file: Blob,
   {

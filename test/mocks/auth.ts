@@ -4,11 +4,7 @@ import { MOCK_USER } from './user';
 
 let currentUser: User = MOCK_USER;
 
-/**
- * Overrides the user injected into the mocked auth wrappers, so tests can
- * exercise role/ownership checks (e.g. admin vs self-edit). Call
- * `resetMockAuthUser` in `afterEach` when used.
- */
+/** Overrides the mocked auth user; call `resetMockAuthUser` in `afterEach`. */
 export const setMockAuthUser = (user: User) => {
   currentUser = user;
 };

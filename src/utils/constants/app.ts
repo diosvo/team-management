@@ -10,10 +10,7 @@ export const CURRENT_DATE = new Date().toISOString().slice(0, 10);
 export const DEFAULT_DAY_FORMAT = 'EEEE';
 export const DEFAULT_DATE_FORMAT = 'yyyy-MM-dd';
 export const LOCALE_DATE_FORMAT = 'dd/MM/yyyy';
-/**
- * Must stay in step with `LOCALE_DATE_FORMAT`: the date picker derives its
- * placeholder from the locale, and only accepts the locale's separator.
- */
+/** Keep in step with `LOCALE_DATE_FORMAT`: the picker uses the locale's separator. */
 export const LOCALE = 'en-GB';
 export const DEFAULT_TIME_FORMAT = 'h:mm a';
 export const LOCALE_TIME_FORMAT = 'HH:mm:ss';
@@ -38,7 +35,7 @@ export const CACHE_KEY = {
 } as const;
 
 /**
- * Cache tags used in `db/` with `'use cache'` + `cacheTag()`
+ * Cache tags for `'use cache'` + `cacheTag()` in `db/`.
  * @link https://nextjs.org/docs/app/api-reference/directives/use-cache
  */
 export const CACHE_TAG = {

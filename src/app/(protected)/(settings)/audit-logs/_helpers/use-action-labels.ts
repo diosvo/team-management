@@ -7,7 +7,7 @@ import { navLabel } from '@/app/(protected)/_helpers/utils';
 
 import type { ActionLabels } from './actions';
 
-/** Page, subject and verb names for audit actions, in the current locale */
+/** Localized page, subject and verb labels. */
 export default function useActionLabels(): ActionLabels {
   const t = useTranslations('auditLogs');
   const tNav = useTranslations('shell.nav');

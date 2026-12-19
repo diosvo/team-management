@@ -29,7 +29,7 @@ export const MOCK_AUDIT_LOG: AuditLogRow = {
   occurred_at: new Date('2026-12-15T09:00:00Z'),
 };
 
-/** A denied create by a system job: no record, nothing changed */
+/** A denied system create, with no record or changes */
 export const MOCK_AUDIT_LOG_DENIED: AuditLogRow = {
   ...MOCK_AUDIT_LOG,
   audit_id: 'a-2',
@@ -41,10 +41,7 @@ export const MOCK_AUDIT_LOG_DENIED: AuditLogRow = {
   status: AuditStatus.FORBIDDEN,
 };
 
-/**
- * Four changed fields: a partial text change, a value cleared, one set, and
- * one swapped whole
- */
+/** Four changed fields. */
 export const MOCK_AUDIT_CHANGES: NonNullable<AuditLogRow['changes']> = {
   note: ['Be on time', 'Be early'],
   venue: ['Court A', null],

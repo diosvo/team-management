@@ -67,8 +67,7 @@ export async function selectMatches(
 
     const data = matches.map((match) => ({
       ...match,
-      // Only a played match has an outcome: a scheduled or cancelled fixture
-      // sits at 0-0 by definition and would otherwise read as a draw.
+      // Only played matches have an outcome; others sit at 0-0
       result:
         match.status === MatchStatus.COMPLETED
           ? matchResult(match.home_team_score, match.away_team_score)
@@ -131,11 +130,7 @@ export async function selectMatches(
   }
 }
 
-/**
- * @description How many matches a team appears in, on either side. Lets the
- * delete action explain the `restrict` on `match.home_team` / `away_team`
- * before Postgres raises it as a foreign key error.
- */
+/** Matches a team plays in, to explain the delete `restrict` before Postgres does. */
 export async function countTeamMatches(team_id: string): Promise<number> {
   const [row] = await db
     .select({ total: count() })
@@ -167,10 +162,7 @@ export async function deleteMatch(match_id: string) {
 
 //#region Player stats (box score)
 
-/**
- * Our team's completed matches, newest first, for the box-score picker. Only a
- * completed match was actually played, so only it can carry a box score.
- */
+/** Our completed matches, newest first: the only ones with a box score. */
 export async function selectPlayedMatches(team_id: string) {
   try {
     const rows = await db
@@ -254,9 +246,9 @@ export type MatchPlayerStatsWithName = Awaited<
 >[number];
 
 /**
- * Replaces the box score for the given players in one transaction: rows are
- * upserted on the `(match_id, player_id)` key and removed players deleted.
- * Every row is stamped with `team_id`, the team the player turned out for.
+ * Replaces the given players' box score in one transaction.
+ * - Upserts on `(match_id, player_id)`; deletes removed players.
+ * - Stamps each row with the player's `team_id`.
  */
 export async function upsertMatchPlayerStats(
   match_id: string,

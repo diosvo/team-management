@@ -14,8 +14,7 @@ import {
 
 import ProgressionFilters from './ProgressionFilters';
 
-// The generic Filters component is covered by its own tests; capture the props
-// and render the type select passed through `actions`.
+// Covered by its own tests; capture the props and render the type select
 const propsSpy = {
   filters: [] as Array<{ key: string; label: string }>,
   values: undefined as unknown,

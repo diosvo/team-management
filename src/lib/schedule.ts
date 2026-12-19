@@ -42,9 +42,8 @@ export type ConflictCode =
   | 'duplicate';
 
 /**
- * Values interpolated into the conflict's message. Messages live in
- * `training.conflicts.code.<code>` and are rendered by `useConflictMessage`;
- * `team: null` reads as "another team", `type` is a `SessionType`.
+ * Values for the conflict message (`training.conflicts.code.<code>`, `useConflictMessage`).
+ * - `team: null` reads as "another team"; `type` is a `SessionType`.
  */
 export type ConflictValues = {
   time?: string;
@@ -155,11 +154,7 @@ export const SEVERITY_RANK: Record<ConflictSeverity, number> = {
   info: 2,
 };
 
-/**
- * Validates one slot against the calendar around it. Only planned slots
- * (draft or scheduled) are checked: a completed or cancelled session has
- * nothing left to fix.
- */
+/** Validates one planned slot against the calendar around it. */
 export function detectConflicts(
   slot: ScheduleSlot,
   context: ScheduleContext,
@@ -185,8 +180,7 @@ export function detectConflicts(
         severity: 'blocking',
         values: { type: other.type, time: when },
       });
-      // Same team implies same coach and roster; the venue check below
-      // would only repeat the same clash.
+      // Same team: the venue check would repeat the clash
       continue;
     }
 
@@ -285,10 +279,7 @@ export function worstSeverity(
 export const hasBlocking = (conflicts: Array<Conflict>) =>
   conflicts.some(({ severity }) => severity === 'blocking');
 
-/**
- * "Auto-fill" for a venue clash: locations with nothing else booked in the
- * slot's window, so staff can swap in one click.
- */
+/** Free locations in the slot's window, for a one-click venue swap. */
 export function suggestVenues(
   slot: ScheduleSlot,
   context: ScheduleContext,
@@ -328,12 +319,9 @@ const isRepeatOf = (periods: number, every: number) =>
   periods >= 0 && periods % every === 0;
 
 /**
- * Dates a template lands on within `weeks` weeks, starting with the week of
- * `from`. Days already behind `from` are skipped, so "next 8 weeks" never
- * plans into the past.
- * - By day: every `repeat_every` days, counted from the day it was created.
- * - By week: each picked weekday, every `repeat_every` weeks counted from the
- *   week it was created, so the rhythm holds whenever it is generated.
+ * Dates a template lands on within `weeks` weeks from `from`'s week, past days skipped.
+ * - By day: every `repeat_every` days from its creation.
+ * - By week: each picked weekday, every `repeat_every` weeks from its creation.
  */
 export function templateDates(
   { repeat_every, repeat_unit, days_of_week, created_at }: TemplateRule,

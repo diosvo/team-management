@@ -1,7 +1,7 @@
 import { deburr, words } from 'es-toolkit';
 
 /**
- * Unit label for a count: hidden at 0, pluralized words, symbols/phrases as-is.
+ * Unit label: hidden at 0, words pluralized, symbols as-is.
  * @example formatValueUnit(3, 'game'); // 'games'
  */
 export function formatValueUnit(count: number, unit: string): Nullable<string> {
@@ -18,7 +18,7 @@ export function pluralize(count: number, noun: string): string {
 }
 
 /**
- * Title Case label for snake_case or kebab-case values.
+ * Title Case for snake_case or kebab-case.
  * @example toLabel('team-rule'); // 'Team Rule'
  */
 export function toLabel(value: string): string {
@@ -27,10 +27,7 @@ export function toLabel(value: string): string {
     .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
-/**
- * Comparable form of a person's name: no accents (đ → d), lower case, words
- * sorted, so "Nguyễn Văn An", "an nguyen van" and "Lê-Văn" / "Le Van" match.
- */
+/** Comparable name: no accents (đ → d), lower case, words sorted. */
 export const normalizeName = (name: Nullish<string>): string =>
   words(deburr(name ?? '').toLowerCase())
     .sort()

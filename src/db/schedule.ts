@@ -17,12 +17,10 @@ import type { DateRange } from '@/types/common';
 import { withinRange } from './utils';
 
 /**
- * Loads the schedule context:
- * - All sessions and matches in the range (across teams, for clash detection)
+ * Loads the schedule context; empty on failure.
+ * - Sessions and matches in range (all teams, for clashes)
  * - Team leave requests and active player count
  * - Available locations
- *
- * Falls back to an empty context if loading fails.
  */
 export async function selectScheduleContext(
   team_id: string,

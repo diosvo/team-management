@@ -3,11 +3,7 @@ import { eq } from 'drizzle-orm';
 import db from '@/drizzle';
 import { type NullishTeamRule, TeamTable } from '@/drizzle/schema/team';
 
-/**
- * The rule document lives on `team` (`rule_content`), not in a table of its
- * own. `rule_updated_at` is maintained here so the editor's "last updated"
- * tracks revisions to the rules rather than any edit to the team.
- */
+/** Rules live on `team.rule_content`; `rule_updated_at` tracks rule edits only. */
 export async function selectRule(team_id: string): Promise<NullishTeamRule> {
   try {
     const team = await db.query.TeamTable.findFirst({

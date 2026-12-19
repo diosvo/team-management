@@ -29,8 +29,7 @@ import {
 } from './attendance-utils';
 import { calculatePercentage, countWhen, fromNow } from './utils';
 
-// Request-scoped: the overview stats and the upcoming-matches card both ask
-// for this during one dashboard render.
+// Request-scoped: two dashboard cards ask for it
 export const selectUpcomingMatches = cache(async (team_id: string) => {
   try {
     return await db.query.MatchTable.findMany({

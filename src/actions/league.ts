@@ -35,10 +35,7 @@ const AUDIT = {
   column: LeagueTable.league_id,
 };
 
-/**
- * A league that has started is history: the UI shows it read-only, and the
- * server has to agree, otherwise a crafted request could rewrite results.
- */
+/** Prevent editing a league after it has started.*/
 async function assertUpcoming(league_id: string) {
   const league = await selectLeagueById(league_id);
 
@@ -82,8 +79,7 @@ export const upsertLeague = leagues(
         leagueId = head(inserted)!.league_id;
       }
 
-      // Roster rows point at a (league, team) pair in `league_team`, so the
-      // team has to be entered into the league before any player is added.
+      // Join the team before adding roster players.
       await insertLeagueTeam(leagueId, user.team_id);
 
       const rosterErrors = await syncLeagueRoster(
@@ -151,16 +147,14 @@ async function syncLeagueRoster(
   );
   const toRemove = currentPlayerIds.filter((id) => !player_ids.includes(id));
 
-  // A roster row names a team, but `player` carries no team of its own, so the
-  // database cannot stop someone else's player being registered under ours.
+  // Validate player ownership before roster insertion.
   const eligible = new Set(await selectTeamPlayerIds(team_id, requestedToAdd));
   const toAdd = requestedToAdd.filter((id) => eligible.has(id));
   const rejected = requestedToAdd
     .filter((id) => !eligible.has(id))
     .map((id) => t('playerNotOnTeam', { id: id.slice(0, 8) }));
 
-  // Each add/remove targets a distinct row, so run the whole batch in
-  // parallel and keep the per-player error messages via allSettled
+  // Run distinct add/remove operations in parallel.
   const tasks = [
     ...toAdd.map((player_id) => ({
       run: () => insertLeagueRosterPlayer(team_id, league_id, player_id),

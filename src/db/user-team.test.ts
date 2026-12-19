@@ -176,8 +176,7 @@ describe('upsertMembership', () => {
 
     expect(result).toEqual({ user_team_id: 'user-team-456' });
 
-    // The stint the user is leaving is closed the day the next one starts,
-    // so the history has no gap and no overlap.
+    // The old stint closes the day the next starts: no gap, no overlap
     expect(update).toHaveBeenNthCalledWith(1, UserTeamTable);
     expect(closeSet).toHaveBeenCalledWith({ leave_date: JOIN_DATE });
 

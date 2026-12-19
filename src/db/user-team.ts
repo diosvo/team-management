@@ -46,11 +46,7 @@ export async function insertMembership(
   return row;
 }
 
-/**
- * Move a user to another team, or bring a returning member back. Closes the
- * open stint the day the new one starts and repoints `user.team_id`, so the
- * pointer and the history can never disagree.
- */
+/** Moves a user to a team or brings them back; closes the open stint and repoints `team_id`. */
 export async function upsertMembership(
   user_id: string,
   team_id: string,

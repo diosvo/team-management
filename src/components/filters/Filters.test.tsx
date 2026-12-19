@@ -340,9 +340,7 @@ describe('Filters', () => {
       await openDrawer(user);
       await user.click(activeCheckbox());
 
-      // Click the backdrop to trigger onInteractOutside. The backdrop carries
-      // `pointer-events: none` while the modal is open, so this uses a user
-      // with the pointer-events guard disabled.
+      // The backdrop has `pointer-events: none`: skip the guard
       const backdrop = document.querySelector(
         '[data-scope="dialog"][data-part="backdrop"]',
       );

@@ -33,11 +33,7 @@ export function SectionRule({ title }: { title: string }) {
   );
 }
 
-/**
- * A titled group under a labelled rule ("—— Jersey ——"). Rows sit two per
- * line while the card is wide enough for both, one per line otherwise, so it
- * adapts to the card width rather than the viewport.
- */
+/** A group under a labelled rule; two rows per line when the card fits them. */
 export function DetailSection({
   title,
   children,

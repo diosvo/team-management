@@ -1,8 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { Workbook } from 'exceljs';
 
-// Read-only: nothing here saves a profile or signs in to Google, so the dev
-// database and the user's Drive stay untouched.
+// Read-only: no profile save, no Google sign-in
 
 const YEAR = new Date().getFullYear();
 

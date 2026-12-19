@@ -30,10 +30,7 @@ import TrendBadge from '../TrendBadge';
 /** A radar needs at least three axes to read as a shape. */
 const RADAR_MIN_TYPES = 3;
 
-/**
- * "Latest results" shows four rows, then scrolls: 4 rows (5.75rem + 2px
- * border each), 3 gaps (0.5rem) and the list's own padding (2 × 0.25rem).
- */
+/** Four rows then scroll: 4 × (5.75rem + 2px) + 3 × 0.5rem + 2 × 0.25rem. */
 const RESULTS_MAX_HEIGHT = 'calc(4 * (5.75rem + 2px) + 3 * 0.5rem + 0.5rem)';
 
 function ImprovementBadge({ value }: { value: number | null }) {

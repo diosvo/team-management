@@ -5,8 +5,7 @@ import type { MonthlyAttendance } from '@/types/performance';
 
 import AttendanceTrendChart from './AttendanceTrendChart';
 
-// jsdom has no layout, so a responsive chart never measures a size and draws
-// nothing; give it a fixed one so the axes and their ticks render.
+// Fixed size: jsdom gives a responsive chart none
 vi.mock('recharts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('recharts')>();
   return {

@@ -45,8 +45,7 @@ vi.mock('../_helpers/pdf', () => ({
   buildRegistrationPdf: (...args: Array<unknown>) => buildPdf(...args),
 }));
 
-// The player and league pickers are covered by their own tests; expose plain
-// buttons so this test can drive the page's own state.
+// Stub the player and league pickers with plain buttons
 vi.mock('@/components/user/PlayerSelection', () => ({
   PlayerSelectionWithActions: ({
     disabled,

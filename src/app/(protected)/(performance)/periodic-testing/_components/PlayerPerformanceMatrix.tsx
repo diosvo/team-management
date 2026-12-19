@@ -39,10 +39,7 @@ type MatrixCellProps = {
   date: string;
 };
 
-/**
- * A single editable score cell. Owns its own draft + transition so editing one
- * cell never re-renders the rest of the matrix.
- */
+/** One editable score cell; its own draft keeps the matrix from re-rendering. */
 const MatrixCell = memo(function MatrixCell({
   resultId,
   value,
@@ -56,8 +53,7 @@ const MatrixCell = memo(function MatrixCell({
   const [committed, setCommitted] = useState(value);
   const [isPending, startTransition] = useTransition();
 
-  // Adjust the draft during render when the server value changes (e.g.
-  // revalidation) instead of in an effect — avoids a cascading re-render.
+  // Sync the draft during render when the server value changes, not in an effect
   if (value !== committed) {
     setCommitted(value);
     setScore(value);

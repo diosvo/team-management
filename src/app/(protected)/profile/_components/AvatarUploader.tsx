@@ -63,8 +63,7 @@ export default function AvatarUploader({ user }: { user: User }) {
         title,
       });
 
-      // Only our own avatar sits in the session (header menu); refresh it
-      // w/o a second write.
+      // Refresh our own avatar in the session, without a second write
       if (success && data && isSelf) {
         await refetch({ query: { disableCookieCache: true } });
       }

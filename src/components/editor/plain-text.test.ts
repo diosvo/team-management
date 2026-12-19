@@ -85,8 +85,7 @@ describe('editorToPlainText', () => {
     expect(fromHTML('<p>One</p><p></p><p></p><p>Two</p>')).toBe('One\n\nTwo');
   });
 
-  // The real schema always defaults `start`/`isTextblock`, so these two
-  // defensive fallbacks can only be reached with a hand-built fake node.
+  // Hand-built node: the real schema always sets `start`/`isTextblock`
   test('numbers from 1 when an ordered list has no start attribute at all', () => {
     const textNode = {
       type: { name: 'text' },

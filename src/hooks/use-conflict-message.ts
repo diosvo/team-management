@@ -4,11 +4,7 @@ import type { Conflict } from '@/lib/schedule';
 
 import { enumLabel } from '@/i18n/enums';
 
-/**
- * Renders a scheduling conflict as its one-line "why", in the viewer's
- * language. Conflicts carry a code and raw values; the wording lives in
- * `training.conflicts.code`.
- */
+/** A conflict's one-line reason in the viewer's language (`training.conflicts.code`). */
 export default function useConflictMessage() {
   const t = useTranslations('training.conflicts');
   const te = useTranslations('enums');

@@ -10,8 +10,7 @@ import {
 
 import TestingFilters from './TestingFilters';
 
-// The generic Filters component is covered by its own tests; capture the props
-// TestingFilters wires through to it and render the `actions` (date select).
+// Covered by its own tests; capture the props and render `actions` (date select)
 const propsSpy = {
   filters: [] as Array<unknown>,
   values: undefined as unknown,

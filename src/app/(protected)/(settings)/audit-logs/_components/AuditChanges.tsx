@@ -11,7 +11,7 @@ import { describeAction, splitAction } from '../_helpers/actions';
 import useActionLabels from '../_helpers/use-action-labels';
 import { markWords, toText } from '../_helpers/word-diff';
 
-/** Field names shown in the cell before the rest fold into "+n" */
+/** Fields shown before the rest fold into "+n" */
 const VISIBLE_FIELDS = 3;
 
 type Changes = NonNullable<AuditLogRow['changes']>;
@@ -70,7 +70,7 @@ type ChangesDialogProps = {
   onClose: () => void;
 };
 
-/** Every changed field: its name, the value before and after, words marked */
+/** Each changed field, before and after. */
 function ChangesDialog({
   changes,
   field,
@@ -146,15 +146,10 @@ function ChangesDialog({
   );
 }
 
-/**
- * The changed fields by name; each opens a comparison of every field, with
- * the one picked marked. Long values never stretch the table.
- */
+/** The changed fields, opening a comparison with the selected field marked. */
 type AuditChangesProps = {
   changes: Changes;
-  /** _e.g.,_ `asset.create`: a create highlights nothing */
   action: string;
-  /** None for a create */
   recordId: Nullable<string>;
 };
 

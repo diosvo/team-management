@@ -26,8 +26,7 @@ export const DEFAULT_CHARACTER_LIMIT = 100000;
 const createExtensions = (limit: number) => [
   StarterKit.configure({
     link: { openOnClick: false },
-    // Appends a paragraph after a closing list or heading on the first
-    // transaction, focus included, so untouched content would count as edited.
+    // Tiptap appends a paragraph on the first transaction: don't count it as an edit
     trailingNode: false,
   }),
   CharacterCount.configure({ limit }),
@@ -159,18 +158,13 @@ export function EditorToolbar({
 /** Field value: HTML, or `''` for an empty document. */
 const toValue = (editor: Editor) => (editor.isEmpty ? '' : editor.getHTML());
 
-/**
- * A contenteditable element is not a form control, so a surrounding `Field`
- * cannot label or describe it on its own. Mirror the field's wiring onto the
- * editable element; `undefined` outside a field leaves the element untouched.
- */
+/** Mirrors the surrounding `Field`'s label and description onto the editable element. */
 function useFieldAttributes() {
   const field = useFieldContext();
   const controlId = field?.ids.control;
   const labelId = field?.ids.label;
   const describedBy = field?.ariaDescribedby;
-  // The error text is linked via `aria-errormessage` (only once it renders),
-  // not `aria-describedby`; read it off the props a native control would get.
+  // Error text links via `aria-errormessage`, once rendered
   const errorMessage = field?.getInputProps()['aria-errormessage'];
   const invalid = field?.invalid;
   const required = field?.required;

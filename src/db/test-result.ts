@@ -92,9 +92,7 @@ export function testResultKey(result: {
 }
 
 /**
- * Resolves which of the submitted cells already exist, in a single query.
- * The grid submits players × test types rows, so one lookup per cell would
- * open hundreds of concurrent connections.
+ * Finds which submitted cells exist, in one query.
  *
  * @returns a map of {@link testResultKey} to the existing `result_id`
  */
@@ -109,8 +107,7 @@ export async function selectExistingTestResults(
   const dates = [...new Set(results.map(({ date }) => date))];
   const date_filter = inArray(TestResultTable.date, dates);
 
-  // The filters are a superset of the submitted cells (their cross product),
-  // so match on the exact key below rather than trusting the rows returned.
+  // Rows are a cross product: match on the exact key
   const rows = await db
     .select({
       result_id: TestResultTable.result_id,

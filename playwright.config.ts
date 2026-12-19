@@ -2,8 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 import env from '@env';
 
-// ⭕️ DEVELOPMENT: Verify each step carefully to avoid impacting the database.
-// Create → Edit → Delete
+// ⭕️ DEVELOPMENT: runs Create → Edit → Delete against the database
 
 // Reference: https://playwright.dev/docs/test-configuration
 export default defineConfig({
@@ -30,12 +29,10 @@ export default defineConfig({
   },
 
   use: {
-    // Use baseURL so to make navigations relative.
-    // More information: https://playwright.dev/docs/api/class-testoptions#test-options-base-url
+    // Relative navigation: https://playwright.dev/docs/api/class-testoptions#test-options-base-url
     baseURL: env.DEV_URL,
 
-    // Retry a test if its failing with enabled tracing. This allows you to analyze the DOM, console logs, network traffic etc.
-    // More information: https://playwright.dev/docs/trace-viewer
+    // Trace failed retries: https://playwright.dev/docs/trace-viewer
     trace: 'retry-with-trace',
 
     // All available context options: https://playwright.dev/docs/api/class-browser#browser-new-context
@@ -57,8 +54,7 @@ export default defineConfig({
       name: 'admin',
       use: {
         ...devices['Desktop Chrome'],
-        // Use prepared auth state.
-        // Test with full permissions first
+        // Prepared auth state, full permissions first
         storageState: 'playwright/.auth/admin.json',
       },
       dependencies: ['setup'],

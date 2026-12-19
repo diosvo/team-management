@@ -213,8 +213,7 @@ export const UpsertMatch = createOverlay(({ action, item, ...rest }) => {
                   value={field.value}
                   onValueChange={({ value }) => {
                     field.onChange(value);
-                    // A match that was not played holds no score — the
-                    // `unplayed_match_has_no_score` constraint says so.
+                    // Unplayed matches hold no score (`unplayed_match_has_no_score`)
                     if (value !== MatchStatus.COMPLETED) {
                       setValue('home_team_score', 0);
                       setValue('away_team_score', 0);

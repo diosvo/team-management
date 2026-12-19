@@ -1,9 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-/**
- * Cross-cutting accessibility and keyboard navigation tests
- * These tests verify common patterns across all pages
- */
+/** Accessibility and keyboard checks shared by every page */
 
 const pages = [
   { path: '/dashboard', name: 'Dashboard' },

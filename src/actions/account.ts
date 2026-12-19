@@ -58,8 +58,9 @@ export const getAccounts = accounts(['view'], async function list({ team_id }) {
 });
 
 /**
- * Creates a member without a password. With an email, they get a link to set
- * one; without, they're kept as "No email" until an admin adds it.
+ * Creates a member without a password.
+ * - With an email: sends a set-password link.
+ * - Without: kept as "No email" until an admin adds one.
  */
 export const createAccount = accounts(
   ['create'],
@@ -230,10 +231,7 @@ export const sendPasswordLink = accounts(
   ACTION_RATE_LIMIT.email,
 );
 
-/**
- * Ends every session of another member. Takes effect on their next request,
- * since `verifySession` reads the session table (no cookie cache).
- */
+/** Ends every session of another member, from their next request. */
 export const removeSessions = accounts(
   ['edit'],
   async function signOut(user, user_id: string) {
@@ -260,10 +258,7 @@ export const removeSessions = accounts(
   },
 );
 
-/**
- * Deletes a member added by mistake. Anyone with recorded history is kept:
- * deleting would cascade it away, so they're set Inactive instead.
- */
+/** Deletes a member added by mistake; one with history goes Inactive instead. */
 export const removeAccount = accounts(
   ['delete'],
   async function remove(user, user_id: string, reason: string) {

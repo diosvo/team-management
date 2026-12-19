@@ -208,10 +208,7 @@ export const publishSessions = training(
   },
 );
 
-/**
- * Inline resolution: move, swap venue or cancel without opening the full
- * form. Reports what the change left unresolved so the panel can say so.
- */
+/** Moves, re-venues or cancels inline; reports what stays unresolved. */
 export const updateSessionDetails = training(
   ['edit'],
   async function patch(

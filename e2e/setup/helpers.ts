@@ -1,20 +1,14 @@
 import { expect, type Page } from '@playwright/test';
 
-/**
- * Reusable test helpers for E2E tests
- */
+/** Reusable E2E helpers */
 
-/**
- * Wait for navigation to complete and verify URL pattern
- */
+/** Waits for navigation and checks the URL */
 export async function waitForNavigation(page: Page, urlPattern: RegExp) {
   await page.waitForLoadState('networkidle');
   await expect(page).toHaveURL(urlPattern);
 }
 
-/**
- * Test search functionality with query params
- */
+/** Checks search with query params */
 export async function testSearchWithQueryParams(
   page: Page,
   searchTerm: string,
@@ -29,9 +23,7 @@ export async function testSearchWithQueryParams(
   await expect(page).not.toHaveURL(expectedUrlPattern);
 }
 
-/**
- * Test filter functionality with query params
- */
+/** Checks a filter with query params */
 export async function testFilterWithQueryParams(
   page: Page,
   filterSelector: string,
@@ -44,9 +36,7 @@ export async function testFilterWithQueryParams(
   await expect(page).toHaveURL(expectedUrlPattern);
 }
 
-/**
- * Test pagination navigation
- */
+/** Checks pagination */
 export async function testPaginationNavigation(page: Page) {
   const nextButton = page.getByRole('button', { name: 'Next' });
   if (await nextButton.isEnabled()) {
@@ -59,9 +49,7 @@ export async function testPaginationNavigation(page: Page) {
   }
 }
 
-/**
- * Test table headers visibility
- */
+/** Checks table headers are visible */
 export async function testTableHeaders(page: Page, headers: string[]) {
   for (const header of headers) {
     await expect(
@@ -70,9 +58,7 @@ export async function testTableHeaders(page: Page, headers: string[]) {
   }
 }
 
-/**
- * Test empty state with unique search
- */
+/** Checks the empty state with a unique search */
 export async function testEmptyState(
   page: Page,
   uniqueSearch: string,
@@ -85,9 +71,7 @@ export async function testEmptyState(
   await searchInput.clear();
 }
 
-/**
- * Test dialog open and close
- */
+/** Checks a dialog opens and closes */
 export async function testDialogOpenClose(
   page: Page,
   triggerSelector: string,
@@ -106,9 +90,7 @@ export async function testDialogOpenClose(
   }
 }
 
-/**
- * Test form validation - submit button disabled when empty
- */
+/** Checks submit stays disabled while the form is empty */
 export async function testFormValidationDisabled(
   page: Page,
   submitButtonName: string,
@@ -119,16 +101,12 @@ export async function testFormValidationDisabled(
   await expect(submitButton).toBeDisabled();
 }
 
-/**
- * Test success toast message
- */
+/** Checks the success toast */
 export async function testSuccessToast(page: Page, message: string | RegExp) {
   await expect(page.getByText(message)).toBeVisible();
 }
 
-/**
- * Test keyboard navigation with Tab
- */
+/** Checks Tab navigation */
 export async function testKeyboardNavigation(
   page: Page,
   startSelector: string,
@@ -144,9 +122,7 @@ export async function testKeyboardNavigation(
   expect(activeElement).toBeTruthy();
 }
 
-/**
- * Test delete with checkbox selection
- */
+/** Checks delete with checkbox selection */
 export async function testDeleteWithCheckbox(
   page: Page,
   searchTerm: string,
@@ -172,9 +148,7 @@ export async function testDeleteWithCheckbox(
   }
 }
 
-/**
- * Test stats card click behavior
- */
+/** Checks a stats card click */
 export async function testStatsCardClick(
   page: Page,
   cardText: string,
@@ -199,9 +173,7 @@ export async function testStatsCardClick(
   }
 }
 
-/**
- * Test URL parameter persistence after page reload
- */
+/** Checks URL params survive a reload */
 export async function testUrlPersistence(page: Page, urlPattern: RegExp) {
   await expect(page).toHaveURL(urlPattern);
   await page.reload();
@@ -209,9 +181,7 @@ export async function testUrlPersistence(page: Page, urlPattern: RegExp) {
   await expect(page).toHaveURL(urlPattern);
 }
 
-/**
- * Test row click to open edit dialog
- */
+/** Checks a row click opens the edit dialog */
 export async function testRowClickEdit(
   page: Page,
   dialogTitle: string,
@@ -234,16 +204,12 @@ export async function testRowClickEdit(
   }
 }
 
-/**
- * Generate unique test name with timestamp
- */
+/** Returns a unique test name with a timestamp */
 export function uniqueName(prefix: string): string {
   return `${prefix} ${Date.now()}`;
 }
 
-/**
- * Test highlighted search results
- */
+/** Checks highlighted search results */
 export async function testHighlightedText(page: Page, searchTerm: string) {
   const searchInput = page.getByPlaceholder(/search/i);
   await searchInput.fill(searchTerm);
@@ -255,9 +221,7 @@ export async function testHighlightedText(page: Page, searchTerm: string) {
   }
 }
 
-/**
- * Test loading state doesn't persist
- */
+/** Checks the loading state clears */
 export async function testNoLoadingState(page: Page) {
   await page.waitForTimeout(1000);
   const loading = page.getByText(/loading/i).first();
@@ -265,9 +229,7 @@ export async function testNoLoadingState(page: Page) {
   expect(hasLoading).toBeFalsy();
 }
 
-/**
- * Test no error messages on page load
- */
+/** Checks no error shows on page load */
 export async function testNoErrors(page: Page) {
   await page.waitForTimeout(1000);
   const errorText = page.getByText(/error|failed|something went wrong/i);
@@ -275,9 +237,7 @@ export async function testNoErrors(page: Page) {
   expect(hasError).toBeFalsy();
 }
 
-/**
- * Test keyboard shortcut (Enter to submit)
- */
+/** Checks Enter submits */
 export async function testEnterToSubmit(
   page: Page,
   inputSelector: string,
@@ -292,11 +252,9 @@ export async function testEnterToSubmit(
 }
 
 /**
- * Type an ISO day (`yyyy-MM-dd`) into a date picker.
- *
- * Specs keep using ISO days - what the URL and the database hold - while the
- * input itself renders `LOCALE_DATE_FORMAT`. The picker only commits a typed
- * value on blur, so filling alone leaves the form state untouched.
+ * Types an ISO day (`yyyy-MM-dd`) into a date picker.
+ * - The input renders `LOCALE_DATE_FORMAT`.
+ * - Blurs to commit: the picker ignores a fill alone.
  */
 export async function fillDate(page: Page, label: string, value: string) {
   const [year, month, day] = value.split('-');
@@ -305,9 +263,7 @@ export async function fillDate(page: Page, label: string, value: string) {
   await input.blur();
 }
 
-/**
- * Test checkbox-based filter with query params
- */
+/** Checks a checkbox filter with query params */
 export async function testCheckboxFilter(
   page: Page,
   sectionText: string,
@@ -329,9 +285,7 @@ export async function testCheckboxFilter(
   }
 }
 
-/**
- * Test checkbox-based filter apply and reset cycle
- */
+/** Checks a checkbox filter apply and reset */
 export async function testCheckboxFilterReset(
   page: Page,
   sectionText: string,
@@ -359,9 +313,7 @@ export async function testCheckboxFilterReset(
   }
 }
 
-/**
- * Test Escape key to cancel
- */
+/** Checks Escape cancels */
 export async function testEscapeToCancel(page: Page) {
   const dialog = page.getByRole('dialog');
   if (await dialog.isVisible()) {

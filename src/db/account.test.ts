@@ -101,10 +101,7 @@ describe('toAccountStatus', () => {
   });
 });
 
-/**
- * A query builder whose every step chains, `.as()` names a subquery, and
- * awaiting it settles to `rows`.
- */
+/** Chaining query builder; `.as()` names a subquery, awaiting yields `rows`. */
 function mockQueryChain(rows: () => Promise<unknown>) {
   const chain: Record<string, unknown> = {};
   for (const step of ['from', 'where', 'groupBy', 'leftJoin', 'orderBy']) {

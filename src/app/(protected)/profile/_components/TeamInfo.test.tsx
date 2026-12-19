@@ -92,8 +92,7 @@ describe('TeamInfo', () => {
     expect(
       screen.queryByText(`#${MOCK_PLAYER.jersey_number}`),
     ).not.toBeInTheDocument();
-    // Jersey details, which prefill the jersey order form, sit in their own
-    // section under a labelled rule.
+    // Jersey details sit in their own section
     const section = screen
       .getByRole('heading', { name: 'Jersey' })
       .closest('section')!;

@@ -1,12 +1,9 @@
 'use client';
 
 /**
- * Support:
- *
- * - `fallback`: what to render when the user is NOT allowed (default: `null`)
- * - `loading`: what to render while permissions are unresolved
- *              (only ever shown when there was no server session)
- * - `actions`: optional array form, checked with every/some semantics
+ * - `fallback`: rendered when not allowed (default `null`)
+ * - `loading`: rendered while permissions resolve (no server session only)
+ * - `actions`: array form, checked with every/some
  */
 
 import type { Action, Resource } from '@/utils/enum';

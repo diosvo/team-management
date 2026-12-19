@@ -37,9 +37,7 @@ export const AttendanceTable = pgTable(
     updated_at,
   },
   (table) => [
-    // Keep `date` on the row for fast queries, while the composite FK ensures
-    // it matches the session and reschedules cascade correctly. NULL session_id
-    // skips the check so leave requests work.
+    // `date` kept for fast queries; the composite FK matches the session (NULL skips it for leave)
     foreignKey({
       columns: [table.session_id, table.date],
       foreignColumns: [

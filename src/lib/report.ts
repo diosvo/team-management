@@ -36,10 +36,9 @@ export interface RenderOptions {
 }
 
 /**
- * Render the analytics dashboard to a PDF buffer using a headless browser.
- * Used by scheduled runs, "Run now" and the dashboard email. It forwards the
- * caller's session cookies so the protected dashboard renders, then prints the
- * `#reports-dashboard` grid.
+ * Renders the dashboard to a PDF with a headless browser.
+ * - Forwards the caller's session cookies.
+ * - Prints the `#reports-dashboard` grid.
  */
 export async function renderReportPdf({
   origin,
@@ -62,9 +61,7 @@ export async function renderReportPdf({
     });
     await page.waitForSelector('#reports-dashboard', { timeout: 3000 });
 
-    // The charts stream in behind Suspense as client-only chunks, so wait for
-    // their skeletons to clear (best effort — an empty dashboard shows empty
-    // states, not skeletons).
+    // Wait for chart skeletons to clear (best effort)
     await page
       .waitForFunction(
         () => !document.querySelector('#reports-dashboard .chakra-skeleton'),
@@ -143,11 +140,7 @@ export async function storeReportPdf(buffer: Buffer) {
   return await uploadFile('reports', buffer, 'pdf');
 }
 
-/**
- * Sign in with the service account so the cron can render protected pages
- * headlessly. Returns the session cookies to forward to the browser, plus the
- * account's team — the only team whose dashboard that session can render.
- */
+/** Signs in the service account; returns its cookies and team. */
 export async function getServiceSession(): Promise<{
   team_id: string;
   cookies: Array<{ name: string; value: string }>;

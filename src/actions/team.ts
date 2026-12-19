@@ -114,8 +114,7 @@ export const removeTeam = teams(
   async function remove(user, team_id: string) {
     const t = await getTranslations('actions.team');
     try {
-      // `match.home_team` / `away_team` are `restrict`: without this the
-      // delete comes back as a raw foreign key error naming a constraint.
+      // Matches restrict the delete; avoid a raw foreign key error
       const matchCount = await countTeamMatches(team_id);
 
       if (matchCount > 0) {

@@ -42,10 +42,7 @@ import type {
 
 import ConflictBadge from '../../_components/ConflictBadge';
 
-/**
- * "Generate from template" wizard: pick how many weeks, preview each date
- * with its conflicts, then create the new ones as drafts in one action.
- */
+/** Wizard: pick weeks, preview dates with conflicts, create drafts. */
 export const GenerateSchedule = createOverlay<{
   template: SessionTemplateWithDetails;
 }>(({ template, ...rest }) => {

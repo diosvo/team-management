@@ -137,8 +137,7 @@ export default function MatchStatsPageClient({
     startTransition(async () => {
       const rows = await getMatchPlayerStats(next.match_id);
       setGrid(fromRows(rows, activeById));
-      // Keep the URL shareable without re-rendering the server page, which
-      // would fetch these same stats again.
+      // Update the URL without re-rendering the server page
       window.history.replaceState(null, '', `?match=${next.match_id}`);
     });
   };

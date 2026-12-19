@@ -64,8 +64,7 @@ export const upsertReportSchedule = reports(
     input: UpsertReportScheduleValues,
   ) {
     const t = await getTranslations('actions.report');
-    // `next_run_at` is recomputed on every save so it always matches the
-    // chosen window's cadence.
+    // Recompute `next_run_at` on every save
     const values = {
       ...input,
       team_id: user.team_id,
@@ -96,8 +95,7 @@ export const toggleReportSchedule = reports(
   async function toggle(user, schedule_id: string, enabled: boolean) {
     const t = await getTranslations('actions.report');
     try {
-      // Re-enabling recomputes `next_run_at` from now, so a schedule that was
-      // paused past its occurrence never fires a backlog of missed runs.
+      // Recompute from now: no backlog of missed runs
       let next_run_at: Date | undefined;
       if (enabled) {
         const schedule = await selectReportSchedule(user.team_id, schedule_id);
@@ -151,10 +149,9 @@ export const removeReportSchedules = reports(
 );
 
 /**
- * Generate a report immediately for a schedule, rendering under the current
- * user's session so it works without the service account. `scheduled_for` is
- * `now()`, giving it a distinct idempotency key from the planned occurrence —
- * this is also the human recovery path after a failed scheduled run.
+ * Runs a schedule now under the current user's session.
+ * - `scheduled_for` is `now()`: its own idempotency key.
+ * - Also the recovery path after a failed scheduled run.
  */
 export const runReportNow = reports(
   ['create', 'edit'],

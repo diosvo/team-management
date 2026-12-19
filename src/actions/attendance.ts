@@ -26,7 +26,7 @@ import { revalidate } from './cache';
 
 const attendance = withResource(Resource.ATTENDANCE);
 
-/** Attendance is judged against the team rule: keep its version. */
+/** Keeps the team rule version attendance is judged against. */
 const audit = async (team_id: string) => ({
   resource: Resource.ATTENDANCE,
   table: AttendanceTable,

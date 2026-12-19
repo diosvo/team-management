@@ -137,8 +137,7 @@ describe('DateRangePicker', () => {
       const { user } = setup({ value: { from: '', to: '' } });
 
       await user.click(trigger('All time'));
-      // One click only opens the range; committing here would refetch on a
-      // half-open window.
+      // One click only opens the range; no refetch on a half-open window
       await user.click(await screen.findByRole('button', { name: /\b10\b/ }));
       expect(onChange).not.toHaveBeenCalled();
 

@@ -8,7 +8,6 @@ import { BETTER_AUTH_DASHBOARD_URL } from '@/utils/constants';
 
 import usePermissions from '@/hooks/use-permissions';
 
-/** Header right: sign-in events live in Better Auth (admins only). */
 export default function AuditLogHeader() {
   const t = useTranslations('auditLogs');
   const { isAdmin } = usePermissions();

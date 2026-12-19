@@ -84,11 +84,9 @@ interface PermissionMatrixProps {
 }
 
 /**
- * Role × resource permissions rendered straight from `ROLE_CONFIG` and
- * `CAPTAIN_PERMISSIONS`, so the docs can never drift from the code.
- *
- * A single resource renders one TypeTable (row per role). Several resources
- * render one tab per role, each listing the resources that role can reach.
+ * Permissions from `ROLE_CONFIG` and `CAPTAIN_PERMISSIONS`.
+ * - One resource: a TypeTable, row per role.
+ * - Several: a tab per role.
  */
 export function PermissionMatrix({ resource }: PermissionMatrixProps) {
   const resources: ReadonlyArray<Resource> = resource

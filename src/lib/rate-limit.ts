@@ -1,11 +1,7 @@
 /**
- * Fixed-window rate limiter shared by Better Auth (`rateLimit.customStorage`)
- * and server actions (`withAuth` / `withResource`).
- *
- * The app runs as one Node process (the `app` container behind Caddy), so an
- * in-memory store is shared by every request. Counts reset on restart, which is
- * fine for abuse throttling. Move this to Redis or Postgres if the app ever
- * runs more than one instance.
+ * Fixed-window rate limiter for Better Auth and server actions.
+ * - In memory: one Node process; counts reset on restart.
+ * - Move to Redis or Postgres for several instances.
  *
  * Keys:
  * - `<ip>|<path>`: Better Auth endpoints (public, keyed by client IP)
@@ -23,15 +19,15 @@ export type RateLimitRule = {
 export type ActionRateLimit = RateLimitRule & { scope?: string };
 
 export type RateLimitResult =
-  { allowed: true; retryAfter: null } | { allowed: false; retryAfter: number };
+  | { allowed: true; retryAfter: null }
+  | { allowed: false; retryAfter: number };
 
 type Bucket = { count: number; resetAt: number };
 
 /** Caps memory if someone floods the store with new keys (e.g. many IPs). */
 export const MAX_ENTRIES = 10_000;
 
-// On `globalThis` so dev reloads and separately bundled route/action modules
-// share one store.
+// On `globalThis`: one store across reloads and bundles
 const STORE = Symbol.for('saigon-rovers.rate-limit');
 const globalStore = globalThis as typeof globalThis & {
   [STORE]?: Map<string, Bucket>;
@@ -94,24 +90,16 @@ export const authRateLimitStorage = {
  * https://better-auth.com/docs/concepts/rate-limit
  */
 export const AUTH_RATE_LIMIT = {
-  /** Every other endpoint; loose so `/get-session` polling never 429s. */
-  global: { window: 10, max: 100 },
-  /** Password guesses. */
-  signIn: { window: 60, max: 5 },
-  /** Each request sends an email. */
-  emailLink: { window: 60 * 10, max: 3 },
-  /** Token guesses on the "Create a new password" page. */
-  resetPassword: { window: 60, max: 5 },
+  global: { window: 10, max: 100 }, // General endpoints; avoids `/get-session` 429s
+  signIn: { window: 60, max: 5 }, // Password guesses
+  emailLink: { window: 60 * 10, max: 3 }, // Email requests
+  resetPassword: { window: 60, max: 5 }, // Password-reset token guesses
 } satisfies Record<string, RateLimitRule>;
 
 /** Server actions (per signed-in user). */
 export const ACTION_RATE_LIMIT = {
-  /** Default for any create / edit / delete, one budget per resource. */
-  mutation: { window: 60, max: 30 },
-  /** Image uploads (avatar, team logo). */
-  upload: { scope: 'upload', window: 60 * 10, max: 10 },
-  /** Actions that send email: password links, "Run now" reports. */
-  email: { scope: 'email', window: 60 * 10, max: 5 },
-  /** Feedback opens a GitHub issue. */
-  feedback: { scope: 'feedback', window: 60 * 10, max: 5 },
+  mutation: { window: 60, max: 30 }, // Create/edit/delete per resource
+  upload: { scope: 'upload', window: 60 * 10, max: 10 }, // Image uploads
+  email: { scope: 'email', window: 60 * 10, max: 5 }, // Password links and reports
+  feedback: { scope: 'feedback', window: 60 * 10, max: 5 }, // GitHub issues
 } satisfies Record<string, ActionRateLimit>;

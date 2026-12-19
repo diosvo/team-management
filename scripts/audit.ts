@@ -1,9 +1,7 @@
-// Dependency vulnerability check. `pnpm audit` works from pnpm-lock.yaml alone,
-// so nothing needs to be installed.
+// Dependency vulnerability check from pnpm-lock.yaml; nothing to install.
 //
-//   pnpm audit:report   report only, always exits 0 (what CI runs on PRs)
-//   pnpm audit:ci       also fails on prod-tree high/critical, or if the audit
-//                       could not run
+//   pnpm audit:report   report only, always exits 0 (CI on PRs)
+//   pnpm audit:ci       fails on prod high/critical, or when the audit can't run
 //
 // Env: SKIP_AUDIT=1 (skip entirely) · AUDIT_REPORT (JSON path) ·
 //      AUDIT_SUMMARY (markdown fragment for the PR comment) · AUDIT_TIMEOUT_MS
@@ -101,8 +99,7 @@ const countBySeverity = (advisories: Array<Advisory>): Counts => {
   return counts;
 };
 
-// pnpm sets npm_execpath to whichever pnpm is running the script: a native
-// binary, or a .cjs shim under corepack. Bare `pnpm` is the by-hand fallback.
+// The running pnpm (binary or corepack shim); bare `pnpm` by hand
 const resolvePnpm = (): { command: string; args: Array<string> } => {
   const fromEnv = process.env.npm_execpath;
   if (
@@ -142,8 +139,7 @@ const runAudit = (): Promise<AuditResult> =>
       resolve({ error: `pnpm audit could not be spawned: ${error.message}` }),
     );
 
-    // Exit code is non-zero whenever anything was found; only the payload
-    // says whether the audit itself worked.
+    // Non-zero whenever anything is found; the payload says if the audit ran
     child.on('close', (code: number | null, signal: string | null) => {
       if (signal && !stdout) {
         resolve({
@@ -169,9 +165,7 @@ const runAudit = (): Promise<AuditResult> =>
         return;
       }
 
-      // pnpm still counts auditConfig.ignoreGhsas entries in the metadata,
-      // though it drops them from `advisories`. Recount so the saved report
-      // and the summary agree.
+      // Recount: pnpm counts ignored GHSAs in metadata but drops them from `advisories`
       report.metadata.vulnerabilities = countBySeverity(
         Object.values(report.advisories ?? {}),
       );
@@ -180,11 +174,7 @@ const runAudit = (): Promise<AuditResult> =>
     });
   });
 
-/**
- * Both trees from one report. The prod tree is every advisory with at least
- * one non-dev finding — the same set `pnpm audit --prod` returns, without a
- * second registry round-trip.
- */
+/** Both trees from one report; prod = advisories with a non-dev finding */
 const splitTrees = (report: AuditReport): { full: Tree; prod: Tree } => {
   const all = Object.values(report.advisories ?? {});
   const prodAdvisories = all.filter((a) => a.findings.some((f) => !f.dev));
@@ -299,10 +289,7 @@ const printReport = (report: AuditReport, full: Tree, prod: Tree): boolean => {
 };
 
 // ---------------------------------------------------------------------------
-// Markdown for the PR comment
-//
-// GitHub colours a fenced `diff` block: `-` red, `+` green. One line per tree,
-// red when it has anything blocking. Detail stays in the log and JSON report.
+// Markdown for the PR comment: one `diff` line per tree, red when blocking
 // ---------------------------------------------------------------------------
 
 const auditMarkdown = (result: AuditResult): string => {

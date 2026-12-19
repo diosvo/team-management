@@ -55,18 +55,15 @@ export type Account = Pick<
 
 type AccountRow = Omit<Account, 'status'> & { has_password: boolean };
 
-/**
- * Members with a real email; placeholders must never reach a mailbox. A
- * function, so importing this module builds no SQL (tests mock drizzle-orm).
- */
+/** Members with a real email. A function, so importing builds no SQL. */
 export const hasRealEmail = () =>
   notLike(UserTable.email, `%@${NO_EMAIL_DOMAIN}`);
 
 /**
- * - `no_email`: added without an email; nothing can be sent yet.
- * - `activated`: has a password and can sign in.
- * - `invited`: no password yet; the emailed link still works.
- * - `link_expired`: no password and every emailed link has expired.
+ * - `no_email`: no email yet
+ * - `activated`: has a password
+ * - `invited`: no password; a link still works
+ * - `link_expired`: no password; every link expired
  */
 export function toAccountStatus(
   {
@@ -154,10 +151,7 @@ export async function selectAccounts(team_id: string): Promise<Array<Account>> {
   }
 }
 
-/**
- * Remembers when and from where the member last signed in. Sessions can't
- * tell later: they expire and are deleted on sign-out.
- */
+/** Remembers the member's latest sign-in time and IP. */
 export async function updateLastSignIn(
   user_id: string,
   at: Date,

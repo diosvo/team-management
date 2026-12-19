@@ -9,8 +9,7 @@ import {
 
 import AssetFilters from './AssetFilters';
 
-// The generic Filters component is covered by its own tests; capture the props
-// AssetFilters wires through to it.
+// Covered by its own tests; capture the props passed through
 const propsSpy = {
   filters: [] as Array<{ key: string; label: string }>,
   values: undefined as unknown,

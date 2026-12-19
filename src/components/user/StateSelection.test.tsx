@@ -30,9 +30,7 @@ const clickOutside = async (click: (element: Element) => Promise<void>) => {
 };
 
 // ---------------------------------------------------------------------------
-// StateSelection
-// Always used inside a Field wrapper (e.g.ControlledStateSelection),
-// which provides the label context required for full accessibility compliance.
+// StateSelection (always inside a Field, which provides the label)
 // ---------------------------------------------------------------------------
 
 describe('StateSelection', () => {
@@ -207,8 +205,7 @@ describe('ControlledStateSelection', () => {
     ).toBeInTheDocument();
     expect(screen.getByTestId('state-touched')).toHaveTextContent('false');
 
-    // Zag starts listening for outside clicks a tick after opening; on a busy
-    // runner the first click can land before that, so click until it counts.
+    // Zag listens a tick after opening: click until it counts
     await waitFor(async () => {
       await clickOutside(user.click);
       expect(screen.getByTestId('state-touched')).toHaveTextContent('true');

@@ -13,10 +13,9 @@ export const enumValues = <T extends object>(obj: T) =>
   ];
 
 /**
- * Extracts the union of values from an enum const,
- *
+ * Union of an enum const's values.
  * @example ```enumUnion<typeof UserRole>```
- * */
+ */
 export type enumUnion<T extends object> = T[keyof T];
 
 export const UserRole = createEnum([
@@ -51,6 +50,7 @@ export const PlayerPosition = createEnum([
   'unknown',
 ] as const);
 export type PlayerPosition = enumUnion<typeof PlayerPosition>;
+
 /** Permission pages, also the audit action prefixes. */
 export const Resource = {
   ACCOUNTS: 'accounts',
@@ -78,7 +78,6 @@ export type Resource = enumUnion<typeof Resource>;
 
 export const Action = createEnum(['view', 'create', 'edit', 'delete'] as const);
 export type Action = enumUnion<typeof Action>;
-
 
 // Universal labels, kept uppercase in the database and on the jersey form.
 export const JERSEY_SIZES = [
@@ -177,10 +176,7 @@ export type AchievementType = enumUnion<typeof AchievementType>;
 export const MatchResult = createEnum(['win', 'loss', 'draw'] as const);
 export type MatchResult = enumUnion<typeof MatchResult>;
 
-/**
- * Lifecycle of a match, mirroring `SessionStatus`. Only a `completed` match
- * carries a score, so an unplayed fixture is never read as a 0-0 draw.
- */
+/** Match lifecycle, like `SessionStatus`; only `completed` carries a score. */
 export const MatchStatus = createEnum([
   'scheduled',
   'completed',
@@ -207,10 +203,7 @@ export const Interval = createEnum([
 ] as const);
 export type Interval = enumUnion<typeof Interval>;
 
-/**
- * Lifecycle of a training session. `draft` is a planned session that is not
- * yet visible as part of the schedule; publishing moves it to `scheduled`.
- */
+/** Training session lifecycle. */
 export const SessionStatus = createEnum([
   'draft',
   'scheduled',
@@ -220,10 +213,7 @@ export const SessionStatus = createEnum([
 ] as const);
 export type SessionStatus = enumUnion<typeof SessionStatus>;
 
-/**
- * Where a member stands with signing in, in lifecycle order; see
- * `toAccountStatus`.
- */
+/** Member account status; see `toAccountStatus`. */
 export const AccountStatus = createEnum([
   'no_email',
   'invited',
@@ -258,6 +248,16 @@ export const ReportTrigger = createEnum(['manual', 'scheduled'] as const);
 export type ReportTrigger = enumUnion<typeof ReportTrigger>;
 
 /** A member, or a cron job / webhook */
+export const AuditActorType = createEnum(['user', 'system'] as const);
+export type AuditActorType = enumUnion<typeof AuditActorType>;
+
+export const AuditStatus = createEnum([
+  'success',
+  'forbidden',
+  'rate_limited',
+] as const);
+export type AuditStatus = enumUnion<typeof AuditStatus>;
+
 /** Page parts with their own audit actions, e.g. `test_result`. */
 export const AuditSubject = createEnum([
   'jersey_order',
@@ -293,16 +293,6 @@ export const AuditVerb = createEnum([
 ] as const);
 export type AuditVerb = enumUnion<typeof AuditVerb>;
 
-export const AuditActorType = createEnum(['user', 'system'] as const);
-export type AuditActorType = enumUnion<typeof AuditActorType>;
-
-export const AuditStatus = createEnum([
-  'success',
-  'forbidden',
-  'rate_limited',
-] as const);
-export type AuditStatus = enumUnion<typeof AuditStatus>;
-
 // Lowercase keys match the email provider's webhook event names.
 export const EmailStatus = createEnum([
   'bounced',
@@ -324,7 +314,7 @@ export type EmailStatus = enumUnion<typeof EmailStatus>;
 export const ActivityKind = createEnum(['training', 'test', 'match'] as const);
 export type ActivityKind = enumUnion<typeof ActivityKind>;
 
-/** Who may call an API route handler (see `apiRoute` in src/lib/api-route.ts). */
+/** API route guard kinds. */
 export const ApiGuard = createEnum([
   'session',
   'cron',

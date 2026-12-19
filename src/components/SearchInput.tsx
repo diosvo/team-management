@@ -13,8 +13,7 @@ import useSyncedState from '@/hooks/use-synced-state';
 export default function SearchInput(props: InputProps) {
   const t = useTranslations('components.searchInput');
   const [{ q }, setSearchParams] = useCommonParams();
-  // Local input state mirrors `q`, resyncing when the URL changes externally
-  // (e.g. a stat card click that resets `q`) so stale text can't clobber it.
+  // Mirrors `q`, resyncing on external URL changes (e.g. a stat card click)
   const [search, setSearch] = useSyncedState(q);
   const inputRef = useRef<Nullable<HTMLInputElement>>(null);
 

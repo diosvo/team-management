@@ -74,8 +74,7 @@ export default function TestTypeTable({ data }: { data: Array<TestType> }) {
       cell: (item) => formatDatetime(item.updated_at),
     },
     {
-      // Named for screen readers only: the column repeats "Last Updated" as a
-      // relative time, so a visible header would be redundant.
+      // Screen readers only: the cell repeats "Last Updated"
       header: <VisuallyHidden>{t('relativeTime')}</VisuallyHidden>,
       cell: (item) =>
         formatDistanceToNow(item.updated_at, {

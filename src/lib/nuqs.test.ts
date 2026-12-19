@@ -336,8 +336,7 @@ describe('Client-Side Filter Hooks', () => {
 
       const { result } = renderHook(() => usePeriodicTestingFilters());
 
-      // Client-only by default; only the date change opts into a server
-      // round-trip via a per-call `{ shallow: false }` override.
+      // Client-only; the date change opts into `{ shallow: false }`
       expect(nuqs.useQueryStates).toHaveBeenCalledWith(
         expect.objectContaining({
           page: expect.anything(),
@@ -380,8 +379,7 @@ describe('Client-Side Filter Hooks', () => {
 });
 
 describe('Range filter windows', () => {
-  // The hook and the loader must default to the same window, or the server
-  // renders one window while the picker shows another (and won't re-emit it).
+  // Hook and loader share the default window
   test.each([
     ['match', useMatchFilters, loadMatchFilters],
     ['attendance', useAttendanceFilters, loadAttendanceFilters],

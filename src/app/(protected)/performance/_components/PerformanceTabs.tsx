@@ -20,9 +20,9 @@ type PerformanceTabsProps = {
 };
 
 /**
- * Tab bar over the one section the server rendered. Picking a tab navigates,
- * so only that tab's data is fetched; its skeleton shows until it arrives.
- * Without `children` this is the loading state for the tab in the URL.
+ * Tab bar over the server-rendered section.
+ * - A tab click navigates, so only that tab fetches.
+ * - Without `children`: the loading state.
  */
 export default function PerformanceTabs({
   active,

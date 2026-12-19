@@ -21,10 +21,7 @@ const closing = (text: string, start: number) => {
   return text.length;
 };
 
-/**
- * ICU argument names, including those nested in plural/select branches,
- * _e.g.,_ `{count, plural, one {# by {name}} other {…}}` → `count, name`
- */
+/** ICU argument names, nested ones too: `{count, plural, one {# by {name}} …}` → `count, name` */
 const argumentsOf = (message: unknown): Array<string> => {
   const names = new Set<string>();
 

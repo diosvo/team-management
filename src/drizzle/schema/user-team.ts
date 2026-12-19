@@ -15,10 +15,9 @@ import { UserTable } from './user';
 import { created_at, updated_at } from '../helpers';
 
 /**
- * One row per stint a user spends on a team. A transfer closes the current row
- * (`leave_date`) and opens a new one; a rejoin opens another row for the same
- * team. `user.team_id` stays as the denormalized pointer to the open stint —
- * every read path filters on it, so it is kept in sync rather than derived.
+ * One row per stint on a team.
+ * - A transfer closes the row (`leave_date`) and opens another; so does a rejoin.
+ * - `user.team_id` points at the open stint and is kept in sync.
  */
 export const UserTeamTable = pgTable(
   'user_team',

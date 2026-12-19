@@ -50,8 +50,7 @@ describe('MatchTable', () => {
   const LOSS_MATCH = head(MATCHES)!;
   const WIN_MATCH = nth(MATCHES, 1)!;
 
-  // Both fixtures share an opponent; give one its own name so the search
-  // filter has something to discriminate on.
+  // Rename one opponent so the search can tell them apart
   const AWAY_MATCH: MatchWithTeams = {
     ...WIN_MATCH,
     match_id: 'match-3',

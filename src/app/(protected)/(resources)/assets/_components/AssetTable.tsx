@@ -85,8 +85,6 @@ export default function AssetTable({ data }: { data: Array<Asset> }) {
     },
     {
       header: t('note'),
-      // Bullet points keep to one line and paragraphs keep a readable width,
-      // so a narrow screen scrolls the table instead of squeezing the note
       cell: (item) =>
         item.note && (
           <Box minW="2xs" css={{ '& li': { whiteSpace: 'nowrap' } }}>

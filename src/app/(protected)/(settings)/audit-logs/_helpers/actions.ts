@@ -19,7 +19,7 @@ export const splitAction = (action: string): [string, string] => {
 };
 
 /**
- * An action in plain words: its page, and what was done there.
+ * Describes an action by its page and label.
  * @example describeAction('report_schedule.toggle', labels);
  * // { page: 'Reports', label: 'Schedule: Turn On/Off' }
  */
@@ -36,9 +36,10 @@ export function describeAction(action: string, labels: ActionLabels) {
 }
 
 /**
- * Action filter options under their page, even a page with a single action:
- * `report.run` and `report_schedule.toggle` sit under Reports as "Run" and
- * "Schedule: Turn On/Off".
+ * Formats action filter options:
+ * - Grouped by page
+ * - Includes single-action pages
+ * - Example: "Run" and "Schedule: Turn On/Off" under Reports
  */
 export function actionOptions(
   actions: Array<string>,

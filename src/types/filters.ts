@@ -6,8 +6,7 @@ import type { Option } from '@/types/common';
 import type { DateBounds } from '@/types/common';
 
 export type FilterControl =
-  // Renders inline and reads/writes the `from`/`to` params
-  // `single` commits `from === to`.
+  // Inline; reads/writes `from`/`to`; `single` commits `from === to`
   | ({
       type: 'date-range';
       selection?: DateSelection;

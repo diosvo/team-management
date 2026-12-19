@@ -9,9 +9,9 @@ import {
 } from '@chakra-ui/react';
 
 import { getColor } from '@/utils/helper';
-import type { Option, Selection } from '@/types/common';
 
 import { Checkbox } from '@/components/ui/checkbox';
+import type { Option, Selection } from '@/types/common';
 
 type CheckboxGroupFilterProps = {
   label: string;
@@ -22,11 +22,7 @@ type CheckboxGroupFilterProps = {
 
 type GroupedOptionsProps = Omit<CheckboxGroupFilterProps, 'label'>;
 
-/**
- * Options under their `group` heading. The heading ticks every option under
- * it, and shows a dash when only some are picked. Controlled by hand: a
- * heading inside `CheckboxGroup` would join the group's value.
- */
+/** Options grouped by heading, with partial-selection support. */
 function GroupedOptions({ value, options, onChange }: GroupedOptionsProps) {
   const picked = new Set(value);
   const set = (values: Array<string>, on: boolean) =>
@@ -48,7 +44,7 @@ function GroupedOptions({ value, options, onChange }: GroupedOptionsProps) {
       key={option}
       checked={picked.has(option)}
       onCheckedChange={({ checked }) => set([option], checked === true)}
-      // A long label wraps inside its column, beside the box
+      // Wrap long labels within the column
       alignItems="flex-start"
       _checked={{ fontWeight: 'medium' }}
     >
@@ -61,6 +57,7 @@ function GroupedOptions({ value, options, onChange }: GroupedOptionsProps) {
 
     const values = items.map(({ value: option }) => option);
     const count = values.filter((option) => picked.has(option)).length;
+
     return (
       <Stack key={group}>
         <Checkbox

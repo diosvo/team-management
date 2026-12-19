@@ -12,9 +12,7 @@ vi.mock('@/actions/analytics', () => ({
 describe('UpcomingSessions', () => {
   const mockGetUpcomingSessions = vi.mocked(getUpcomingSessions);
 
-  // `date` arrives as a string from the action. A date-only string
-  // ('yyyy-MM-dd') is parsed as UTC midnight, so `isToday` would miss the badge
-  // on runners west of UTC; a full timestamp pins it to the current instant.
+  // Full timestamp: a date-only string is UTC midnight and misses `isToday` west of UTC
   const TODAY = new Date().toISOString();
 
   const MOCK_SESSIONS = [

@@ -66,8 +66,7 @@ export default function LoginPage() {
         },
       });
     } catch {
-      // The request never reached a response (offline, DNS, aborted), so
-      // neither `onError` nor `onResponse` runs: clear the loading state here.
+      // No response (offline, DNS, aborted): clear the loading state here
       setIsLoading(false);
       setError('root', {
         type: 'server',

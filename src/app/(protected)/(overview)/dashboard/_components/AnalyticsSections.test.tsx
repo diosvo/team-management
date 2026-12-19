@@ -26,8 +26,7 @@ vi.mock('@/actions/analytics', () => ({
   getMostAbsenceReasons: vi.fn(),
 }));
 
-// The charts are covered by their own tests; capture the props each section
-// resolves and passes down.
+// Covered by its own tests; capture the props passed through
 const propsSpy = {
   matchesRate: undefined as unknown,
   attendanceTrend: undefined as unknown,

@@ -121,8 +121,7 @@ describe('rankPages', () => {
   ];
 
   test('ranks name prefixes, then word prefixes, then any other match', () => {
-    // Names start with "te" for Teams and Test Types; Roster only matches
-    // through its group key ("team")
+    // "te" matches Teams and Test Types; Roster via its group key ("team")
     expect(ids(rankPages(entries, 'te'))).toEqual([
       'teams',
       'test-types',

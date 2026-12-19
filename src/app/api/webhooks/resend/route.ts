@@ -27,10 +27,10 @@ const DELIVERY_EVENTS: Record<string, EmailStatus> = {
 };
 
 /**
- * Resend signs webhooks with Svix headers: the signature is an HMAC-SHA256 of
- * `{id}.{timestamp}.{payload}` keyed by the base64 part of the `whsec_`
- * signing secret, and the header may carry several space-separated
- * `v1,<base64>` candidates during secret rotation.
+ * Resend (Svix) signature check:
+ * - HMAC-SHA256 over `{id}.{timestamp}.{payload}`.
+ * - Keyed by the base64 part of the `whsec_` secret.
+ * - Several `v1,<base64>` candidates during rotation.
  */
 function isVerified(req: NextRequest, payload: string): boolean {
   if (!SIGNING_SECRET) return false;
@@ -63,10 +63,7 @@ function isVerified(req: NextRequest, payload: string): boolean {
   });
 }
 
-/**
- * Delivery-status webhook: stamps `delivered` / `bounced` / `complained` (etc.)
- * onto the report run that sent the email, keyed by the Resend email id.
- */
+/** Updates report delivery status by Resend email ID. */
 export const POST = apiRoute(
   ApiGuard.SIGNED,
   isVerified,

@@ -63,11 +63,7 @@ export const ReportScheduleTable = pgTable(
   ],
 );
 
-/**
- * Generated report/run record. Uniquely keyed by `(schedule_id, scheduled_for)`
- * to prevent duplicate executions, and stores delivery/status metadata plus
- * the generated PDF file details and expiry.
- */
+/** Report run, unique on `(schedule_id, scheduled_for)`, with delivery and file details. */
 export const ReportHistoryTable = pgTable(
   'report_history',
   {
@@ -97,8 +93,7 @@ export const ReportHistoryTable = pgTable(
     created_at,
   },
   (table) => [
-    // Idempotency: one execution per (schedule, occurrence). NULL
-    // schedule_id rows (ad-hoc emails) never collide in Postgres.
+    // One run per (schedule, occurrence); NULL schedule_id never collides
     uniqueIndex('unique_report_run_occurrence').on(
       table.schedule_id,
       table.scheduled_for,

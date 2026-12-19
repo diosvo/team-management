@@ -103,8 +103,7 @@ function JerseyOrderDialog({
     });
 
   const onOpenInSheets = () => {
-    // Open the tab now, while the click still allows it; it signs in with
-    // Google and ends on the uploaded sheet.
+    // Open the tab inside the click; it signs in and ends on the sheet
     const tab = openSheetTab(googleClientId);
     if (!tab) {
       toaster.create({ type: 'error', title: t('tabBlocked') });
@@ -120,8 +119,7 @@ function JerseyOrderDialog({
         );
         const { id, url, checkboxes, shared } = result;
         tab.open(url);
-        // Remember it so the next export reopens this sheet; the tab is already
-        // on its way, so a failed save only costs a duplicate later.
+        // Remember it for next time; a failed save only costs a duplicate later
         const saved = await saveJerseyOrderSheet(id);
         if (!saved.success) console.warn('[jersey-order]', saved.message);
         if (!checkboxes) {

@@ -2,17 +2,10 @@ import type { Selection } from '@/types/common';
 
 import { Interval } from '../enum';
 
-/**
- * Timezone every schedule is anchored to. Cadence math runs in this zone so
- * "the 1st at 8:00" stays at 8:00 local regardless of the server's clock.
- */
+/** Every schedule's timezone; keeps "the 1st at 8:00" local. */
 export const DEFAULT_TIMEZONE = 'Asia/Ho_Chi_Minh';
 
-/**
- * Data windows that can be scheduled. The cadence is implied by the window:
- * a "last month" report goes out on the 1st of every month and a "last year"
- * report on 1 January, both once the window has closed.
- */
+/** Schedulable windows; "last month" sends on the 1st, "last year" on 1 January. */
 export const SCHEDULED_INTERVAL_SELECTION: Selection<
   typeof Interval.LAST_MONTH | typeof Interval.LAST_YEAR
 > = [

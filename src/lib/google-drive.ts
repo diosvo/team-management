@@ -270,10 +270,8 @@ type GridRange = {
 
 /**
  * Adds checkboxes to converted-sheet ranges.
- *
- * - `.xlsx` cannot store checkboxes.
- * - Requires the Google Sheets API.
- * - Uses `drive.file`, since the app created the file.
+ * - `.xlsx` can't store them; needs the Sheets API.
+ * - `drive.file` suffices: the app created the file.
  */
 export async function addCheckboxes(
   token: string,

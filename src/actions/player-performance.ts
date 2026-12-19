@@ -30,10 +30,7 @@ const performance = withResource(Resource.PERFORMANCE);
 // Request-scoped: the stat row and every tab resolve the same target.
 const fetchTarget = cache(selectUserById);
 
-/**
- * Who the page is about. URL ids are checked against the session: players can
- * only view themselves; SUPER_ADMIN can view any member.
- */
+/** The page's subject: players see themselves, SUPER_ADMIN anyone. */
 async function resolveTarget(user: User, target_id: string) {
   const { isAdmin } = hasPermissions(user.role);
   if (!isAdmin && user.id !== target_id) forbidden();

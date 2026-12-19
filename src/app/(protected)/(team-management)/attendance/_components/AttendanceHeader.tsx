@@ -14,8 +14,7 @@ import SubmitLeaveRequest from './SubmitLeaveRequest';
 export default function AttendanceHeader() {
   const t = useTranslations('attendance');
   const { can, isPlayer } = usePermissions();
-  // Mirrors the server: `submitLeave` for other members needs `attendance:edit`,
-  // which COACH and SUPER_ADMIN hold.
+  // Like the server: leave for others needs `attendance:edit`
   const canMark = can('attendance', 'edit');
 
   return (

@@ -46,10 +46,7 @@ export const getActivePlayers = withAuth(async ({ team_id }) => {
   return await selectActivePlayers(team_id);
 });
 
-/**
- * Full player rows (dob, phone, citizen id) for the registration export,
- * limited to the selected players and to roles that can file a registration.
- */
+/** Full player rows for the registration export. */
 export const getRegistrationPlayers = registration(
   ['create'],
   async function registrationPlayers({ team_id }, ids: Array<string>) {
@@ -74,16 +71,14 @@ export const getUserProfile = withAuth(async (user, target_id: string) => {
   const targetUser = await selectUserById(target_id);
   if (!targetUser) notFound();
 
-  // Do NOT enable button if:
-  // 1. Current profile is Admin
-  // 2. View only mode
+  // Disabled for:
+  // 1. An admin's own profile
+  // 2. View-only mode
   const isOwnProfile = isEqual(user.id, targetUser.id);
   const viewOnly =
     (isAdmin && isOwnProfile) || ((isPlayer || isCoach) && !isOwnProfile);
 
-  // The full citizen ID goes to the member (to edit it) and to admins and
-  // captains (to reveal it). Everyone else gets it masked here, so the full
-  // number never reaches their browser.
+  // Reveal the full ID only to the member, admins, and captains.
   const { citizen_identification } = targetUser;
   const showCitizenId = isAdmin || isOwnProfile || !!user.is_captain;
 
@@ -103,8 +98,7 @@ export const getAvatar = profile(
   ['view'],
   async function getAvatar(_, image_path: Nullish<string>) {
     if (!image_path) return null;
-    // users/<user_id> only
-    // reject any path traversal attempts
+    // users/<user_id> only; rejects path traversal
     if (
       !image_path.startsWith('users/') ||
       image_path.includes('..') ||
@@ -131,8 +125,7 @@ export const uploadAvatar = profile(
 
     const t = await getTranslations('actions.user');
 
-    // Delete only an avatar currently owned by this user:
-    // - Legacy keys may have random suffixes (for example, `users/1-abc`).
+    // Deletes only this user's avatar; legacy keys may have suffixes (`users/1-abc`)
     if (old_path) {
       const target = await selectUserById(user_id);
       if (!isEqual(old_path, target?.image)) forbidden();
@@ -178,7 +171,7 @@ export const updatePersonalInfo = profile(
 
     try {
       await updateUser(user_id, values);
-      // Field names only: personal details stay out of the log
+      // Log field names only, not personal details
       await recordAudit(user, {
         resource: Resource.PROFILE,
         action: AuditVerb.PERSONAL_UPDATE,
@@ -250,18 +243,15 @@ export const updateTeamInfo = profile(
         return ResponseFactory.error(t('roleReasonRequired'));
       }
 
-      // `join_date` belongs to the open membership stint, so it is corrected
-      // there instead of on the user row.
+      // Update `join_date` on the open membership stint, not the user row.
       const { join_date, ...userColumns } = userData;
 
-      // Going inactive closes the open stint today; coming back opens a new
-      // one, so the team history keeps every period the member played.
+      // Going inactive closes the stint; returning starts a new one.
       const today = toIsoDay(new Date());
       const leaving =
         !isEqual(target.state, UserState.INACTIVE) &&
         isEqual(userData.state, UserState.INACTIVE);
-      // `join_date` is only set while a stint is open; older inactive rows may
-      // still have one, and those just carry on.
+      // Older inactive rows may already have a join date.
       const returning =
         isEqual(target.state, UserState.INACTIVE) &&
         !isEqual(userData.state, UserState.INACTIVE) &&
@@ -286,7 +276,7 @@ export const updateTeamInfo = profile(
         },
       });
 
-      // The form sends both role sets; keep the target role's
+      // Keep only the target role's fields
       const details = (row: object, values: object) =>
         pick(row as Record<string, unknown>, Object.keys(values));
       await recordAudit(user, {

@@ -16,10 +16,7 @@ import {
 import { type InsertUser, type User, UserTable } from '@/drizzle/schema/user';
 import { type UserTeam, UserTeamTable } from '@/drizzle/schema/user-team';
 
-/**
- * The subset of the user row the roster table renders. The full row carries
- * PII (dob, phone, citizen id) that must not cross the RSC boundary.
- */
+/** The roster table's subset of the user row, without PII. */
 export type RosterUser = Pick<
   User,
   'id' | 'name' | 'email' | 'state' | 'role' | 'emailVerified'
@@ -96,11 +93,7 @@ export async function selectUsers(team_id: string): Promise<Array<User>> {
   }
 }
 
-/**
- * What the player pickers need. Shared with every signed-in member, so it
- * leaves out PII (dob, phone, citizen id); Registration fetches those
- * server-side via `fetchRegistrationPlayers` for the selected players only.
- */
+/** What the player pickers need, without PII; Registration fetches PII server-side. */
 export type PlayerOption = Pick<User, 'id' | 'name' | 'image'> & {
   player?: Nullish<Player>;
 };
@@ -128,10 +121,7 @@ export async function selectActivePlayers(
   }
 }
 
-/**
- * @description Full rows (incl. PII) for the given active players of a team,
- * used by the registration export. Ids outside the team are ignored.
- */
+/** Full rows (with PII) of a team's given active players, for the registration export. */
 export async function selectRegistrationPlayers(
   team_id: string,
   ids: Array<string>,
@@ -175,8 +165,7 @@ export async function selectUserById(id: string): Promise<Nullish<User>> {
       with: {
         coach: true,
         player: true,
-        // The open stint carries the dates the profile renders. Past stints
-        // are read separately, via `getMemberships`.
+        // The open stint's dates; past stints come from `getMemberships`
         memberships: {
           where: isNull(UserTeamTable.leave_date),
           limit: 1,
@@ -203,10 +192,7 @@ export async function updateUser(user_id: string, user: Partial<InsertUser>) {
   return await db.update(UserTable).set(user).where(eq(UserTable.id, user_id));
 }
 
-/**
- * Update a user, their open membership stint and role rows in one transaction;
- * new rows are upserted and old ones removed so role data stays in sync.
- */
+/** Updates a user, their open stint and role rows in one transaction. */
 export async function updateUserTeamInfo(
   user_id: string,
   values: {

@@ -3,11 +3,7 @@ import { join, relative } from 'node:path';
 
 import { ApiGuard, enumValues } from '@/utils/enum';
 
-/**
- * The proxy skips `/api`, so a route handler is unguarded unless it is built
- * with `apiRoute` (src/lib/api-route.ts). This test fails for any exported
- * HTTP method that bypasses it, including routes nobody wrote a test for.
- */
+/** Fails for any route method not built with `apiRoute`: the proxy skips `/api`. */
 
 const API_DIR = join(process.cwd(), 'src/app/api');
 const METHODS = 'GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS';

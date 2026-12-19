@@ -21,10 +21,7 @@ vi.mock('@/lib/auth-client', () => ({
 
 const mockUseSession = vi.mocked(authClient.useSession);
 
-/**
- * Builds a session-shaped object. The provider only reads `session.user`, so we
- * keep the payload minimal and cast.
- */
+/** A minimal session: the provider reads `session.user` only. */
 const buildSession = (user: Record<string, unknown> = {}) =>
   ({ session: {}, user }) as unknown as typeof auth.$Infer.Session;
 
@@ -34,10 +31,7 @@ const buildUser = (user: Record<string, unknown> = {}): SessionUser =>
 
 type SessionStore = ReturnType<typeof authClient.useSession>;
 
-/**
- * Drives the client hook. The provider only reads `data` and `isPending`, so
- * the rest of the store is filled with inert values to satisfy its return type.
- */
+/** Drives the client hook: the provider reads `data` and `isPending` only. */
 const mockSessionStore = (store: Partial<SessionStore>) =>
   mockUseSession.mockReturnValue({
     data: null,
@@ -142,8 +136,7 @@ describe('SessionProvider', () => {
 
       const { result } = renderProvider(initialUser);
 
-      // Client resolved to "no session" (e.g. after sign-out), so we drop the
-      // stale server value instead of trusting it.
+      // The client says no session (e.g. signed out): drop the stale server value
       expect(result.current.user).toBeNull();
       expect(result.current.isAuthenticated).toBe(false);
     });

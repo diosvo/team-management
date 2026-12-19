@@ -8,7 +8,7 @@ import { recordSystemAudit } from '@/lib/audit';
 
 import { deleteAuditLogs } from '@/db/audit';
 
-/** Retention job: audit rows are kept for 1 year (the DB trigger agrees). */
+/** Deletes audit rows older than 1 year, like the DB trigger. */
 export const GET = apiRoute(ApiGuard.CRON, async () => {
   const deleted = await deleteAuditLogs(subYears(new Date(), 1));
 

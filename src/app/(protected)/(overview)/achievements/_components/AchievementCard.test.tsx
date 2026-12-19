@@ -26,8 +26,7 @@ vi.mock('@/actions/achievement', () => ({
   removeAchievement: vi.fn(),
 }));
 
-// The dialog is exercised by its own test; stub the overlay controller so we
-// can assert the card opens it in "Update" mode.
+// Stub the overlay to assert the card opens it in "Update" mode
 vi.mock('./UpsertAchievement', () => ({
   UpsertAchievement: { open: vi.fn() },
 }));
@@ -92,8 +91,7 @@ describe('AchievementCard', () => {
     ).not.toBeInTheDocument();
   });
 
-  // The actions only surface on hover (desktop) and are dropped on mobile, so
-  // jsdom sees them as `display: none` and needs `hidden` to reach them.
+  // Hover-only actions are `display: none` in jsdom: need `hidden`
   const action = (name: RegExp) =>
     screen.queryByRole('button', { name, hidden: true });
 

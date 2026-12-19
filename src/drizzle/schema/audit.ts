@@ -20,33 +20,24 @@ export const auditStatusEnum = pgEnum('audit_status', enumValues(AuditStatus));
 /** `{ field: [before, after] }` */
 export type AuditChanges = Record<string, [unknown, unknown]>;
 
-/** Insert-only. No foreign keys: rows outlive what they describe. */
+/** Insert-only, no foreign keys, so rows outlive their targets. */
 export const AuditLogTable = pgTable(
   'audit_log',
   {
     audit_id: uuid().primaryKey().defaultRandom(),
-    /** Null for a system job of no team */
-    team_id: uuid(),
-    /** Null for system jobs */
-    actor_id: text(),
+    team_id: uuid(), // Null for a system job of no team
+    actor_id: text(), // Null for system jobs
     actor_type: auditActorTypeEnum().notNull().default(AuditActorType.USER),
-    /** Role at the time */
-    actor_role: text(),
+    actor_role: text(), // Role at the time
     actor_is_captain: boolean().notNull().default(false),
-    /** `resource.verb`, _e.g.,_ `match.remove` */
-    action: text().notNull(),
-    /** Null for denied attempts and bulk actions */
-    target_id: text(),
+    action: text().notNull(), // `resource.action`, e.g. `matches.delete`
+    target_id: text(), // Null for denied attempts and bulk actions
     changes: jsonb().$type<AuditChanges>(),
     status: auditStatusEnum().notNull().default(AuditStatus.SUCCESS),
-    /** Required for account removal and role changes */
-    reason: text(),
-    /** `team.rule_updated_at` in force (attendance) */
-    rule_version: timestamp({ withTimezone: true }),
-    /** Groups rows of one click */
-    request_id: uuid(),
-    /** Better Auth session */
-    session_id: text(),
+    reason: text(), // Required for account removal and role changes
+    rule_version: timestamp({ withTimezone: true }), // `team.rule_updated_at` in force (attendance)
+    request_id: uuid(), // Groups rows of one click
+    session_id: text(), // Better Auth session
     ip: text(),
     occurred_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
     recorded_at: timestamp({ withTimezone: true }).notNull().defaultNow(),

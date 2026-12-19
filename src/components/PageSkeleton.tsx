@@ -13,10 +13,7 @@ import FiltersSkeleton from '@/components/filters/FiltersSkeleton';
 import PageHeader from '@/components/PageHeader';
 import { Stat, StatGroup } from '@/components/ui/stat';
 
-/*
- * Placeholders render the real components hidden in a `Skeleton`, so nothing
- * shifts on load. Fragments: the page shell sets the gaps.
- */
+/* Real components hidden in a `Skeleton`, so nothing shifts; the shell sets the gaps. */
 
 /** Placeholder for a header button: the real button, hidden, for its size. */
 export function ButtonSkeleton({ label }: { label: string }) {

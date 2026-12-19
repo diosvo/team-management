@@ -13,8 +13,7 @@ vi.mock('@/actions/jersey-order', () => ({
   getPaymentEditors: vi.fn(async () => []),
 }));
 
-// Child components are covered by their own tests; render lightweight markers
-// here and capture the props the page wires through to them.
+// Covered by their own tests; render markers and capture the props
 const propsSpy = {
   table: undefined as unknown,
 };

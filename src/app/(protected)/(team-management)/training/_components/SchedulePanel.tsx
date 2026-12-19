@@ -114,10 +114,7 @@ function WeekSummary({
   );
 }
 
-/**
- * Conflict panel: explains a session's checks and resolves them inline
- * (edit/move, swap venue, publish or publish anyway, cancel).
- */
+/** Explains a session's checks and resolves them inline. */
 export default function SchedulePanel({
   sessions,
   selected,

@@ -18,30 +18,16 @@ import UiProvider from '@/providers/chakra';
 export * from './helpers';
 import { waitForStable } from './helpers';
 
-/**
- * `region` asks that every piece of content sit inside a landmark. That is a
- * page-level concern: a spec renders one component with no `<main>`/`<nav>`
- * around it, so the rule fires on markup the component can't be blamed for.
- * The real coverage lives in the layout, not here.
- */
+/** Skips `region`: a page-level rule, covered by the layout. */
 const COMPONENT_SCOPE_RULES = { region: { enabled: false } };
 
-/**
- * @description Default axe instance for component specs. Prefer
- * `expectNoA11yViolations`, which already uses it.
- */
+/** Default axe for component specs; prefer `expectNoA11yViolations`. */
 export const axeComponent = configureAxe({ rules: COMPONENT_SCOPE_RULES });
 
 /**
- * @description Axe instance for components containing an interactive `Stat`
- * card. A clickable Stat renders a `<dl>` carrying role="button", which
- * intentionally trips two rules that don't apply to this pattern:
- * - `aria-allowed-role`: the button role on a `<dl>` element
- * - `dlitem`: its `<dt>`/`<dd>` no longer read as inside a list once the
- *   `<dl>` adopts the button role
- * Both are disabled here so the rest of the accessibility surface is still
- * checked. Tests without an interactive Stat should keep using `axe` from
- * `jest-axe` directly.
+ * Axe for components with an interactive `Stat` (a `<dl>` with role="button").
+ * - Skips `aria-allowed-role` and `dlitem`, which this pattern trips.
+ * - Others keep `axe` from `jest-axe`.
  */
 export const axeInteractiveStat = configureAxe({
   rules: {
@@ -52,14 +38,9 @@ export const axeInteractiveStat = configureAxe({
 });
 
 /**
- * @description Axe instance for the registration progress bar, which drives
- * Chakra's `Steps` without any `Steps.Content`. That renders a tablist whose
- * triggers point at panels that never exist, so two rules fire on markup we
- * don't control:
- * - `aria-valid-attr-value`: `aria-controls` references a missing panel id
- * - `aria-required-children`: the separator `<div>`s aren't allowed in a tablist
- * Clearing them for real means swapping `Steps` for a semantic `<ol>`; until
- * then this keeps the rest of the page's accessibility surface checked.
+ * Axe for the registration progress bar (`Steps` without `Steps.Content`).
+ * - Skips `aria-valid-attr-value` and `aria-required-children`.
+ * - Fix for real by swapping `Steps` for an `<ol>`.
  */
 export const axeDecorativeSteps = configureAxe({
   rules: {
@@ -70,11 +51,8 @@ export const axeDecorativeSteps = configureAxe({
 });
 
 /**
- * @description Assert the rendered UI has no accessibility violations.
- *
- * Defaults to `document.body` so portaled content (dialogs, menus, drawers) is
- * covered: those components render nothing into the `container` returned by
- * `render`, so scoping the check to it would pass without asserting anything.
+ * Asserts no accessibility violations.
+ * - Defaults to `document.body`, covering portaled content.
  * @example
  * ```ts
  * test('should be accessible', async () => {
@@ -93,9 +71,7 @@ export const expectNoA11yViolations = async (
   target: Element = document.body,
   runner = axeComponent,
 ) => {
-  // Axe takes several ticks to run. Without settling first, any state update a
-  // component still has queued (Chakra's Avatar, Checkbox, ... all sync state
-  // on mount) would land mid-scan and trip React's act() warning.
+  // Settle first: mount-time state syncs would trip act() mid-scan
   await waitForStable();
 
   expect(await runner(target)).toHaveNoViolations();
@@ -103,9 +79,7 @@ export const expectNoA11yViolations = async (
 
 type RenderOptions = Parameters<typeof renderComponent>[1];
 
-/**
- * @description Utility function to render components with userEvent
- */
+/** Renders with userEvent. */
 export const render = (ui: React.ReactElement, options?: RenderOptions) => {
   const result = renderComponent(ui, options);
 
@@ -121,10 +95,7 @@ export const MESSAGES: Record<Locale, typeof messages> = {
   vi: toMerged(messages, viMessages),
 };
 
-/**
- * @description Providers every client component expects: next-intl (English
- * messages by default, as served without a cookie) and Chakra UI.
- */
+/** Providers every client component needs: next-intl (English default) and Chakra UI. */
 export const Providers = ({
   children,
   locale = 'en',
@@ -139,10 +110,7 @@ export const Providers = ({
   </NextIntlClientProvider>
 );
 
-/**
- * @description Utility function to render components with next-intl and
- * UiProvider (Chakra UI). Pass `locale: 'vi'` to render in Vietnamese.
- */
+/** Renders with next-intl and Chakra UI; `locale: 'vi'` for Vietnamese. */
 export const renderWithUI = (
   Component: React.ReactElement,
   { locale, ...options }: RenderOptions & { locale?: Locale } = {},
@@ -154,10 +122,7 @@ export const renderWithUI = (
     ),
   });
 
-/**
- * @description English label the UI shows for an enum value,
- * _e.g.,_ `enumText('userRole', 'player')` → "Player"
- */
+/** English enum label, e.g. `enumText('userRole', 'player')` → "Player". */
 export const enumText = (group: EnumGroup, value: Nullish<string>) =>
   enumLabel(
     createTranslator({ locale: 'en', messages, namespace: 'enums' }),
@@ -165,10 +130,7 @@ export const enumText = (group: EnumGroup, value: Nullish<string>) =>
     value,
   );
 
-/**
- * @description English full name the UI shows for an enum value,
- * _e.g.,_ `enumFullText('playerPosition', 'power_forward')` → "Power Forward"
- */
+/** English full enum name, e.g. `enumFullText('playerPosition', 'power_forward')` → "Power Forward". */
 export const enumFullText = (group: EnumGroup, value: Nullish<string>) =>
   enumFullLabel(
     createTranslator({ locale: 'en', messages, namespace: 'enums' }),

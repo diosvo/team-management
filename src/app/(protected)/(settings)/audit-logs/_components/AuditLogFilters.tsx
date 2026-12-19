@@ -19,7 +19,7 @@ import type { FilterDef } from '@/types/filters';
 import { actionOptions as toActionOptions } from '../_helpers/actions';
 import useActionLabels from '../_helpers/use-action-labels';
 
-/** Actor filter value: user id, or `system` for jobs */
+/** Actor filter value: a user id, or `system` */
 export const SYSTEM_ACTOR = 'system';
 export const actorKey = (log: Pick<AuditLogRow, 'actor_id'>) =>
   log.actor_id ?? SYSTEM_ACTOR;

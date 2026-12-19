@@ -141,8 +141,7 @@ test.describe('New Training Session', () => {
 });
 
 test.describe('Update Training Session', () => {
-  // The time cell: date, location and checks cells hold their own controls.
-  // Skeleton rows render first; a data row has a selection checkbox.
+  // Time cell: the other cells hold controls; data rows have a checkbox
   const openFirstSession = (page: Page) =>
     page
       .getByRole('row')

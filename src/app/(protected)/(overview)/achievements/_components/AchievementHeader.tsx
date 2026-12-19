@@ -15,8 +15,7 @@ export default function AchievementHeader() {
   const t = useTranslations('achievements.header');
   const { can } = usePermissions();
   const searchParams = useSearchParams();
-  // The Leagues table links here with `?record=<league_id>` so an honour can
-  // be entered the moment a league ends.
+  // Leagues links here with `?record=<league_id>` once a league ends
   const record = searchParams.get('record');
   const canRecord = can('achievements', 'create');
 

@@ -125,8 +125,7 @@ describe('TextEditor', () => {
     test('keeps a single editor instance across content changes', () => {
       setup();
 
-      // Recreating the editor on `content` destroys the instance the copy
-      // button is still reading from ("Cannot read properties of null").
+      // Recreating on `content` breaks the copy button's instance
       expect(useEditorMock.mock.calls[0]).toHaveLength(1);
     });
 
@@ -136,8 +135,7 @@ describe('TextEditor', () => {
       act(() => {
         editorOptions()?.onCreate?.({ editor } as never);
       });
-      // onCreate snapshots the current HTML as "saved", so an update back to
-      // that same HTML should not flag a draft as dirty.
+      // Returning to the saved HTML isn't dirty
       emitUpdate(editor);
 
       expect(saveChangesPrompt()).not.toBeInTheDocument();

@@ -24,10 +24,7 @@ const roster = withResource(Resource.ROSTER);
 // Google Drive file IDs: URL-safe base64-ish, typically 44 characters.
 const SpreadsheetId = z.string().regex(/^[\w-]{20,128}$/);
 
-/**
- * This year's uniform-order sheet, for the super admin and captains (the only
- * ones who see the jersey form); `null` for everyone else.
- */
+/** This year's jersey order sheet, visible only to super admins and captains. */
 export const getJerseyOrderSheet = withAuth(
   async (user): Promise<Nullable<JerseyOrderSheetLink>> => {
     const { isAdmin } = hasPermissions(user.role);
@@ -37,10 +34,7 @@ export const getJerseyOrderSheet = withAuth(
   },
 );
 
-/**
- * Who may tick "Đã thu tiền" in the shared sheet: the team's super admins and
- * captains. Empty for everyone else, who never sees the jersey form.
- */
+/** Returns payment-editor emails for admins and captains. */
 export const getPaymentEditors = withAuth(
   async (user): Promise<Array<string>> => {
     const { isAdmin } = hasPermissions(user.role);

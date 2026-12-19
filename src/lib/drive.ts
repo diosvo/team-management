@@ -23,9 +23,8 @@ function aspectRatio(dimensions?: Dimensions): Nullable<number> {
 const FILES_ENDPOINT = 'https://www.googleapis.com/drive/v3/files';
 
 /**
- * @description Lists photos and videos from a publicly shared Drive folder.
- * Callers can then use Drive's embedded folder view.
- * @returns `null` if the API key is missing or Drive refuses access.
+ * Lists photos and videos in a public Drive folder.
+ * @returns `null` without an API key or when Drive refuses.
  */
 export async function listDriveFolder(
   folder_id: string,
@@ -103,8 +102,8 @@ const STREAM_HEADERS = [
 ];
 
 /**
- * @description Streams a public Drive file with Range support.
- * @return `null` without an API key or if Drive refuses the file.
+ * Streams a public Drive file with Range support.
+ * @returns `null` without an API key or when Drive refuses.
  */
 export async function streamDriveFile(
   file_id: string,

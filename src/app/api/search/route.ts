@@ -6,9 +6,7 @@ import { apiRoute } from '@/lib/api-route';
 
 import { source } from '@/app/docs/_lib/source';
 
-// The search index is derived from static MDX content — build it once.
-// With i18n enabled, one index is exported per language; the default
-// multilingual tokenizer covers both English and Vietnamese.
+// Built once from static MDX: one index per language
 export const dynamic = 'force-static';
 
 const server = createFromSource(source);

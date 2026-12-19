@@ -25,10 +25,7 @@ export async function isJerseyNumberTaken(
   return conflicts.length > 0;
 }
 
-/**
- * Filters `player_ids` to those belonging to `team_id`; players inherit their
- * team from `user`.
- */
+/** Keeps the `player_ids` on `team_id` (via `user`). */
 export async function selectTeamPlayerIds(
   team_id: string,
   player_ids: Array<string>,

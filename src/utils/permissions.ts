@@ -98,7 +98,7 @@ export function hasPermissions(role: UserRole) {
 }
 
 /**
- * Creates an ability object bound to a specific role.
+ * Creates an ability for a role.
  *
  * @example
  * ```js

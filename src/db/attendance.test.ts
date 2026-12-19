@@ -68,8 +68,7 @@ vi.mock('@/drizzle/schema/user', () => ({
 
 const MOCK_ATTENDANCE_ID = MOCK_ATTENDANCE_ON_TIME.attendance_id;
 
-// Rows as the joined query returns them, before they are folded back into the
-// nested `player.user.name` shape the table renders.
+// Joined rows, before folding into `player.user.name`
 const MOCK_JOINED_ROWS = MOCK_ATTENDANCE_BY_DATE.map(
   ({ player, ...attendance }) => ({ attendance, name: player.user.name }),
 );

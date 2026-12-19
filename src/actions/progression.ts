@@ -45,8 +45,9 @@ export const getPlayerProgressionById = periodicTesting(
 );
 
 /**
- * Adds or updates a note. Uses `note_id` when editing; otherwise updates the
- * player's note for the same test type. General notes can be multiple.
+ * Adds or updates a note.
+ * - Edits by `note_id`, else the player's note for that test type.
+ * - General notes can be several.
  */
 export const saveTestNote = periodicTesting(
   ['create', 'edit'],

@@ -19,7 +19,7 @@ type RemoveAccountsProps = {
   onConfirm: (reason: string) => void;
 };
 
-/** Asks why before deleting accounts; the audit log keeps it. */
+/** Asks for a delete reason, kept in the audit log. */
 export const RemoveAccounts = createOverlay<RemoveAccountsProps>(
   ({ count, onConfirm, ...rest }) => {
     const t = useTranslations('accounts.remove');

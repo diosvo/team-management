@@ -89,8 +89,7 @@ export const itemSegment = (item: SidebarItem) =>
   itemPath(item).split('/').pop()!;
 
 /**
- * The longest path that a pathname equals or sits under.
- *
+ * The longest path the pathname equals or sits under.
  * - `/periodic-testing/progression/user-1` → Progression
  * - `/periodic-testing/add-result` → Periodic Testing
  */
@@ -192,7 +191,7 @@ export const SIDEBAR_GROUP: Array<SidebarGroup> = [
       { icon: Swords, resource: 'teams', searchable: true },
       { icon: Trophy, resource: 'leagues', searchable: true },
       { icon: MapPinHouse, resource: 'locations', searchable: true },
-      // Admin pages (Audit Logs also for captains); the folder hides when none is allowed.
+      // Admin pages; hidden when none is allowed.
       {
         icon: Settings,
         label: 'administration',

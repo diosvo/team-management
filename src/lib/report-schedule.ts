@@ -28,24 +28,16 @@ import {
 } from './report';
 import { sendEmail } from './resend';
 
-/**
- * Every report sends at a fixed hour in `DEFAULT_TIMEZONE` (08:00 ICT). A
- * daily cron tick cannot honor arbitrary times, so there is no time picker.
- */
+/** Sends at a fixed hour in `DEFAULT_TIMEZONE` (08:00 ICT); no time picker. */
 export const SEND_HOUR_LOCAL = 8;
 
 const MAX_ATTEMPTS = 3;
-/** In-process backoff between attempts — with a daily tick, a "retry on the
- * next tick" would mean tomorrow, so transient failures are absorbed here. */
+/** In-process backoff: the next daily tick is tomorrow. */
 const RETRY_DELAYS_MS = [5_000, 20_000];
-/** A run still `pending` this long after it started outlived any function
- * invocation (`maxDuration`), so its process died and it is safe to take over. */
+/** Pending this long outlived `maxDuration`: safe to take over. */
 const STALE_RUN_MS = 10 * 60_000;
 
-/**
- * Next send time after `after`, based on the reporting window. Monthly reports
- * run on the 1st; yearly reports run on 1 Jan, in the local timezone.
- */
+/** Next send after `after`: monthly on the 1st, yearly on 1 Jan (local time). */
 export function computeNextRun(interval: Interval, after: Date): Date {
   const local = new TZDate(after, DEFAULT_TIMEZONE);
   const yearly = interval === Interval.LAST_YEAR;
@@ -67,9 +59,8 @@ export function computeNextRun(interval: Interval, after: Date): Date {
 export interface ExecuteScheduleOptions {
   schedule: ReportSchedule;
   /**
-   * The planned occurrence being executed — the schedule's `next_run_at` for
-   * cron runs, `now()` for "Run now". Also the idempotency key: the same
-   * occurrence can never run twice.
+   * The occurrence: `next_run_at` for cron, `now()` for "Run now".
+   * - Also the idempotency key.
    */
   scheduled_for: Date;
   trigger: ReportTrigger;
@@ -77,10 +68,7 @@ export interface ExecuteScheduleOptions {
   origin: string;
   /** Session cookies forwarded to the headless browser. */
   cookies: Array<{ name: string; value: string }>;
-  /**
-   * Team of the session in `cookies`. The dashboard is scoped to the session's
-   * team, so rendering for any other team would leak that team's data.
-   */
+  /** Team of the session in `cookies`; other teams would leak data. */
   session_team_id: string;
 }
 
@@ -92,9 +80,8 @@ export interface ExecuteScheduleResult {
 }
 
 /**
- * Execute one schedule occurrence: record the run, render/store the PDF,
- * email recipients, then advance `next_run_at`. Retries happen in-process;
- * failures never throw and return an outcome for the caller.
+ * Runs one occurrence: records the run, stores the PDF, emails, advances `next_run_at`.
+ * - Retries in-process; never throws, returns an outcome.
  */
 export async function executeSchedule({
   schedule,
@@ -105,18 +92,15 @@ export async function executeSchedule({
   session_team_id,
 }: ExecuteScheduleOptions): Promise<ExecuteScheduleResult> {
   const { schedule_id, team_id, interval, recipients } = schedule;
-  // Resolve the window in the team's zone, so a run at 08:00 ICT on the 1st
-  // still reads "last month" even though it is the previous day in UTC.
+  // Resolve the window in the team's zone, not UTC
   const range = intervalRange(
     interval,
     new TZDate(scheduled_for, DEFAULT_TIMEZONE),
   );
   const period = formatDateRange(range);
 
-  // 1. Idempotency gate — insert the run row FIRST. A unique violation means
-  //    this occurrence was already executed (overlapping tick, manual re-fire,
-  //    or a hostile hit on the cron URL): skip silently — unless that run
-  //    was abandoned mid-flight, in which case it is taken over.
+  // 1. Idempotency gate: insert the run row first. A unique violation means it
+  //    already ran: skip, unless it was abandoned (then take over).
   let report_id: string;
   // Step memoization across retries: a Resend failure must not re-render.
   let pathname: string | null = null;
@@ -217,8 +201,7 @@ export async function executeSchedule({
     }
   }
 
-  // 5. Final failure: record it but STILL advance the schedule — with a daily
-  //    tick there is no "retry tomorrow"; a human recovers via "Run now".
+  // 5. Final failure: record it and still advance; recover via "Run now".
   const message = (lastError as Error)?.message ?? String(lastError);
   try {
     await updateCompletedReportRun(
@@ -244,10 +227,7 @@ export async function executeSchedule({
   return { schedule_id, outcome: 'failed', report_id, error: message };
 }
 
-/**
- * Tell the coaches/admins a scheduled report did not go out, with a link to
- * the history list where the failed run (and "Run now" recovery) lives.
- */
+/** Tells coaches/admins a scheduled report failed, linking to its history. */
 async function notifyFailure(
   schedule: ReportSchedule,
   period: string,

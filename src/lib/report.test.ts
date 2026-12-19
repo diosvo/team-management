@@ -66,9 +66,7 @@ describe('reportFilename', () => {
 });
 
 describe('renderReportPdf', () => {
-  // `page.evaluate` runs its callback in the browser; executing it for real
-  // against jsdom's `document` (the closest in-process stand-in) exercises
-  // the DOM-rewrite logic instead of leaving it as dead code under the mock.
+  // Run `page.evaluate`'s callback against jsdom's `document`
   function createPage() {
     document.body.innerHTML = '<div id="reports-dashboard"></div>';
 

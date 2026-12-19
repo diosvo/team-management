@@ -19,8 +19,7 @@ vi.mock('@/lib/nuqs', async (importOriginal) => ({
   loadPeriodicTestingFilters: vi.fn(),
 }));
 
-// Child components are covered by their own tests; render markers here and
-// capture the props the page wires through to them.
+// Covered by their own tests; render markers and capture the props
 const propsSpy = {
   stats: undefined as unknown,
   filters: undefined as unknown,

@@ -29,7 +29,7 @@ import { actorKey } from './AuditLogFilters';
 import { describeAction } from '../_helpers/actions';
 import useActionLabels from '../_helpers/use-action-labels';
 
-/** Time first: rows from the same day read down the column */
+/** Time before date. */
 const WHEN_FORMAT = `${LOCALE_TIME_FORMAT} ${LOCALE_DATE_FORMAT}`;
 
 type AuditLogTableProps = {
@@ -72,7 +72,7 @@ export default function AuditLogTable({ logs }: AuditLogTableProps) {
     {
       header: t('table.action'),
       cell: (item) => (
-        // The raw name stays on hover, for matching against the code
+        // Raw action name on hover
         <Text as="span" title={item.action}>
           {describeAction(item.action, actionLabels).label}
         </Text>

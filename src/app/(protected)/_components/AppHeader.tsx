@@ -12,8 +12,8 @@ import GlobalSearch from './GlobalSearch';
 import MobileSidebar from './MobileSidebar';
 
 /**
- * Phones and tablets: menu, centred logo, actions.
- * Desktop: logo, breadcrumb trail, actions. Hidden items skip grid placement.
+ * - Phones and tablets: menu, centered logo, actions.
+ * - Desktop: logo, breadcrumbs, actions.
  */
 export default function Header() {
   const t = useTranslations('shell.header');

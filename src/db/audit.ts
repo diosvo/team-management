@@ -16,7 +16,6 @@ export async function insertAuditLog(entry: InsertAuditLog) {
   return await db.insert(AuditLogTable).values(entry);
 }
 
-/** Rows in the range, newest first; `null` teams reads every team. */
 export async function selectAuditLogs(
   team_ids: Nullable<Array<string>>,
   { from, to }: DateRange,
@@ -61,20 +60,20 @@ export async function selectAuditLogs(
   }
 }
 
-/** Deletes rows before `cutoff`; returns how many */
 export async function deleteAuditLogs(cutoff: Date) {
   const result = await db
     .delete(AuditLogTable)
     .where(lt(AuditLogTable.occurred_at, cutoff));
+
   return result.rowCount ?? 0;
 }
 
-/** One row of any table by its key */
 export async function selectAuditSnapshot(
   table: PgTable,
   column: PgColumn,
   id: string,
 ) {
   const [row] = await db.select().from(table).where(eq(column, id)).limit(1);
+
   return row as Record<string, unknown> | undefined;
 }

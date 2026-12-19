@@ -8,8 +8,7 @@ import {
 
 import AttendanceHeader from './AttendanceHeader';
 
-// Stub heavy dialog children so the header is tested in isolation.
-// Each renders its `trigger`, mirroring the real components' public surface.
+// Stub heavy dialogs; each renders its `trigger`
 vi.mock('./BulkAttendanceManager', () => ({
   default: ({ trigger }: { trigger: React.ReactNode }) => <>{trigger}</>,
 }));
@@ -22,8 +21,7 @@ vi.mock('@/hooks/use-permissions', () => ({ default: vi.fn() }));
 describe('AttendanceHeader', () => {
   const mockUsePermissions = vi.mocked(usePermissions);
 
-  // `isAdmin` in these tests means "can edit attendance", which is what the
-  // header now checks; COACH holds the same right.
+  // `isAdmin` here means "can edit attendance", which COACH also holds
   const setPermissions = (isAdmin: boolean, isPlayer: boolean) => {
     mockUsePermissions.mockReturnValue({
       isPlayer,

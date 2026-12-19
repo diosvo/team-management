@@ -39,9 +39,7 @@ vi.mock('@/components/ui/toaster', () => createToasterMock());
 
 type Recipient = (typeof MOCK_REPORT_RECIPIENTS)[number];
 
-// The recipient picker is covered by its own suite; it renders every member
-// through the given item callbacks, and a button selects all of them so the
-// submitted emails can be asserted.
+// Stub the recipient picker; a button selects every member
 vi.mock('@/components/SearchableSelect', () => ({
   default: ({
     onChange,
@@ -102,9 +100,8 @@ describe('UpsertReportSchedule', () => {
   };
 
   /**
-   * Open the report select and return its option labels. The content portals
-   * outside the dialog, which marks it aria-hidden, so query it via the
-   * trigger's `aria-controls` with hidden elements included.
+   * Returns the report select's option labels.
+   * - Queries via `aria-controls`, hidden included: the portal sits outside the dialog.
    */
   const openReportOptions = async (
     user: Awaited<ReturnType<typeof open>>['user'],

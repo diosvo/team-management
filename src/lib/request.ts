@@ -4,10 +4,7 @@ import env from '@env';
 
 const digest = (value: string) => createHash('sha256').update(value).digest();
 
-/**
- * Authorize a cron request via its Bearer CRON_SECRET. Compares digests in
- * constant time, so response timing doesn't leak the secret.
- */
+/** Checks a cron request's Bearer CRON_SECRET in constant time. */
 export function isAuthorizedCron(headers: Headers): boolean {
   if (!env.CRON_SECRET) return false;
   return timingSafeEqual(
@@ -16,10 +13,7 @@ export function isAuthorizedCron(headers: Headers): boolean {
   );
 }
 
-/**
- * Host + origin of the incoming request, honoring the proxy's
- * `x-forwarded-proto`. Null when the host header is missing.
- */
+/** Request host + origin, honoring `x-forwarded-proto`; null without a host. */
 export function requestOrigin(
   headers: Headers,
 ): Nullable<{ host: string; origin: string }> {

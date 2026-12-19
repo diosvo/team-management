@@ -11,9 +11,8 @@ import { selectExpiredReports, updateExpiredReports } from '@/db/report';
 export const maxDuration = 60; // in seconds
 
 /**
- * Retention job: delete files of reports past their expiry and mark the rows
- * expired so they drop off the download list. File deletes run in parallel;
- * rows whose delete failed are left for the next run.
+ * Deletes expired report files and marks their rows expired.
+ * - Failed deletes are retried next run.
  */
 export const GET = apiRoute(ApiGuard.CRON, async () => {
   const expired = await selectExpiredReports(new Date());

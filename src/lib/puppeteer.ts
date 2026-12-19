@@ -4,8 +4,8 @@ import puppeteer from 'puppeteer-core';
 import env from '@env';
 
 /**
- * Flags for a system Chromium inside a container:
- * - no setuid sandbox (the container is the boundary)
+ * Flags for system Chromium in a container:
+ * - no setuid sandbox
  * - no reliance on a small /dev/shm
  */
 export const SYSTEM_CHROMIUM_ARGS = [
@@ -57,11 +57,9 @@ function originOf(url: string): Nullable<string> {
 }
 
 /**
- * Where the headless browser loads app pages:
- * - `RENDER_ORIGIN` (VPS): the app directly, so the proxy's country filter
- *   doesn't block the server's own public IP
- * - the request origin, only if it's `DEV_URL` / `PRODUCTION_URL` (it comes
- *   from client headers and the browser carries session cookies → SSRF)
+ * Origin the headless browser loads pages from:
+ * - `RENDER_ORIGIN` (VPS): skips the proxy's country filter
+ * - the request origin, only if `DEV_URL` / `PRODUCTION_URL` (SSRF guard)
  * - otherwise `PRODUCTION_URL`
  */
 export function renderOrigin(origin: string): string {
@@ -78,8 +76,7 @@ export function renderOrigin(origin: string): string {
 /**
  * The caller's cookies as browser cookies for `origin`:
  * - request cookies carry only name and value
- * - `__Secure-` / `__Host-` names must be `secure`, which Chrome allows on
- *   http://127.0.0.1 and localhost
+ * - `__Secure-` / `__Host-` must be `secure` (allowed on localhost)
  */
 export function browserCookies(
   cookies: Array<{ name: string; value: string }>,

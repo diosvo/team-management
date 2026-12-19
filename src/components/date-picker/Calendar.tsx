@@ -40,10 +40,7 @@ export const parseDisplayString = (value: string): DateValue | undefined => {
   return parsed ? (parseDate(parsed) as DateValue) : undefined;
 };
 
-/**
- * The machine's value for a window: both ends for `range`, the day for
- * `single`. Malformed ends are dropped, so "nothing selected" beats crashing.
- */
+/** The machine's value: both ends for `range`, the day for `single`; drops malformed ends. */
 export const toSelection = (
   { from, to }: DateRange,
   selection: DateSelection,
@@ -117,11 +114,7 @@ type CalendarProps = DateBounds & {
   presets?: boolean;
 };
 
-/**
- * The popover shared by both pickers: preset sidebar (Today / Yesterday /
- * Tomorrow for a day, This / Last week / month / year for a range) beside the
- * three drill-down views.
- */
+/** Shared popover: preset sidebar beside the three drill-down views. */
 export const Calendar = ({
   selection,
   presets = true,

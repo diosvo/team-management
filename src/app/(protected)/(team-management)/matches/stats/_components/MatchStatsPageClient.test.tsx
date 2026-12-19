@@ -308,8 +308,7 @@ describe('MatchStatsPageClient', () => {
       rows: [],
       removed_player_ids: [MOCK_ALICE.id],
     });
-    // A failed save keeps the loaded rows, so it can be retried.
-    // isPending clears on the render after the transition settles.
+    // A failed save keeps the rows for a retry; isPending clears next render
     await waitFor(() => expect(saveButton()).toBeEnabled());
   });
 });

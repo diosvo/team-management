@@ -48,10 +48,7 @@ export function formatDay(
   return format(date, dFormat, { locale: dateLocale(locale) });
 }
 
-/**
- * Name of an ISO weekday (1 = Monday ... 7 = Sunday) in a date-fns weekday
- * format: `EEEEE` gives "M" / "T2", `EEE` "Mon" / "Thứ 2".
- */
+/** ISO weekday name (1 = Monday … 7 = Sunday): `EEEEE` "M" / "T2", `EEE` "Mon" / "Thứ 2". */
 export const weekdayName = (
   isoWeekday: number,
   dFormat: string,
@@ -88,10 +85,7 @@ export const formatDateRange = ({ from, to }: DateRange): string =>
 export const toIsoDay = (date: Date): string =>
   format(date, DEFAULT_DATE_FORMAT);
 
-/**
- * Inverse of {@link formatDate}: `30/08/2026` back to a `Date`, or `undefined`
- * while the text is half-typed or malformed.
- */
+/** Inverse of {@link formatDate}: `30/08/2026` to a `Date`; `undefined` while half-typed. */
 export const parseLocaleDate = (value: string): Date | undefined => {
   const parsed = parse(value, LOCALE_DATE_FORMAT, new Date());
   return isValid(parsed) ? parsed : undefined;
@@ -104,8 +98,7 @@ export const parseLocaleDate = (value: string): Date | undefined => {
 /** A bare calendar day, as the date picker's `DateValue` reports it. */
 export type CalendarDay = { year: number; month: number; day: number };
 
-// A calendar day has no time zone. Rebuilding it as a *local* Date keeps
-// `format` off the UTC round-trip, which would shift the day west of GMT.
+// Rebuild as a local Date: UTC would shift the day west of GMT
 export const toLocalDate = ({ year, month, day }: CalendarDay): Date =>
   new Date(year, month - 1, day);
 
@@ -141,10 +134,7 @@ export const thisMonth = (today: Date = new Date()): DateRange =>
 export const thisYear = (today: Date = new Date()): DateRange =>
   span(startOfYear(today), endOfYear(today));
 
-/**
- * The window a scheduled report covers, resolved against `today` at call time
- * (never at module load, or a long-lived server would freeze "last month").
- */
+/** A scheduled report's window, resolved against `today` per call. */
 export function intervalRange(
   interval: Interval,
   today: Date = new Date(),
@@ -167,10 +157,7 @@ export function intervalRange(
 /*                                   Presets                                  */
 /* -------------------------------------------------------------------------- */
 
-/**
- * How a picker selects: one day (`from === to`) or a two-ended window. Both
- * travel the same way, as `?from=&to=`.
- */
+/** One day (`from === to`) or a window; both as `?from=&to=`. */
 export type DateSelection = 'single' | 'range';
 
 export interface DatePreset {
@@ -190,12 +177,7 @@ export const getDayPresets = (today: Date = new Date()): Array<DatePreset> => [
   { id: 'tomorrow', label: 'Tomorrow', range: thisDay(addDays(today, 1)) },
 ];
 
-/**
- * Shortcuts for a `range` picker.
- *
- * Deliberately *not* the picker's own built-in presets: those stop at today,
- * so "This year" would hide matches and sessions that are already scheduled.
- */
+/** Range shortcuts; not the built-in presets, which stop at today. */
 export const getPeriodPresets = (
   today: Date = new Date(),
 ): Array<DatePreset> => [
@@ -219,20 +201,13 @@ export const getPresets = (
 ): Array<DatePreset> =>
   selection === 'single' ? getDayPresets(today) : getPeriodPresets(today);
 
-/**
- * Whether a whole window lies inside the picker's bounds (inclusive ISO days,
- * which compare correctly as strings). Partial overlap is out: the machine
- * would clamp the pick, so the preset would not select what its label says.
- */
+/** Whether a window fits the picker's bounds entirely (ISO days compare as strings). */
 export const isWithinBounds = (
   { from, to }: DateRange,
   { min, max }: DateBounds,
 ): boolean => (!min || from >= min) && (!max || to <= max);
 
-/**
- * What a picker's trigger shows for a committed window: the preset's name
- * when it is one (`Today`, `Last month`), otherwise the date(s) themselves.
- */
+/** Trigger text: the preset's name (`Today`, `Last month`), else the dates. */
 /** The preset a committed window matches, if any. */
 export const findPreset = (
   range: DateRange,

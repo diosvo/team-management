@@ -44,10 +44,7 @@ export const MOCK_USER: User = {
 export const MOCK_SUPER_ADMIN = { ...MOCK_USER, role: UserRole.SUPER_ADMIN };
 export const MOCK_CAPTAIN = { ...MOCK_USER, is_captain: true };
 
-/**
- * The user as better-auth projects it onto the session, which is what
- * `useSessionContext` hands to components.
- */
+/** The session user, as `useSessionContext` provides it. */
 export const MOCK_SESSION_USER: SessionUser = {
   ...MOCK_USER,
   is_captain: false,
@@ -100,10 +97,7 @@ export const MOCK_USER_WITH_COACH = {
   coach: MOCK_COACH,
 };
 
-/**
- * Distinct teammates for list, table and picker tests that need several
- * rows. Each has its own id, name and email so rows can be told apart.
- */
+/** Distinct teammates (own id, name, email) for multi-row tests. */
 export const MOCK_ALICE = {
   ...MOCK_USER,
   id: 'alice',

@@ -10,8 +10,7 @@ import ProgressionChart from './ProgressionChart';
 
 const yAxisSpy = vi.fn();
 
-// jsdom has no layout, so recharts draws nothing. Stub the primitives and
-// render the tooltip content directly in its active and inactive states.
+// jsdom draws nothing: stub recharts and render the tooltip directly
 vi.mock('recharts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('recharts')>();
   const point = { date: '2026-02-01', result: 35, team_average: 33.5 };

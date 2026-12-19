@@ -6,14 +6,11 @@ import type { User } from '@/drizzle/schema/user';
 
 import { type ColumnKey, toRow } from './roster';
 
-// NOTE: this module carries pdf-lib (~400KB). Import it dynamically
-// (`await import('../_helpers/pdf')`) from event handlers/effects only —
-// column and CSV helpers live in ./roster, which is safe to import statically.
+// NOTE: carries pdf-lib (~400KB): import dynamically from handlers/effects only; ./roster is safe statically
 
 /**
- * @description Field-name patterns used to auto-map an uploaded AcroForm's
- * fields to player data. Matched (via `.test`, so substrings count) against a
- * normalized, diacritics-stripped field name.
+ * Patterns that auto-map AcroForm fields to player data.
+ * - Tested (substrings count) against a normalized, accent-free field name.
  *
  * @example "Họ và tên", "hoTen", "full_name" all map to `name`.
  */
@@ -58,9 +55,7 @@ const PDF_TITLE = 'HỒ SƠ ĐĂNG KÝ BÓNG RỔ';
 const BLACK = rgb(0, 0, 0);
 const BORDER = rgb(0.2, 0.2, 0.2);
 
-/**
- * Generate a roster PDF from scratch. Used when no template is uploaded.
- */
+/** Generates a roster PDF when no template is uploaded. */
 export const generateDefaultRosterPdf = async (
   players: Array<User>,
   league?: League,
@@ -192,11 +187,7 @@ export interface FillResult {
   filledCount: number;
 }
 
-/**
- * @description Fill an uploaded AcroForm in place by matching each text field's
- * name to a player column (see FIELD_PATTERNS). Used when the upload has form
- * fields.
- */
+/** Fills an uploaded AcroForm by matching field names to player columns (FIELD_PATTERNS). */
 const fillUploadedFormPdf = async (
   pdf: PDFDocument,
   fields: ReturnType<ReturnType<PDFDocument['getForm']>['getFields']>,
@@ -246,11 +237,9 @@ export interface BuildPdfOptions {
 }
 
 /**
- * @description Single entry point used by both Preview and Export. The output
- * always reflects only the current league/selection.
- * - With an uploaded form that has fillable fields, those fields are filled.
- * - Otherwise (no template, or a non-fillable upload) the default roster is
- *   generated from scratch.
+ * Builds the PDF for Preview and Export, from the current league/selection only.
+ * - A fillable upload: fills its fields.
+ * - Otherwise: generates the default roster.
  */
 export const buildRegistrationPdf = async ({
   players,
@@ -270,8 +259,7 @@ export const buildRegistrationPdf = async ({
   });
   const fields = pdf.getForm().getFields();
 
-  // Non-fillable uploads can't be mapped to player data, so fall back to the
-  // generated roster for the current league instead of appending the upload.
+  // Non-fillable upload: generate the roster instead
   return fields.length > 0
     ? fillUploadedFormPdf(pdf, fields, players)
     : generateRoster();

@@ -39,11 +39,7 @@ export type DatePickerProps = {
   rootProps: Partial<DatePickerRootProps>;
 }>;
 
-/**
- * Calendar input for a form field, holding one ISO day.
- *
- * For a react-hook-form field, use {@link DatePickerField} instead.
- */
+/** Calendar input holding one ISO day; use {@link DatePickerField} with react-hook-form. */
 export default function DatePicker({
   value,
   onChange,

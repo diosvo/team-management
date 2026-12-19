@@ -51,10 +51,7 @@ type LoadStatus = 'loading' | 'loaded' | 'failed';
 
 const useLoadStatus = () => useState<LoadStatus>('loading');
 
-/**
- * Holds the box media at `ratio` fills under a `maxHeight` cap: full width,
- * or narrower and centered once the cap is reached, like the media itself.
- */
+/** Box at `ratio`, capped by `maxHeight`; narrows and centers at the cap. */
 function MediaSkeleton({
   ratio,
   maxHeight,

@@ -20,8 +20,7 @@ vi.mock('@/hooks/use-permissions', () => ({
   default: vi.fn(),
 }));
 
-// The generic Filters component is covered by its own tests; capture the props
-// SentEmails wires through to it.
+// Covered by its own tests; capture the props passed through
 const propsSpy = {
   filters: [] as Array<{ key: string; label: string }>,
   values: undefined as unknown,

@@ -19,17 +19,14 @@ export const getRule = withAuth(
   async ({ team_id }) => await selectRule(team_id),
 );
 
-// The rule is a per-team singleton that is created lazily, so maintaining it
-// is one `edit` right; requiring `create` too would lock out Captains, who
-// only hold `team-rule:edit`.
+// The lazily created per-team rule uses `team-rule:edit` only.
 export const upsertRule = teamRule(
   ['edit'],
   async function upsert(user, content: string) {
     const { team_id } = user;
     const t = await getTranslations('actions.rule');
     try {
-      // The row always exists, so the only thing "added" vs "updated"
-      // distinguishes is whether the team had any rules written yet.
+      // Added vs updated: whether the team had any rules yet
       const existing = await selectRule(team_id);
 
       await updateRule(team_id, content);

@@ -23,8 +23,7 @@ export function Mermaid({ chart }: { chart: string }) {
           themeCSS: 'margin: 1.5rem auto 0;',
           // Docs are light-only (theme switching is disabled in the layout).
           theme: 'default',
-          // On a parse error, mermaid otherwise appends its bomb SVG to
-          // <body>, where it outlives client-side navigation.
+          // Otherwise mermaid's error SVG outlives navigation in <body>
           suppressErrorRendering: true,
         });
         const { svg, bindFunctions } = await mermaid.render(
@@ -41,8 +40,7 @@ export function Mermaid({ chart }: { chart: string }) {
       }
     };
 
-    // Mermaid measures text while laying out, so a diagram rendered inside a
-    // hidden tab or accordion comes out blank. Wait until it is on screen.
+    // Render once visible: hidden tabs measure blank
     const observer = new IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
       observer.disconnect();

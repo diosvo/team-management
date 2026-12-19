@@ -78,8 +78,7 @@ export const documentSearchParams = {
 const periodicTestingSearchParams = {
   ...commonParams,
   date: parseAsString.withDefault(''),
-  // Test type names to display as columns (empty = show all). Dynamic per date,
-  // so parsed as free-form strings rather than a fixed enum.
+  // Test type columns (empty = all); free-form, they vary by date
   type: parseAsArrayOf(parseAsString).withDefault([]),
 };
 
@@ -109,20 +108,13 @@ const leagueSearchParams = {
   ).withDefault([]),
 };
 
-/**
- * Shared inclusive ISO-day window for range-filtered pages. No parser default:
- * the window is filled per read so a long-lived process does not keep serving
- * the startup day.
- */
+/** Shared ISO-day window; no parser default, filled per read so it stays current. */
 const dateRangeParams = { from: parseAsString, to: parseAsString };
 
-// A type literal, not `DateRange`: an interface would drop the index
-// signature that `Filters` reads the values through.
+// A type literal: an interface drops the index signature `Filters` reads
 type WithWindow<V> = Omit<V, 'from' | 'to'> & { from: string; to: string };
 
-/**
- * Shared fallback window for range-filtered pages; keep client and loader in sync.
- */
+/** Shared fallback window; keeps client and loader in sync. */
 type RangeFilters<T> = {
   params: T & typeof dateRangeParams;
   window: () => DateRange;
@@ -227,10 +219,7 @@ const trainingFilters = { params: trainingSearchParams, window: thisYear };
 
 /* ================== 👯‍♂️ Client-Side Hooks 👯‍♂️ ================== */
 
-/**
- * @description Read default values straight off the hook
- * (e.g. `useMatchFilters.defaults`) without importing the raw params.
- */
+/** Defaults on the hook (e.g. `useMatchFilters.defaults`). */
 function createFilters<T extends UseQueryStatesKeysMap>(
   params: T,
   options: Options = {},
@@ -249,8 +238,7 @@ function createRangeFilters<T extends UseQueryStatesKeysMap>(
     const [values, setValues] = useQueryStates(params, options);
     return [withWindow(values, window), setValues] as const;
   };
-  // `defineProperty`, not `Object.assign`: assign would read the getter once
-  // and freeze the window it was meant to keep fresh.
+  // `defineProperty` keeps the getter; `Object.assign` would freeze it
   return Object.defineProperty(useFilters, 'defaults', {
     get: () => withWindow(getDefaults(params), window),
   }) as typeof useFilters & {
@@ -275,9 +263,7 @@ export const useRosterFilters = createFilters(rosterSearchParams);
 export const useAssetFilters = createFilters(assetSearchParams);
 export const useDocumentFilters = createFilters(documentSearchParams);
 export const useTestTypeFilters = createFilters(testTypeSearchParams);
-// Client-only by default (search/pagination/column filters never hit the
-// server). Only the date change opts into `{ shallow: false }` at the call
-// site, since it's the single param that drives the server `getTestResult`.
+// Client-only; the date change opts into `{ shallow: false }` (it drives `getTestResult`)
 export const usePeriodicTestingFilters = createFilters(
   periodicTestingSearchParams,
 );
@@ -299,9 +285,7 @@ export const useAuditLogFilters = createRangeFilters(auditLogFilters, {
   shallow: false,
 });
 export const useAccountFilters = createFilters(accountSearchParams);
-// Client-only by default: chart selection and activity filter never hit the
-// server. The date range and the tab (only the open tab is fetched) opt into
-// `{ shallow: false }` at their call sites.
+// Client-only; the date range and tab opt into `{ shallow: false }`
 export const usePerformanceFilters = createRangeFilters(performanceFilters);
 
 /* ================== 🌩️ Server-Side Loaders 🌩️ ================== */

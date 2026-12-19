@@ -396,8 +396,7 @@ export default function Sidebar({ isExpanded, children }: SidebarProps) {
       position="relative"
       height="full"
       alignItems="stretch"
-      // How far the toggle reaches in: rows scroll out of sight before it.
-      // The mobile drawer has no toggle, so its list starts at the top.
+      // Toggle's offset; the mobile drawer has none
       paddingTop={children ? 4 : 0}
     >
       {children}

@@ -38,9 +38,7 @@ const options = {
   }),
   trustedOrigins: [env.DEV_URL, env.PRODUCTION_URL],
   // https://better-auth.com/docs/concepts/rate-limit
-  // Public endpoints, so keyed by client IP + path. Caddy replaces any
-  // client-sent X-Forwarded-For with the real address, which Better Auth reads.
-  // Calls made from server code (`auth.api.*`) skip these limits.
+  // Keyed by client IP + path (Caddy sets X-Forwarded-For); `auth.api.*` calls skip it
   rateLimit: {
     enabled: true,
     ...AUTH_RATE_LIMIT.global,
@@ -97,8 +95,7 @@ const options = {
   },
   advanced: {
     cookiePrefix: COOKIE.prefix,
-    // Caddy (deploy/Caddyfile) overwrites any client-sent X-Forwarded-For with
-    // the real client address, so this single-value header can be trusted.
+    // Trusted: Caddy overwrites X-Forwarded-For
     ipAddress: {
       ipAddressHeaders: ['x-forwarded-for'],
     },
@@ -133,11 +130,7 @@ const options = {
   },
 } satisfies BetterAuthOptions;
 
-/**
- * Unknown email on reset: say so instead of Better Auth's silent "sent".
- * A plugin after sentinel(), since `options.hooks` run before every plugin
- * and would let anyone probe emails past Sentinel's velocity checks.
- */
+/** Says an email is unknown on reset; runs after sentinel() so it can't probe emails. */
 const resetKnownEmail = {
   id: 'reset-known-email',
   hooks: {
@@ -163,10 +156,9 @@ const resetKnownEmail = {
 } satisfies BetterAuthPlugin;
 
 /**
- * Abuse checks on auth routes only (BETTER_AUTH_API_KEY).
- * Production only, together with sentinelClient (lib/auth-client): without it,
- * nothing solves the challenges sent here.
- * Typed as an empty tuple so the plugins below keep their inferred types.
+ * Abuse checks on auth routes (BETTER_AUTH_API_KEY), production only.
+ * - Pairs with sentinelClient (lib/auth-client).
+ * - Empty-tuple type keeps the plugins' inferred types.
  * https://better-auth.com/docs/infrastructure/plugins/sentinel
  */
 const sentinelPlugins = (

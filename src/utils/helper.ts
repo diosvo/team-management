@@ -96,10 +96,7 @@ export function getColor(value: Nullish<string>): ColorPalette {
   return COLOR_LOOKUP.get(value) ?? 'black';
 }
 
-/**
- * Whether a lower score is better, based on the unit.
- * Timed tests (seconds) improve downward.
- */
+/** Whether lower is better: timed tests (seconds). */
 export function isLowerBetter(unit: string): boolean {
   return unit === TestTypeUnit.SECONDS;
 }
