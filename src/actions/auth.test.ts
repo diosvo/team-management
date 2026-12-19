@@ -435,6 +435,38 @@ describe('Auth Actions', () => {
       );
     });
 
+    test("records a write the action's own check denies", async () => {
+      signInAs(UserRole.SUPER_ADMIN);
+      const action = roster(['edit'], async () => forbidden());
+
+      await expect(action()).rejects.toThrow('FORBIDDEN');
+
+      expect(recordAudit).toHaveBeenCalledTimes(1);
+      expect(recordAudit).toHaveBeenCalledWith(expect.anything(), {
+        resource: 'roster',
+        action: ['edit'],
+        status: 'forbidden',
+      });
+    });
+
+    test('passes other errors through without recording', async () => {
+      signInAs(UserRole.SUPER_ADMIN);
+      const action = roster(['edit'], vi.fn().mockRejectedValue(null));
+
+      await expect(action()).rejects.toBeNull();
+
+      expect(recordAudit).not.toHaveBeenCalled();
+    });
+
+    test('does not record a read the action denies', async () => {
+      signInAs(UserRole.SUPER_ADMIN);
+      const action = roster('view', async () => forbidden(), false);
+
+      await expect(action()).rejects.toThrow('FORBIDDEN');
+
+      expect(recordAudit).not.toHaveBeenCalled();
+    });
+
     test('does not record a denied read', async () => {
       signInAs(UserRole.GUEST);
 

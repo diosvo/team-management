@@ -33,8 +33,11 @@ vi.mock('next/navigation', async () => {
     notFound: vi.fn(() => {
       throw new Error('NOT_FOUND');
     }),
+    // Same digest as Next's interrupt
     forbidden: vi.fn(() => {
-      throw new Error('FORBIDDEN');
+      throw Object.assign(new Error('FORBIDDEN'), {
+        digest: 'NEXT_HTTP_ERROR_FALLBACK;403',
+      });
     }),
     redirect: vi.fn(() => {
       throw new Error('NEXT_REDIRECT');

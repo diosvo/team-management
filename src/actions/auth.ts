@@ -52,6 +52,11 @@ export const verifySession = cache(async () => {
   return session;
 });
 
+/** Whether `error` is the interrupt `forbidden()` throws */
+const isForbidden = (error: unknown) =>
+  (error as Nullish<{ digest?: unknown }>)?.digest ===
+  'NEXT_HTTP_ERROR_FALLBACK;403';
+
 /** Which budget an action spends: `false` for reads that never write. */
 type RateLimitOption = ActionRateLimit | false;
 
@@ -152,21 +157,30 @@ export function withResource(resource: Resource) {
       );
 
       const attempt: AuditEntry = { resource, action: list };
-
-      if (!ability.canAll(required)) {
+      const recordDenied = async () => {
         if (writes) {
           await recordAudit(user, {
             ...attempt,
             status: AuditStatus.FORBIDDEN,
           });
         }
+      };
+
+      if (!ability.canAll(required)) {
+        await recordDenied();
         forbidden();
       }
 
       const limited = await overLimit(user, budget, attempt);
       if (limited) return limited as R;
 
-      return serverAction(user, ...args);
+      try {
+        return await serverAction(user, ...args);
+      } catch (error) {
+        // The action's own checks, e.g. ownership
+        if (isForbidden(error)) await recordDenied();
+        throw error;
+      }
     });
   };
 }
