@@ -1,5 +1,5 @@
 import type { PerformanceTab } from '@/utils/constants';
-import { MATCH_AVERAGE_FIELDS } from '@/utils/constants';
+import { MATCH_STAT_FIELDS } from '@/utils/constants';
 
 import { MOCK_PERFORMANCE_RANGE } from '@/test/mocks/performance';
 import { mockUseQueryStates, renderWithUI, screen } from '@/test/utilities';
@@ -29,7 +29,7 @@ describe('PerformanceLoading', () => {
 
     expect(screen.getByText('Latest Results')).toBeInTheDocument();
     expect(screen.getByText('Progress Over Time')).toBeInTheDocument();
-    expect(screen.getByText('Team Standing')).toBeInTheDocument();
+    expect(screen.queryByText('Team Standing')).not.toBeInTheDocument();
     expect(screen.getAllByText('Loading description text')).toHaveLength(2);
   });
 
@@ -37,17 +37,18 @@ describe('PerformanceLoading', () => {
     setup('activity');
 
     expect(screen.getByText('Activity Log')).toBeInTheDocument();
-    expect(screen.getAllByRole('row')).toHaveLength(9);
+    expect(
+      screen.getByText('Every session, test and match in this period'),
+    ).toBeInTheDocument();
   });
 
   test('renders the matches section with averages and box scores', () => {
-    const { container } = setup('matches');
+    setup('matches');
 
     expect(screen.getByText('Recent Match Statistics')).toBeInTheDocument();
-    expect(screen.getByText('Box Scores')).toBeInTheDocument();
-    // Four page stats plus one tile per averaged stat.
-    expect(container.querySelectorAll('.chakra-stat__root')).toHaveLength(
-      4 + MATCH_AVERAGE_FIELDS.length,
+    expect(screen.getByText('Scouting')).toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader')).toHaveLength(
+      3 + MATCH_STAT_FIELDS.length,
     );
   });
 });

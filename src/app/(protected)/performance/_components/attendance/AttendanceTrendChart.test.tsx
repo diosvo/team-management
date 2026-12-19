@@ -49,4 +49,24 @@ describe('AttendanceTrendChart', () => {
 
     expect(screen.getByText('50%')).toBeInTheDocument();
   });
+
+  test('names the player, the team and the target in the legend', () => {
+    renderWithUI(<AttendanceTrendChart records={RECORDS} subject="You" />);
+
+    for (const label of ['You', 'Team', 'Target 80%']) {
+      expect(screen.getByText(label)).toBeInTheDocument();
+    }
+  });
+
+  test('adds the year to the months of a longer range', () => {
+    renderWithUI(
+      <AttendanceTrendChart
+        records={[{ month: '2025-12', player: 70, team: 75 }, ...RECORDS]}
+        subject="You"
+      />,
+    );
+
+    // recharts keeps a hidden copy to measure the text.
+    expect(screen.getAllByText('Dec 25')[0]).toBeInTheDocument();
+  });
 });

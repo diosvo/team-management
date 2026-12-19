@@ -29,6 +29,7 @@ import { isLowerBetter, matchResult } from '@/utils/helper';
 import db from '@/drizzle';
 import { AchievementTable } from '@/drizzle/schema/achievement';
 import { AttendanceTable } from '@/drizzle/schema/attendance';
+import { LeagueTable } from '@/drizzle/schema/league';
 import { LocationTable } from '@/drizzle/schema/location';
 import { MatchPlayerStatsTable, MatchTable } from '@/drizzle/schema/match';
 import {
@@ -50,7 +51,6 @@ import type {
 } from '@/types/performance';
 
 import {
-  attendanceDate,
   attendedCountSql,
   isAttended,
   teamAttendanceIn,
@@ -113,7 +113,8 @@ const fetchAttendanceOverview = cache(
     const range = { from: start, to: end };
     const today = toIsoDay(new Date());
     const trendStart = toIsoDay(subDays(new Date(), TREND_WINDOW_DAYS * 2));
-    const monthSql = attendanceDate('YYYY-MM');
+    // Literal format, so GROUP BY matches the SELECT.
+    const monthSql = sql<string>`TO_CHAR(${AttendanceTable.date}, 'YYYY-MM')`;
     const totalSql = totalCountSql();
     const attendedSql = attendedCountSql();
 
@@ -205,7 +206,7 @@ const fetchAttendanceOverview = cache(
 
       const reasons = Object.entries(
         rows
-          .filter(({ status }) => status !== AttendanceStatus.ON_TIME)
+          .filter(({ status }) => status === AttendanceStatus.ABSENT)
           .reduce<Record<string, number>>((acc, { reason }) => {
             // An empty key collects the rows without a reason.
             const name = reason?.trim() ?? '';
@@ -413,6 +414,8 @@ const fetchMatchRows = cache(
         home_team_score: MatchTable.home_team_score,
         away_team_score: MatchTable.away_team_score,
         opponent: TeamTable.name,
+        league: LeagueTable.name,
+        location: LocationTable.name,
         points_scored: MatchPlayerStatsTable.points_scored,
         rebounds: MatchPlayerStatsTable.rebounds,
         assists: MatchPlayerStatsTable.assists,
@@ -427,6 +430,11 @@ const fetchMatchRows = cache(
         eq(MatchTable.match_id, MatchPlayerStatsTable.match_id),
       )
       .innerJoin(TeamTable, eq(TeamTable.team_id, MatchTable.away_team))
+      .leftJoin(LeagueTable, eq(LeagueTable.league_id, MatchTable.league_id))
+      .leftJoin(
+        LocationTable,
+        eq(LocationTable.location_id, MatchTable.location_id),
+      )
       .where(
         and(
           eq(MatchPlayerStatsTable.player_id, player_id),

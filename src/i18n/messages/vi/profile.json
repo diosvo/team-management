@@ -7,8 +7,7 @@
   },
   "header": {
     "captain": "Đội trưởng",
-    "memberFor": "Đã gắn bó {duration}",
-    "viewPerformance": "Xem phong độ"
+    "memberFor": "Đã gắn bó {duration}"
   },
   "lastUpdated": "Cập nhật lần cuối: {date}",
   "metadata": {
@@ -31,6 +30,11 @@
     "showCitizenId": "Hiện đầy đủ số CCCD",
     "title": "Thông tin cá nhân",
     "updating": "Đang cập nhật thông tin cá nhân..."
+  },
+  "tabs": {
+    "label": "Các mục hồ sơ",
+    "performance": "Phong độ",
+    "profile": "Hồ sơ"
   },
   "team": {
     "jersey": "Áo đấu",

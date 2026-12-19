@@ -20,14 +20,6 @@ export const TestProgressChart = dynamic(
   },
 );
 
-export const TestRadarChart = dynamic(
-  () => import('./testing/TestRadarChart'),
-  {
-    ssr: false,
-    loading,
-  },
-);
-
 export const MatchStatsChart = dynamic(
   () => import('./matches/MatchStatsChart'),
   {

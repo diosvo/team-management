@@ -4,12 +4,14 @@ import { useMemo, useState, useTransition } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
 import {
+  Badge,
   HStack,
   IconButton,
   Input,
   InputGroup,
   SimpleGrid,
   Stack,
+  Text,
   Textarea,
 } from '@chakra-ui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -17,8 +19,9 @@ import { Edit, Save } from 'lucide-react';
 import { useSWRConfig } from 'swr';
 
 import { CACHE_KEY, ESTABLISHED_DATE } from '@/utils/constants';
-import { formatDate } from '@/utils/datetime';
+import { formatDate, formatDatetime } from '@/utils/datetime';
 import { SHORT_FORMS, UserRole, UserState } from '@/utils/enum';
+import { getColor } from '@/utils/helper';
 
 import { updateTeamInfo } from '@/actions/user';
 import { DatePickerField } from '@/components/date-picker/DatePicker';
@@ -37,15 +40,12 @@ import { ControlledStateSelection } from '@/components/user/StateSelection';
 import Visibility from '@/components/Visibility';
 import type { User } from '@/drizzle/schema';
 import usePermissions from '@/hooks/use-permissions';
-import { enumLabel } from '@/i18n/enums';
+import { enumFullLabel, enumLabel } from '@/i18n/enums';
 import { EditTeamInfoSchema, type EditTeamInfoValues } from '@/schemas/user';
 
-import {
-  DetailItem,
-  DetailList,
-  DetailSection,
-  SectionRule,
-} from './DetailList';
+import { DetailItem, DetailList, SectionRule } from './DetailList';
+
+import { positionLabel } from '../_helpers/position';
 
 export default function TeamInfo({
   user,
@@ -111,7 +111,6 @@ export default function TeamInfo({
   const needsReason = switchingRole && roleReason.trim().length === 0;
   // Read mode follows the profile's role; edit mode the picked role
   const isTargetPlayer = user.role === UserRole.PLAYER;
-  // Full name here ("Power Forward"); the header badge keeps "PF".
   const { player } = user;
 
   const onSubmit = (data: EditTeamInfoValues) => {
@@ -154,8 +153,11 @@ export default function TeamInfo({
       onSubmit={handleSubmit(onSubmit)}
       title={t('team.title')}
       action={
-        isEditing ? (
-          <HStack>
+        viewOnly ? (
+          <Badge variant="outline">{t('viewOnly')}</Badge>
+        ) : isEditing ? (
+          // Keeps the title row at the title's height.
+          <HStack marginBlock={-1.5}>
             <CloseButton size="sm" variant="outline" onClick={onCancel} />
             <Tooltip content={tCommon('save')} disabled={isPending}>
               <IconButton
@@ -169,12 +171,12 @@ export default function TeamInfo({
             </Tooltip>
           </HStack>
         ) : (
-          <Tooltip content={viewOnly ? t('viewOnly') : tCommon('edit')}>
+          <Tooltip content={tCommon('edit')}>
             <IconButton
               size="sm"
-              variant="subtle"
-              disabled={viewOnly}
-              aria-label={viewOnly ? t('viewOnly') : tCommon('edit')}
+              variant="ghost"
+              marginBlock={-1.5}
+              aria-label={tCommon('edit')}
               onClick={() => setIsEditing(true)}
             >
               <Edit />
@@ -290,29 +292,55 @@ export default function TeamInfo({
         </Stack>
       ) : (
         <Stack gap={4}>
-          {/* Role, position, state and jersey number live in the header. */}
-          <DetailList>
+          <DetailList columns={3}>
+            <DetailItem label={t('team.position')}>
+              {positionLabel(tEnums, user, enumFullLabel)}
+            </DetailItem>
             <DetailItem label={t('team.joinDate')}>
               {user.join_date && formatDate(user.join_date)}
             </DetailItem>
+            <DetailItem label={t('team.state')}>
+              <Badge colorPalette={getColor(user.state)} borderRadius="full">
+                {enumLabel(tEnums, 'userState', user.state)}
+              </Badge>
+            </DetailItem>
+            {isTargetPlayer && (
+              <>
+                <DetailItem label={t('team.jerseyNumber')}>
+                  {player?.jersey_number != null && `#${player.jersey_number}`}
+                </DetailItem>
+                <DetailItem label={t('team.jerseyName')}>
+                  {player?.jersey_name}
+                </DetailItem>
+              </>
+            )}
+            <DetailItem label={t('team.role')}>
+              {enumLabel(tEnums, 'userRole', user.role)}
+            </DetailItem>
+            {isTargetPlayer && (
+              <>
+                <DetailItem label={t('team.shirtSize')}>
+                  {player?.shirt_size}
+                </DetailItem>
+                <DetailItem label={t('team.shortSize')}>
+                  {player?.short_size}
+                </DetailItem>
+                <DetailItem label={t('team.shortForm')}>
+                  {player?.short_form &&
+                    enumLabel(tEnums, 'shortForm', player.short_form)}
+                </DetailItem>
+              </>
+            )}
           </DetailList>
-          {isTargetPlayer && (
-            <DetailSection title={t('team.jersey')}>
-              <DetailItem label={t('team.jerseyName')}>
-                {player?.jersey_name}
-              </DetailItem>
-              <DetailItem label={t('team.shirtSize')}>
-                {player?.shirt_size}
-              </DetailItem>
-              <DetailItem label={t('team.shortSize')}>
-                {player?.short_size}
-              </DetailItem>
-              <DetailItem label={t('team.shortForm')}>
-                {player?.short_form &&
-                  enumLabel(tEnums, 'shortForm', player.short_form)}
-              </DetailItem>
-            </DetailSection>
-          )}
+          <Text
+            textStyle="xs"
+            color="fg.muted"
+            fontVariantNumeric="tabular-nums"
+          >
+            {t('lastUpdated', {
+              date: formatDatetime(player?.updated_at ?? user.updatedAt),
+            })}
+          </Text>
         </Stack>
       )}
     </Card>

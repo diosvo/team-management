@@ -129,29 +129,22 @@ export function AttendanceSkeleton() {
         title={t('trendTitle')}
         description={t('trendDescription')}
       >
-        <ChartSkeleton />
+        <Skeleton width="full" aspectRatio="landscape" maxHeight="xs" />
       </CardSkeleton>
       <CardSkeleton
         title={t('breakdownTitle')}
         description={t('breakdownDescription')}
       >
         <VStack alignItems="stretch" gap={4}>
-          <SimpleGrid columns={3} gap={2}>
-            {[
-              AttendanceStatus.ON_TIME,
-              AttendanceStatus.LATE,
-              AttendanceStatus.ABSENT,
-            ].map((status) => (
-              <Skeleton key={status}>
-                <Stat
-                  size="sm"
-                  label={enumLabel(te, 'attendanceStatus', status)}
-                  value={0}
-                />
-              </Skeleton>
-            ))}
-          </SimpleGrid>
-          <SkeletonText noOfLines={6} gap={4} />
+          {[AttendanceStatus.ON_TIME, AttendanceStatus.ABSENT].map((status) => (
+            <VStack key={status} alignItems="stretch" gap={1}>
+              <Text fontSize="sm">
+                {enumLabel(te, 'attendanceStatus', status)}
+              </Text>
+              <Skeleton height={2} borderRadius="full" />
+            </VStack>
+          ))}
+          <SkeletonText noOfLines={4} gap={4} />
         </VStack>
       </CardSkeleton>
     </SimpleGrid>
@@ -162,23 +155,16 @@ export function TestingSkeleton() {
   const t = useTranslations('performance.testing');
 
   return (
-    <SimpleGrid columns={{ base: 1, lg: 3 }} gap={6}>
+    <SimpleGrid columns={{ base: 1, lg: 2 }} gap={6}>
       <CardSkeleton title={t('latestTitle')}>
-        <VStack alignItems="stretch" gap={2}>
+        <VStack alignItems="stretch">
           {Array.from({ length: 4 }, (_, index) => (
-            <Skeleton key={index} height={20} />
+            <Skeleton key={index} height={16} />
           ))}
         </VStack>
       </CardSkeleton>
-      <CardSkeleton gridColumn={{ lg: 'span 2' }} title={t('progressTitle')}>
-        <ChartSkeleton />
-      </CardSkeleton>
-      <CardSkeleton
-        gridColumn={{ lg: 'span 3' }}
-        title={t('standingTitle')}
-        description={t('standingDescription')}
-      >
-        <ChartSkeleton />
+      <CardSkeleton title={t('progressTitle')}>
+        <Skeleton width="full" aspectRatio="landscape" maxHeight="xs" />
       </CardSkeleton>
     </SimpleGrid>
   );
@@ -193,37 +179,35 @@ export function ActivitySkeleton() {
       description={t('description')}
       action={<Skeleton height={8} width={72} />}
     >
-      {/* Date, type, details, outcome. */}
-      <TableSkeleton columns={4} rows={8} />
+      <VStack alignItems="stretch">
+        {Array.from({ length: 8 }, (_, index) => (
+          <Skeleton key={index} height={{ base: 16, md: 10 }} />
+        ))}
+      </VStack>
     </CardSkeleton>
   );
 }
 
 export function MatchesSkeleton() {
-  const t = useTranslations('performance');
+  const t = useTranslations('performance.matches');
 
   return (
     <VStack alignItems="stretch" gap={6}>
-      <CardSkeleton
-        title={t('matches.chartTitle')}
-        description={t('matches.chartDescription')}
-      >
-        <ChartSkeleton />
-        <SimpleGrid
-          columns={{ base: 2, md: 4, lg: MATCH_AVERAGE_FIELDS.length }}
-          gap={{ base: 2, lg: 3 }}
-          marginTop={4}
+      <CardSkeleton title={t('chartTitle')} description={t('chartDescription')}>
+        <HStack
+          gap={6}
+          justifyContent={{ base: 'start', md: 'end' }}
+          marginBottom={4}
         >
           {MATCH_AVERAGE_FIELDS.map(({ key }) => (
-            <Skeleton key={key}>
-              <Stat size="sm" label={t('skeleton.average')} value={0} />
-            </Skeleton>
+            <Skeleton key={key} height={14} width={16} />
           ))}
-        </SimpleGrid>
+        </HStack>
+        <ChartSkeleton />
       </CardSkeleton>
       <CardSkeleton
-        title={t('matches.boxScoresTitle')}
-        description={t('matches.boxScoresDescription')}
+        title={t('boxScoresTitle')}
+        description={t('boxScoresDescription')}
       >
         {/* Date, opponent and score, then one column per stat. */}
         <TableSkeleton columns={3 + MATCH_STAT_FIELDS.length} />
@@ -236,6 +220,6 @@ export const SECTION_SKELETONS: Record<PerformanceTab, () => React.ReactNode> =
   {
     attendance: AttendanceSkeleton,
     testing: TestingSkeleton,
-    activity: ActivitySkeleton,
     matches: MatchesSkeleton,
+    activity: ActivitySkeleton,
   };

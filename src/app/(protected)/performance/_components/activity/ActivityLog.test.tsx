@@ -16,9 +16,9 @@ import {
 } from '@/test/utilities';
 import type { ActivityRecord } from '@/types/performance';
 
-import ActivityTable from './ActivityTable';
+import ActivityLog from './ActivityLog';
 
-describe('ActivityTable', () => {
+describe('ActivityLog', () => {
   const mockSetSearchParams = vi.fn();
 
   setupTestLifecycle();
@@ -32,11 +32,11 @@ describe('ActivityTable', () => {
       mockSetSearchParams,
     );
 
-    return renderWithUI(<ActivityTable records={records} />);
+    return renderWithUI(<ActivityLog records={records} />);
   };
 
   const row = (text: string) =>
-    screen.getByText(text).closest('tr') as HTMLElement;
+    screen.getByText(text).closest('li') as HTMLElement;
 
   test('should be accessible', async () => {
     const { container } = setup();
@@ -44,38 +44,34 @@ describe('ActivityTable', () => {
     await expectNoA11yViolations(container);
   });
 
-  test('renders the card and the column headers', () => {
-    setup();
-
-    expect(screen.getByText('Activity Log')).toBeInTheDocument();
-    for (const name of ['Date', 'Type', 'Details', 'Outcome']) {
-      expect(screen.getByRole('columnheader', { name })).toBeInTheDocument();
-    }
-    expect(
-      screen.queryByRole('columnheader', { name: 'Activity' }),
-    ).not.toBeInTheDocument();
-  });
-
-  test('hides the type column once a single kind is picked', () => {
+  test('marks the picked filter', () => {
     setup(['match']);
 
-    expect(
-      screen.queryByRole('columnheader', { name: 'Type' }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByText('Activity Log')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Matches' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
   });
 
   test('shows the full weekday next to the date', () => {
     setup();
 
     expect(
-      within(row('Main Gym · 2h')).getByText(formatDay('2026-03-02', 'EEE')),
+      within(row('Main Gym · 2h · Traffic')).getByText(
+        formatDay('2026-03-02', 'EEE'),
+      ),
     ).toBeInTheDocument();
   });
 
   test('describes a training session with its attendance', () => {
     setup();
 
-    const training = row('Main Gym · 2h');
+    const training = row('Main Gym · 2h · Traffic');
     expect(within(training).getByText('Training')).toBeInTheDocument();
     expect(within(training).getByText(formatDate('2026-03-02'))).toBeVisible();
     expect(
@@ -100,28 +96,27 @@ describe('ActivityTable', () => {
     setup();
 
     expect(
-      within(row('4 test types')).getByText(
-        'Sprint 12.3s · Shooting 85% · Jump 4.2m · Push-ups 30',
-      ),
+      within(
+        row('Sprint 12.3s · Shooting 85% · Jump 4.2m · Push-ups 30'),
+      ).getByText('4 test types'),
     ).toBeInTheDocument();
   });
 
   test('summarises a match with the box score', () => {
     setup();
 
-    const match = row(`vs Tigers · ${enumText('matchResult', 'win')} · 80-72`);
+    const match = row('vs Tigers · 18 PTS · 6 REB · 4 AST');
     expect(within(match).getByText('Match')).toBeInTheDocument();
     expect(
-      within(match).getByText('18 PTS · 6 REB · 4 AST'),
+      within(match).getByText(`${enumText('matchResult', 'win')} 80-72`),
     ).toBeInTheDocument();
   });
 
   test('lists only the records of the picked kind', () => {
     setup(['match']);
 
-    expect(screen.getByText('18 PTS · 6 REB · 4 AST')).toBeInTheDocument();
-    expect(screen.queryByText('Main Gym · 2h')).not.toBeInTheDocument();
-    expect(screen.queryByText('4 test types')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByText(/^vs Tigers/)).toBeInTheDocument();
   });
 
   test('writes the picked kind to the URL and resets the page', async () => {

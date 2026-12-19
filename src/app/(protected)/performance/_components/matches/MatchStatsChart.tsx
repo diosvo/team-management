@@ -39,17 +39,17 @@ export default function MatchStatsChart({
     series: [
       {
         name: 'points_scored',
-        color: 'blue.600',
+        color: 'blue.solid',
         label: ts('stats.points_scored.label'),
       },
       {
         name: 'rebounds',
-        color: 'green.500',
+        color: 'teal.solid',
         label: ts('stats.rebounds.label'),
       },
       {
         name: 'assists',
-        color: 'orange.400',
+        color: 'orange.solid',
         label: ts('stats.assists.label'),
       },
     ],
@@ -59,7 +59,7 @@ export default function MatchStatsChart({
     <Chart.Root chart={chart} maxHeight="sm">
       <BarChart data={chart.data} responsive>
         <CartesianGrid
-          stroke={chart.color('border.muted')}
+          stroke={chart.color('border')}
           vertical={false}
           strokeDasharray="2 2"
         />
@@ -86,8 +86,9 @@ export default function MatchStatsChart({
             isAnimationActive={false}
             dataKey={chart.key(item.name)}
             fill={chart.color(item.color)}
-            radius={2}
-            maxBarSize={40}
+            fillOpacity={0.8}
+            radius={4}
+            maxBarSize={36}
           />
         ))}
       </BarChart>

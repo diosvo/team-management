@@ -57,7 +57,7 @@ describe('PerformanceTabs', () => {
     setup('matches', 'activity');
 
     expect(screen.queryByText('activity panel')).not.toBeInTheDocument();
-    expect(screen.getByText('Box Scores')).toBeInTheDocument();
+    expect(screen.getByText('Scouting')).toBeInTheDocument();
   });
 
   test('shows the URL tab skeleton without a section', () => {

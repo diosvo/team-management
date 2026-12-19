@@ -76,7 +76,7 @@ export default function QuickActions() {
       enabled: isPlayer,
       title: t('myStats'),
       icon: FileCheck,
-      href: `/performance/${user?.id}`,
+      href: `/profile/${user?.id}?section=performance`,
     },
   ];
 

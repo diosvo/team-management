@@ -2,11 +2,11 @@
 
 import { useTranslations } from 'next-intl';
 import {
-  Badge,
-  chakra,
+  Button,
   HStack,
-  Progress,
+  List,
   SimpleGrid,
+  Span,
   Text,
   VStack,
 } from '@chakra-ui/react';
@@ -24,27 +24,11 @@ import type {
   TestTypeProgress,
 } from '@/types/performance';
 
-import { TestProgressChart, TestRadarChart } from '../LazyCharts';
-import TrendBadge from '../TrendBadge';
+import { TestProgressChart } from '../LazyCharts';
 
-/** A radar needs at least three axes to read as a shape. */
-const RADAR_MIN_TYPES = 3;
-
-/** Four rows then scroll: 4 × (5.75rem + 2px) + 3 × 0.5rem + 2 × 0.25rem. */
-const RESULTS_MAX_HEIGHT = 'calc(4 * (5.75rem + 2px) + 3 * 0.5rem + 0.5rem)';
-
-function ImprovementBadge({ value }: { value: number | null }) {
-  const t = useTranslations('performance.testing');
-
-  if (value == null) {
-    return (
-      <Badge variant="surface" borderRadius="full" colorPalette="gray">
-        {t('firstResult')}
-      </Badge>
-    );
-  }
-
-  return <TrendBadge value={value} />;
+function improvementColor(value: number | null) {
+  if (!value) return undefined;
+  return value > 0 ? 'green.fg' : 'red.fg';
 }
 
 function ResultRow({
@@ -58,48 +42,58 @@ function ResultRow({
 }) {
   const t = useTranslations('performance.testing');
   const te = useTranslations('enums');
-  const { latest } = type;
+  const { latest, lower_is_better } = type;
 
   return (
-    <chakra.button
-      type="button"
+    <Button
+      variant="ghost"
       width="full"
-      textAlign="left"
-      padding={3}
-      borderWidth={1}
-      rounded="md"
-      borderColor={active ? 'blue.500' : 'border'}
-      backgroundColor={active ? 'blue.50' : undefined}
-      _hover={{ backgroundColor: active ? 'blue.50' : 'gray.50' }}
+      height="auto"
+      paddingInline={2}
+      paddingBlock={3}
+      justifyContent="space-between"
+      gap={3}
+      whiteSpace="normal"
+      fontWeight="normal"
+      backgroundColor={active ? 'bg.muted' : undefined}
       aria-pressed={active}
       onClick={onSelect}
     >
-      <VStack alignItems="stretch" gap={1}>
-        <HStack justifyContent="space-between" alignItems="start" gap={3}>
-          <VStack alignItems="start" gap={0} minWidth={0}>
-            <Text fontSize="sm" color="GrayText" truncate maxWidth="full">
-              {type.name}
-            </Text>
-            <HStack alignItems="baseline" gap={1}>
-              <Text fontSize="xl" fontWeight="bold">
-                {latest.result}
-              </Text>
-              <Text fontSize="xs" color="GrayText">
-                {enumLabel(te, 'testTypeUnit', type.unit)}
-              </Text>
-            </HStack>
-          </VStack>
-          <ImprovementBadge value={latest.improvement_pct} />
-        </HStack>
-        <Text fontSize="xs" color="GrayText">
+      <VStack alignItems="start" gap={0.5} minWidth={0} textAlign="left">
+        <Text fontWeight="semibold">{type.name}</Text>
+        <Text fontSize="xs" color="fg.muted">
           {latest.team_avg != null
             ? t('teamAvg', { value: latest.team_avg })
             : t('noTeammates')}
-          {latest.percentile != null &&
-            ` · ${t('betterThan', { percentile: latest.percentile })}`}
+          {' · '}
+          {t('direction', { direction: lower_is_better ? 'lower' : 'higher' })}
         </Text>
       </VStack>
-    </chakra.button>
+      <VStack alignItems="end" gap={0.5} flexShrink={0} textAlign="right">
+        <HStack alignItems="baseline" gap={1}>
+          <Text
+            fontSize="lg"
+            fontWeight="semibold"
+            fontVariantNumeric="tabular-nums"
+            color={improvementColor(latest.improvement_pct)}
+          >
+            {latest.result}
+          </Text>
+          <Span fontSize="xs" color="fg.muted">
+            {enumLabel(te, 'testTypeUnit', type.unit)}
+          </Span>
+        </HStack>
+        {latest.percentile != null && (
+          <Text
+            fontSize="xs"
+            color="fg.muted"
+            maxWidth={{ base: 28, sm: 'none' }}
+          >
+            {t('betterThan', { percentile: latest.percentile })}
+          </Text>
+        )}
+      </VStack>
+    </Button>
   );
 }
 
@@ -129,12 +123,9 @@ export default function TestingOverview({
   }
 
   const selected = data.types.find(({ name }) => name === test) ?? firstType;
-  const radarPoints = data.types.flatMap(({ name, latest }) =>
-    latest.percentile == null ? [] : [{ name, percentile: latest.percentile }],
-  );
 
   return (
-    <SimpleGrid columns={{ base: 1, lg: 3 }} gap={6}>
+    <SimpleGrid columns={{ base: 1, lg: 2 }} gap={6}>
       <Card
         title={t('latestTitle')}
         description={
@@ -143,27 +134,20 @@ export default function TestingOverview({
             : undefined
         }
       >
-        <VStack
-          alignItems="stretch"
-          maxHeight={RESULTS_MAX_HEIGHT}
-          overflowY="auto"
-          overscrollBehavior="contain"
-          // Room for the focus ring so the scroll box doesn't clip it.
-          padding={1}
-        >
-          {data.types.map((type) => (
-            <ResultRow
-              key={type.type_id}
-              type={type}
-              active={type.type_id === selected.type_id}
-              onSelect={() => setSearchParams({ test: type.name })}
-            />
+        <List.Root variant="plain">
+          {data.types.map((type, index) => (
+            <List.Item key={type.type_id} borderTopWidth={index ? 1 : 0}>
+              <ResultRow
+                type={type}
+                active={type.type_id === selected.type_id}
+                onSelect={() => setSearchParams({ test: type.name })}
+              />
+            </List.Item>
           ))}
-        </VStack>
+        </List.Root>
       </Card>
 
       <Card
-        gridColumn={{ lg: 'span 2' }}
         title={t('progressTitle')}
         description={t('progressDescription', {
           name: selected.name,
@@ -176,39 +160,6 @@ export default function TestingOverview({
           type={selected}
           subject={subject}
         />
-      </Card>
-
-      <Card
-        gridColumn={{ lg: 'span 3' }}
-        title={t('standingTitle')}
-        description={t('standingDescription')}
-      >
-        {radarPoints.length >= RADAR_MIN_TYPES ? (
-          <TestRadarChart points={radarPoints} />
-        ) : radarPoints.length > 0 ? (
-          <VStack alignItems="stretch" gap={3}>
-            {radarPoints.map(({ name, percentile }) => (
-              <Progress.Root key={name} value={percentile} size="sm">
-                <HStack justifyContent="space-between">
-                  <Progress.Label fontSize="sm">{name}</Progress.Label>
-                  <Progress.ValueText fontSize="sm">
-                    {percentile}%
-                  </Progress.ValueText>
-                </HStack>
-                <Progress.Track>
-                  <Progress.Range />
-                </Progress.Track>
-              </Progress.Root>
-            ))}
-          </VStack>
-        ) : (
-          <EmptyState
-            size="sm"
-            icon={<FlaskConical />}
-            title={t('noComparisonTitle')}
-            description={t('noComparisonDescription')}
-          />
-        )}
       </Card>
     </SimpleGrid>
   );

@@ -13,6 +13,7 @@ import {
 
 import {
   PERFORMANCE_TABS,
+  PROFILE_SECTIONS,
   SELECTABLE_ASSET_CATEGORIES,
   SELECTABLE_ASSET_CONDITIONS,
   SELECTABLE_ATTENDANCE_STATUS,
@@ -167,6 +168,7 @@ const performanceSearchParams = {
   ...commonParams,
   ...dateRangeParams,
   tab: parseAsStringEnum([...PERFORMANCE_TABS]).withDefault('attendance'),
+  section: parseAsStringEnum([...PROFILE_SECTIONS]).withDefault('profile'),
   // Test type name whose progress is charted (empty = first available).
   test: parseAsString.withDefault(''),
   kind: parseAsArrayOf(parseAsStringEnum(enumValues(ActivityKind))).withDefault(

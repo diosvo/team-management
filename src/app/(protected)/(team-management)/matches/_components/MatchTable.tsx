@@ -74,13 +74,6 @@ export default function MatchTable({
       ),
     },
     {
-      header: t('score'),
-      cell: (item) =>
-        item.status === MatchStatus.COMPLETED
-          ? `${item.home_team_score} - ${item.away_team_score}`
-          : '-',
-    },
-    {
       header: t('result'),
       cell: (item) =>
         item.result ? (
@@ -95,6 +88,14 @@ export default function MatchTable({
           '-'
         ),
     },
+    {
+      header: t('score'),
+      cell: (item) =>
+        item.status === MatchStatus.COMPLETED
+          ? `${item.home_team_score} - ${item.away_team_score}`
+          : '-',
+    },
+
     {
       header: t('location'),
       cell: (item) => <LocationLink name={item.location?.name} />,

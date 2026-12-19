@@ -70,7 +70,7 @@ describe('revalidate', () => {
 
       expect(revalidatePath).toHaveBeenCalledWith('/matches');
       expect(revalidatePath).toHaveBeenCalledWith('/matches/stats');
-      expect(revalidatePath).toHaveBeenCalledWith('/performance/[id]', 'page');
+      expect(revalidatePath).toHaveBeenCalledWith('/profile/[id]', 'page');
       expect(revalidateTag).not.toHaveBeenCalled();
     });
 

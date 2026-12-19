@@ -28,8 +28,8 @@ description: Ảnh đại diện, thông tin cá nhân và trong đội; mỗi s
 
 ### `viewOnly`
 
-Cờ chỉ dùng cho giao diện, lấy từ `getUserProfile`; khóa nút **Edit** ở thẻ
-Personal và Team, và hiện nhãn **View Only** trên phần đầu trang.
+Cờ chỉ dùng cho giao diện, lấy từ `getUserProfile`; thay nút **Edit** ở thẻ
+Personal và Team bằng nhãn **View Only**.
 
 - Cầu thủ (`PLAYER`) / huấn luyện viên (`COACH`): sửa được hồ sơ của mình, chỉ
   xem được hồ sơ người khác.
@@ -73,24 +73,25 @@ Personal và Team, và hiện nhãn **View Only** trên phần đầu trang.
 
 ## Bố cục
 
-- Một trang, không còn tab: thẻ đầu trang, rồi hai thẻ Personal và Team nằm
-  cạnh nhau từ `lg` (màn hình nhỏ hơn thì xếp chồng).
-- Trên điện thoại: ảnh nằm cạnh tên và các nhãn, nút **View performance**
-  trải hết chiều ngang bên dưới. Từ `md`, phần đầu trang nằm trên một hàng.
+- Phần đầu trang, rồi hai tab: **Hồ sơ** (**Profile**: hai thẻ Personal và
+  Team nằm cạnh nhau từ `lg`, màn hình nhỏ hơn thì xếp chồng) và
+  [**Phong độ**](/docs/vi/features/performance/performance)
+  (**Performance**).
+- Tab Phong độ chỉ hiện trên hồ sơ cầu thủ, cho admin, đội trưởng và chính
+  cầu thủ đó. Người khác chỉ thấy phần Hồ sơ, không có thanh tab.
+- Tab đang mở nằm trong tham số `section` trên URL; chuyển tab không tải lại
+  trang. Tab đang mở có chữ và gạch chân màu chủ đạo của CLB.
 - Bạn thấy mọi thông tin mà không cần bấm gì. Ô nào chưa có sẽ ghi "Chưa cung
   cấp".
 
 <Tabs items={['Header', 'Personal', 'Team']}>
   <Tab value="Header">
 
-    - Ảnh đại diện (không có thì hiện chữ cái đầu tên), tên, nhãn **Captain**
-      và **View Only**.
-    - Nhãn vai trò, vị trí và trạng thái. Vị trí ghi đầy đủ ("Tiền phong
-      chính", "Huấn luyện viên trưởng") theo message `*PositionHint`.
-    - Số áo: nhãn nhỏ trên điện thoại, số lớn có chú thích từ `md`.
-    - "Đã gắn bó …" theo lần gia nhập hiện tại; ngày gia nhập nằm ở thẻ Team.
-    - **View performance** mở `/performance/<id>` trên hồ sơ cầu thủ, cho
-      admin và chính cầu thủ đó.
+    - Ảnh đại diện (không có thì hiện chữ cái đầu tên), tên và nhãn
+      **Captain**.
+    - Một dòng bên dưới: số áo, vị trí ghi đầy đủ ("Tiền phong chính", "Huấn
+      luyện viên trưởng") và "Đã gắn bó …" theo lần gia nhập hiện tại, nối
+      bằng " · ". Phần nào không áp dụng thì bỏ qua.
     - Chủ hồ sơ và admin: bấm vào ảnh để mở menu gồm **Xem ảnh đại diện**
       (**See profile picture**, khi đã có ảnh) và **Chọn ảnh đại diện**
       (**Choose profile picture**).
@@ -116,11 +117,10 @@ Personal và Team, và hiện nhãn **View Only** trên phần đầu trang.
   </Tab>
   <Tab value="Team">
 
-    - Hiện ngày vào đội (của lần gia nhập hiện tại). Vai trò, vị trí, trạng
-      thái và số áo chỉ nằm ở phần đầu trang nên không lặp lại ở đây.
-    - Hồ sơ cầu thủ có thêm mục Áo đấu (**Jersey**) dưới một đường kẻ có tiêu
-      đề: tên trên áo, size áo, size quần, loại quần. Hai mục mỗi hàng
-      khi thẻ đủ rộng, hẹp hơn thì mỗi hàng một mục.
+    - Một danh sách, ba mục mỗi hàng: vị trí, ngày vào đội (của lần gia nhập
+      hiện tại), nhãn trạng thái và vai trò.
+    - Hồ sơ cầu thủ có thêm số áo, tên trên áo, size áo, size quần và loại
+      quần trong cùng danh sách.
     - Các dòng theo vai trò của hồ sơ, không theo vai trò của người đang xem.
     - Khi sửa: vai trò, vị trí, trạng thái và số áo hiện lại thành ô nhập;
       chỉ admin sửa được vai trò và vị trí. Mục Áo đấu hiện khi vai

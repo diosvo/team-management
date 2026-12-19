@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Badge, HStack, SimpleGrid, Span, VStack } from '@chakra-ui/react';
+import { Badge, HStack, Span, Stat, Text, VStack } from '@chakra-ui/react';
 import { GamepadDirectional } from 'lucide-react';
 
 import { MATCH_AVERAGE_FIELDS, MATCH_STAT_FIELDS } from '@/utils/constants';
@@ -15,7 +15,6 @@ import DataTable, { type Column } from '@/components/DataTable';
 import StatAbbr from '@/components/StatAbbr';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Stat } from '@/components/ui/stat';
 import { enumLabel } from '@/i18n/enums';
 import type {
   MatchesOverview,
@@ -51,20 +50,28 @@ export default function MatchPerformance({ data }: { data: MatchesOverview }) {
     {
       header: t('columns.opponent'),
       cell: (item) => (
-        <HStack>
-          <Span>{item.opponent}</Span>
-          <Badge
-            size="xs"
-            variant="surface"
-            borderRadius="full"
-            colorPalette={getColor(item.result)}
-          >
+        <Span whiteSpace="nowrap">
+          {t('versus', { opponent: item.opponent })}
+        </Span>
+      ),
+    },
+    {
+      header: t('columns.league'),
+      cell: (item) =>
+        item.league ?? <Text color="fg.muted">{t('friendly')}</Text>,
+    },
+    { header: t('columns.location'), cell: (item) => item.location ?? '-' },
+    {
+      header: t('columns.score'),
+      cell: (item) => (
+        <HStack whiteSpace="nowrap" fontVariantNumeric="tabular-nums">
+          <Span>{item.score}</Span>
+          <Badge size="xs" colorPalette={getColor(item.result)}>
             {enumLabel(te, 'matchResult', item.result)}
           </Badge>
         </HStack>
       ),
     },
-    { header: t('columns.score'), cell: (item) => item.score },
     ...MATCH_STAT_FIELDS.map<Column<MatchPerformanceRecord>>(({ key }) => ({
       header: (
         <StatAbbr
@@ -72,7 +79,7 @@ export default function MatchPerformance({ data }: { data: MatchesOverview }) {
           label={ts(`stats.${key}.label`)}
         />
       ),
-      align: 'center',
+      align: 'right',
       cell: (item) => item[key],
     })),
   ];
@@ -80,28 +87,28 @@ export default function MatchPerformance({ data }: { data: MatchesOverview }) {
   return (
     <VStack alignItems="stretch" gap={6}>
       <Card title={t('chartTitle')} description={t('chartDescription')}>
-        <MatchStatsChart records={data.records} />
-
-        <SimpleGrid
-          columns={{ base: 2, md: 4, lg: MATCH_AVERAGE_FIELDS.length }}
-          gap={{ base: 2, lg: 3 }}
-          marginTop={4}
+        <HStack
+          gap={6}
+          justifyContent={{ base: 'start', md: 'end' }}
+          marginBottom={4}
         >
           {MATCH_AVERAGE_FIELDS.map(({ key }) => (
-            <Stat
-              key={key}
-              size="sm"
-              label={t('average', {
-                stat: ts(`stats.${key}.label`).toLowerCase(),
-              })}
-              value={data.averages[key]}
-            />
+            <Stat.Root key={key} size="sm" flex="none">
+              <Stat.Label>
+                {t('average', { stat: ts(`stats.${key}.short`) })}
+              </Stat.Label>
+              <Stat.ValueText fontVariantNumeric="tabular-nums">
+                {data.averages[key]}
+              </Stat.ValueText>
+            </Stat.Root>
           ))}
-        </SimpleGrid>
+        </HStack>
+        <MatchStatsChart records={data.records} />
       </Card>
 
       <Card title={t('boxScoresTitle')} description={t('boxScoresDescription')}>
         <DataTable
+          borderWidth={0}
           columns={columns}
           rowId={(item) => item.match_id}
           currentData={currentData}

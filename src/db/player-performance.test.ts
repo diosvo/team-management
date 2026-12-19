@@ -127,7 +127,6 @@ describe('selectPlayerAttendanceOverview', () => {
         { month: '2026-06', player: 66.7, team: null },
       ],
       reasons: [
-        { name: 'Rain', count: 2 },
         { name: 'Sick', count: 1 },
         { name: null, count: 1 },
       ],
@@ -412,9 +411,6 @@ describe('selectPlayerMatchesOverview', () => {
       points_scored: 11.7,
       rebounds: 4.7,
       assists: 2,
-      steals: 1,
-      blocks: 0.3,
-      turnovers: 1.3,
     });
   });
 
@@ -436,9 +432,6 @@ describe('selectPlayerMatchesOverview', () => {
         points_scored: 0,
         rebounds: 0,
         assists: 0,
-        steals: 0,
-        blocks: 0,
-        turnovers: 0,
       },
     });
   });

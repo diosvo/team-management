@@ -25,8 +25,8 @@ description: A member's avatar, personal and team details, with ownership enforc
 
 ### `viewOnly`
 
-UI-only flag from `getUserProfile`; disables Edit on the Personal and Team
-cards and shows a **View Only** badge in the header.
+UI-only flag from `getUserProfile`; replaces Edit on the Personal and Team
+cards with a **View Only** badge.
 
 - PLAYER / COACH: editable on their own profile, view only on another member.
 - SUPER_ADMIN: view only on their own profile, editable on another member.
@@ -68,23 +68,23 @@ cards and shows a **View Only** badge in the header.
 
 ## Layout
 
-- One page, no tabs: a header card, then the Personal and Team cards side by
-  side from `lg` (stacked below).
-- Phones: the photo sits beside the name and badges, and **View performance**
-  spans the card below. From `md` the header is one row.
+- A header, then two tabs: **Profile** (the Personal and Team cards, side by
+  side from `lg`, stacked below) and
+  [**Performance**](/docs/features/performance/performance).
+- The Performance tab shows only on a player's profile, for admins, captains
+  and the player themselves. Everyone else sees the Profile content without a
+  tab bar.
+- The open tab is the `section` URL param; switching stays on the client. The
+  open tab's label and underline use the brand color.
 - Every field is in view without a click. An unset one reads "Not provided".
 
 <Tabs items={['Header', 'Personal', 'Team']}>
   <Tab value="Header">
 
-    - Avatar (initials fallback), name, **Captain** and **View Only** badges.
-    - Role, position and state badges. Position is spelled out ("Power
-      Forward", "Head Coach") from the `*PositionHint` messages.
-    - Jersey number: a badge on phones, a large captioned number from `md`.
-    - "Joined for …" from the open membership stint; the date itself is on
-      the Team card.
-    - **View performance** opens `/performance/<id>` on a player profile, for
-      admins and the player themselves.
+    - Avatar (initials fallback), name and a **Captain** badge.
+    - One line below: jersey number, full position ("Power Forward", "Head
+      Coach") and "Joined for …" from the open membership stint, joined by
+      " · ". Parts that don't apply are left out.
     - Owner and admins: clicking the photo opens a menu with **See profile
       picture** (when one is set) and **Choose profile picture**.
     - Everyone else: clicking a set photo opens it in a preview dialog.
@@ -108,12 +108,10 @@ cards and shows a **View Only** badge in the header.
   </Tab>
   <Tab value="Team">
 
-    - Shows the join date (of the open membership stint). Role, position,
-      state and jersey number are in the header only, so they are not
-      repeated here.
-    - Player profiles add a **Jersey** section under a labelled rule: jersey
-      name, shirt and short size, short type. Two per row while the
-      card is wide enough, one per row otherwise.
+    - One list, three per row: position, join date (of the open membership
+      stint), state badge and role.
+    - Player profiles add jersey number and name, shirt and short size, and
+      short type to the same list.
     - Rows follow the profile's role, not the viewer's.
     - Edit: role, position, state and jersey number come back as fields;
       role and position are SUPER_ADMIN only. The Jersey section shows

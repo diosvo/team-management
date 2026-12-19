@@ -1,47 +1,62 @@
-import { formatDatetime } from '@/utils/datetime';
+import type { ReactElement, ReactNode } from 'react';
 
+import { UserRole } from '@/utils/enum';
+
+import { loadPerformanceFilters } from '@/lib/nuqs';
+
+import { verifySession } from '@/actions/auth';
 import { getUserProfile } from '@/actions/user';
+import type { User } from '@/drizzle/schema';
 import { MOCK_USER } from '@/test/mocks/user';
-import { renderWithUI, screen } from '@/test/utilities';
 
 import ProfilePage, { generateMetadata } from './page';
 
-vi.mock('@/actions/user', () => ({
-  getUserProfile: vi.fn(),
-}));
+vi.mock('@/actions/auth', () => ({ verifySession: vi.fn() }));
+vi.mock('@/actions/user', () => ({ getUserProfile: vi.fn() }));
+vi.mock('@/lib/nuqs', () => ({ loadPerformanceFilters: vi.fn() }));
 
-// Covered by their own tests; render markers and capture the props
-const propsSpy = {
-  layout: undefined as unknown,
-};
+vi.mock('../_components/ProfileHeader', () => ({ default: () => null }));
+vi.mock('../_components/ProfileLayout', () => ({ default: () => null }));
+vi.mock('../_components/ProfilePerformance', () => ({ default: () => null }));
+vi.mock('../_components/ProfileTabs', () => ({ default: () => null }));
 
-vi.mock('@/components/PageTitle', () => ({
-  default: ({ title }: { title: string }) => <div>{title}</div>,
-}));
+type Tabs = ReactElement<{ profile: ReactElement; performance: ReactNode }>;
+type Performance = ReactElement<Record<string, unknown>>;
 
-vi.mock('../_components/ProfileLayout', () => ({
-  default: (props: unknown) => {
-    propsSpy.layout = props;
-    return <div>ProfileLayout</div>;
-  },
-}));
+const RANGE = { from: '2026-01-01', to: '2026-12-31' };
 
 describe('ProfilePage', () => {
-  const mockGetUserProfile = vi.mocked(getUserProfile);
-
   const setup = async ({
-    id = MOCK_USER.id,
-    targetUser = MOCK_USER,
+    targetUser = MOCK_USER as User,
     viewOnly = false,
-  } = {}) => {
-    mockGetUserProfile.mockResolvedValue({ targetUser, viewOnly });
+    viewer = { id: 'admin-1', role: UserRole.SUPER_ADMIN, is_captain: false },
+    searchParams,
+  }: Partial<{
+    targetUser: User;
+    viewOnly: boolean;
+    viewer: Nullable<{ id: string; role: UserRole; is_captain: boolean }>;
+    searchParams: Promise<Record<string, string>>;
+  }> = {}) => {
+    vi.mocked(getUserProfile).mockResolvedValue({ targetUser, viewOnly });
+    vi.mocked(verifySession).mockResolvedValue(
+      (viewer ? { user: viewer } : null) as never,
+    );
 
-    return renderWithUI(await ProfilePage({ params: Promise.resolve({ id }) }));
+    const page = (await ProfilePage({
+      params: Promise.resolve({ id: targetUser.id }),
+      searchParams,
+    })) as ReactElement<{ children: [ReactElement, Tabs] }>;
+    const [header, tabs] = page.props.children;
+
+    return { header, tabs, performance: tabs.props.performance };
   };
 
   beforeEach(() => {
     vi.clearAllMocks();
-    propsSpy.layout = undefined;
+    vi.mocked(loadPerformanceFilters).mockResolvedValue({
+      ...RANGE,
+      tab: 'matches',
+    } as never);
   });
 
   test('exposes page metadata', async () => {
@@ -51,32 +66,71 @@ describe('ProfilePage', () => {
     expect(metadata.description).toBe('View and edit your profile details.');
   });
 
-  test('renders the page title and layout', async () => {
-    await setup();
+  test('fetches the profile and passes it to the header and cards', async () => {
+    const { header, tabs } = await setup({ viewOnly: true });
 
-    expect(screen.getByText('Profile Details')).toBeInTheDocument();
-    expect(screen.getByText('ProfileLayout')).toBeInTheDocument();
+    expect(getUserProfile).toHaveBeenCalledWith(MOCK_USER.id);
+    expect(header.props).toEqual({ user: MOCK_USER });
+    expect(tabs.props.profile.props).toEqual({
+      user: MOCK_USER,
+      viewOnly: true,
+    });
   });
 
-  test('fetches the profile for the requested id', async () => {
-    await setup({ id: 'user-456' });
+  test('reads the filters from the search params', async () => {
+    const searchParams = Promise.resolve({ tab: 'matches' });
+    await setup({ searchParams });
 
-    expect(mockGetUserProfile).toHaveBeenCalledWith('user-456');
+    expect(loadPerformanceFilters).toHaveBeenCalledWith(searchParams);
   });
 
-  test('passes the fetched user and viewOnly flag to the layout', async () => {
-    await setup({ viewOnly: true });
+  test('gives an admin the player performance with their name', async () => {
+    const { performance } = await setup();
 
-    expect(propsSpy.layout).toEqual({ user: MOCK_USER, viewOnly: true });
+    expect((performance as Performance).props).toEqual({
+      target_id: MOCK_USER.id,
+      range: RANGE,
+      tab: 'matches',
+      subject: MOCK_USER.name,
+    });
   });
 
-  test('shows when the profile was last updated', async () => {
-    await setup();
+  test('gives a captain the player performance', async () => {
+    const { performance } = await setup({
+      viewer: { id: 'captain-1', role: UserRole.PLAYER, is_captain: true },
+    });
 
-    expect(
-      screen.getByText(
-        `Last updated on ${formatDatetime(MOCK_USER.updatedAt)}`,
-      ),
-    ).toBeInTheDocument();
+    expect(performance).toBeTruthy();
+  });
+
+  test('calls the player "You" on their own profile', async () => {
+    const { performance } = await setup({
+      viewer: { id: MOCK_USER.id, role: UserRole.PLAYER, is_captain: false },
+    });
+
+    expect((performance as Performance).props.subject).toBe('You');
+  });
+
+  test.each([
+    [
+      'a teammate',
+      { id: 'user-999', role: UserRole.PLAYER, is_captain: false },
+      MOCK_USER,
+    ],
+    [
+      'a coach',
+      { id: 'coach-1', role: UserRole.COACH, is_captain: false },
+      MOCK_USER,
+    ],
+    [
+      'anyone on a non-player profile',
+      { id: 'admin-1', role: UserRole.SUPER_ADMIN, is_captain: false },
+      { ...MOCK_USER, role: UserRole.COACH },
+    ],
+    ['a missing session', null, MOCK_USER],
+  ])('hides performance from %s', async (_, viewer, targetUser) => {
+    const { performance } = await setup({ viewer, targetUser });
+
+    expect(performance).toBe(false);
   });
 });

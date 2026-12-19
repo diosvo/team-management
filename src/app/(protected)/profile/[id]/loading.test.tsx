@@ -1,13 +1,11 @@
-import { renderWithUI, screen } from '@/test/utilities';
+import { renderWithUI } from '@/test/utilities';
 
 import Loading from './loading';
 
 describe('Loading', () => {
-  test('renders the page title', async () => {
-    renderWithUI(await Loading());
+  test('mirrors the header, tab bar and two cards', () => {
+    const { container } = renderWithUI(<Loading />);
 
-    expect(
-      screen.getByRole('heading', { name: new RegExp('^Profile') }),
-    ).toBeInTheDocument();
+    expect(container.querySelectorAll('.chakra-skeleton')).toHaveLength(6);
   });
 });

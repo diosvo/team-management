@@ -32,10 +32,10 @@ const propsSpy = {
   testing: undefined as unknown,
 };
 
-vi.mock('./activity/ActivityTable', () => ({
+vi.mock('./activity/ActivityLog', () => ({
   default: (props: unknown) => {
     propsSpy.activity = props;
-    return <div>ActivityTable</div>;
+    return <div>ActivityLog</div>;
   },
 }));
 vi.mock('./attendance/AttendanceOverview', () => ({
@@ -111,7 +111,7 @@ describe('Sections', () => {
       MOCK_PERFORMANCE_TARGET_ID,
       MOCK_PERFORMANCE_RANGE,
     );
-    expect(screen.getByText('ActivityTable')).toBeInTheDocument();
+    expect(screen.getByText('ActivityLog')).toBeInTheDocument();
     expect(propsSpy.activity).toEqual({ records });
   });
 

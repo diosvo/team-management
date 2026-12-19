@@ -7,8 +7,7 @@
   },
   "header": {
     "captain": "Captain",
-    "memberFor": "Joined for {duration}",
-    "viewPerformance": "View performance"
+    "memberFor": "Joined for {duration}"
   },
   "lastUpdated": "Last updated on {date}",
   "metadata": {
@@ -31,6 +30,11 @@
     "showCitizenId": "Show full citizen ID",
     "title": "Personal Information",
     "updating": "Updating personal information..."
+  },
+  "tabs": {
+    "label": "Profile sections",
+    "performance": "Performance",
+    "profile": "Profile"
   },
   "team": {
     "jersey": "Jersey",

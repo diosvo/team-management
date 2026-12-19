@@ -17,7 +17,7 @@ import type {
 
 import TestingOverview from './TestingOverview';
 
-// Both charts are lazy recharts chunks; stub them so the test covers the cards.
+// Stubs the lazy chart.
 vi.mock('../LazyCharts', () => ({
   TestProgressChart: ({
     type,
@@ -28,15 +28,6 @@ vi.mock('../LazyCharts', () => ({
   }) => (
     <div data-testid="progress-chart">
       {type.name} · {subject}
-    </div>
-  ),
-  TestRadarChart: ({
-    points,
-  }: {
-    points: Array<{ name: string; percentile: number }>;
-  }) => (
-    <div data-testid="radar-chart">
-      {points.map(({ name }) => name).join(',')}
     </div>
   ),
 }));
@@ -101,7 +92,9 @@ describe('TestingOverview', () => {
     );
 
     expect(screen.getByTestId('progress-chart')).toHaveTextContent(JUMP);
-    expect(screen.getByText(/higher is better/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/higher is better · dashed line/),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/^Last tested/)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: new RegExp(SPRINT) }));
@@ -109,58 +102,25 @@ describe('TestingOverview', () => {
     expect(setParams).toHaveBeenCalledWith({ test: SPRINT });
   });
 
-  test('shows each improvement badge and team comparison', () => {
+  test('shows each result with its team comparison', () => {
     setup({
       types: [
         createTestType('Up', { improvement_pct: 5 }),
         createTestType('Down', { improvement_pct: -3 }),
-        createTestType('Flat', { improvement_pct: 0 }),
-        createTestType('New', {
-          improvement_pct: null,
-          team_avg: null,
-          percentile: null,
-        }),
+        createTestType(
+          'New',
+          { improvement_pct: null, team_avg: null, percentile: null },
+          { lower_is_better: true },
+        ),
       ],
     });
 
-    expect(screen.getByText('+5%')).toBeInTheDocument();
-    expect(screen.getByText('-3%')).toBeInTheDocument();
-    expect(screen.getByText('0%')).toBeInTheDocument();
-    expect(screen.getByText('First result')).toBeInTheDocument();
-    expect(screen.getByText('No teammates tested')).toBeInTheDocument();
-    expect(
-      screen.getAllByText('Team avg 9.5 · Better than 50% of teammates'),
-    ).toHaveLength(3);
-  });
-
-  test('draws the radar once three tests have a percentile', () => {
-    setup({
-      types: [
-        createTestType(SPRINT),
-        createTestType(JUMP),
-        createTestType('Plank'),
-        createTestType('Solo', { percentile: null }),
-      ],
-    });
-
-    expect(screen.getByTestId('radar-chart')).toHaveTextContent(
-      `${SPRINT},${JUMP},Plank`,
+    expect(screen.getAllByText('Better than 50% of teammates')).toHaveLength(2);
+    expect(screen.getAllByText('Team avg 9.5 · higher is better')).toHaveLength(
+      2,
     );
-  });
-
-  test('falls back to progress bars below three comparable tests', () => {
-    setup({
-      types: [createTestType(SPRINT, { percentile: 70 }), createTestType(JUMP)],
-    });
-
-    expect(screen.queryByTestId('radar-chart')).not.toBeInTheDocument();
-    expect(screen.getAllByRole('progressbar')).toHaveLength(2);
-    expect(screen.getByText('70%')).toBeInTheDocument();
-  });
-
-  test('shows the no-comparison state when no test has a percentile', () => {
-    setup({ types: [createTestType(SPRINT, { percentile: null })] });
-
-    expect(screen.getByText('No comparison yet')).toBeInTheDocument();
+    expect(
+      screen.getByText('No teammates tested · lower is better'),
+    ).toBeInTheDocument();
   });
 });

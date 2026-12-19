@@ -3,14 +3,8 @@
 import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Badge, HStack, Icon, Text } from '@chakra-ui/react';
-import {
-  ChartSpline,
-  ShieldAlert,
-  ShieldCheck,
-  SwatchBook,
-  UserRound,
-} from 'lucide-react';
+import { Badge, Icon, Text } from '@chakra-ui/react';
+import { ShieldAlert, ShieldCheck, SwatchBook } from 'lucide-react';
 
 import { visibleEmail } from '@/utils/email';
 import { UserRole } from '@/utils/enum';
@@ -19,7 +13,7 @@ import { getColor } from '@/utils/helper';
 
 import { useRosterFilters } from '@/lib/nuqs';
 
-import DataTable, { type Column, RowAction } from '@/components/DataTable';
+import DataTable, { type Column } from '@/components/DataTable';
 import HighlightText from '@/components/HighlightText';
 import type { RosterUser } from '@/db/user';
 import usePermissions from '@/hooks/use-permissions';
@@ -34,7 +28,7 @@ export default function RosterTable({ users }: { users: Array<RosterUser> }) {
   const t = useTranslations('roster.table');
   const tCommon = useTranslations('common');
   const tEnums = useTranslations('enums');
-  const { can, isAdmin, isGuest } = usePermissions();
+  const { can, isGuest } = usePermissions();
   const [{ q, page, state, role }, setSearchParams] = useRosterFilters();
 
   const canManage = can('roster', 'edit');
@@ -131,31 +125,6 @@ export default function RosterTable({ users }: { users: Array<RosterUser> }) {
         );
       },
     },
-    // Admins jump to a member's profile or, for players, their performance.
-    ...(isAdmin
-      ? [
-          {
-            header: t('actions'),
-            align: 'center',
-            cell: (user: RosterUser) => (
-              <HStack gap={1} justifyContent="center">
-                <RowAction
-                  label={t('viewProfile')}
-                  icon={UserRound}
-                  href={`/profile/${user.id}`}
-                />
-                {user.role === UserRole.PLAYER && (
-                  <RowAction
-                    label={t('viewPerformance')}
-                    icon={ChartSpline}
-                    href={`/performance/${user.id}`}
-                  />
-                )}
-              </HStack>
-            ),
-          } satisfies Column<RosterUser>,
-        ]
-      : []),
   ];
 
   return (
