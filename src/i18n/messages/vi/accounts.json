@@ -1,20 +1,23 @@
 {
-  "addUser": {
-    "adding": "Đang thêm thành viên...",
-    "dob": "Ngày sinh",
+  "addMembers": {
+    "actions": "Thao tác",
+    "addRow": "Thêm người nữa",
+    "adding": "{count, plural, other {Đang thêm # thành viên...}}",
+    "count": "{count} thành viên · tối đa {max}",
     "duplicateHint": "Nếu là cùng một người, hãy thêm email vào tài khoản sẵn có để giữ lại dữ liệu của họ.",
     "duplicateTitle": "Đã có {count} người trùng tên trong danh sách",
     "email": "Email",
-    "emailHelper": "Để trống để thêm ngay và mời sau.",
+    "emailHelper": "Để trống email để thêm ngay và mời sau.",
     "fullname": "Họ tên",
     "openExisting": "Mở",
-    "submit": "Thêm",
+    "removeRow": "Xóa thành viên {number}",
+    "submit": "{count, plural, one {Thêm thành viên} other {Thêm # thành viên}}",
     "submitting": "Đang thêm...",
     "title": "Thêm thành viên",
     "trigger": "Thêm"
   },
   "guide": {
-    "invite": "<b>{add}</b> gửi email chứa liên kết đặt mật khẩu. Ứng dụng không có trang đăng ký.",
+    "invite": "<b>{add}</b> một hoặc nhiều thành viên cùng lúc; ai có email sẽ nhận liên kết đặt mật khẩu. Ứng dụng không có trang đăng ký.",
     "links": "Liên kết hết hạn sau {hours} giờ. Gửi lại bằng <b>{sendLink}</b>, hoặc thành viên tự đặt lại ở trang đăng nhập.",
     "noEmail": "Chưa có email? Cứ để trống và bổ sung sau; dữ liệu vẫn nằm trong tài khoản.",
     "profile": "Đổi vai trò hoặc trạng thái trong hồ sơ cá nhân. Thành viên đã có dữ liệu không thể xóa; hãy chuyển sang Inactive.",

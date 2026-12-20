@@ -4,6 +4,7 @@
   "customTitleRequired": "Danh hiệu loại Khác cần có tiêu đề.",
   "driveLink": "Phải là link thư mục hoặc tệp Google Drive.",
   "email": "Vui lòng nhập email hợp lệ.",
+  "emailRepeated": "Email này đã có ở dòng khác",
   "endDateAfterStartDate": "Ngày kết thúc phải sau ngày bắt đầu",
   "endTimeAfterStartTime": "Giờ kết thúc phải sau giờ bắt đầu",
   "exactDigits": "Phải gồm đúng {length} chữ số.",

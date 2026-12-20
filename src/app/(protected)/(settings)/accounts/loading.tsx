@@ -7,9 +7,8 @@ export default async function Loading() {
 
   return (
     <ListPageSkeleton
-      title={t('title')}
       iconActions={[t('guide.title')]}
-      actions={[t('addUser.trigger')]}
+      actions={[t('addMembers.trigger')]}
       stats={4}
       columns={10}
     />

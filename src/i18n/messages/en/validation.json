@@ -4,6 +4,7 @@
   "customTitleRequired": "Give a custom honor a title.",
   "driveLink": "Must be a Google Drive folder or file link.",
   "email": "Please enter a valid email.",
+  "emailRepeated": "This email is already used in another row",
   "endDateAfterStartDate": "End date must be after start date",
   "endTimeAfterStartTime": "End time must be after start time",
   "exactDigits": "Must contain exactly {length} digits.",

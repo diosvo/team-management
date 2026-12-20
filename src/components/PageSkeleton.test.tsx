@@ -17,6 +17,13 @@ describe('PageSkeleton', () => {
     expect(screen.getByText('Add').closest('.chakra-skeleton')).not.toBeNull();
   });
 
+  test('renders only the action placeholders without a title', () => {
+    renderWithUI(<TitleSkeleton actions={['Add']} iconActions={['Guide']} />);
+
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    expect(screen.getByText('Add').closest('.chakra-skeleton')).not.toBeNull();
+  });
+
   test('renders one placeholder card per stat', () => {
     const { container } = renderWithUI(<StatsSkeleton count={5} />);
 

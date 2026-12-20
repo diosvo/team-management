@@ -144,6 +144,22 @@ describe('GlobalSearch', () => {
       );
     });
 
+    test('ignores a keydown without a key, as autofill sends', () => {
+      setup();
+
+      const autofill = new KeyboardEvent('keydown', { ctrlKey: true });
+      Object.defineProperty(autofill, 'key', { value: undefined });
+
+      // A throwing listener surfaces as a window error event
+      const onError = vi.fn((event: Event) => event.preventDefault());
+      window.addEventListener('error', onError);
+      window.dispatchEvent(autofill);
+      window.removeEventListener('error', onError);
+
+      expect(onError).not.toHaveBeenCalled();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
     test('leaves focus off the trigger after closing', async () => {
       const view = setup();
       await open(view);

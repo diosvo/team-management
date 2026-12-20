@@ -37,7 +37,7 @@ export default function AccountGuide() {
         <List.Root gap={2} paddingInlineStart={4}>
           <List.Item>
             {t.rich('guide.invite', {
-              add: t('addUser.trigger'),
+              add: t('addMembers.trigger'),
               b: bold,
             })}
           </List.Item>

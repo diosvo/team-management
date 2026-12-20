@@ -8,13 +8,11 @@ import {
 } from '@/utils/enum';
 
 import { recordAudit } from '@/lib/audit';
-import auth from '@/lib/auth';
 import { sendPasswordSetup } from '@/lib/password-setup';
 import { ACTION_RATE_LIMIT } from '@/lib/rate-limit';
 
 import { revalidate } from '@/actions/cache';
 import {
-  countRecentAccounts,
   deletePasswordLinks,
   deleteSessions,
   isHistoryRecorded,
@@ -34,7 +32,7 @@ import { MOCK_TEAM } from '@/test/mocks/team';
 import { MOCK_USER, MOCK_USER_INPUT } from '@/test/mocks/user';
 
 import {
-  createAccount,
+  createAccounts,
   getAccounts,
   removeAccount,
   removeLock,
@@ -48,7 +46,6 @@ vi.mock('./auth', () => ({
 }));
 
 vi.mock('@/db/account', () => ({
-  countRecentAccounts: vi.fn(),
   deletePasswordLinks: vi.fn(),
   deleteSessions: vi.fn(),
   isHistoryRecorded: vi.fn(),
@@ -127,7 +124,7 @@ describe('permissions', () => {
 
   test.each([
     [['view'], 'list'],
-    [['create'], 'invite'],
+    [['create'], 'invite', ACTION_RATE_LIMIT.accountCreate],
     [['edit'], 'update'],
     [['edit'], 'sendLink', ACTION_RATE_LIMIT.email],
     [['edit'], 'signOut'],
@@ -148,52 +145,6 @@ describe('Account actions', () => {
     vi.mocked(selectUserById).mockResolvedValue(MEMBER);
   });
 
-  describe('createAccount', () => {
-    const VALUES = {
-      name: 'New Player',
-      email: 'new.player@example.com',
-      role: 'player',
-      state: 'active',
-      position: 'point_guard',
-    } as never;
-
-    test('stops once the team hit the limit, before creating anyone', async () => {
-      const { internalAdapter } = await auth.$context;
-      vi.mocked(countRecentAccounts).mockResolvedValue(5);
-
-      const result = await createAccount(VALUES);
-
-      expect(countRecentAccounts).toHaveBeenCalledWith(
-        MOCK_TEAM.team_id,
-        expect.any(Date),
-      );
-      expect(result).toMatchObject({ success: false });
-      expect(internalAdapter.createUser).not.toHaveBeenCalled();
-      expect(sendPasswordSetup).not.toHaveBeenCalled();
-    });
-
-    test('counts the last 10 minutes and invites while under the limit', async () => {
-      const { internalAdapter } = await auth.$context;
-      vi.useFakeTimers({ now: new Date('2026-11-21T10:00:00Z') });
-      vi.mocked(countRecentAccounts).mockResolvedValue(4);
-      vi.mocked(internalAdapter.createUser).mockResolvedValue({
-        id: 'new-user',
-        name: 'New Player',
-      } as never);
-
-      const result = await createAccount(VALUES);
-
-      expect(vi.mocked(countRecentAccounts).mock.calls[0]![1]).toEqual(
-        new Date('2026-11-21T09:50:00Z'),
-      );
-      expect(insertMembership).toHaveBeenCalled();
-      expect(insertPlayer).toHaveBeenCalled();
-      expect(sendPasswordSetup).toHaveBeenCalledWith('new.player@example.com');
-      expect(result).toMatchObject({ success: true });
-      vi.useRealTimers();
-    });
-  });
-
   describe('getAccounts', () => {
     test("lists the accounts on the admin's team", async () => {
       vi.mocked(selectAccounts).mockResolvedValue([MOCK_ACCOUNT]);
@@ -203,7 +154,7 @@ describe('Account actions', () => {
     });
   });
 
-  describe('createAccount', () => {
+  describe('createAccounts', () => {
     const newUser = {
       id: 'new-user-id',
       createdAt: new Date(),
@@ -219,12 +170,16 @@ describe('Account actions', () => {
       position: PlayerPosition.POINT_GUARD,
     };
 
+    /** Submits `rows` as one batch. */
+    const add = (...rows: Array<AddUserValues>) =>
+      createAccounts({ users: rows });
+
     beforeEach(() => {
       mockCreateAuthUser.mockResolvedValue(newUser);
     });
 
     test('invites a player and opens their membership', async () => {
-      const result = await createAccount(newPlayer);
+      const result = await add(newPlayer);
 
       expect(insertPlayer).toHaveBeenCalledWith({
         id: 'new-user-id',
@@ -242,11 +197,12 @@ describe('Account actions', () => {
       expect(result).toEqual({
         success: true,
         message: 'Sent an email with instructions',
+        data: { failed: [] },
       });
     });
 
     test('creates the user without a password or non-auth fields', async () => {
-      await createAccount({ ...newPlayer, email: ' Dios@Example.COM ' });
+      await add({ ...newPlayer, email: 'Dios@Example.COM' });
 
       const created = mockCreateAuthUser.mock.calls.at(0)?.at(0);
       expect(created).toEqual({
@@ -264,7 +220,7 @@ describe('Account actions', () => {
     });
 
     test('adds a member without an email under a placeholder', async () => {
-      const result = await createAccount({ ...newPlayer, email: '  ' });
+      const result = await add({ ...newPlayer, email: '' });
 
       expect(mockCreateAuthUser).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -276,17 +232,18 @@ describe('Account actions', () => {
       expect(result).toEqual({
         success: true,
         message: `Added ${newUser.name}. Add their email later to invite them.`,
+        data: { failed: [] },
       });
     });
 
     test('treats a missing email like a blank one', async () => {
-      await createAccount({ ...newPlayer, email: undefined });
+      await add({ ...newPlayer, email: undefined });
 
       expect(sendPasswordSetup).not.toHaveBeenCalled();
     });
 
     test('saves the date of birth separately', async () => {
-      await createAccount({ ...newPlayer, dob: '2000-01-31' });
+      await add({ ...newPlayer, dob: '2000-01-31' });
 
       expect(updateUser).toHaveBeenCalledWith('new-user-id', {
         dob: '2000-01-31',
@@ -294,13 +251,13 @@ describe('Account actions', () => {
     });
 
     test('skips the date of birth when none is given', async () => {
-      await createAccount({ ...newPlayer, dob: null });
+      await add({ ...newPlayer, dob: null });
 
       expect(updateUser).not.toHaveBeenCalled();
     });
 
-    test('opens the membership from the club founding date when join_date is omitted', async () => {
-      await createAccount({ ...newPlayer, join_date: undefined as never });
+    test('opens the membership from the club founding date without a join_date', async () => {
+      await add({ ...newPlayer, join_date: null });
 
       expect(insertMembership).toHaveBeenCalledWith(
         'new-user-id',
@@ -310,7 +267,7 @@ describe('Account actions', () => {
     });
 
     test('adds a coach with their coaching position', async () => {
-      const result = await createAccount({
+      const result = await add({
         ...MOCK_USER_INPUT,
         role: UserRole.COACH,
         position: CoachPosition.HEAD_COACH,
@@ -325,7 +282,7 @@ describe('Account actions', () => {
     });
 
     test('adds a guest without a player or coach row', async () => {
-      await createAccount({ ...MOCK_USER_INPUT, role: UserRole.GUEST });
+      await add({ ...MOCK_USER_INPUT, role: UserRole.GUEST });
 
       expect(insertPlayer).not.toHaveBeenCalled();
       expect(insertCoach).not.toHaveBeenCalled();
@@ -335,7 +292,7 @@ describe('Account actions', () => {
       mockCreateAuthUser.mockRejectedValue(new Error('duplicate'));
       vi.mocked(isUniqueViolation).mockReturnValue(true);
 
-      const result = await createAccount(newPlayer);
+      const result = await add(newPlayer);
 
       expect(isUniqueViolation).toHaveBeenCalledWith(
         expect.any(Error),
@@ -345,6 +302,15 @@ describe('Account actions', () => {
       expect(result).toEqual({
         success: false,
         message: 'This email is already used by another account',
+        data: {
+          failed: [
+            {
+              index: 0,
+              message: 'This email is already used by another account',
+              field: 'email',
+            },
+          ],
+        },
       });
     });
 
@@ -356,9 +322,106 @@ describe('Account actions', () => {
         constraint: null,
       });
 
-      const result = await createAccount(newPlayer);
+      const result = await add(newPlayer);
 
-      expect(result).toEqual({ success: false, message: 'Database error' });
+      expect(result).toEqual({
+        success: false,
+        message: 'Database error',
+        data: {
+          failed: [{ index: 0, message: 'Database error', field: null }],
+        },
+      });
+    });
+
+    describe('batches', () => {
+      const second: AddUserValues = {
+        ...newPlayer,
+        name: 'Second Player',
+        email: 'second@example.com',
+      };
+      const third: AddUserValues = {
+        ...newPlayer,
+        name: 'Third Player',
+        email: '',
+      };
+
+      test('adds every row and invites those with an email', async () => {
+        const result = await add(newPlayer, second, third);
+
+        expect(mockCreateAuthUser).toHaveBeenCalledTimes(3);
+        expect(insertMembership).toHaveBeenCalledTimes(3);
+        expect(sendPasswordSetup).toHaveBeenCalledTimes(2);
+        expect(recordAudit).toHaveBeenCalledTimes(3);
+        expect(revalidate.accounts).toHaveBeenCalledTimes(1);
+        expect(result).toEqual({
+          success: true,
+          message:
+            'Added 3 members. Those with an email got a link to set a password.',
+          data: { failed: [] },
+        });
+      });
+
+      test('keeps going past a failed row and reports it by position', async () => {
+        mockCreateAuthUser
+          .mockResolvedValueOnce(newUser)
+          .mockRejectedValueOnce(new Error('duplicate'))
+          .mockResolvedValueOnce(newUser);
+        vi.mocked(isUniqueViolation).mockReturnValue(true);
+
+        const result = await add(newPlayer, second, third);
+
+        expect(mockCreateAuthUser).toHaveBeenCalledTimes(3);
+        expect(revalidate.roster).toHaveBeenCalledTimes(1);
+        expect(result).toEqual({
+          success: false,
+          message:
+            'Added 2 of 3 members. Fix the rows left and add them again.',
+          data: {
+            failed: [
+              {
+                index: 1,
+                message: 'This email is already used by another account',
+                field: 'email',
+              },
+            ],
+          },
+        });
+      });
+
+      test('skips revalidating when no row was added', async () => {
+        mockCreateAuthUser.mockRejectedValue(new Error('boom'));
+        vi.mocked(isUniqueViolation).mockReturnValue(false);
+        vi.mocked(getDbErrorMessage).mockReturnValue({
+          message: 'Database error',
+          constraint: null,
+        });
+
+        const result = await add(newPlayer, second);
+
+        expect(revalidate.accounts).not.toHaveBeenCalled();
+        expect(result).toMatchObject({
+          success: false,
+          message:
+            'Added 0 of 2 members. Fix the rows left and add them again.',
+        });
+      });
+
+      test.each([
+        ['no rows', []],
+        [
+          'a repeated email',
+          [second, { ...third, email: 'SECOND@example.com' }],
+        ],
+        ['too many rows', Array.from({ length: 21 }, () => third)],
+      ])('refuses %s before creating anyone', async (_, rows) => {
+        const result = await add(...(rows as Array<AddUserValues>));
+
+        expect(mockCreateAuthUser).not.toHaveBeenCalled();
+        expect(result).toEqual({
+          success: false,
+          message: 'Some rows aren’t valid. Check them and try again.',
+        });
+      });
     });
   });
 

@@ -13,7 +13,7 @@ import {
   Resource,
 } from '@/utils/enum';
 import { hasPermissions } from '@/utils/permissions';
-import { ResponseFactory } from '@/utils/response';
+import { type Response, ResponseFactory } from '@/utils/response';
 
 import { recordAudit, toChanges } from '@/lib/audit';
 import auth from '@/lib/auth';
@@ -21,7 +21,6 @@ import { sendPasswordSetup } from '@/lib/password-setup';
 import { ACTION_RATE_LIMIT } from '@/lib/rate-limit';
 
 import {
-  countRecentAccounts,
   deletePasswordLinks,
   deleteSessions,
   isHistoryRecorded,
@@ -36,15 +35,16 @@ import { deleteUser, selectUserById, updateUser } from '@/db/user';
 import { insertMembership } from '@/db/user-team';
 import type { User } from '@/drizzle/schema/user';
 import type { UpdateAccountValues } from '@/schemas/account';
-import type { AddUserValues } from '@/schemas/user';
+import {
+  AddUsersSchema,
+  type AddUsersValues,
+  type AddUserValues,
+} from '@/schemas/user';
 
 import { withResource } from './auth';
 import { revalidate } from './cache';
 
 const accounts = withResource(Resource.ACCOUNTS);
-
-// when creating new accounts, limit to `max` per `minutes` to prevent abuse
-const CREATE_LIMIT = { max: 5, minutes: 10 };
 
 /** The target member, or 404 when they don't exist or sit on another team. */
 async function findTeamMember({ team_id }: User, user_id: string) {
@@ -58,89 +58,131 @@ export const getAccounts = accounts(['view'], async function list({ team_id }) {
   return await selectAccounts(team_id);
 });
 
+/** Creates one member without a password; returns their real email or `null`. */
+async function addMember(user: User, values: AddUserValues) {
+  const { team_id } = user;
+  // `join_date` opens the membership stint rather than sitting on the user
+  const { join_date, dob, position, email, ...details } = values;
+  const realEmail = email?.trim().toLowerCase() || null;
+  const { isPlayer, isCoach } = hasPermissions(details.role);
+
+  // Create the user in the auth system without a password
+  const { internalAdapter } = await auth.$context;
+  const created = await internalAdapter.createUser(
+    {
+      ...details,
+      email: realEmail ?? placeholderEmail(),
+      team_id,
+      emailVerified: false,
+    },
+    // An admin provisions the member, as the admin plugin does
+    { method: 'admin' },
+  );
+
+  // The auth adapter drops fields it doesn't know, such as `dob`
+  if (dob) await updateUser(created.id, { dob });
+
+  await insertMembership(created.id, team_id, join_date ?? ESTABLISHED_DATE);
+
+  if (isPlayer) {
+    await insertPlayer({
+      id: created.id,
+      position: position as PlayerPosition,
+    });
+  }
+
+  if (isCoach) {
+    await insertCoach({
+      id: created.id,
+      position: position as CoachPosition,
+    });
+  }
+
+  await recordAudit(user, {
+    resource: Resource.ACCOUNTS,
+    action: Action.CREATE,
+    target_id: created.id,
+    changes: toChanges(null, { ...values, email: realEmail }),
+  });
+
+  if (realEmail) await sendPasswordSetup(realEmail);
+
+  return realEmail;
+}
+
 /**
- * Creates a member without a password.
+ * A row the batch couldn't add.
+ * - `index`: its position in the submit.
+ * - `field`: the input to fix; `null` when no single input is at fault.
+ */
+export type FailedMember = {
+  index: number;
+  message: string;
+  field: Nullable<'email'>;
+};
+
+/**
+ * Creates up to `MAX_NEW_MEMBERS` members without a password.
  * - With an email: sends a set-password link.
  * - Without: kept as "No email" until an admin adds one.
+ * - Adds rows one by one; a failed row doesn't stop the rest.
+ * - `data.failed` lists the rows that weren't added.
+ * - One submit spends one `ACTION_RATE_LIMIT.accountCreate` slot.
  */
-export const createAccount = accounts(
+export const createAccounts = accounts(
   ['create'],
-  async function invite(user, values: AddUserValues) {
+  async function invite(
+    user,
+    values: AddUsersValues,
+  ): Promise<Response<{ failed: Array<FailedMember> }>> {
     const t = await getTranslations('actions.account');
-    const { team_id } = user;
 
-    try {
-      const since = new Date(Date.now() - CREATE_LIMIT.minutes * 60_000);
-      if ((await countRecentAccounts(team_id, since)) >= CREATE_LIMIT.max) {
-        return ResponseFactory.error(
-          t('rateLimited', { minutes: CREATE_LIMIT.minutes }),
+    const parsed = AddUsersSchema.safeParse(values);
+    if (!parsed.success) return ResponseFactory.error(t('invalidRows'));
+
+    const { users } = parsed.data;
+    const failed: Array<FailedMember> = [];
+    let lastEmail: Nullable<string> = null;
+
+    for (const [index, member] of users.entries()) {
+      try {
+        lastEmail = await addMember(user, member);
+      } catch (error) {
+        failed.push(
+          isUniqueViolation(error, 'user_email_unique')
+            ? { index, message: t('emailTaken'), field: 'email' }
+            : { index, message: getDbErrorMessage(error).message, field: null },
         );
       }
+    }
 
-      // `join_date` opens the membership stint rather than sitting on the user
-      const { join_date, dob, position, email, ...details } = values;
-      const realEmail = email?.trim().toLowerCase() || null;
-      const { isPlayer, isCoach } = hasPermissions(details.role);
+    const added = users.length - failed.length;
 
-      // Create the user in the auth system without a password
-      const { internalAdapter } = await auth.$context;
-      const created = await internalAdapter.createUser(
-        {
-          ...details,
-          email: realEmail ?? placeholderEmail(),
-          team_id,
-          emailVerified: false,
-        },
-        // An admin provisions the member, as the admin plugin does
-        { method: 'admin' },
-      );
-
-      // The auth adapter drops fields it doesn't know, such as `dob`
-      if (dob) await updateUser(created.id, { dob });
-
-      await insertMembership(
-        created.id,
-        team_id,
-        join_date ?? ESTABLISHED_DATE,
-      );
-
-      if (isPlayer) {
-        await insertPlayer({
-          id: created.id,
-          position: position as PlayerPosition,
-        });
-      }
-
-      if (isCoach) {
-        await insertCoach({
-          id: created.id,
-          position: position as CoachPosition,
-        });
-      }
-
-      await recordAudit(user, {
-        resource: Resource.ACCOUNTS,
-        action: Action.CREATE,
-        target_id: created.id,
-        changes: toChanges(null, { ...values, email: realEmail }),
-      });
-
-      if (realEmail) await sendPasswordSetup(realEmail);
-
+    if (added > 0) {
       revalidate.roster();
       revalidate.accounts();
-
-      return ResponseFactory.success(
-        realEmail ? t('invited') : t('addedNoEmail', { name: created.name }),
-      );
-    } catch (error) {
-      if (isUniqueViolation(error, 'user_email_unique')) {
-        return ResponseFactory.error(t('emailTaken'));
-      }
-      const { message } = getDbErrorMessage(error);
-      return ResponseFactory.error(message);
     }
+
+    if (failed.length > 0) {
+      const message =
+        users.length === 1
+          ? failed[0]!.message
+          : t('addedSome', { added, total: users.length });
+      return { success: false, message, data: { failed } };
+    }
+
+    if (users.length > 1) {
+      return ResponseFactory.success(t('addedMany', { count: added }), {
+        failed,
+      });
+    }
+
+    const message = lastEmail
+      ? t('invited')
+      : t('addedNoEmail', { name: users[0]!.name });
+    return ResponseFactory.success(message, { failed });
   },
+  ACTION_RATE_LIMIT.accountCreate,
 );
 
 // Updates an existing account's details, including name and email.

@@ -39,8 +39,8 @@ export function IconButtonSkeleton({ label }: { label: string }) {
 }
 
 type TitleSkeletonProps = {
-  /** The page title is static, so it renders for real. */
-  title: string;
+  /** The page title is static, so it renders for real; omit for an actions-only header. */
+  title?: string;
   /** Labels of the header buttons, which wait on permissions. */
   actions?: Array<string>;
   /** Labels of icon-only header buttons, shown before `actions`. */
@@ -54,21 +54,21 @@ export function TitleSkeleton({
   iconActions = [],
 }: TitleSkeletonProps) {
   const hasActions = actions.length + iconActions.length > 0;
+  const buttons = hasActions ? (
+    <>
+      {iconActions.map((label) => (
+        <IconButtonSkeleton key={label} label={label} />
+      ))}
+      {actions.map((label) => (
+        <ButtonSkeleton key={label} label={label} />
+      ))}
+    </>
+  ) : null;
 
-  return (
-    <PageHeader title={title}>
-      {hasActions ? (
-        <>
-          {iconActions.map((label) => (
-            <IconButtonSkeleton key={label} label={label} />
-          ))}
-          {actions.map((label) => (
-            <ButtonSkeleton key={label} label={label} />
-          ))}
-        </>
-      ) : null}
-    </PageHeader>
-  );
+  // Matches an actions-only header, e.g. Accounts
+  if (!title) return <HStack justifyContent="flex-end">{buttons}</HStack>;
+
+  return <PageHeader title={title}>{buttons}</PageHeader>;
 }
 
 /** A `StatGroup` of `count` cards. */
