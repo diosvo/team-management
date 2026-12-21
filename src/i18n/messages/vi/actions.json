@@ -1,5 +1,6 @@
 {
   "account": {
+    "addedLinkFailed": "Đã thêm, nhưng không gửi được {count} email mời. Hãy dùng Gửi liên kết mật khẩu ở dòng của họ.",
     "addedMany": "Đã thêm {count} thành viên. Ai có email sẽ nhận liên kết đặt mật khẩu.",
     "addedNoEmail": "Đã thêm {name}. Bổ sung email sau để mời họ.",
     "addedSome": "Đã thêm {added}/{total} thành viên. Hãy sửa các dòng còn lại rồi thêm lại.",

@@ -1,6 +1,7 @@
 import { ESTABLISHED_DATE, NO_EMAIL_DOMAIN } from '@/utils/constants';
 import {
   Action,
+  AuditVerb,
   CoachPosition,
   PlayerPosition,
   Resource,
@@ -333,6 +334,40 @@ describe('Account actions', () => {
       });
     });
 
+    test('deletes the user when a later step fails, so a retry starts clean', async () => {
+      vi.mocked(insertMembership).mockRejectedValueOnce(new Error('boom'));
+      vi.mocked(isUniqueViolation).mockReturnValue(false);
+      vi.mocked(getDbErrorMessage).mockReturnValue({
+        message: 'Database error',
+        constraint: null,
+      });
+
+      const result = await add(newPlayer);
+
+      expect(deleteUser).toHaveBeenCalledWith('new-user-id');
+      expect(sendPasswordSetup).not.toHaveBeenCalled();
+      expect(revalidate.accounts).not.toHaveBeenCalled();
+      expect(result).toMatchObject({
+        success: false,
+        message: 'Database error',
+      });
+    });
+
+    test('keeps the member when only the invite email fails', async () => {
+      vi.mocked(sendPasswordSetup).mockRejectedValueOnce(new Error('smtp'));
+
+      const result = await add(newPlayer);
+
+      expect(deleteUser).not.toHaveBeenCalled();
+      expect(revalidate.accounts).toHaveBeenCalled();
+      expect(result).toEqual({
+        success: true,
+        message:
+          "Added, but 1 invite email couldn't be sent. Use Send password link on their row.",
+        data: { failed: [] },
+      });
+    });
+
     describe('batches', () => {
       const second: AddUserValues = {
         ...newPlayer,
@@ -385,6 +420,27 @@ describe('Account actions', () => {
               },
             ],
           },
+        });
+      });
+
+      test('counts the invites that could not be sent', async () => {
+        vi.mocked(sendPasswordSetup)
+          .mockRejectedValueOnce(new Error('smtp'))
+          .mockResolvedValueOnce(undefined)
+          .mockRejectedValueOnce(new Error('smtp'));
+        const fourth: AddUserValues = {
+          ...newPlayer,
+          name: 'Fourth Player',
+          email: 'fourth@example.com',
+        };
+
+        const result = await add(newPlayer, second, third, fourth);
+
+        expect(sendPasswordSetup).toHaveBeenCalledTimes(3);
+        expect(result).toMatchObject({
+          success: true,
+          message:
+            "Added, but 2 invite emails couldn't be sent. Use Send password link on their row.",
         });
       });
 
@@ -669,6 +725,11 @@ describe('Account actions', () => {
       const result = await removeLock(MEMBER.id);
 
       expect(updateAccountUnlocked).toHaveBeenCalledWith(MEMBER.id);
+      expect(recordAudit).toHaveBeenCalledWith(MOCK_USER, {
+        resource: Resource.ACCOUNTS,
+        action: AuditVerb.UNLOCK,
+        target_id: MEMBER.id,
+      });
       expect(revalidate.accounts).toHaveBeenCalled();
       expect(result).toEqual({
         success: true,
@@ -681,6 +742,7 @@ describe('Account actions', () => {
 
       const result = await removeLock(MEMBER.id);
 
+      expect(recordAudit).not.toHaveBeenCalled();
       expect(result).toEqual({
         success: false,
         message: 'Failed to unlock the account',

@@ -93,6 +93,21 @@ describe('updateFailedLogin', () => {
 
     expect(await updateFailedLogin(EMAIL)).toBeNull();
   });
+
+  test('skips an account that is already locked', async () => {
+    // The `where` matches no row while the lock is active
+    const { mockWhere } = mockUpdateReturningSuccess([]);
+
+    expect(await updateFailedLogin(EMAIL)).toBeNull();
+    // drizzle-orm is mocked: `and`/`or` return their arguments
+    expect(mockWhere).toHaveBeenCalledWith([
+      expect.objectContaining({ type: 'eq', value: EMAIL.toLowerCase() }),
+      [
+        expect.objectContaining({ type: 'isNull' }),
+        expect.objectContaining({ type: 'lte' }),
+      ],
+    ]);
+  });
 });
 
 describe('updateLoginSucceeded', () => {

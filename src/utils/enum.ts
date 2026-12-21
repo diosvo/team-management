@@ -290,6 +290,7 @@ export const AuditVerb = createEnum([
   'stats_save',
   'team_update',
   'toggle',
+  'unlock',
 ] as const);
 export type AuditVerb = enumUnion<typeof AuditVerb>;
 

@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, lte, or, sql } from 'drizzle-orm';
 
 import db from '@/drizzle';
 import { UserTable } from '@/drizzle/schema/user';
@@ -10,6 +10,12 @@ export const MAX_FAILED_LOGINS = 5;
 export const LOCK_MINUTES = 15;
 
 const byEmail = (email: string) => eq(UserTable.email, email.toLowerCase());
+
+/** No lock, or one that has run out. */
+const notLocked = or(
+  isNull(UserTable.locked_until),
+  lte(UserTable.locked_until, sql`now()`),
+);
 
 /**
  * @description
@@ -30,6 +36,7 @@ export async function selectLockedUntil(email: string) {
  * @description
  * - Records one failed sign-in atomically.
  * - Locks the account at the failure limit and resets the counter.
+ * - Skips an active lock: in-flight failures can't extend it or re-send the email.
  * @returns The user when newly locked; otherwise `null`.
  */
 export async function updateFailedLogin(email: string) {
@@ -42,7 +49,7 @@ export async function updateFailedLogin(email: string) {
       failed_login_attempts: sql`CASE WHEN ${reachesLimit} THEN 0 ELSE ${next} END`,
       locked_until: sql`CASE WHEN ${reachesLimit} THEN now() + make_interval(mins => ${LOCK_MINUTES}) ELSE ${UserTable.locked_until} END`,
     })
-    .where(byEmail(email))
+    .where(and(byEmail(email), notLocked))
     .returning({
       name: UserTable.name,
       email: UserTable.email,

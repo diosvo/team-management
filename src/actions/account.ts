@@ -58,7 +58,12 @@ export const getAccounts = accounts(['view'], async function list({ team_id }) {
   return await selectAccounts(team_id);
 });
 
-/** Creates one member without a password; returns their real email or `null`. */
+/**
+ * Creates one member without a password, all or nothing.
+ * - A failed step after the user exists deletes the user (cascades its rows).
+ * - Sends no email; the caller invites once the member is complete.
+ * @returns Their real email, or `null` for a "No email" member.
+ */
 async function addMember(user: User, values: AddUserValues) {
   const { team_id } = user;
   // `join_date` opens the membership stint rather than sitting on the user
@@ -79,35 +84,49 @@ async function addMember(user: User, values: AddUserValues) {
     { method: 'admin' },
   );
 
-  // The auth adapter drops fields it doesn't know, such as `dob`
-  if (dob) await updateUser(created.id, { dob });
+  try {
+    // The auth adapter drops fields it doesn't know, such as `dob`
+    if (dob) await updateUser(created.id, { dob });
 
-  await insertMembership(created.id, team_id, join_date ?? ESTABLISHED_DATE);
+    await insertMembership(created.id, team_id, join_date ?? ESTABLISHED_DATE);
 
-  if (isPlayer) {
-    await insertPlayer({
-      id: created.id,
-      position: position as PlayerPosition,
+    if (isPlayer) {
+      await insertPlayer({
+        id: created.id,
+        position: position as PlayerPosition,
+      });
+    }
+
+    if (isCoach) {
+      await insertCoach({
+        id: created.id,
+        position: position as CoachPosition,
+      });
+    }
+
+    await recordAudit(user, {
+      resource: Resource.ACCOUNTS,
+      action: Action.CREATE,
+      target_id: created.id,
+      changes: toChanges(null, { ...values, email: realEmail }),
     });
+  } catch (error) {
+    // A retry must not hit a half-made user
+    await deleteUser(created.id);
+    throw error;
   }
-
-  if (isCoach) {
-    await insertCoach({
-      id: created.id,
-      position: position as CoachPosition,
-    });
-  }
-
-  await recordAudit(user, {
-    resource: Resource.ACCOUNTS,
-    action: Action.CREATE,
-    target_id: created.id,
-    changes: toChanges(null, { ...values, email: realEmail }),
-  });
-
-  if (realEmail) await sendPasswordSetup(realEmail);
 
   return realEmail;
+}
+
+/** Sends the set-password link; `false` when the email couldn't go out. */
+async function sendInviteOf(email: string) {
+  try {
+    await sendPasswordSetup(email);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -121,11 +140,52 @@ export type FailedMember = {
   field: Nullable<'email'>;
 };
 
+type BatchResult = {
+  total: number;
+  failed: Array<FailedMember>;
+  /** Members added whose invite email failed. */
+  unsent: number;
+  /** The only row's outcome, for single-member wording. */
+  single: { name: string; invited: boolean };
+};
+
+/** The toast for a batch: failures first, then unsent invites, then success. */
+function summarize(
+  t: Awaited<ReturnType<typeof getTranslations<'actions.account'>>>,
+  { total, failed, unsent, single }: BatchResult,
+): Response<{ failed: Array<FailedMember> }> {
+  const added = total - failed.length;
+
+  if (failed.length > 0) {
+    const message =
+      total === 1 ? failed[0]!.message : t('addedSome', { added, total });
+    return { success: false, message, data: { failed } };
+  }
+
+  if (unsent > 0) {
+    return ResponseFactory.success(t('addedLinkFailed', { count: unsent }), {
+      failed,
+    });
+  }
+
+  if (total > 1) {
+    return ResponseFactory.success(t('addedMany', { count: added }), {
+      failed,
+    });
+  }
+
+  const message = single.invited
+    ? t('invited')
+    : t('addedNoEmail', { name: single.name });
+  return ResponseFactory.success(message, { failed });
+}
+
 /**
  * Creates up to `MAX_NEW_MEMBERS` members without a password.
- * - With an email: sends a set-password link.
- * - Without: kept as "No email" until an admin adds one.
  * - Adds rows one by one; a failed row doesn't stop the rest.
+ * - With an email: sends a set-password link once the member is complete.
+ * - Without: kept as "No email" until an admin adds one.
+ * - A failed invite keeps the member; the toast says to resend the link.
  * - `data.failed` lists the rows that weren't added.
  * - One submit spends one `ACTION_RATE_LIMIT.accountCreate` slot.
  */
@@ -142,45 +202,38 @@ export const createAccounts = accounts(
 
     const { users } = parsed.data;
     const failed: Array<FailedMember> = [];
-    let lastEmail: Nullable<string> = null;
+    let unsent = 0;
+    let invited = false;
 
     for (const [index, member] of users.entries()) {
+      let email: Nullable<string>;
       try {
-        lastEmail = await addMember(user, member);
+        email = await addMember(user, member);
       } catch (error) {
         failed.push(
           isUniqueViolation(error, 'user_email_unique')
             ? { index, message: t('emailTaken'), field: 'email' }
             : { index, message: getDbErrorMessage(error).message, field: null },
         );
+        continue;
       }
+
+      if (!email) continue;
+      invited = await sendInviteOf(email);
+      if (!invited) unsent += 1;
     }
 
-    const added = users.length - failed.length;
-
-    if (added > 0) {
+    if (failed.length < users.length) {
       revalidate.roster();
       revalidate.accounts();
     }
 
-    if (failed.length > 0) {
-      const message =
-        users.length === 1
-          ? failed[0]!.message
-          : t('addedSome', { added, total: users.length });
-      return { success: false, message, data: { failed } };
-    }
-
-    if (users.length > 1) {
-      return ResponseFactory.success(t('addedMany', { count: added }), {
-        failed,
-      });
-    }
-
-    const message = lastEmail
-      ? t('invited')
-      : t('addedNoEmail', { name: users[0]!.name });
-    return ResponseFactory.success(message, { failed });
+    return summarize(t, {
+      total: users.length,
+      failed,
+      unsent,
+      single: { name: users[0]!.name, invited },
+    });
   },
   ACTION_RATE_LIMIT.accountCreate,
 );
@@ -316,6 +369,11 @@ export const removeLock = accounts(
 
     try {
       await updateAccountUnlocked(user_id);
+      await recordAudit(user, {
+        resource: Resource.ACCOUNTS,
+        action: AuditVerb.UNLOCK,
+        target_id: user_id,
+      });
 
       revalidate.accounts();
 

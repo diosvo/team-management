@@ -1,5 +1,6 @@
 {
   "account": {
+    "addedLinkFailed": "{count, plural, one {Added, but # invite email couldn't be sent} other {Added, but # invite emails couldn't be sent}}. Use Send password link on their row.",
     "addedMany": "Added {count} members. Those with an email got a link to set a password.",
     "addedNoEmail": "Added {name}. Add their email later to invite them.",
     "addedSome": "Added {added} of {total} members. Fix the rows left and add them again.",
