@@ -24,6 +24,7 @@ export const RemoveAccounts = createOverlay<RemoveAccountsProps>(
   ({ count, onConfirm, ...rest }) => {
     const t = useTranslations('accounts.remove');
     const [reason, setReason] = useState('');
+
     const why = reason.trim();
 
     return (

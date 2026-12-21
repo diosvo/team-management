@@ -63,6 +63,12 @@ description: The three public pages for signing in, requesting a reset link and 
   password, not the character rules.
 - **Rate limit.** Per IP: 5 sign-ins/min, 3 reset-link requests per 10 min,
   and 5 password resets/min (`AUTH_RATE_LIMIT` in `src/lib/rate-limit.ts`).
+- **Account lockout.** 5 wrong passwords in a row lock the account for 15
+  minutes, from any IP, even with the right password; the owner gets an
+  email (`src/lib/login-lockout.ts`). The answer is a `429` with a retry
+  time, like the rate limit. An admin can lift it early with **Unlock
+  account** on Accounts. Flow and details:
+  [Authentication](/docs/user-flows/authentication#account-lockout).
 - **Error messages** come from `authErrorMessage` (`src/utils/rate-limit.ts`):
   - `429` → `Rate limit exceeded. Retry at <time>`, from `Retry-After`.
   - Anything else → Better Auth's message, or "Something went wrong."

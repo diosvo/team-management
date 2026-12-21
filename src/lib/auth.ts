@@ -25,6 +25,8 @@ import {
   VerificationTable,
 } from '@/drizzle/schema/user';
 
+import { lockoutAfterHook, lockoutBeforeHook } from './login-lockout';
+
 const options = {
   appName: 'Saigon Rovers Basketball Club Portal',
   database: drizzleAdapter(db, {
@@ -103,6 +105,11 @@ const options = {
     database: {
       joins: true,
     },
+  },
+  // Lock an account after repeated wrong passwords.
+  hooks: {
+    before: lockoutBeforeHook,
+    after: lockoutAfterHook,
   },
   // A new session means a sign-in: keep when and from which IP for /accounts
   databaseHooks: {

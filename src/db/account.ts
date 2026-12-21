@@ -1,9 +1,7 @@
 import {
   and,
   asc,
-  count,
   eq,
-  gte,
   isNotNull,
   like,
   max,
@@ -50,7 +48,9 @@ export type Account = Pick<
   /** Signed-in sessions that haven't expired. */
   active_sessions: number;
   /** When the newest emailed password link expires. */
-  link_expires_at: Date | null;
+  link_expires_at: Nullable<Date>;
+  /** Until when sign-in is refused after repeated wrong passwords. */
+  locked_until: Nullable<Date>;
 };
 
 type AccountRow = Omit<Account, 'status'> & { has_password: boolean };
@@ -132,6 +132,11 @@ export async function selectAccounts(team_id: string): Promise<Array<Account>> {
           Number,
         ),
         link_expires_at: links.expires_at,
+        // Only a lock still in force; an expired one reads as unlocked
+        locked_until:
+          sql<Date | null>`case when ${UserTable.locked_until} > now() then ${UserTable.locked_until} end`.mapWith(
+            UserTable.locked_until,
+          ),
       })
       .from(UserTable)
       .leftJoin(passwords, eq(passwords.user_id, UserTable.id))
@@ -213,19 +218,4 @@ export async function isHistoryRecorded(user_id: string): Promise<boolean> {
     .then(({ rows }) => rows);
 
   return row?.has_history === true;
-}
-
-/** How many team members were added since `since`. */
-export async function countRecentAccounts(
-  team_id: string,
-  since: Date,
-): Promise<number> {
-  const [row] = await db
-    .select({ total: count() })
-    .from(UserTable)
-    .where(
-      and(eq(UserTable.team_id, team_id), gte(UserTable.createdAt, since)),
-    );
-
-  return row?.total ?? 0;
 }

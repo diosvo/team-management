@@ -19,8 +19,7 @@ export type RateLimitRule = {
 export type ActionRateLimit = RateLimitRule & { scope?: string };
 
 export type RateLimitResult =
-  | { allowed: true; retryAfter: null }
-  | { allowed: false; retryAfter: number };
+  { allowed: true; retryAfter: null } | { allowed: false; retryAfter: number };
 
 type Bucket = { count: number; resetAt: number };
 
@@ -101,5 +100,6 @@ export const ACTION_RATE_LIMIT = {
   mutation: { window: 60, max: 30 }, // Create/edit/delete per resource
   upload: { scope: 'upload', window: 60 * 10, max: 10 }, // Image uploads
   email: { scope: 'email', window: 60 * 10, max: 5 }, // Password links and reports
+  accountCreate: { scope: 'account-create', window: 60 * 10, max: 5 }, // Add-member submits (a batch counts once)
   feedback: { scope: 'feedback', window: 60 * 10, max: 5 }, // GitHub issues
 } satisfies Record<string, ActionRateLimit>;

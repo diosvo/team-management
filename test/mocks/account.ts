@@ -16,6 +16,7 @@ export const MOCK_ACCOUNT: Account = {
   last_sign_in_at: new Date('2026-11-19T08:30:00Z'),
   last_sign_in_ip: '203.0.113.7',
   link_expires_at: null,
+  locked_until: null,
 };
 
 export const MOCK_INVITED_ACCOUNT: Account = {
@@ -48,4 +49,13 @@ export const MOCK_OWN_ACCOUNT: Account = {
   name: MOCK_USER.name,
   email: MOCK_USER.email,
   role: UserRole.SUPER_ADMIN,
+};
+
+/** Locked after repeated wrong passwords. */
+export const MOCK_LOCKED_ACCOUNT: Account = {
+  ...MOCK_ACCOUNT,
+  id: 'user-321',
+  name: 'Hieu Nguyen',
+  email: 'hieu@example.com',
+  locked_until: new Date('2026-11-20T09:15:00Z'),
 };

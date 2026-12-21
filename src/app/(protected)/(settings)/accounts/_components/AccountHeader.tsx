@@ -1,25 +1,22 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { HStack } from '@chakra-ui/react';
 
-import PageHeader from '@/components/PageHeader';
 import type { Account } from '@/db/account';
 
 import AccountGuide from './AccountGuide';
-import AddUser from './AddUser';
+import AddMembers from './AddMembers';
 
-/** The one place to invite members; Roster is read-only. */
+/** The one place to invite members (Roster is read-only); actions only, no title. */
 export default function AccountHeader({
   accounts,
 }: {
   accounts: Array<Account>;
 }) {
-  const t = useTranslations('accounts');
-
   return (
-    <PageHeader title={t('title')}>
+    <HStack justifyContent="flex-end">
       <AccountGuide />
-      <AddUser members={accounts} />
-    </PageHeader>
+      <AddMembers members={accounts} />
+    </HStack>
   );
 }

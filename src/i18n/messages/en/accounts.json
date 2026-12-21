@@ -1,20 +1,23 @@
 {
-  "addUser": {
-    "adding": "Adding user to database...",
-    "dob": "DOB",
+  "addMembers": {
+    "actions": "Actions",
+    "addRow": "Add another",
+    "adding": "{count, plural, one {Adding a member...} other {Adding # members...}}",
+    "count": "{count, plural, one {# member} other {# members}} · up to {max}",
     "duplicateHint": "If it's the same person, add their email to their existing account instead, so their history stays with them.",
     "duplicateTitle": "{count, plural, one {Someone with this name is already listed} other {# people with this name are already listed}}",
     "email": "Email",
-    "emailHelper": "Leave blank to add them now and invite them later.",
+    "emailHelper": "Leave an email blank to add them now and invite them later.",
     "fullname": "Fullname",
     "openExisting": "Open",
-    "submit": "Add",
+    "removeRow": "Remove member {number}",
+    "submit": "{count, plural, one {Add member} other {Add # members}}",
     "submitting": "Adding...",
-    "title": "Add Member",
+    "title": "Add Members",
     "trigger": "Add"
   },
   "guide": {
-    "invite": "<b>{add}</b> emails a link to set a password. There's no sign-up page.",
+    "invite": "<b>{add}</b> one or several members at once; each one with an email gets a link to set a password. There's no sign-up page.",
     "links": "Links expire after {hours, plural, one {# hour} other {# hours}}. Resend with <b>{sendLink}</b>, or members reset from the sign-in page.",
     "noEmail": "No email yet? Leave it blank and add it later; their data stays on the account.",
     "profile": "Change role or state on the profile. Members with history can't be deleted; set them Inactive instead.",
@@ -57,6 +60,8 @@
     "linkExpired": "Link expired {datetime}",
     "linkExpires": "Link expires {datetime}",
     "linksSent": "Sent password links to {count} members",
+    "locked": "Locked",
+    "lockedUntil": "Locked after repeated wrong passwords, until {datetime}",
     "name": "Name",
     "noLink": "No link sent yet",
     "role": "Role",
@@ -67,6 +72,8 @@
     "signingOut": "Signing out...",
     "signOut": "Sign out everywhere",
     "status": "Status",
+    "unlock": "Unlock account",
+    "unlocking": "Unlocking...",
     "viewProfile": "View profile",
     "you": "You"
   },

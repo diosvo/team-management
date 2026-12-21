@@ -32,7 +32,9 @@ export class ResponseFactory {
     };
   }
 
-  static error(message: string = 'Something went wrong.'): Response {
+  static error<T = undefined>(
+    message: string = 'Something went wrong.',
+  ): Response<T> {
     return {
       success: false,
       message,

@@ -47,7 +47,9 @@ sequenceDiagram
     participant Auth as Better Auth
     User->>Login: email + password
     Login->>Auth: authClient.signIn.email
-    alt invalid or rate-limited (5/min per IP)
+    alt account locked (5 failures in a row)
+        Auth-->>Login: 429 + retry time, even with the right password
+    else invalid or rate-limited (5/min per IP)
         Auth-->>Login: error shown inline
     else valid
         Auth-->>User: session cookie (prefix sgr) + encrypted cookie cache
@@ -65,7 +67,8 @@ sequenceDiagram
     },
     'session.cookieCache.maxAge': {
       type: '3600 s',
-      description: 'Encrypted (JWE) cache read by the proxy without a DB round-trip.',
+      description:
+        'Encrypted (JWE) cache read by the proxy without a DB round-trip.',
       required: true,
     },
     'rateLimit (global)': {
@@ -73,13 +76,104 @@ sequenceDiagram
       description: 'Loose, to survive frequent /get-session calls.',
       required: true,
     },
-    'rateLimit (credential routes)': {
-      type: '3 / 60 s per IP',
-      description: '/sign-in/*, /request-password-reset, /reset-password.',
+    'rateLimit (sign-in)': {
+      type: '5 / 60 s per IP',
+      description: '/sign-in/*: password guesses.',
+      required: true,
+    },
+    'rateLimit (email links)': {
+      type: '3 / 10 min per IP',
+      description: '/request-password-reset: each request sends an email.',
+      required: true,
+    },
+    'rateLimit (reset password)': {
+      type: '5 / 60 s per IP',
+      description: '/reset-password: token guesses.',
+      required: true,
+    },
+    'Account lockout': {
+      type: '5 failures → 15 min',
+      description:
+        'Per account, from any IP. Counted in user.failed_login_attempts, locked via user.locked_until; the owner gets an email.',
       required: true,
     },
   }}
 />
+
+## Account lockout
+
+- **5 wrong passwords in a row** lock the account for **15 minutes**, from any
+  IP, even if the right password comes next.
+- Code: `src/lib/login-lockout.ts` (Better Auth `hooks`) and
+  `src/db/login-attempt.ts` (`MAX_FAILED_LOGINS`, `LOCK_MINUTES`).
+
+<Mermaid
+  chart={`
+flowchart TD
+    A["POST /sign-in/email"] --> R{"IP rate limit: 5 / min?"}
+    R -- over --> R429["429 + retry time"]
+    R -- ok --> B{"before hook: locked_until in the future?"}
+    B -- yes --> L429["429 ACCOUNT_LOCKED + X-Retry-After, password not checked"]
+    B -- no --> C{"Better Auth checks the password"}
+    C -- right --> OK["Session created; counter and lock cleared"]
+    C -- wrong --> D["after hook: failed_login_attempts + 1"]
+    D --> E{"Reached 5?"}
+    E -- no --> ERR["Invalid email or password"]
+    E -- yes --> LOCK["locked_until = now + 15 min, counter back to 0"]
+    LOCK --> MAIL["Email the owner: 'Your account is locked'"]
+`}
+/>
+
+- **One atomic `UPDATE`** counts the failure and sets the lock, so parallel
+  attempts can't slip past the limit.
+- **Only wrong passwords count.** Other errors (unknown route, unverified
+  email) don't.
+- **No time window.** Failures count in a row until a successful sign-in
+  clears them.
+- **An unknown email** behaves like an unlocked one: the check never reveals
+  who has an account.
+- **The email** links to `/forgot-password`. If sending fails, the lock still
+  holds.
+
+### Rate limit vs. lockout
+
+|                         | Rate limit                   | Lockout                                           |
+| ----------------------- | ---------------------------- | ------------------------------------------------- |
+| Counts per              | IP + path                    | Account, whatever the IP                          |
+| Stops                   | One IP guessing fast         | Many IPs guessing one account                     |
+| Lasts                   | Until the 60 s window ends   | 15 minutes                                        |
+| Right password, blocked | Refused, `429` + retry time  | Refused, `429` + retry time                       |
+| Owner told              | No                           | Yes, by email                                     |
+| Lifted by               | Waiting                      | Waiting, or an admin                              |
+| Stored in               | App memory (`rate-limit.ts`) | `user.failed_login_attempts`, `user.locked_until` |
+
+- **Downside of the lockout:** anyone who knows a member's email can keep
+  that account locked.
+- **Neither stops password spraying** (one common password tried once on each
+  account). Strong, unique passwords do.
+
+### When an account is locked
+
+<Mermaid
+  chart={`
+flowchart LR
+    L[Account locked] --> W["Wait 15 min, sign in again"]
+    L --> A["Ask an admin: Accounts → Unlock account"]
+    L --> R["Not you? Change the password via the email"]
+    R --> W
+    A --> S[Sign in right away]
+    W --> S
+`}
+/>
+
+- **Member:** wait for the time the login form shows, or ask an admin.
+- **Someone else's guesses:** change the password from the email
+  (`/forgot-password`). The reset alone doesn't unlock: the new password works
+  once the lock ends or an admin lifts it.
+- **Admin:** on **Accounts**, a locked member shows a red **Locked** badge
+  (hover for the unlock time). **Unlock account** in the row clears
+  `locked_until` and the counter (`removeLock`, needs `accounts:edit`). It
+  doesn't work on your own row.
 
 ## Request gating
 

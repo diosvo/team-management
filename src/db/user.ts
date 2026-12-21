@@ -16,6 +16,12 @@ import {
 import { type InsertUser, type User, UserTable } from '@/drizzle/schema/user';
 import { type UserTeam, UserTeamTable } from '@/drizzle/schema/user-team';
 
+/** Full user reads leave out the account-lockout state (auth-internal). */
+const WITHOUT_LOCKOUT = {
+  failed_login_attempts: false,
+  locked_until: false,
+} as const;
+
 /** The roster table's subset of the user row, without PII. */
 export type RosterUser = Pick<
   User,
@@ -79,6 +85,7 @@ export async function selectRosterUsers(
 export async function selectUsers(team_id: string): Promise<Array<User>> {
   try {
     return await db.query.UserTable.findMany({
+      columns: WITHOUT_LOCKOUT,
       where: and(
         eq(UserTable.team_id, team_id),
         ne(UserTable.role, UserRole.SUPER_ADMIN),
@@ -129,6 +136,7 @@ export async function selectRegistrationPlayers(
   if (ids.length === 0) return [];
   try {
     return await db.query.UserTable.findMany({
+      columns: WITHOUT_LOCKOUT,
       where: and(activePlayersOf(team_id), inArray(UserTable.id, ids)),
       with: {
         player: true,
@@ -161,6 +169,7 @@ export async function selectTeamHeadCoach(team_id: string) {
 export async function selectUserById(id: string): Promise<Nullish<User>> {
   try {
     const user = await db.query.UserTable.findFirst({
+      columns: WITHOUT_LOCKOUT,
       where: eq(UserTable.id, id),
       with: {
         coach: true,

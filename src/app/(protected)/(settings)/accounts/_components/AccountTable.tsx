@@ -3,7 +3,14 @@
 import { useMemo, useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import { Badge, Button, HStack, Text } from '@chakra-ui/react';
-import { KeyRound, LogOut, UserRound, UsersRound } from 'lucide-react';
+import {
+  KeyRound,
+  Lock,
+  LockOpen,
+  LogOut,
+  UserRound,
+  UsersRound,
+} from 'lucide-react';
 
 import { formatDate, formatDatetime } from '@/utils/datetime';
 import { visibleEmail } from '@/utils/email';
@@ -16,6 +23,7 @@ import { useAccountFilters } from '@/lib/nuqs';
 
 import {
   removeAccount,
+  removeLock,
   removeSessions,
   sendPasswordLink,
 } from '@/actions/account';
@@ -36,6 +44,12 @@ import { useSessionContext } from '@/providers/session';
 import { RemoveAccounts } from './RemoveAccounts';
 import { UpdateAccount } from './UpdateAccount';
 
+/** A per-row action that shows its own spinner. */
+type RowActionKind = 'signOut' | 'unlock';
+
+/** The row whose action is running. */
+type RowBusy = { id: string; action: RowActionKind };
+
 export default function AccountTable({
   accounts,
 }: {
@@ -47,7 +61,7 @@ export default function AccountTable({
   const { can } = usePermissions();
   const { user } = useSessionContext();
   const [isSending, startTransition] = useTransition();
-  const [revokingId, setRevokingId] = useState<Nullable<string>>(null);
+  const [rowBusy, setRowBusy] = useState<Nullable<RowBusy>>(null);
   const [{ q, page, status }, setSearchParams] = useAccountFilters();
 
   const predicate = useMemo(
@@ -96,20 +110,25 @@ export default function AccountTable({
     });
   };
 
-  /** Ends one member's sessions right away, from their row. */
-  const revokeSessions = (account: Account) => {
-    setRevokingId(account.id);
-    const id = toaster.create({
-      type: 'loading',
-      title: t('table.signingOut'),
-    });
+  /** Runs one row's action under its own toast. */
+  const runForRow = (
+    account: Account,
+    action: RowActionKind,
+    run: (user_id: string) => Promise<Response>,
+    loading: string,
+  ) => {
+    setRowBusy({ id: account.id, action });
+    const id = toaster.create({ type: 'loading', title: loading });
 
     startTransition(async () => {
-      const { success, message: title } = await removeSessions(account.id);
+      const { success, message: title } = await run(account.id);
       toaster.update(id, { type: success ? 'success' : 'error', title });
-      setRevokingId(null);
+      setRowBusy(null);
     });
   };
+
+  const isRowBusy = (account: Account, action: RowActionKind) =>
+    rowBusy?.id === account.id && rowBusy.action === action;
 
   const statusHint = (account: Account) => {
     const datetime = formatDatetime(account.link_expires_at);
@@ -174,7 +193,25 @@ export default function AccountTable({
           </Badge>
         );
 
-        return hint ? <Tooltip content={hint}>{badge}</Tooltip> : badge;
+        const status = hint ? <Tooltip content={hint}>{badge}</Tooltip> : badge;
+
+        if (!account.locked_until) return status;
+
+        return (
+          <HStack gap={1}>
+            {status}
+            <Tooltip
+              content={t('table.lockedUntil', {
+                datetime: formatDatetime(account.locked_until),
+              })}
+            >
+              <Badge colorPalette="red">
+                <Lock />
+                {t('table.locked')}
+              </Badge>
+            </Tooltip>
+          </HStack>
+        );
       },
     },
     {
@@ -213,13 +250,33 @@ export default function AccountTable({
           />
           {can('accounts', 'edit') &&
             account.id !== user?.id &&
+            account.locked_until && (
+              <RowActionButton
+                label={t('table.unlock')}
+                icon={LockOpen}
+                colorPalette="red"
+                loading={isRowBusy(account, 'unlock')}
+                onClick={() =>
+                  runForRow(account, 'unlock', removeLock, t('table.unlocking'))
+                }
+              />
+            )}
+          {can('accounts', 'edit') &&
+            account.id !== user?.id &&
             account.active_sessions > 0 && (
               <RowActionButton
                 label={t('table.signOut')}
                 icon={LogOut}
                 colorPalette="orange"
-                loading={revokingId === account.id}
-                onClick={() => revokeSessions(account)}
+                loading={isRowBusy(account, 'signOut')}
+                onClick={() =>
+                  runForRow(
+                    account,
+                    'signOut',
+                    removeSessions,
+                    t('table.signingOut'),
+                  )
+                }
               />
             )}
         </HStack>

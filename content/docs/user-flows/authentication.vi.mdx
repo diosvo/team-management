@@ -48,7 +48,9 @@ sequenceDiagram
     participant Auth as Better Auth
     User->>Login: email + mật khẩu
     Login->>Auth: authClient.signIn.email
-    alt sai thông tin hoặc thử quá nhiều lần (3/phút mỗi IP)
+    alt tài khoản bị khóa (sai 5 lần liên tiếp)
+        Auth-->>Login: 429 kèm giờ thử lại, kể cả khi đúng mật khẩu
+    else sai thông tin hoặc thử quá nhiều lần (5/phút mỗi IP)
         Auth-->>Login: báo lỗi ngay dưới form
     else đúng
         Auth-->>User: cookie phiên (tiền tố sgr) + cookie cache được mã hoá
@@ -74,13 +76,104 @@ sequenceDiagram
       description: 'Để rộng tay, vì /get-session được gọi rất thường xuyên.',
       required: true,
     },
-    'rateLimit (route đăng nhập)': {
-      type: '3 / 60 s per IP',
-      description: '/sign-in/*, /request-password-reset, /reset-password.',
+    'rateLimit (đăng nhập)': {
+      type: '5 / 60 s mỗi IP',
+      description: '/sign-in/*: đoán mật khẩu.',
+      required: true,
+    },
+    'rateLimit (gửi link qua email)': {
+      type: '3 / 10 phút mỗi IP',
+      description: '/request-password-reset: mỗi lần gọi là một email.',
+      required: true,
+    },
+    'rateLimit (đặt lại mật khẩu)': {
+      type: '5 / 60 s mỗi IP',
+      description: '/reset-password: đoán token.',
+      required: true,
+    },
+    'Khóa tài khoản': {
+      type: '5 lần sai → 15 phút',
+      description:
+        'Tính theo tài khoản, từ IP nào cũng vậy. Đếm ở user.failed_login_attempts, khóa bằng user.locked_until; chủ tài khoản nhận email báo.',
       required: true,
     },
   }}
 />
+
+## Khóa tài khoản
+
+- **Sai mật khẩu 5 lần liên tiếp** thì tài khoản bị khóa **15 phút**, từ IP nào
+  cũng vậy, kể cả khi lần sau nhập đúng.
+- Code: `src/lib/login-lockout.ts` (`hooks` của Better Auth) và
+  `src/db/login-attempt.ts` (`MAX_FAILED_LOGINS`, `LOCK_MINUTES`).
+
+<Mermaid
+  chart={`
+flowchart TD
+    A["POST /sign-in/email"] --> R{"Giới hạn theo IP: 5 / phút?"}
+    R -- vượt --> R429["429 + giờ thử lại"]
+    R -- ok --> B{"before hook: locked_until còn hiệu lực?"}
+    B -- có --> L429["429 ACCOUNT_LOCKED + X-Retry-After, không kiểm tra mật khẩu"]
+    B -- không --> C{"Better Auth kiểm tra mật khẩu"}
+    C -- đúng --> OK["Tạo phiên; xóa bộ đếm và khóa"]
+    C -- sai --> D["after hook: failed_login_attempts + 1"]
+    D --> E{"Đủ 5 lần?"}
+    E -- chưa --> ERR["Sai email hoặc mật khẩu"]
+    E -- đủ --> LOCK["locked_until = bây giờ + 15 phút, bộ đếm về 0"]
+    LOCK --> MAIL["Email cho chủ tài khoản: 'Your account is locked'"]
+`}
+/>
+
+- **Một câu `UPDATE` duy nhất** vừa đếm vừa khóa, nên gửi nhiều request cùng lúc
+  cũng không lách được giới hạn.
+- **Chỉ tính lần sai mật khẩu.** Các lỗi khác (sai route, email chưa xác minh)
+  không bị đếm.
+- **Không có cửa sổ thời gian.** Các lần sai cộng dồn liên tiếp cho tới khi bạn
+  đăng nhập thành công.
+- **Email không tồn tại** được xử lý như tài khoản không bị khóa, nên không lộ
+  ai có tài khoản.
+- **Email báo khóa** có link tới `/forgot-password`. Gửi email lỗi thì tài khoản
+  vẫn bị khóa.
+
+### Giới hạn số lần gửi và khóa tài khoản khác nhau thế nào
+
+|                                | Giới hạn số lần gửi             | Khóa tài khoản                                    |
+| ------------------------------ | ------------------------------- | ------------------------------------------------- |
+| Tính theo                      | IP + route                      | Tài khoản, IP nào cũng vậy                        |
+| Chặn được                      | Một IP đoán liên tục            | Nhiều IP cùng đoán một tài khoản                  |
+| Kéo dài                        | Tới hết cửa sổ 60 s             | 15 phút                                           |
+| Nhập đúng mật khẩu khi bị chặn | Bị từ chối, `429` + giờ thử lại | Bị từ chối, `429` + giờ thử lại                   |
+| Báo cho chủ tài khoản          | Không                           | Có, qua email                                     |
+| Gỡ bằng cách                   | Chờ                             | Chờ, hoặc nhờ admin                               |
+| Lưu ở                          | Bộ nhớ app (`rate-limit.ts`)    | `user.failed_login_attempts`, `user.locked_until` |
+
+- **Mặt trái của khóa tài khoản:** ai biết email của một thành viên cũng có thể
+  khiến tài khoản đó bị khóa liên tục.
+- **Cả hai đều không chặn được password spraying** (thử một mật khẩu phổ biến,
+  mỗi tài khoản một lần). Chỉ mật khẩu mạnh và riêng mới chặn được.
+
+### Khi tài khoản bị khóa
+
+<Mermaid
+  chart={`
+flowchart LR
+    L[Tài khoản bị khóa] --> W["Chờ 15 phút rồi đăng nhập lại"]
+    L --> A["Nhờ admin: Tài khoản → Unlock account"]
+    L --> R["Không phải bạn? Đổi mật khẩu qua email"]
+    R --> W
+    A --> S[Đăng nhập được ngay]
+    W --> S
+`}
+/>
+
+- **Thành viên:** chờ tới giờ form đăng nhập hiển thị, hoặc nhờ admin.
+- **Có người khác đoán mật khẩu của bạn:** đổi mật khẩu qua email
+  (`/forgot-password`). Đổi mật khẩu không tự mở khóa: mật khẩu mới dùng được
+  khi hết thời gian khóa hoặc khi admin mở khóa.
+- **Admin:** trong trang Tài khoản (**Accounts**), thành viên bị khóa có badge
+  đỏ Đã khóa (**Locked**), rê chuột để xem giờ mở khóa. Nút Mở khóa tài khoản
+  (**Unlock account**) trên dòng đó xóa `locked_until` và bộ đếm (`removeLock`,
+  cần quyền `accounts:edit`). Bạn không tự mở khóa cho chính mình ở đây được.
 
 ## Kiểm tra từng request
 

@@ -4,6 +4,7 @@ import { AccountStatus } from '@/utils/enum';
 
 import {
   removeAccount,
+  removeLock,
   removeSessions,
   sendPasswordLink,
 } from '@/actions/account';
@@ -16,6 +17,7 @@ import {
   MOCK_ACCOUNT,
   MOCK_EXPIRED_ACCOUNT,
   MOCK_INVITED_ACCOUNT,
+  MOCK_LOCKED_ACCOUNT,
   MOCK_OWN_ACCOUNT,
 } from '@/test/mocks/account';
 import { MOCK_SESSION_USER } from '@/test/mocks/user';
@@ -48,6 +50,7 @@ vi.mock('@/actions/account', () => ({
   removeAccount: vi.fn(),
   removeSessions: vi.fn(),
   sendPasswordLink: vi.fn(),
+  removeLock: vi.fn(),
 }));
 
 vi.mock('@/components/ui/toaster', () => createToasterMock());
@@ -306,6 +309,74 @@ describe('AccountTable', () => {
       expect(mockToaster.create).toHaveBeenCalledWith({
         type: 'loading',
         title: 'Signing out...',
+      });
+    });
+  });
+
+  describe('locked accounts', () => {
+    const rowUnlock = (name: string) =>
+      within(rowOf(name)).queryByRole('button', { name: 'Unlock account' });
+
+    test('marks a locked account and explains until when', async () => {
+      const { user } = setup({ accounts: [MOCK_ACCOUNT, MOCK_LOCKED_ACCOUNT] });
+
+      const badge = within(rowOf(MOCK_LOCKED_ACCOUNT.name)).getByText('Locked');
+      expect(
+        within(rowOf(MOCK_ACCOUNT.name)).queryByText('Locked'),
+      ).not.toBeInTheDocument();
+
+      await user.hover(badge);
+
+      expect(
+        await screen.findByText(
+          `Locked after repeated wrong passwords, until ${formatDatetime(MOCK_LOCKED_ACCOUNT.locked_until)}`,
+        ),
+      ).toBeInTheDocument();
+    });
+
+    test('offers Unlock only on locked rows of other members', () => {
+      setup({
+        accounts: [
+          {
+            ...MOCK_OWN_ACCOUNT,
+            locked_until: MOCK_LOCKED_ACCOUNT.locked_until,
+          },
+          MOCK_ACCOUNT,
+          MOCK_LOCKED_ACCOUNT,
+        ],
+      });
+
+      expect(rowUnlock(MOCK_LOCKED_ACCOUNT.name)).toBeInTheDocument();
+      expect(rowUnlock(MOCK_ACCOUNT.name)).not.toBeInTheDocument();
+      expect(rowUnlock(MOCK_OWN_ACCOUNT.name)).not.toBeInTheDocument();
+    });
+
+    test('hides Unlock without edit access', () => {
+      setup({ accounts: [MOCK_LOCKED_ACCOUNT], can: () => false });
+
+      expect(rowUnlock(MOCK_LOCKED_ACCOUNT.name)).not.toBeInTheDocument();
+    });
+
+    test.each([
+      [true, 'success', `Unlocked ${MOCK_LOCKED_ACCOUNT.name}'s account`],
+      [false, 'error', 'Failed to unlock the account'],
+    ])('unlocks one member (success: %s)', async (success, type, message) => {
+      vi.mocked(removeLock).mockResolvedValue({ success, message });
+      const { user } = setup({ accounts: [MOCK_LOCKED_ACCOUNT] });
+
+      await user.click(rowUnlock(MOCK_LOCKED_ACCOUNT.name)!);
+
+      await waitFor(() => {
+        expect(mockToaster.update).toHaveBeenCalledWith('toast-id', {
+          type,
+          title: message,
+        });
+      });
+      expect(removeLock).toHaveBeenCalledWith(MOCK_LOCKED_ACCOUNT.id);
+      expect(removeSessions).not.toHaveBeenCalled();
+      expect(mockToaster.create).toHaveBeenCalledWith({
+        type: 'loading',
+        title: 'Unlocking...',
       });
     });
   });

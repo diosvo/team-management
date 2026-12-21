@@ -15,6 +15,13 @@
       "when": 1797330458870,
       "tag": "0001_audit_log",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797751975063,
+      "tag": "0002_account_lockout",
+      "breakpoints": true
     }
   ]
 }

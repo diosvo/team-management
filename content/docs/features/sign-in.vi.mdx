@@ -66,6 +66,12 @@ description: Ba trang ai cũng mở được, để đăng nhập, xin link đ�
 - **Giới hạn số lần gửi.** Mỗi IP được đăng nhập tối đa 5 lần/phút, xin link
   đặt lại 3 lần mỗi 10 phút và đặt lại mật khẩu 5 lần/phút (`AUTH_RATE_LIMIT`
   trong `src/lib/rate-limit.ts`).
+- **Khóa tài khoản.** Sai mật khẩu 5 lần liên tiếp thì tài khoản bị khóa 15
+  phút, từ IP nào cũng vậy, kể cả khi sau đó nhập đúng; chủ tài khoản nhận
+  email báo (`src/lib/login-lockout.ts`). Lỗi trả về là `429` kèm giờ thử
+  lại, giống giới hạn số lần gửi. Admin có thể mở khóa sớm bằng nút Mở khóa
+  tài khoản (**Unlock account**) trong trang Tài khoản (**Accounts**). Luồng
+  chi tiết: [Đăng nhập & tài khoản](/docs/vi/user-flows/authentication#khóa-tài-khoản).
 - **Thông báo lỗi** lấy từ `authErrorMessage` (`src/utils/rate-limit.ts`):
   - `429` → `Rate limit exceeded. Retry at <time>`, dựa vào `Retry-After`.
   - Lỗi khác → thông báo của Better Auth, hoặc "Something went wrong."
