@@ -22,13 +22,16 @@ import {
 } from '@/utils/constants';
 import { formatDatetime, formatDay } from '@/utils/datetime';
 
+import { fromSession } from '@/lib/schedule-notice';
 import { getDefaults } from '@/lib/zod';
 
+import { getLocations } from '@/actions/location';
 import { upsertSession } from '@/actions/training-session';
 import LocationSelection from '@/components/common/LocationSelection';
 import { DatePickerField } from '@/components/date-picker/DatePicker';
 import { Dialog } from '@/components/Dialog';
 import RadioGroupField from '@/components/RadioGroupField';
+import { offerShare } from '@/components/schedule/ShareSchedule';
 import { Field } from '@/components/ui/field';
 import { toaster } from '@/components/ui/toaster';
 import { useSelection } from '@/i18n/enums';
@@ -76,6 +79,20 @@ export const UpsertSession = createOverlay(({ action, item, ...rest }) => {
       if (!success) return;
       reset();
       if (action === 'Update') UpsertSession.close('update-session');
+
+      let location = item.location;
+      if (data.location_id !== item.location_id) {
+        const locations = await getLocations().catch(() => null);
+        // Already saved: without the name there is just no message to offer
+        if (!locations) return;
+        location = locations.find(
+          ({ location_id }) => location_id === data.location_id,
+        );
+      }
+      offerShare(
+        item.session_id ? { ...fromSession(item), status: item.status } : null,
+        { ...fromSession({ ...data, location }), status: data.status },
+      );
     });
   };
 

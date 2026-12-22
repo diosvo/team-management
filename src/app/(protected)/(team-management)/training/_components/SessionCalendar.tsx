@@ -23,9 +23,11 @@ import { getColor } from '@/utils/helper';
 
 import { useTrainingFilters } from '@/lib/nuqs';
 import { shortTime, worstSeverity } from '@/lib/schedule';
+import { fromSession } from '@/lib/schedule-notice';
 
 import { updateSessionDetails } from '@/actions/training-session';
 import { LocationLink } from '@/components/common/LocationSelection';
+import { offerShare } from '@/components/schedule/ShareSchedule';
 import { Status } from '@/components/ui/status';
 import { toaster } from '@/components/ui/toaster';
 import usePermissions from '@/hooks/use-permissions';
@@ -218,6 +220,10 @@ export default function SessionCalendar({
         type: success ? 'success' : 'error',
         title: message,
       });
+
+      if (!success) return;
+      const before = { ...fromSession(session), status: session.status };
+      offerShare(before, { ...before, date });
     });
   };
 

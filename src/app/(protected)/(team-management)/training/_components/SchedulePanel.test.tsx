@@ -1,6 +1,7 @@
 import { SessionStatus } from '@/utils/enum';
 
 import { updateSessionDetails } from '@/actions/training-session';
+import { offerShare, openShare } from '@/components/schedule/ShareSchedule';
 import usePermissions from '@/hooks/use-permissions';
 import {
   MOCK_BLOCKED_SESSION,
@@ -21,6 +22,11 @@ import type { TrainingSessionWithDetails } from '@/types/training-session';
 import { PublishSessions } from './PublishSessions';
 import SchedulePanel from './SchedulePanel';
 import { UpsertSession } from './UpsertSession';
+
+vi.mock('@/components/schedule/ShareSchedule', () => ({
+  offerShare: vi.fn(),
+  openShare: vi.fn(),
+}));
 
 vi.mock('@/hooks/use-permissions', () => ({
   default: vi.fn(),
@@ -159,6 +165,13 @@ describe('SchedulePanel', () => {
           },
         );
       });
+      expect(offerShare).toHaveBeenCalledWith(
+        expect.objectContaining({ venue: MOCK_BLOCKED_SESSION.location!.name }),
+        expect.objectContaining({
+          venue: 'Court B',
+          status: SessionStatus.DRAFT,
+        }),
+      );
     });
 
     test('offers publish anyway for a blocked draft', async () => {
@@ -195,6 +208,27 @@ describe('SchedulePanel', () => {
         expect(mockPatch).toHaveBeenCalledWith(MOCK_DRAFT_SESSION.session_id, {
           status: SessionStatus.CANCELLED,
         });
+      });
+      expect(offerShare).toHaveBeenCalledWith(
+        expect.objectContaining({ status: SessionStatus.DRAFT }),
+        expect.objectContaining({ status: SessionStatus.CANCELLED }),
+      );
+    });
+
+    test('offers a message for an upcoming session', async () => {
+      const { user } = setup({
+        selected: {
+          ...MOCK_DRAFT_SESSION,
+          date: '2099-12-24',
+          status: SessionStatus.SCHEDULED,
+        },
+      });
+
+      await user.click(screen.getByRole('button', { name: 'Share to group' }));
+
+      expect(openShare).toHaveBeenCalledWith({
+        kind: 'upcoming',
+        events: [expect.objectContaining({ date: '2099-12-24' })],
       });
     });
 

@@ -1,8 +1,12 @@
+import { type Control, useController } from 'react-hook-form';
 import { pick } from 'es-toolkit';
 
 import { SessionStatus } from '@/utils/enum';
 
+import { getLocations } from '@/actions/location';
 import { upsertSession } from '@/actions/training-session';
+import { offerShare } from '@/components/schedule/ShareSchedule';
+import { MOCK_LOCATION } from '@/test/mocks/location';
 import { MOCK_TRAINING_SESSION } from '@/test/mocks/training-sessions';
 import {
   act,
@@ -17,6 +21,12 @@ import {
 
 import { UpsertSession } from './UpsertSession';
 
+vi.mock('@/components/schedule/ShareSchedule', () => ({
+  offerShare: vi.fn(),
+}));
+
+vi.mock('@/actions/location', () => ({ getLocations: vi.fn() }));
+
 vi.mock('@/actions/training-session', () => ({
   upsertSession: vi.fn(),
 }));
@@ -25,8 +35,24 @@ vi.mock('@/components/ui/toaster', () => createToasterMock());
 
 // The location picker fetches its own options and has its own tests.
 vi.mock('@/components/common/LocationSelection', () => ({
-  default: () => <div data-testid="location-selection" />,
+  default: function LocationStub({ control }: { control: Control }) {
+    const { field } = useController({ control, name: 'location_id' });
+    return (
+      <button
+        type="button"
+        data-testid="location-selection"
+        onClick={() => field.onChange(PICKED_LOCATION.location_id)}
+      >
+        Pick location
+      </button>
+    );
+  },
 }));
+
+const PICKED_LOCATION = {
+  ...MOCK_LOCATION,
+  location_id: '11111111-1111-4111-8111-111111111111',
+};
 
 describe('UpsertSession', () => {
   const mockUpsertSession = vi.mocked(upsertSession);
@@ -195,5 +221,65 @@ describe('UpsertSession', () => {
         expect.objectContaining({ date: MOCK_TRAINING_SESSION.date }),
       ),
     );
+  });
+
+  describe('message for the team', () => {
+    const save = async (
+      action: 'Create' | 'Update',
+      item: Record<string, unknown>,
+      pickLocation = false,
+    ) => {
+      mockUpsertSession.mockResolvedValue({ success: true, message: 'Saved' });
+      const { user } = await open(action, item);
+      const submit = await screen.findByRole('button', {
+        name: action === 'Update' ? /update/i : /create/i,
+      });
+      if (pickLocation) await user.click(screen.getByText('Pick location'));
+      await waitFor(() => expect(submit).toBeEnabled());
+      await user.click(submit);
+      await waitFor(() => expect(mockUpsertSession).toHaveBeenCalled());
+    };
+
+    test('compares the session before and after an update', async () => {
+      await save('Update', {
+        ...EXISTING_SESSION,
+        location: { name: 'Court A' },
+      });
+
+      const saved = expect.objectContaining({
+        venue: 'Court A',
+        status: SessionStatus.SCHEDULED,
+      });
+      await waitFor(() =>
+        expect(offerShare).toHaveBeenCalledWith(saved, saved),
+      );
+      expect(getLocations).not.toHaveBeenCalled();
+    });
+
+    test('names the location picked for a new session', async () => {
+      vi.mocked(getLocations).mockResolvedValue([PICKED_LOCATION]);
+
+      await save('Create', { session_id: '' }, true);
+
+      await waitFor(() =>
+        expect(offerShare).toHaveBeenCalledWith(
+          null,
+          expect.objectContaining({ venue: PICKED_LOCATION.name }),
+        ),
+      );
+    });
+
+    test('keeps the save when the location name cannot be loaded', async () => {
+      vi.mocked(getLocations).mockRejectedValue(new Error('offline'));
+
+      await save('Update', EXISTING_SESSION, true);
+
+      await waitFor(() => expect(getLocations).toHaveBeenCalled());
+      expect(mockToaster.update).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({ type: 'success' }),
+      );
+      expect(offerShare).not.toHaveBeenCalled();
+    });
   });
 });

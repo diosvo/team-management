@@ -7,6 +7,7 @@ import { formatDate, formatDay } from '@/utils/datetime';
 
 import { getUpcomingMatches } from '@/actions/analytics';
 import { LocationLink } from '@/components/common/LocationSelection';
+import { ShareButton } from '@/components/schedule/ShareSchedule';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { enumLabel } from '@/i18n/enums';
@@ -23,7 +24,8 @@ export default async function UpcomingMatches() {
     <Card title={t('title')} description={t('description')}>
       <VStack alignItems="stretch" gap={4}>
         {matches.length > 0 ? (
-          matches.map(({ match_id, date, time, location, league }) => {
+          matches.map((match) => {
+            const { match_id, date, time, location, league } = match;
             const isToday = isTodayParser(date);
             const isLeague = !!league?.league_id;
 
@@ -73,6 +75,7 @@ export default async function UpcomingMatches() {
                         : enumLabel(tEnums, 'matchType', 'friendly')}
                     </Span>
                   </HStack>
+                  <ShareButton match={match} />
                 </VStack>
               </HStack>
             );

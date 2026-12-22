@@ -12,16 +12,18 @@ import {
   VStack,
 } from '@chakra-ui/react';
 import { sortBy } from 'es-toolkit';
-import { Ban, CircleCheck, MapPin, Pencil, Send } from 'lucide-react';
+import { Ban, CircleCheck, MapPin, Pencil, Send, Share2 } from 'lucide-react';
 
 import { formatDate, formatDay } from '@/utils/datetime';
 import { SessionStatus } from '@/utils/enum';
 import { getColor } from '@/utils/helper';
 
 import { hasBlocking, shortTime, worstSeverity } from '@/lib/schedule';
+import { fromSession, isShareable } from '@/lib/schedule-notice';
 
 import { updateSessionDetails } from '@/actions/training-session';
 import { LocationLink } from '@/components/common/LocationSelection';
+import { offerShare, openShare } from '@/components/schedule/ShareSchedule';
 import { Status } from '@/components/ui/status';
 import { toaster } from '@/components/ui/toaster';
 import useConflictMessage from '@/hooks/use-conflict-message';
@@ -123,6 +125,7 @@ export default function SchedulePanel({
   const t = useTranslations('training.panel');
   const tc = useTranslations('common');
   const te = useTranslations('enums');
+  const tShare = useTranslations('components.shareSchedule');
   const tConflicts = useTranslations('training.conflicts');
   const tSession = useTranslations('training.upsertSession');
   const locale = useLocale();
@@ -133,19 +136,28 @@ export default function SchedulePanel({
   const status = selected && enumLabel(te, 'sessionStatus', selected.status);
 
   const patch = (
-    session_id: string,
-    changes: PatchSessionSchemaValues,
+    session: TrainingSessionWithDetails,
+    changes: Pick<PatchSessionSchemaValues, 'location_id' | 'status'>,
     title: string,
+    venue?: string,
   ) => {
     const id = toaster.create({ type: 'loading', title });
     startTransition(async () => {
       const { success, message } = await updateSessionDetails(
-        session_id,
+        session.session_id,
         changes,
       );
       toaster.update(id, {
         type: success ? 'success' : 'error',
         title: message,
+      });
+
+      if (!success) return;
+      const before = { ...fromSession(session), status: session.status };
+      offerShare(before, {
+        ...before,
+        venue: venue ?? before.venue,
+        status: changes.status ?? before.status,
       });
     });
   };
@@ -241,9 +253,10 @@ export default function SchedulePanel({
                     disabled={isPending}
                     onClick={() =>
                       patch(
-                        selected.session_id,
+                        selected,
                         { location_id: venue.location_id },
                         t('moving', { venue: venue.name }),
+                        venue.name,
                       )
                     }
                   >
@@ -269,6 +282,20 @@ export default function SchedulePanel({
                   >
                     <Pencil /> {t('moveOrEdit')}
                   </Button>
+                  {isShareable(selected) && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        openShare({
+                          kind: 'upcoming',
+                          events: [fromSession(selected)],
+                        })
+                      }
+                    >
+                      <Share2 /> {tShare('action')}
+                    </Button>
+                  )}
                   {selected.status === SessionStatus.DRAFT && (
                     <Button
                       size="sm"
@@ -296,7 +323,7 @@ export default function SchedulePanel({
                       disabled={isPending}
                       onClick={() =>
                         patch(
-                          selected.session_id,
+                          selected,
                           { status: SessionStatus.CANCELLED },
                           t('cancelling'),
                         )

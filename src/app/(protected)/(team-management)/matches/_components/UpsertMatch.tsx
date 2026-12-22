@@ -28,15 +28,18 @@ import { formatDatetime } from '@/utils/datetime';
 import { MatchStatus } from '@/utils/enum';
 import { getColor } from '@/utils/helper';
 
+import { fromMatch } from '@/lib/schedule-notice';
 import { getDefaults } from '@/lib/zod';
 
 import { getLeagues } from '@/actions/league';
+import { getLocations } from '@/actions/location';
 import { upsertMatch } from '@/actions/match';
 import { getTeams } from '@/actions/team';
 import Authorized from '@/components/Authorized';
 import LocationSelection from '@/components/common/LocationSelection';
 import { DatePickerField } from '@/components/date-picker/DatePicker';
 import { Dialog } from '@/components/Dialog';
+import { offerShare } from '@/components/schedule/ShareSchedule';
 import { SearchableSelectField } from '@/components/SearchableSelect';
 import { Field } from '@/components/ui/field';
 import { NumberInputField } from '@/components/ui/number-input';
@@ -97,6 +100,35 @@ export const UpsertMatch = createOverlay(({ action, item, ...rest }) => {
 
       if (success) reset();
       if (action === 'Update') UpsertMatch.close('update-match');
+      if (!success) return;
+
+      // Already saved: without the names there is just no message to offer
+      const names = await Promise.all([getTeams(), getLocations()]).catch(
+        () => null,
+      );
+      if (!names) return;
+      const [teams, locations] = names;
+      const toEvent = ({
+        status,
+        ...match
+      }: Pick<
+        UpsertMatchSchemaValues,
+        'status' | 'date' | 'time' | 'away_team' | 'location_id'
+      >) => ({
+        ...fromMatch({
+          ...match,
+          away_team: {
+            name:
+              teams.find(({ team_id }) => team_id === match.away_team)?.name ??
+              '',
+          },
+          location: locations.find(
+            ({ location_id }) => location_id === match.location_id,
+          ),
+        }),
+        status,
+      });
+      offerShare(item.match_id ? toEvent(item) : null, toEvent(data));
     });
   };
 

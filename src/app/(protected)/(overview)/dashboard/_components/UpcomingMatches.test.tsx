@@ -2,12 +2,17 @@ import { getUpcomingMatches } from '@/actions/analytics';
 import { MOCK_LEAGUE } from '@/test/mocks/league';
 import { MOCK_LOCATION, MOCK_LOCATION_2 } from '@/test/mocks/location';
 import { MOCK_MATCH } from '@/test/mocks/match';
+import { MOCK_AWAY_TEAM } from '@/test/mocks/team';
 import { renderWithUI, screen, setupTestLifecycle } from '@/test/utilities';
 
 import UpcomingMatches from './UpcomingMatches';
 
 vi.mock('@/actions/analytics', () => ({
   getUpcomingMatches: vi.fn(),
+}));
+
+vi.mock('@/components/schedule/ShareSchedule', () => ({
+  ShareButton: () => <button>Share to group</button>,
 }));
 
 describe('UpcomingMatches', () => {
@@ -19,6 +24,7 @@ describe('UpcomingMatches', () => {
   const MOCK_MATCHES = [
     {
       ...MOCK_MATCH,
+      away_team: { name: MOCK_AWAY_TEAM.name },
       match_id: 'match-today',
       date: TODAY,
       time: '10:00',
@@ -27,6 +33,7 @@ describe('UpcomingMatches', () => {
     },
     {
       ...MOCK_MATCH,
+      away_team: { name: MOCK_AWAY_TEAM.name },
       match_id: 'match-friendly',
       date: '2099-12-31',
       time: '14:00',
@@ -75,5 +82,13 @@ describe('UpcomingMatches', () => {
     await setup(MOCK_MATCHES);
 
     expect(screen.getByText('Today')).toBeInTheDocument();
+  });
+
+  test('offers the group chat message on each match', async () => {
+    await setup(MOCK_MATCHES);
+
+    expect(
+      screen.getAllByRole('button', { name: 'Share to group' }),
+    ).toHaveLength(MOCK_MATCHES.length);
   });
 });

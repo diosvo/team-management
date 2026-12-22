@@ -11,6 +11,7 @@ import {
   Stack,
 } from '@chakra-ui/react';
 
+import { ShareSchedule } from '@/components/schedule/ShareSchedule';
 import { toaster } from '@/components/ui/toaster';
 import { useSessionContext } from '@/providers/session';
 import { LOGIN_PATH } from '@/routes';
@@ -84,6 +85,7 @@ export default function AppShell({ children }: PropsWithChildren) {
           </Suspense>
         </GridItem>
       </Grid>
+      <ShareSchedule.Viewport />
     </>
   );
 }

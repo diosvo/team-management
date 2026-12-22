@@ -115,6 +115,30 @@
   "selectionActionBar": {
     "selected": "{count} selected"
   },
+  "shareSchedule": {
+    "action": "Share to group",
+    "copied": "Message copied. Paste it into your group chat.",
+    "copy": "Copy",
+    "copyFailed": "Couldn't copy. Select the message and copy it yourself.",
+    "helper": "Check the message first. Share also copies it, so you can paste it if the chat opens empty.",
+    "message": "Message",
+    "share": "Share",
+    "shareFailed": "Couldn't open the share menu. Use Copy instead.",
+    "text": {
+      "after": "Now: {details}",
+      "before": "Was: {details}",
+      "cancelled": "{name} cancelled",
+      "changed": "{name} changed",
+      "details": "Details: {url}",
+      "match": "Match vs {opponent}",
+      "noVenue": "court to be confirmed",
+      "schedule": "Training schedule",
+      "session": "Training",
+      "today": "{name} today",
+      "tomorrow": "{name} tomorrow"
+    },
+    "title": "Tell the team"
+  },
   "stateSelection": {
     "state": "State"
   },

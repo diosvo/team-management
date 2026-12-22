@@ -4,6 +4,7 @@ import { nth } from 'es-toolkit/compat';
 import { MatchResult, MatchStatus } from '@/utils/enum';
 
 import { removeMatch } from '@/actions/match';
+import { openShare } from '@/components/schedule/ShareSchedule';
 import usePermissions, {
   type PermissionsResult,
 } from '@/hooks/use-permissions';
@@ -25,6 +26,10 @@ import type { MatchWithTeams } from '@/types/match';
 
 import MatchTable from './MatchTable';
 import { UpsertMatch } from './UpsertMatch';
+
+vi.mock('@/components/schedule/ShareSchedule', () => ({
+  openShare: vi.fn(),
+}));
 
 vi.mock('@/hooks/use-permissions', () => ({
   default: vi.fn(),
@@ -232,5 +237,23 @@ describe('MatchTable', () => {
         );
       });
     });
+  });
+
+  test('shares an upcoming match without opening the form', async () => {
+    const { user } = setup({
+      matches: [
+        LOSS_MATCH,
+        { ...AWAY_MATCH, date: '2099-12-24', status: MatchStatus.SCHEDULED },
+      ],
+      can: () => true,
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Share to group' }));
+
+    expect(openShare).toHaveBeenCalledWith({
+      kind: 'upcoming',
+      events: [expect.objectContaining({ opponent: MOCK_OTHER_TEAM.name })],
+    });
+    expect(mockOpen).not.toHaveBeenCalled();
   });
 });

@@ -7,6 +7,7 @@ import { formatDate, formatDay } from '@/utils/datetime';
 
 import { getUpcomingSessions } from '@/actions/analytics';
 import { LocationLink } from '@/components/common/LocationSelection';
+import { ShareButton } from '@/components/schedule/ShareSchedule';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 
@@ -21,67 +22,64 @@ export default async function UpcomingSessions() {
     <Card title={t('title')} description={t('description')}>
       <VStack alignItems="stretch" gap={4}>
         {sessions.length > 0 ? (
-          sessions.map(
-            ({ session_id, date, start_time, end_time, location }) => {
-              const isToday = isTodayParser(date);
+          sessions.map((session) => {
+            const { session_id, date, start_time, end_time, location } =
+              session;
+            const isToday = isTodayParser(date);
 
-              return (
-                <Flex
-                  key={session_id}
-                  gap={4}
-                  padding={4}
-                  borderRadius="sm"
-                  borderLeft="4px solid"
-                  backgroundColor={isToday ? 'blue.50' : 'gray.50'}
-                  borderColor={isToday ? 'blue.500' : 'gray.300'}
-                >
-                  <VStack alignItems="start" flex={1} minWidth={0} gap={1}>
-                    <HStack gap={2} width="full" flexWrap="wrap">
-                      <Span fontSize="sm">
-                        {formatDay(date, undefined, locale)}
-                      </Span>
-                      <Span color="gray.400">&bull;</Span>
-                      <Span fontSize="sm">{formatDate(date)}</Span>
-                      <Span color="gray.400">&bull;</Span>
-                      <Span fontSize="sm">
-                        <HStack gap={1}>
-                          <Span>{start_time}</Span>
-                          <Span color="gray.400">&rarr;</Span>
-                          <Span>{end_time}</Span>
-                        </HStack>
-                      </Span>
-                      <HStack marginLeft="auto">
-                        {isToday && (
-                          <Badge
-                            size="sm"
-                            borderRadius="full"
-                            variant="surface"
-                            colorPalette="blue"
-                          >
-                            {t('today')}
-                          </Badge>
-                        )}
+            return (
+              <Flex
+                key={session_id}
+                gap={4}
+                padding={4}
+                borderRadius="sm"
+                borderLeft="4px solid"
+                backgroundColor={isToday ? 'blue.50' : 'gray.50'}
+                borderColor={isToday ? 'blue.500' : 'gray.300'}
+              >
+                <VStack alignItems="start" flex={1} minWidth={0} gap={1}>
+                  <HStack gap={2} width="full" flexWrap="wrap">
+                    <Span fontSize="sm">
+                      {formatDay(date, undefined, locale)}
+                    </Span>
+                    <Span color="gray.400">&bull;</Span>
+                    <Span fontSize="sm">{formatDate(date)}</Span>
+                    <Span color="gray.400">&bull;</Span>
+                    <Span fontSize="sm">
+                      <HStack gap={1}>
+                        <Span>{start_time}</Span>
+                        <Span color="gray.400">&rarr;</Span>
+                        <Span>{end_time}</Span>
                       </HStack>
+                    </Span>
+                    <HStack marginLeft="auto">
+                      {isToday && (
+                        <Badge
+                          size="sm"
+                          borderRadius="full"
+                          variant="surface"
+                          colorPalette="blue"
+                        >
+                          {t('today')}
+                        </Badge>
+                      )}
                     </HStack>
+                  </HStack>
 
-                    <HStack
-                      textStyle="secondary"
-                      color="gray.600"
-                      width="full"
-                      minWidth={0}
-                    >
-                      <MapPin size={14} />
-                      <LocationLink
-                        name={location?.name}
-                        minWidth={0}
-                        truncate
-                      />
-                    </HStack>
-                  </VStack>
-                </Flex>
-              );
-            },
-          )
+                  <HStack
+                    textStyle="secondary"
+                    color="gray.600"
+                    width="full"
+                    minWidth={0}
+                  >
+                    <MapPin size={14} />
+                    <LocationLink name={location?.name} minWidth={0} truncate />
+                  </HStack>
+                  <ShareButton session={session} />
+                </VStack>
+              </Flex>
+            );
+          })
         ) : (
           <EmptyState
             icon={<CircleOff />}

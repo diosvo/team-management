@@ -1,4 +1,5 @@
 import { publishSessions } from '@/actions/training-session';
+import { openShare } from '@/components/schedule/ShareSchedule';
 import {
   MOCK_BLOCKED_SESSION,
   MOCK_DRAFT_SESSION,
@@ -17,6 +18,10 @@ import {
 import type { TrainingSessionWithDetails } from '@/types/training-session';
 
 import { PublishSessions } from './PublishSessions';
+
+vi.mock('@/components/schedule/ShareSchedule', () => ({
+  openShare: vi.fn(),
+}));
 
 vi.mock('@/actions/training-session', () => ({
   publishSessions: vi.fn(),
@@ -133,5 +138,34 @@ describe('PublishSessions', () => {
     });
     expect(onPublished).not.toHaveBeenCalled();
     expect(screen.getByText('Publish Sessions')).toBeInTheDocument();
+  });
+
+  test('offers one message for the published sessions still to come', async () => {
+    mockPublish.mockResolvedValue({ success: true, message: 'Published' });
+    const { user } = await open([
+      { ...MOCK_DRAFT_SESSION, date: '2020-01-01' },
+      { ...MOCK_DRAFT_SESSION, session_id: 'draft-9', date: '2099-12-24' },
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: 'Publish' }));
+
+    await waitFor(() =>
+      expect(openShare).toHaveBeenCalledWith({
+        kind: 'upcoming',
+        events: [expect.objectContaining({ date: '2099-12-24' })],
+      }),
+    );
+  });
+
+  test('offers no message for past sessions', async () => {
+    mockPublish.mockResolvedValue({ success: true, message: 'Published' });
+    const { user, onPublished } = await open([
+      { ...MOCK_DRAFT_SESSION, date: '2020-01-01' },
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: 'Publish' }));
+
+    await waitFor(() => expect(onPublished).toHaveBeenCalled());
+    expect(openShare).not.toHaveBeenCalled();
   });
 });

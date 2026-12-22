@@ -49,6 +49,11 @@ export const selectUpcomingMatches = cache(async (team_id: string) => {
             name: true,
           },
         },
+        away_team: {
+          columns: {
+            name: true,
+          },
+        },
         league: {
           columns: {
             league_id: true,

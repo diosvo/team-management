@@ -3,19 +3,25 @@
 import { useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 import { Badge, HStack, Span } from '@chakra-ui/react';
-import { ClipboardList } from 'lucide-react';
+import { ClipboardList, Share2 } from 'lucide-react';
 
 import { formatDate } from '@/utils/datetime';
 import { MatchStatus } from '@/utils/enum';
 import { getColor } from '@/utils/helper';
 
 import { useMatchFilters } from '@/lib/nuqs';
+import { fromMatch, isShareable } from '@/lib/schedule-notice';
 
 import { removeMatch } from '@/actions/match';
 import { LeagueLink } from '@/components/common/LeagueSelection';
 import { LocationLink } from '@/components/common/LocationSelection';
-import DataTable, { type Column, RowAction } from '@/components/DataTable';
+import DataTable, {
+  type Column,
+  RowAction,
+  RowActionButton,
+} from '@/components/DataTable';
 import HighlightText from '@/components/HighlightText';
+import { openShare } from '@/components/schedule/ShareSchedule';
 import Weekday from '@/components/Weekday';
 import usePermissions from '@/hooks/use-permissions';
 import useTableState from '@/hooks/use-table-state';
@@ -32,6 +38,7 @@ export default function MatchTable({
   const t = useTranslations('matches.table');
   const tc = useTranslations('common');
   const te = useTranslations('enums');
+  const tShare = useTranslations('components.shareSchedule');
   const { can, isGuest } = usePermissions();
   const [{ q, page }, setSearchParams] = useMatchFilters();
 
@@ -125,6 +132,20 @@ export default function MatchTable({
                     pathname: '/matches/stats',
                     query: { match: item.match_id },
                   }}
+                />
+              ),
+          } satisfies Column<MatchWithTeams>,
+          {
+            header: tShare('share'),
+            align: 'center',
+            cell: (item) =>
+              isShareable(item) && (
+                <RowActionButton
+                  label={tShare('action')}
+                  icon={Share2}
+                  onClick={() =>
+                    openShare({ kind: 'upcoming', events: [fromMatch(item)] })
+                  }
                 />
               ),
           } satisfies Column<MatchWithTeams>,

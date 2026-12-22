@@ -115,6 +115,30 @@
   "selectionActionBar": {
     "selected": "Đã chọn {count}"
   },
+  "shareSchedule": {
+    "action": "Gửi vào nhóm",
+    "copied": "Đã sao chép tin nhắn. Hãy dán vào nhóm chat.",
+    "copy": "Sao chép",
+    "copyFailed": "Không sao chép được. Hãy bôi đen tin nhắn rồi tự sao chép.",
+    "helper": "Hãy xem lại tin nhắn trước. Khi bấm Chia sẻ, tin nhắn cũng được sao chép để bạn dán nếu khung chat mở ra bị trống.",
+    "message": "Tin nhắn",
+    "share": "Chia sẻ",
+    "shareFailed": "Không mở được bảng chia sẻ. Hãy dùng nút Sao chép.",
+    "text": {
+      "after": "Lịch mới: {details}",
+      "before": "Lịch cũ: {details}",
+      "cancelled": "Hủy: {name}",
+      "changed": "Đổi lịch: {name}",
+      "details": "Chi tiết: {url}",
+      "match": "Trận gặp {opponent}",
+      "noVenue": "chưa chốt sân",
+      "schedule": "Lịch tập",
+      "session": "Buổi tập",
+      "today": "{name} hôm nay",
+      "tomorrow": "{name} ngày mai"
+    },
+    "title": "Báo cho cả đội"
+  },
   "stateSelection": {
     "state": "Trạng thái"
   },

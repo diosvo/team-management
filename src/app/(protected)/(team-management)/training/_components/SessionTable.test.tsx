@@ -1,6 +1,7 @@
 import { head } from 'es-toolkit';
 
 import { removeSession } from '@/actions/training-session';
+import { openShare } from '@/components/schedule/ShareSchedule';
 import usePermissions, {
   type PermissionsResult,
 } from '@/hooks/use-permissions';
@@ -24,6 +25,10 @@ import type { TrainingSessionWithDetails } from '@/types/training-session';
 import { PublishSessions } from './PublishSessions';
 import SessionTable from './SessionTable';
 import { UpsertSession } from './UpsertSession';
+
+vi.mock('@/components/schedule/ShareSchedule', () => ({
+  openShare: vi.fn(),
+}));
 
 vi.mock('@/hooks/use-permissions', () => ({
   default: vi.fn(),
@@ -327,5 +332,22 @@ describe('SessionTable', () => {
         );
       });
     });
+  });
+
+  test('shares an upcoming session without opening the form', async () => {
+    const { user } = setup({
+      sessions: [
+        { ...OTHER_SESSION, date: '2099-12-24', status: 'scheduled' },
+        COMPLETED_SESSION,
+      ],
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Share to group' }));
+
+    expect(openShare).toHaveBeenCalledWith({
+      kind: 'upcoming',
+      events: [expect.objectContaining({ venue: 'Bien Hoa Stadium' })],
+    });
+    expect(mockOpen).not.toHaveBeenCalled();
   });
 });

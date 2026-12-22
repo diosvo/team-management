@@ -4,6 +4,7 @@ import { thisWeek } from '@/utils/datetime';
 import { SessionStatus } from '@/utils/enum';
 
 import { updateSessionDetails } from '@/actions/training-session';
+import { offerShare } from '@/components/schedule/ShareSchedule';
 import usePermissions from '@/hooks/use-permissions';
 import {
   MOCK_BLOCKED_SESSION,
@@ -25,6 +26,11 @@ import type { TrainingSessionWithDetails } from '@/types/training-session';
 
 import { PublishSessions } from './PublishSessions';
 import SessionCalendar from './SessionCalendar';
+
+vi.mock('@/components/schedule/ShareSchedule', () => ({
+  offerShare: vi.fn(),
+  openShare: vi.fn(),
+}));
 
 vi.mock('@/hooks/use-permissions', () => ({
   default: vi.fn(),
@@ -154,6 +160,10 @@ describe('SessionCalendar', () => {
         },
       );
     });
+    expect(offerShare).toHaveBeenCalledWith(
+      expect.objectContaining({ date: MOCK_DRAFT_SESSION.date }),
+      expect.objectContaining({ date: '2026-11-06' }),
+    );
   });
 
   test('reports a move that failed', async () => {

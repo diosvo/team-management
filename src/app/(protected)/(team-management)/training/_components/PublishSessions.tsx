@@ -16,9 +16,11 @@ import { formatDate } from '@/utils/datetime';
 import { SessionStatus } from '@/utils/enum';
 
 import { hasBlocking } from '@/lib/schedule';
+import { fromSession, isShareable } from '@/lib/schedule-notice';
 
 import { publishSessions } from '@/actions/training-session';
 import { Dialog } from '@/components/Dialog';
+import { openShare } from '@/components/schedule/ShareSchedule';
 import { Field } from '@/components/ui/field';
 import { toaster } from '@/components/ui/toaster';
 import type { TrainingSessionWithDetails } from '@/types/training-session';
@@ -58,6 +60,13 @@ export const PublishSessions = createOverlay<PublishSessionsProps>(
         if (success) {
           onPublished?.();
           PublishSessions.close('publish-sessions');
+
+          const events = drafts
+            .filter(({ date }) =>
+              isShareable({ date, status: SessionStatus.SCHEDULED }),
+            )
+            .map(fromSession);
+          if (events.length > 0) openShare({ kind: 'upcoming', events });
         }
       });
     };

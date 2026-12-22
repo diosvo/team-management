@@ -10,18 +10,23 @@ import {
   List,
   Span,
 } from '@chakra-ui/react';
-import { CirclePile, Send } from 'lucide-react';
+import { CirclePile, Send, Share2 } from 'lucide-react';
 
 import { formatDate } from '@/utils/datetime';
 import { getColor } from '@/utils/helper';
 
 import { useTrainingFilters } from '@/lib/nuqs';
 import { shortTime } from '@/lib/schedule';
+import { fromSession, isShareable } from '@/lib/schedule-notice';
 
 import { removeSession } from '@/actions/training-session';
 import { LocationLink } from '@/components/common/LocationSelection';
-import DataTable, { type Column } from '@/components/DataTable';
+import DataTable, {
+  type Column,
+  RowActionButton,
+} from '@/components/DataTable';
 import HighlightText from '@/components/HighlightText';
+import { openShare } from '@/components/schedule/ShareSchedule';
 import { Tooltip } from '@/components/ui/tooltip';
 import Weekday from '@/components/Weekday';
 import usePermissions from '@/hooks/use-permissions';
@@ -43,6 +48,7 @@ export default function SessionTable({
   const t = useTranslations('training.table');
   const tc = useTranslations('common');
   const te = useTranslations('enums');
+  const tShare = useTranslations('components.shareSchedule');
   const { can } = usePermissions();
   const canEdit = can('training', 'edit');
   const [{ q, page }, setSearchParams] = useTrainingFilters();
@@ -150,6 +156,23 @@ export default function SessionTable({
         </Tooltip>
       ),
     },
+    ...(canEdit
+      ? [
+          {
+            header: tShare('share'),
+            cell: (item: TrainingSessionWithDetails) =>
+              isShareable(item) && (
+                <RowActionButton
+                  label={tShare('action')}
+                  icon={Share2}
+                  onClick={() =>
+                    openShare({ kind: 'upcoming', events: [fromSession(item)] })
+                  }
+                />
+              ),
+          },
+        ]
+      : []),
   ];
 
   return (

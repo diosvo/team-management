@@ -9,6 +9,10 @@ vi.mock('@/actions/analytics', () => ({
   getUpcomingSessions: vi.fn(),
 }));
 
+vi.mock('@/components/schedule/ShareSchedule', () => ({
+  ShareButton: () => <button>Share to group</button>,
+}));
+
 describe('UpcomingSessions', () => {
   const mockGetUpcomingSessions = vi.mocked(getUpcomingSessions);
 
@@ -74,5 +78,13 @@ describe('UpcomingSessions', () => {
     await setup(MOCK_SESSIONS);
 
     expect(screen.getByText('Today')).toBeInTheDocument();
+  });
+
+  test('offers the group chat message on each session', async () => {
+    await setup(MOCK_SESSIONS);
+
+    expect(
+      screen.getAllByRole('button', { name: 'Share to group' }),
+    ).toHaveLength(MOCK_SESSIONS.length);
   });
 });

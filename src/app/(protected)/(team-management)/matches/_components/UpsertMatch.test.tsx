@@ -4,9 +4,14 @@ import { nth } from 'es-toolkit/compat';
 
 import { MatchStatus } from '@/utils/enum';
 
+import { getLocations } from '@/actions/location';
 import { upsertMatch } from '@/actions/match';
+import { getTeams } from '@/actions/team';
+import { offerShare } from '@/components/schedule/ShareSchedule';
 import usePermissions from '@/hooks/use-permissions';
+import { MOCK_LOCATION } from '@/test/mocks/location';
 import { MOCK_MATCH } from '@/test/mocks/match';
+import { MOCK_AWAY_TEAM } from '@/test/mocks/team';
 import {
   act,
   createPermissionsMock,
@@ -21,6 +26,12 @@ import {
 } from '@/test/utilities';
 
 import { UpsertMatch } from './UpsertMatch';
+
+vi.mock('@/components/schedule/ShareSchedule', () => ({
+  offerShare: vi.fn(),
+}));
+
+vi.mock('@/actions/location', () => ({ getLocations: vi.fn() }));
 
 vi.mock('@/hooks/use-permissions', () => ({
   default: vi.fn(),
@@ -118,6 +129,11 @@ describe('UpsertMatch', () => {
   };
 
   setupTestLifecycle();
+
+  beforeEach(() => {
+    vi.mocked(getTeams).mockResolvedValue([]);
+    vi.mocked(getLocations).mockResolvedValue([]);
+  });
 
   afterEach(() => {
     act(() => {
@@ -381,5 +397,73 @@ describe('UpsertMatch', () => {
     });
 
     expect(await screen.findByText(/^Invalid option/)).toBeInTheDocument();
+  });
+
+  describe('message for the team', () => {
+    const LOCATION_ID = '33333333-3333-4333-8333-333333333333';
+    const SCHEDULED_MATCH = {
+      ...EXISTING_MATCH,
+      status: MatchStatus.SCHEDULED,
+      home_team_score: 0,
+      away_team_score: 0,
+      location_id: LOCATION_ID,
+    };
+
+    const save = async (
+      action: 'Add' | 'Update',
+      item: Record<string, unknown>,
+    ) => {
+      mockUpsertMatch.mockResolvedValue({ success: true, message: 'Saved' });
+      const { user } = await open(action, item);
+      const submit = await screen.findByRole('button', {
+        name: action === 'Update' ? /update/i : /add/i,
+      });
+      await waitFor(() => expect(submit).toBeEnabled());
+      await user.click(submit);
+      await waitFor(() => expect(mockUpsertMatch).toHaveBeenCalled());
+    };
+
+    test('names the opponent and the location', async () => {
+      vi.mocked(getTeams).mockResolvedValue([
+        { ...MOCK_AWAY_TEAM, team_id: AWAY_TEAM_ID },
+      ]);
+      vi.mocked(getLocations).mockResolvedValue([
+        { ...MOCK_LOCATION, location_id: LOCATION_ID },
+      ]);
+
+      await save('Update', SCHEDULED_MATCH);
+
+      const event = expect.objectContaining({
+        opponent: MOCK_AWAY_TEAM.name,
+        venue: MOCK_LOCATION.name,
+        status: MatchStatus.SCHEDULED,
+      });
+      await waitFor(() =>
+        expect(offerShare).toHaveBeenCalledWith(event, event),
+      );
+    });
+
+    test('has nothing to compare for a new match', async () => {
+      await save('Add', { ...SCHEDULED_MATCH, match_id: '' });
+
+      await waitFor(() =>
+        expect(offerShare).toHaveBeenCalledWith(
+          null,
+          expect.objectContaining({ opponent: '', venue: null }),
+        ),
+      );
+    });
+
+    test('keeps the save when the names cannot be loaded', async () => {
+      vi.mocked(getTeams).mockRejectedValue(new Error('offline'));
+
+      await save('Update', SCHEDULED_MATCH);
+
+      expect(mockToaster.update).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({ type: 'success' }),
+      );
+      expect(offerShare).not.toHaveBeenCalled();
+    });
   });
 });
