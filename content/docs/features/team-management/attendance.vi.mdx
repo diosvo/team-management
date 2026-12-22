@@ -81,7 +81,10 @@ description: Điểm danh từng cầu thủ theo ngày; cầu thủ tự xin ng
   - Trùng ở index nào cũng hiện "`<id>`: Already submitted".
 - **Ngày phải khớp với buổi tập.** Khoá ngoại kép `(session_id, date)` →
   `training_session` (cascade); `session_id` là `NULL` thì bỏ qua.
-- **Không có cột `team_id`.** Biết thuộc đội nào qua `player → user.team_id`.
+- **Điểm danh ở lại với đội cũ.** Tính theo đội của buổi tập; nếu không gắn
+  buổi tập thì theo đội của cầu thủ vào ngày đó (`user_team`), nên chuyển đội
+  không kéo theo lịch sử cũ. Ngày nằm ngoài mọi giai đoạn thì tính cho đội
+  hiện tại.
 - **Mỗi tầng một giá trị mặc định.** Cột: `on_time`; form xin nghỉ: `absent`.
 - **Tỉ lệ có mặt** = `(on_time + late) / total × 100`, làm tròn hai chữ số thập
   phân.

@@ -3,7 +3,9 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import { AttendanceStatus } from '@/utils/enum';
 
 import { AttendanceTable } from '@/drizzle/schema/attendance';
+import { TrainingSessionTable } from '@/drizzle/schema/training';
 import { UserTable } from '@/drizzle/schema/user';
+import { UserTeamTable } from '@/drizzle/schema/user-team';
 import type { DateRange } from '@/types/common';
 
 import { countWhen, withinRange } from './utils';
@@ -25,10 +27,30 @@ export function attendanceDate(format: string) {
   return sql<string>`TO_CHAR(${AttendanceTable.date}, ${format})`;
 }
 
+/**
+ * The team a row belongs to, whatever team the player is on now.
+ * - With a session: the session's team.
+ * - Without one: the stint on that date; on a transfer day, the new team.
+ * - Dates outside every stint: the current team.
+ */
+function attendanceTeam() {
+  return sql`COALESCE(
+    (SELECT ${TrainingSessionTable.team_id} FROM ${TrainingSessionTable}
+      WHERE ${TrainingSessionTable.session_id} = ${AttendanceTable.session_id}),
+    (SELECT ${UserTeamTable.team_id} FROM ${UserTeamTable}
+      WHERE ${UserTeamTable.user_id} = ${AttendanceTable.player_id}
+        AND ${AttendanceTable.date} >= ${UserTeamTable.join_date}
+        AND (${UserTeamTable.leave_date} IS NULL OR ${AttendanceTable.date} <= ${UserTeamTable.leave_date})
+      ORDER BY ${UserTeamTable.join_date} DESC, ${UserTeamTable.leave_date} DESC NULLS FIRST
+      LIMIT 1),
+    ${UserTable.team_id}
+  )`;
+}
+
 /** Rows for the team in the range; needs a join on `UserTable`. */
 export function teamAttendanceIn(team_id: string, range: DateRange) {
   return and(
-    eq(UserTable.team_id, team_id),
+    eq(attendanceTeam(), team_id),
     withinRange(AttendanceTable.date, range),
   );
 }

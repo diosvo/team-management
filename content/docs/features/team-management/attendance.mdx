@@ -72,7 +72,10 @@ description: Per-player, per-date attendance; players file leave, admins and coa
   - Either violation shows "`<id>`: Already submitted".
 - **Date is bound to the session.** Composite FK `(session_id, date)` →
   `training_session` cascades; a `NULL` session skips the check.
-- **No `team_id` column.** Scope comes from `player → user.team_id`.
+- **A record stays with its team.** It counts for the session's team, or
+  without a session for the team the player was on that date (`user_team`), so
+  a transfer doesn't move past records. Dates outside every stint use the
+  current team.
 - **Defaults differ by layer.** Column: `on_time`; leave form: `absent`.
 - **Present rate** = `(on_time + late) / total × 100`, two decimals.
 
