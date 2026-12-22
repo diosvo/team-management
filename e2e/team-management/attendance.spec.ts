@@ -1,172 +1,167 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { SEED } from '../setup/accounts';
+import { SEED, STORAGE_STATE } from '../setup/accounts';
 import { latestCompletedSessionDay } from '../setup/db';
 import {
-  applyDrawerFilters,
+  applyFilters,
+  combobox,
+  dataRows,
+  deleteRow,
+  expectHeaders,
+  expectTexts,
   expectToast,
+  fillDate,
+  isoIn,
+  openDialog,
+  openPage,
   pickOption,
-  resetDrawerFilters,
-  testTableHeaders,
+  pickRange,
+  rangeTrigger,
+  resetFilters,
+  row,
+  search,
+  selectRow,
+  submit,
 } from '../setup/helpers';
 
-/** `/attendance` for one day; the page defaults to today. */
-const dayUrl = (day: string) => `/attendance?from=${day}&to=${day}`;
-/** A row of the attendance table (selectable, unlike the bulk dialog's). */
-const playerRow = (page: Page, name: string) =>
-  page.getByRole('row', { name: new RegExp(`Select row .*${name}`) });
+const openDay = (page: Page, day: string) =>
+  openPage(page, `/attendance?from=${day}&to=${day}`);
 
-let sessionDay = '';
+const openLatestSession = async (page: Page) =>
+  openDay(page, await latestCompletedSessionDay());
 
-test.beforeAll(async () => {
-  // The seed records attendance for the six latest completed sessions.
-  sessionDay = await latestCompletedSessionDay();
-});
-
-test.describe('Attendance page', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto(dayUrl(sessionDay));
-  });
-
-  test('has the title, stats and table for the chosen day', async ({
+async function markAbsent(page: Page, day: string, reason: string) {
+  await openPage(page, '/attendance');
+  const form = await openDialog(
     page,
-  }) => {
-    await expect(page).toHaveTitle(/Attendance/);
-    for (const stat of ['On Time', 'Late Entry', 'Absent', 'Present Rate']) {
-      await expect(page.getByText(stat, { exact: true }).first()).toBeVisible();
-    }
-    await testTableHeaders(page, [
-      'Date',
-      'Name',
-      'Status',
-      'Reason',
-      'Last Updated',
-    ]);
-    // One row per active player, ten per page.
-    await expect(
-      page.getByRole('checkbox', { name: 'Select row' }),
-    ).toHaveCount(10);
-  });
+    'Mark Attendance',
+    'Mark Bulk Attendance',
+  );
+  await fillDate(form, 'Date', day);
+  await pickOption(combobox(form, 'Select players'), SEED.player.name);
+  await form.getByPlaceholder('...', { exact: true }).fill(reason);
+  await submit(form, 'Submit');
+  await expectToast(page, 'Submitted leave requests for 1 player.');
+}
 
-  test('filters by status from a stat card', async ({ page }) => {
-    // Stat cards are clickable while their count is not zero.
-    await page.getByRole('button', { name: /On Time/ }).click();
-
-    await expect(page).toHaveURL(/status=on_time/);
-    const rows = page.getByRole('row', { name: /^Select row/ });
-    for (const row of await rows.all()) {
-      await expect(row).toContainText('On Time');
-    }
-  });
-
-  test('filters by status in the drawer and resets', async ({ page }) => {
-    await applyDrawerFilters(page, ['Absent']);
-    await expect(page).toHaveURL(/status=absent/);
-
-    await resetDrawerFilters(page);
-    await expect(page).not.toHaveURL(/status=/);
-  });
-
-  test('searches players by name', async ({ page }) => {
-    await page.getByPlaceholder(/search/i).fill('Khang');
-
-    await expect(page).toHaveURL(/q=Khang/);
-    await expect(playerRow(page, SEED.captain.name)).toBeVisible();
-    await expect(page.getByRole('row', { name: /^Select row/ })).toHaveCount(1);
-    await expect(playerRow(page, SEED.player.name)).toHaveCount(0);
-  });
-
-  test('picks another day with the date picker', async ({ page }) => {
-    const trigger = page.getByRole('button', { name: /^Date:/ });
-    await trigger.click();
-    await page.getByRole('button', { name: 'Today' }).click();
-
-    await expect(trigger).toHaveAccessibleName('Date: Today');
-    await expect(page).not.toHaveURL(new RegExp(`from=${sessionDay}`));
-  });
-});
-
-test.describe.serial('Update attendance records', () => {
-  test('changes the status of a selected record', async ({ page }) => {
-    await page.goto(dayUrl(sessionDay));
-    const row = playerRow(page, SEED.player.name);
-
-    await row
-      .getByRole('checkbox', { name: 'Select row' })
-      .click({ force: true });
-    await expect(page.getByText('1 selected')).toBeVisible();
-
-    // Offer the statuses the record can move to.
-    const current = (await row.textContent())?.match(
-      /On Time|Late|Absent/,
-    )?.[0];
-    const next = current === 'Late' ? 'Absent' : 'Late';
-    await page.getByRole('button', { name: next, exact: true }).click();
-
-    await expectToast(page, 'Updated 1 attendance record successfully');
-    await expect(row).toContainText(next);
-  });
-
-  test('deletes a selected record', async ({ page }) => {
-    await page.goto(dayUrl(sessionDay));
-    const row = playerRow(page, SEED.player.name);
-
-    await row
-      .getByRole('checkbox', { name: 'Select row' })
-      .click({ force: true });
-    await page.getByRole('button', { name: 'Delete' }).click();
-
-    await expectToast(page, 'Successfully deleted 1 attendance record.');
-    await expect(row).toHaveCount(0);
-  });
-});
-
-test.describe('Mark attendance in bulk', () => {
-  test('records an absence with a reason for a selected player', async ({
+async function requestLeave(page: Page, day: string, reason: string) {
+  await openPage(page, '/attendance');
+  const form = await openDialog(
     page,
-  }) => {
-    // A day far enough ahead that no seeded record uses it.
-    const day = new Date();
-    day.setDate(day.getDate() + 60);
-    const iso = day.toISOString().slice(0, 10);
-    const [year, month, date] = iso.split('-');
+    'Submit Leave Request',
+    'Submit Leave Request',
+  );
+  await fillDate(form, 'Date', day);
+  await form.getByLabel('Reason').fill(reason);
+  const sent = page.waitForResponse(
+    (response) => response.request().method() === 'POST',
+  );
+  await submit(form, 'Submit');
+  await sent;
+}
 
-    await page.goto('/attendance');
-    await page.getByRole('button', { name: 'Mark Attendance' }).click();
-    const dialog = page.getByRole('dialog');
-    await expect(
-      dialog.getByRole('heading', { name: 'Mark Bulk Attendance' }),
-    ).toBeVisible();
+test('sums up the latest session', async ({ page }) => {
+  await openLatestSession(page);
 
-    const dateInput = dialog.getByRole('textbox', { name: 'Date' });
-    await dateInput.fill(`${date}/${month}/${year}`);
-    await dateInput.blur();
+  await expectTexts(page, ['On Time', 'Late Entry', 'Absent', 'Present Rate']);
+  await expectHeaders(page, [
+    'Date',
+    'Name',
+    'Status',
+    'Reason',
+    'Last Updated',
+  ]);
+  await expect(dataRows(page)).toHaveCount(10);
+});
 
-    await pickOption(
-      page,
-      dialog.getByRole('combobox', { name: 'Select players' }),
-      new RegExp(SEED.player.name),
+test('filters by status from a stat card', async ({ page }) => {
+  await openLatestSession(page);
+
+  await page.getByRole('button', { name: /^On Time/ }).click();
+
+  await expect(page).toHaveURL(/status=on_time/);
+  await expect(dataRows(page).filter({ hasNotText: 'On Time' })).toHaveCount(0);
+});
+
+test('filters by status in the drawer', async ({ page }) => {
+  await openLatestSession(page);
+
+  await applyFilters(page, ['Absent']);
+  await expect(dataRows(page).filter({ hasNotText: 'Absent' })).toHaveCount(0);
+  await resetFilters(page);
+
+  await expect(dataRows(page)).toHaveCount(10);
+});
+
+test('searches by player', async ({ page }) => {
+  await openLatestSession(page);
+
+  await search(page, 'Khang');
+
+  await expect(dataRows(page)).toHaveCount(1);
+  await expect(row(page, SEED.captain.name)).toBeVisible();
+});
+
+test('goes back to today', async ({ page }) => {
+  await openLatestSession(page);
+
+  await pickRange(page, 'Date', 'Today');
+
+  await expect(rangeTrigger(page, 'Date')).toHaveText('Today');
+});
+
+test('marks a player absent and jumps to that day', async ({ page }) => {
+  const day = isoIn(60);
+
+  await markAbsent(page, day, 'Family wedding');
+
+  await expect(page).toHaveURL(new RegExp(`from=${day}`));
+  await expect(row(page, SEED.player.name)).toContainText(
+    /Absent.*Family wedding/,
+  );
+});
+
+test('changes the status of a record', async ({ page }) => {
+  await markAbsent(page, isoIn(61), 'Traffic');
+
+  await selectRow(page, SEED.player.name);
+  await page.getByRole('button', { name: 'Late', exact: true }).click();
+
+  await expectToast(page, 'Updated 1 attendance record successfully');
+  await expect(row(page, SEED.player.name)).toContainText('Late');
+});
+
+test('deletes a record', async ({ page }) => {
+  await markAbsent(page, isoIn(62), 'Wrong day');
+
+  await deleteRow(page, SEED.player.name);
+
+  await expectToast(page, /deleted 1 attendance record/i);
+  await expect(row(page, SEED.player.name)).toHaveCount(0);
+});
+
+test.describe('As a player', () => {
+  test.use({ storageState: STORAGE_STATE.player });
+
+  test('requests leave, which counts as absent', async ({ page }) => {
+    const day = isoIn(63);
+
+    await requestLeave(page, day, 'Midterm exams');
+    await openDay(page, day);
+
+    await expect(row(page, SEED.player.name)).toContainText(
+      /Absent.*Midterm exams/,
     );
-    // Close the list without Escape, which would close the dialog too.
-    await dialog.getByRole('heading', { name: 'Mark Bulk Attendance' }).click();
+  });
 
-    // The picked player is listed, absent by default, with a reason picker.
-    await expect(
-      dialog.getByRole('cell', { name: SEED.player.name }),
-    ).toBeVisible();
-    await pickOption(
-      page,
-      dialog.getByRole('combobox', { name: 'Reason' }),
-      'Family',
-    );
-    await dialog.getByPlaceholder('Details...').fill('Wedding');
-    await dialog.getByRole('button', { name: 'Submit' }).click();
+  test('keeps the first request for a day', async ({ page }) => {
+    const day = isoIn(64);
+    await requestLeave(page, day, 'First reason');
 
-    await expectToast(page, 'Submitted leave requests for 1 player.');
-    // The page jumps to the day just marked.
-    await expect(page).toHaveURL(new RegExp(`from=${iso}`));
-    await expect(playerRow(page, SEED.player.name)).toContainText(
-      'Family · Wedding',
-    );
+    await requestLeave(page, day, 'Second reason');
+    await openDay(page, day);
+
+    await expect(row(page, SEED.player.name)).toContainText('First reason');
+    await expect(page.getByText('Second reason')).toHaveCount(0);
   });
 });

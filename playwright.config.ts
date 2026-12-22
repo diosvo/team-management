@@ -4,13 +4,7 @@ import env from '@env';
 
 import { STORAGE_STATE } from './e2e/setup/accounts';
 
-/**
- * The suite runs against its own database (`TEST_DATABASE_URL`), rebuilt and
- * reseeded by `e2e/setup/global-setup.ts` before every run, and its own
- * production server on `E2E_PORT`. That keeps it off the developer's database
- * and lets it run beside `pnpm dev`: Next 16 allows only one `next dev` per
- * project, so the suite builds and starts the app instead.
- */
+// Builds and starts the app on its own port, next to a running `pnpm dev`
 const E2E_PORT = 3100;
 const E2E_URL = `http://localhost:${E2E_PORT}`;
 const E2E_RESEND_KEY = 're_e2e_disabled';
@@ -24,9 +18,7 @@ export default defineConfig({
   testDir: 'e2e',
   // Artifacts folder where screenshots, videos, and traces are stored.
   outputDir: 'test-results/',
-  // Specs share one seeded database: files run in parallel, tests within a
-  // file in order, so a create → edit → delete flow sees its own rows.
-  fullyParallel: false,
+  fullyParallel: true,
   workers: env.CI ? 2 : 4,
   retries: env.CI ? 1 : 0,
   globalSetup: './e2e/setup/global-setup.ts',
@@ -75,29 +67,13 @@ export default defineConfig({
       testDir: 'e2e/auth',
     },
 
-    // #region Setup project > Authenticated user(s)
     { name: 'setup', testMatch: 'e2e/setup/auth.ts' },
     {
-      name: 'admin',
-      use: {
-        ...devices['Desktop Chrome'],
-        // Full permissions: every create/edit/delete action is reachable.
-        storageState: STORAGE_STATE.admin,
-      },
+      name: 'app',
+      // Specs switch to another role with `test.use({ storageState })`
+      use: { ...devices['Desktop Chrome'], storageState: STORAGE_STATE.admin },
       dependencies: ['setup'],
-      // visual/** belongs to playwright.visual.config.ts
-      testIgnore: ['e2e/auth/**', 'e2e/visual/**', 'e2e/player/**'],
+      testIgnore: ['e2e/auth/**', 'e2e/visual/**'],
     },
-    {
-      name: 'player',
-      use: {
-        ...devices['Desktop Chrome'],
-        // A regular player: what a player can (and cannot) do.
-        storageState: STORAGE_STATE.player,
-      },
-      dependencies: ['setup'],
-      testDir: 'e2e/player',
-    },
-    // #endregion
   ],
 });

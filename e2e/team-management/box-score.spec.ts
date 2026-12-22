@@ -1,86 +1,66 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import { SEED } from '../setup/accounts';
-import { expectToast, pickOption } from '../setup/helpers';
+import {
+  combobox,
+  expectToast,
+  main,
+  openPage,
+  pickOption,
+  pickOptions,
+  reloadPage,
+  submit,
+} from '../setup/helpers';
 
-const cell = (page: Page, stat: string, name: string) =>
-  page.getByRole('spinbutton', { name: `${stat} for ${name}` });
+// Both edits use the only kind of match left without a box score
+test.describe.configure({ mode: 'default' });
 
-test.describe('Box Score', () => {
-  test('opens from the matches page', async ({ page }) => {
-    await page.goto('/matches');
-    await page.getByRole('link', { name: 'Box Score', exact: true }).click();
+const stat = (page: Page, name: string) =>
+  page.getByRole('spinbutton', { name: `${name} for ${SEED.player.name}` });
 
-    await expect(page).toHaveURL('/matches/stats');
-    await expect(page).toHaveTitle(/Box Score/);
-    await expect(page.getByText('No players on the sheet')).toBeVisible();
-    // Nothing to save, and no players to pick, until a match is chosen.
-    await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled();
-  });
+async function recordPoints(page: Page, points: string) {
+  await openPage(page, '/matches/stats');
+  await pickOption(combobox(page, 'Match'), /Not recorded/);
+  await pickOptions(combobox(page, 'Select players'), [SEED.player.name]);
+  await stat(page, 'Points').fill(points);
+  await stat(page, 'Rebounds').fill('7');
+}
 
-  test('shows the recorded sheet of a match that has one', async ({ page }) => {
-    await page.goto('/matches/stats');
-    // Seeded box scores cover the ten latest 5x5 games, 10 players each.
-    await page.getByRole('combobox', { name: 'Match' }).click();
-    await page
-      .locator('[role="listbox"][data-state="open"]')
-      .getByRole('option', { name: /10 recorded/, includeHidden: true })
-      .first()
-      .click();
+test('needs a match before anything else', async ({ page }) => {
+  await openPage(page, '/matches/stats');
 
-    await expect(page).toHaveURL(/match=[0-9a-f-]{36}/);
-    await expect(
-      page.getByRole('spinbutton', { name: /^Points for / }),
-    ).toHaveCount(10);
-  });
+  await expect(page.getByText('No players on the sheet')).toBeVisible();
+  await expect(combobox(page, 'Select players')).toBeDisabled();
+  await expect(main(page).getByRole('button', { name: 'Save' })).toBeDisabled();
 });
 
-test.describe.serial('Record a box score', () => {
-  let matchUrl = '';
+test('shows the sheet of a recorded match', async ({ page }) => {
+  await openPage(page, '/matches/stats');
 
-  test('records stats for a player on an unrecorded match', async ({
-    page,
-  }) => {
-    await page.goto('/matches/stats');
-    await page.getByRole('combobox', { name: 'Match' }).click();
-    await page
-      .locator('[role="listbox"][data-state="open"]')
-      .getByRole('option', { name: /Not recorded/, includeHidden: true })
-      .first()
-      .click();
-    await expect(page).toHaveURL(/match=/);
-    matchUrl = new URL(page.url()).pathname + new URL(page.url()).search;
+  await pickOption(combobox(page, 'Match'), /10 recorded/);
 
-    await pickOption(
-      page,
-      page.getByRole('combobox', { name: 'Select players' }),
-      new RegExp(SEED.player.name),
-    );
-    await page.keyboard.press('Escape');
+  await expect(
+    page.getByRole('spinbutton', { name: /^Points for / }),
+  ).toHaveCount(10);
+});
 
-    await cell(page, 'Points', SEED.player.name).fill('21');
-    await cell(page, 'Rebounds', SEED.player.name).fill('7');
-    await cell(page, 'Assists', SEED.player.name).fill('4');
+test('takes a player off the sheet', async ({ page }) => {
+  await recordPoints(page, '12');
 
-    await page.getByRole('button', { name: 'Save' }).click();
-    await expectToast(page, 'Saved box score for 1 player');
-  });
+  await page
+    .getByRole('button', { name: `Remove "${SEED.player.name}"?` })
+    .click();
 
-  test('keeps the saved stats on reload', async ({ page }) => {
-    await page.goto(matchUrl);
+  await expect(page.getByText('No players on the sheet')).toBeVisible();
+});
 
-    await expect(cell(page, 'Points', SEED.player.name)).toHaveValue('21');
-    await expect(cell(page, 'Rebounds', SEED.player.name)).toHaveValue('7');
-    await expect(cell(page, 'Assists', SEED.player.name)).toHaveValue('4');
-  });
+test('keeps the saved stats after a reload', async ({ page }) => {
+  await recordPoints(page, '21');
 
-  test('takes a player off the sheet', async ({ page }) => {
-    await page.goto(matchUrl);
+  await submit(main(page), 'Save');
+  await expectToast(page, 'Saved box score for 1 player');
+  await reloadPage(page);
 
-    await page
-      .getByRole('button', { name: `Remove "${SEED.player.name}"?` })
-      .click();
-    await expect(cell(page, 'Points', SEED.player.name)).toHaveCount(0);
-    await expect(page.getByText('No players on the sheet')).toBeVisible();
-  });
+  await expect(stat(page, 'Points')).toHaveValue('21');
+  await expect(stat(page, 'Rebounds')).toHaveValue('7');
 });

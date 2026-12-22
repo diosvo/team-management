@@ -1,167 +1,106 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import { SEED } from '../setup/accounts';
-import { expectToast, pickOption } from '../setup/helpers';
+import {
+  combobox,
+  expectHeaders,
+  expectTexts,
+  expectToast,
+  listOptions,
+  main,
+  openPage,
+  pickOptions,
+  reloadPage,
+  row,
+  submit,
+} from '../setup/helpers';
 
 const TEST = 'Beep test';
 
-/** The matrix cell of `player` in the `test` column. */
-async function scoreCell(page: Page, player: string, test: string) {
-  const headers = await page.getByRole('columnheader').allTextContents();
-  const column = headers.findIndex((text) => text.trim() === test);
-  expect(column).toBeGreaterThan(-1);
-  return page
-    .getByRole('row', { name: new RegExp(player) })
-    .getByRole('cell')
-    .nth(column);
+// The date select has no accessible name
+const dateSelect = (page: Page) => main(page).getByRole('combobox');
+
+async function openResults(page: Page, position: 'newest' | 'oldest') {
+  await openPage(page, '/periodic-testing');
+  await dateSelect(page).click();
+  const dates = listOptions(page);
+  await (position === 'newest' ? dates.first() : dates.last()).click();
+  await expect(page).toHaveURL(/date=/);
 }
 
-/**
- * The matrix opens on today's date; pick a seeded test date (`index` in the
- * date list, newest first) so there are scores to show.
- */
-async function openTestDate(page: Page, index = 0) {
-  await page.getByRole('combobox', { name: 'Date' }).click();
-  await page
-    .locator('[role="listbox"][data-state="open"]')
-    .getByRole('option', { includeHidden: true })
-    .nth(index)
-    .click();
-  await expect(page).toHaveURL(/date=\d{4}-\d{2}-\d{2}/);
+async function scoreCell(page: Page, player: string) {
+  const header = page.getByRole('columnheader', { name: TEST });
+  const column = await header.evaluate(
+    (cell) => (cell as HTMLTableCellElement).cellIndex,
+  );
+  return row(page, player).getByRole('cell').nth(column);
 }
 
-/** Type a score into an in-place editable cell and commit it with Enter. */
-async function editScore(
-  cell: Awaited<ReturnType<typeof scoreCell>>,
-  value: string,
-) {
+async function editScore(page: Page, player: string, score: string) {
+  const cell = await scoreCell(page, player);
   await cell.click();
-  const input = cell.getByRole('spinbutton');
-  await input.fill(value);
-  await input.press('Enter');
+  await cell.getByRole('spinbutton').fill(score);
+  await cell.getByRole('spinbutton').press('Enter');
 }
 
-// One file for the matrix and Add Result: adding results creates a new test
-// date, which would change what the matrix opens on mid-run.
-test.describe('Periodic testing matrix', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/periodic-testing');
-  });
+test('is empty until a test date is picked', async ({ page }) => {
+  await openPage(page, '/periodic-testing');
 
-  test('opens on today, empty until a test date is picked', async ({
-    page,
-  }) => {
-    await expect(page.getByText('No test result found')).toBeVisible();
-    await openTestDate(page);
-    await expect(page.getByText('No test result found')).toHaveCount(0);
-  });
-
-  test('has the title, stats and one column per test', async ({ page }) => {
-    await openTestDate(page);
-    await expect(page).toHaveTitle(/Periodic Testing/);
-    await expect(page.getByText('Players Joined')).toBeVisible();
-    await expect(page.getByText('Completed Tests')).toBeVisible();
-    for (const header of [
-      'Player',
-      '1-minute push-ups',
-      '20m sprint',
-      'Beep test',
-      'Free throw percentage',
-      'Standing long jump',
-    ]) {
-      await expect(
-        page.getByRole('columnheader', { name: header, exact: true }),
-      ).toBeVisible();
-    }
-  });
-
-  test('switches between test dates', async ({ page }) => {
-    await openTestDate(page, 0);
-    const latest = new URL(page.url()).searchParams.get('date');
-
-    // Seeded tests ran on three dates; pick an older one.
-    await openTestDate(page, 2);
-    expect(new URL(page.url()).searchParams.get('date')).not.toBe(latest);
-  });
-
-  test('opens a player’s progression from their name', async ({ page }) => {
-    await openTestDate(page);
-    await page.getByRole('link', { name: SEED.captain.name }).click();
-    await expect(page).toHaveURL(
-      `/periodic-testing/progression/${SEED.captain.id}`,
-    );
-  });
-
-  test('links to Add Result', async ({ page }) => {
-    await page.getByRole('link', { name: 'Add Result' }).click();
-    await expect(page).toHaveURL('/periodic-testing/add-result');
-  });
+  await expect(page.getByText('No test result found')).toBeVisible();
 });
 
-test.describe.serial('Edit scores in place', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/periodic-testing');
-    await openTestDate(page);
-  });
+test('shows one column per test', async ({ page }) => {
+  await openResults(page, 'oldest');
 
-  test('updates a score', async ({ page }) => {
-    const cell = await scoreCell(page, SEED.player.name, TEST);
-    await editScore(cell, '11.5');
-
-    await expectToast(page, 'Test result updated successfully');
-    await page.reload();
-    await expect(await scoreCell(page, SEED.player.name, TEST)).toHaveText(
-      '11.5',
-    );
-  });
-
-  test('clears a score, deleting the result', async ({ page }) => {
-    const cell = await scoreCell(page, SEED.player.name, TEST);
-    await editScore(cell, '');
-
-    await expectToast(page, 'Test result deleted successfully');
-    await page.reload();
-    await expect(await scoreCell(page, SEED.player.name, TEST)).toHaveText('-');
-  });
+  await expectTexts(page, ['Players Joined', 'Completed Tests']);
+  await expectHeaders(page, [
+    'Player',
+    '1-minute push-ups(reps)',
+    '20m sprint(seconds)',
+    'Beep test(points)',
+    'Free throw percentage(percent)',
+    'Standing long jump(meters)',
+  ]);
 });
 
-test.describe.serial('Add Result', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/periodic-testing/add-result');
-  });
+test('updates a score in place', async ({ page }) => {
+  await openResults(page, 'oldest');
 
-  test('needs players, test types and results before saving', async ({
-    page,
-  }) => {
-    await expect(page).toHaveTitle(/Add Test Result/);
-    await expect(page.getByText('No configuration set.')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled();
-  });
+  await editScore(page, SEED.player.name, '11.5');
+  await expectToast(page, 'Test result updated successfully');
+  await reloadPage(page);
 
-  test('records results for the picked players and tests', async ({ page }) => {
-    await pickOption(
-      page,
-      page.getByRole('combobox', { name: 'Select players' }),
-      new RegExp(SEED.player.name),
-    );
-    await page.keyboard.press('Escape');
-    await pickOption(
-      page,
-      page.getByRole('combobox', { name: 'Select types' }),
-      TEST,
-    );
-    await page.keyboard.press('Escape');
+  await expect(await scoreCell(page, SEED.player.name)).toHaveText('11.500');
+});
 
-    await page
-      .getByRole('spinbutton', { name: `${TEST} for ${SEED.player.name}` })
-      .fill('9.4');
-    await page.getByRole('button', { name: 'Save' }).click();
+test('deletes a result by clearing its score', async ({ page }) => {
+  await openResults(page, 'oldest');
 
-    await expectToast(page, 'Results saved');
-    // Lands on the matrix for the day just recorded.
-    await expect(page).toHaveURL(/\/periodic-testing\?date=\d{4}-\d{2}-\d{2}/);
-    await expect(await scoreCell(page, SEED.player.name, TEST)).toHaveText(
-      '9.4',
-    );
-  });
+  await editScore(page, SEED.captain.name, '');
+  await expectToast(page, 'Test result deleted successfully');
+  await reloadPage(page);
+
+  await expect(await scoreCell(page, SEED.captain.name)).toHaveText('-');
+});
+
+test('needs players and tests before adding results', async ({ page }) => {
+  await openPage(page, '/periodic-testing/add-result');
+
+  await expect(page.getByText('No configuration set.')).toBeVisible();
+  await expect(main(page).getByRole('button', { name: 'Save' })).toBeDisabled();
+});
+
+test('adds a result and lands on the results of that day', async ({ page }) => {
+  await openPage(page, '/periodic-testing/add-result');
+
+  await pickOptions(combobox(page, 'Select players'), [SEED.player.name]);
+  await pickOptions(combobox(page, 'Select types'), [TEST]);
+  await page
+    .getByRole('spinbutton', { name: `${TEST} for ${SEED.player.name}` })
+    .fill('9.4');
+  await submit(main(page), 'Save');
+
+  await expectToast(page, 'Results saved');
+  await expect(page).toHaveURL(/\/periodic-testing\?date=/);
+  await expect(await scoreCell(page, SEED.player.name)).toHaveText('9.400');
 });

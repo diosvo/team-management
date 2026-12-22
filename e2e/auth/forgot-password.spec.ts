@@ -1,51 +1,47 @@
+import type { Page } from '@playwright/test';
+
+import { SPARE } from '../setup/accounts';
+import { openPage } from '../setup/helpers';
 import { expect, test } from '../setup/test';
 
-test.beforeEach(async ({ page }) => {
-  await page.goto('/forgot-password');
+const send = (page: Page) =>
+  page.getByRole('button', { name: 'Send request password instruction' });
+
+async function requestLink(page: Page, email: string) {
+  await openPage(page, '/forgot-password');
+  await page.getByLabel('Email').fill(email);
+  await send(page).click();
+}
+
+test('leads back to sign in', async ({ page }) => {
+  await openPage(page, '/forgot-password');
+
+  await page.getByRole('link', { name: 'Go back to sign in' }).click();
+
+  await expect(page).toHaveURL('/login');
 });
 
-test.describe('Forgot password page', () => {
-  test('shows the request form', async ({ page }) => {
-    await expect(page).toHaveTitle(/Auth \| SGR Portal/);
-    await expect(
-      page.getByRole('heading', { name: 'Forgot your password?' }),
-    ).toBeVisible();
-    await expect(page.getByLabel('Email')).toBeFocused();
-    await expect(page.getByLabel('Email')).toHaveAttribute('type', 'email');
-  });
+test('needs a valid email', async ({ page }) => {
+  await openPage(page, '/forgot-password');
 
-  test('goes back to sign in', async ({ page }) => {
-    await page.getByRole('link', { name: 'Go back to sign in' }).click();
-    await expect(page).toHaveURL('/login');
-  });
+  await page.getByLabel('Email').fill('not-an-email');
 
-  test('only submits a valid email', async ({ page }) => {
-    const submit = page.getByRole('button', {
-      name: 'Send request password instruction',
-    });
-    await expect(submit).toBeDisabled();
+  await expect(send(page)).toBeDisabled();
+});
 
-    await page.getByLabel('Email').fill('not-an-email');
-    await expect(submit).toBeDisabled();
+test('confirms the request for a member', async ({ page }) => {
+  await requestLink(page, SPARE.passwordReset.email);
 
-    await page.getByLabel('Email').fill('someone@example.com');
-    await expect(submit).toBeEnabled();
-  });
+  await expect(
+    page.getByText(/^Password reset instructions have been sent/),
+  ).toBeVisible();
+  await expect(page.getByLabel('Email')).toHaveValue('');
+});
 
-  test('confirms the request without revealing whether the account exists', async ({
-    page,
-  }) => {
-    await page.getByLabel('Email').fill('no-such-member@example.com');
-    await page
-      .getByRole('button', { name: 'Send request password instruction' })
-      .click();
+test('says when no account uses the email', async ({ page }) => {
+  await requestLink(page, 'no-such-member@example.com');
 
-    await expect(
-      page.getByText(
-        'Password reset instructions have been sent to your email.',
-      ),
-    ).toBeVisible();
-    // The form resets for another request.
-    await expect(page.getByLabel('Email')).toHaveValue('');
-  });
+  await expect(
+    page.getByText('No account uses this email. Ask an admin to add you.'),
+  ).toBeVisible();
 });

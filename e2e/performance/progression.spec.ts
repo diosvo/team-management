@@ -2,14 +2,28 @@ import { expect, type Page, test } from '@playwright/test';
 
 import { SEED } from '../setup/accounts';
 import {
-  applyDrawerFilters,
+  applyFilters,
+  combobox,
+  dialog,
+  expectHeaders,
+  expectRows,
+  expectTexts,
   expectToast,
+  listOptions,
+  main,
+  openDialog,
+  openPage,
+  openRow,
   pickOption,
-  resetDrawerFilters,
-  testTableHeaders,
+  resetFilters,
+  search,
+  submit,
+  uniqueName,
 } from '../setup/helpers';
 
-/** The innermost block holding both the note's text and its buttons. */
+const LIST = '/periodic-testing/progression';
+const PLAYER = `${LIST}/${SEED.captain.id}`;
+
 const noteCard = (page: Page, text: string) =>
   page
     .locator('div')
@@ -17,150 +31,130 @@ const noteCard = (page: Page, text: string) =>
     .filter({ has: page.getByRole('button', { name: 'Edit note' }) })
     .last();
 
-const typeSelect = (page: Page) =>
-  page.getByRole('combobox').filter({ hasText: /\(.+\)/ });
+async function addNote(page: Page, observation: string) {
+  await openPage(page, PLAYER);
+  const form = await openDialog(page, 'Add Note', 'Add Note');
+  await form.getByLabel('Observation').fill(observation);
+  await submit(form, 'Save');
+  await expectToast(page, 'Note added successfully');
+}
 
-test.describe('Progression list', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/periodic-testing/progression');
-  });
+test('compares the players on a test', async ({ page }) => {
+  await openPage(page, LIST);
 
-  test('has the page title, stats and table', async ({ page }) => {
-    await expect(page).toHaveTitle(/Performance Progression/);
-    for (const stat of ['Improving', 'Regressing', 'Team Average']) {
-      await expect(page.getByText(stat, { exact: true }).first()).toBeVisible();
-    }
-    await testTableHeaders(page, ['Player', 'Baseline', 'Latest', 'Trend']);
-    // Seeded results cover every active and temporarily absent player.
-    await expect(
-      page.getByRole('row', { name: new RegExp(SEED.captain.name) }),
-    ).toBeVisible();
-  });
+  await expectTexts(page, ['Improving', 'Regressing', 'Team Average']);
+  await expectHeaders(page, [
+    'Player',
+    'Baseline',
+    'Latest',
+    'Best',
+    'Change',
+    'Trend',
+    'Target',
+    'Last Tested',
+  ]);
+});
 
-  test('switches the test type through the URL', async ({ page }) => {
-    await pickOption(page, typeSelect(page), '20m sprint (Seconds)');
+test('switches to another test', async ({ page }) => {
+  await openPage(page, LIST);
 
-    await expect(page).toHaveURL(/type=[0-9a-f-]{36}/);
-    await expect(typeSelect(page)).toHaveText(/20m sprint/);
-  });
+  await pickOption(main(page).getByRole('combobox'), '20m sprint');
 
-  test('filters by trend and resets the filters', async ({ page }) => {
-    await applyDrawerFilters(page, ['Improving']);
-    await expect(page).toHaveURL(/status=improving/);
-    await expect(
-      page.getByRole('button', { name: /^Filters\s*1/ }),
-    ).toBeVisible();
+  await expect(page).toHaveURL(/type=[\w-]{36}/);
+  await expect(page.getByRole('cell', { name: /seconds$/ })).not.toHaveCount(0);
+});
 
-    await resetDrawerFilters(page);
-    await expect(page).not.toHaveURL(/status=/);
-  });
+test('filters by trend', async ({ page }) => {
+  await openPage(page, LIST);
 
-  test('searches players by name', async ({ page }) => {
-    await page.getByPlaceholder(/search/i).fill('Khang');
+  await applyFilters(page, ['Improving']);
+  await expect(page).toHaveURL(/status=improving/);
+  await expect(page.getByRole('cell', { name: 'Regressing' })).toHaveCount(0);
+  await resetFilters(page);
 
-    await expect(page).toHaveURL(/q=Khang/);
-    await expect(
-      page.getByRole('row', { name: new RegExp(SEED.captain.name) }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole('row', { name: new RegExp(SEED.player.name) }),
-    ).toHaveCount(0);
-  });
+  await expect(page).not.toHaveURL(/status=/);
+});
 
-  test('opens a player’s progression from their row', async ({ page }) => {
-    await page
-      .getByRole('row', { name: new RegExp(SEED.captain.name) })
-      .click();
+test('searches by player', async ({ page }) => {
+  await openPage(page, LIST);
 
-    await expect(page).toHaveURL(
-      `/periodic-testing/progression/${SEED.captain.id}`,
-    );
-    await expect(page.getByText(SEED.captain.name).first()).toBeVisible();
+  await search(page, 'Khang');
+
+  await expectRows(page, {
+    shown: [SEED.captain.name],
+    hidden: [SEED.player.name],
   });
 });
 
-test.describe('Player progression', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto(`/periodic-testing/progression/${SEED.captain.id}`);
-  });
+test('opens a player and leads back to the list', async ({ page }) => {
+  await openPage(page, LIST);
+  await search(page, SEED.captain.name);
 
-  test('shows a card per test with its direction, and the test history', async ({
-    page,
-  }) => {
-    await expect(page).toHaveTitle(/Player Progression/);
-    await expect(page.getByText('(lower is better)').first()).toBeVisible();
-    await expect(page.getByText('(higher is better)').first()).toBeVisible();
-    await expect(page.getByText('Test History')).toBeVisible();
-    await testTableHeaders(page, ['Date', 'Test', 'Result', 'Team Avg']);
-  });
+  await openRow(page, SEED.captain.name, SEED.captain.name);
+  await expect(page).toHaveURL(PLAYER);
+  await page.getByRole('link', { name: 'Progression' }).first().click();
 
-  test('lists the seeded coaching note with its goal', async ({ page }) => {
-    await expect(
-      page.getByText('Work on the first step; add reaction drills.'),
-    ).toBeVisible();
-    await expect(page.getByText(/^Goal: 3\.3/)).toBeVisible();
-    await expect(page.getByText(new RegExp(SEED.coach.name))).toBeVisible();
-  });
-
-  test('goes back to the progression list', async ({ page }) => {
-    await page.getByRole('link', { name: 'Progression' }).first().click();
-    await expect(page).toHaveURL(/\/periodic-testing\/progression$/);
-  });
+  await expect(page).toHaveURL(LIST);
 });
 
-test.describe.serial('Coaching notes', () => {
-  const observation = `E2E observation ${Date.now()}`;
-  const edited = `${observation} (edited)`;
+test('tells whether a higher or a lower result is better', async ({ page }) => {
+  await openPage(page, PLAYER);
 
-  test.beforeEach(async ({ page }) => {
-    await page.goto(`/periodic-testing/progression/${SEED.captain.id}`);
-  });
+  await expect(
+    page.getByRole('heading', { name: '20m sprint(lower is better)' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Beep test(higher is better)' }),
+  ).toBeVisible();
+  await expectHeaders(page, ['Date', 'Test', 'Result', 'Team Avg', 'vs Avg']);
+});
 
-  test('adds a note with a focus area and a goal', async ({ page }) => {
-    await page.getByRole('button', { name: 'Add Note' }).click();
-    const dialog = page.getByRole('dialog');
-    await expect(
-      dialog.getByRole('heading', { name: 'Add Note' }),
-    ).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled();
+test('adds a coaching note with a goal for a test', async ({ page }) => {
+  const observation = uniqueName('Pace the first levels');
+  await openPage(page, PLAYER);
 
-    await pickOption(
-      page,
-      dialog.getByRole('combobox', { name: 'Focus Area' }),
-      'Standing long jump',
-    );
-    await dialog.getByLabel('Observation').fill(observation);
-    await dialog.getByLabel(/Goal for Next Test/).fill('2.3');
-    await dialog.getByRole('button', { name: 'Save' }).click();
+  const form = await openDialog(page, 'Add Note', 'Add Note');
+  await pickOption(combobox(form, 'Focus Area'), 'Beep test');
+  await form.getByLabel('Observation').fill(observation);
+  await form.getByLabel(/^Goal for Next Test/).fill('9.5');
+  await submit(form, 'Save');
 
-    await expectToast(page, 'Note added successfully');
-    await expect(page.getByText(observation)).toBeVisible();
-  });
+  await expectToast(page, 'Note added successfully');
+  await expect(noteCard(page, observation)).toContainText('Goal: 9.5');
+});
 
-  test('edits the note', async ({ page }) => {
-    await noteCard(page, observation)
-      .getByRole('button', { name: 'Edit note' })
-      .click();
+test('leaves out a test that already has a note', async ({ page }) => {
+  await openPage(page, PLAYER);
+  await expect(page.getByText(/^Goal: 3\.3/)).toBeVisible();
 
-    const dialog = page.getByRole('dialog');
-    await expect(
-      dialog.getByRole('heading', { name: 'Edit Note' }),
-    ).toBeVisible();
-    await expect(dialog.getByLabel('Observation')).toHaveValue(observation);
+  const form = await openDialog(page, 'Add Note', 'Add Note');
+  await combobox(form, 'Focus Area').click();
 
-    await dialog.getByLabel('Observation').fill(edited);
-    await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(listOptions(page).first()).toHaveText('General');
+  await expect(listOptions(page).filter({ hasText: '20m sprint' })).toHaveCount(
+    0,
+  );
+});
 
-    await expectToast(page, 'Note updated successfully');
-    await expect(page.getByText(edited)).toBeVisible();
-  });
+test('updates a coaching note', async ({ page }) => {
+  const observation = uniqueName('Bend the knees');
+  await addNote(page, observation);
 
-  test('removes the note', async ({ page }) => {
-    await noteCard(page, edited)
-      .getByRole('button', { name: 'Remove note' })
-      .click();
+  await submit(noteCard(page, observation), 'Edit note');
+  const form = dialog(page, 'Edit Note');
+  await form.getByLabel('Observation').fill(`${observation}, land softly`);
+  await submit(form, 'Save');
 
-    await expectToast(page, 'Note removed successfully');
-    await expect(page.getByText(edited)).not.toBeVisible();
-  });
+  await expectToast(page, 'Note updated successfully');
+  await expect(page.getByText(`${observation}, land softly`)).toBeVisible();
+});
+
+test('removes a coaching note', async ({ page }) => {
+  const observation = uniqueName('Bend the knees');
+  await addNote(page, observation);
+
+  await submit(noteCard(page, observation), 'Remove note');
+
+  await expectToast(page, 'Note removed successfully');
+  await expect(page.getByText(observation)).toHaveCount(0);
 });

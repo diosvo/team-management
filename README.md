@@ -89,4 +89,4 @@ To open Playwright Test Runner UI, run:
 pnpm e2e:ui
 ```
 
-Note: run the `e2e/setup/auth.ts` project first to generate auth state for a role before running tests that require authentication.
+Note: set `TEST_DATABASE_URL` in `.env` to a separate, empty database first. The suite wipes and reseeds it on every run.

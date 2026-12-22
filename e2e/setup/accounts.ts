@@ -1,10 +1,6 @@
 import path from 'path';
 
-/**
- * Accounts and rows created by `src/drizzle/sql/seed_data.sql`, which
- * `global-setup.ts` loads into the e2e database before every run. Every
- * seeded account signs in with the same password.
- */
+// Seeded by `src/drizzle/sql/seed_data.sql`
 export const SEED_PASSWORD = 'Rovers@2026';
 
 export const SEED = {
@@ -14,13 +10,11 @@ export const SEED = {
     email: 'hung.nguyen@example.com',
     name: 'Nguyễn Văn Hùng',
   },
-  /** Team captain, #7 point guard */
   captain: {
     id: 'user-003',
     email: 'khang.tran@example.com',
     name: 'Trần Minh Khang',
   },
-  /** A regular player, no captain rights: the `player` project signs in as them. */
   player: {
     id: 'user-005',
     email: 'bao.pham@example.com',
@@ -31,13 +25,37 @@ export const SEED = {
     email: 'han.chau@example.com',
     name: 'Châu Ngọc Hân',
   },
-  team: 'Saigon Rovers Basketball Club',
 } as const;
 
-const AUTH_DIR = path.join(__dirname, '../../playwright/.auth');
-
-/** Saved sign-in state per role, written by `auth.ts` */
-export const STORAGE_STATE = {
-  admin: path.join(AUTH_DIR, 'admin.json'),
-  player: path.join(AUTH_DIR, 'player.json'),
+/** Members a spec may change without breaking another one */
+export const SPARE = {
+  passwordReset: {
+    id: 'user-017',
+    email: 'long.phan@example.com',
+    name: 'Phan Quang Long',
+  },
+  profile: {
+    id: 'user-016',
+    email: 'vinh.truong@example.com',
+    name: 'Trương Công Vinh',
+  },
+  account: {
+    id: 'user-015',
+    email: 'nhan.mai@example.com',
+    name: 'Mai Trọng Nhân',
+  },
 } as const;
+
+export type Role = keyof typeof SEED;
+export const ROLES = Object.keys(SEED) as Array<Role>;
+
+const authFile = (role: Role) =>
+  path.join(__dirname, `../../playwright/.auth/${role}.json`);
+
+export const STORAGE_STATE: Record<Role, string> = {
+  admin: authFile('admin'),
+  coach: authFile('coach'),
+  captain: authFile('captain'),
+  player: authFile('player'),
+  guest: authFile('guest'),
+};

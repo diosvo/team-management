@@ -3,32 +3,20 @@ title: E2E Testing
 description: How the Playwright suite is laid out, which helpers to reuse, and how to run and debug it.
 ---
 
-<Callout title="Suite size">
-
-- 21 specs, 578 `test(`, counted with `grep`; re-count on change.
-- 19 functional (576 tests, `playwright.config.ts`).
-- 2 visual (`playwright.visual.config.ts`).
-
-</Callout>
-
-- Runs against a **real database** through `pnpm dev`.
-- Every spec that creates data must also remove it.
-- CI stays disabled until an isolated test database exists.
+- Runs against its own database (`TEST_DATABASE_URL`), wiped and reseeded before
+  every run, and its own production build on port 3100.
+- Screenshots live apart in `playwright.visual.config.ts` and use the dev server.
 
 ## Structure
 
 <Mermaid
   chart={`
 flowchart TD
-    root["e2e/"] --> auth["auth/ — login, forgot-password, new-password (87)"]
-    root --> overview["overview/ — dashboard, team-rule (66)"]
-    root --> perf["performance/ — periodic-testing, add-result, test-types (137)"]
-    root --> res["resources/ — assets, emails (34)"]
-    root --> settings["settings/ — teams, leagues, locations (76)"]
-    root --> tm["team-management/ — roster, jersey-order, training, attendance, registration, matches (165)"]
-    root --> cc["cross-cutting.spec.ts — shared behaviours (17)"]
-    root --> setup["setup/ — auth.ts, helpers.ts, pom.ts"]
-    root --> visual["visual/ — public.spec.ts, app.spec.ts + __screenshots__"]
+    root["e2e/"] --> auth["auth/ — sign in and password reset"]
+    root --> nav["navigation/ — what each role can open, page links, app shell"]
+    root --> areas["overview/, performance/, resources/, settings/, team-management/ — one spec per page"]
+    root --> setup["setup/ — accounts, pages, helpers, database"]
+    root --> visual["visual/ — screenshots"]
 `}
 />
 
@@ -44,13 +32,13 @@ flowchart TD
     setup: {
       type: 'playwright.config.ts',
       description:
-        'Signs in with PW_USERNAME and PW_PASSWORD, then writes playwright/.auth/admin.json.',
+        'Signs in as each seeded role and saves its session in playwright/.auth.',
       required: true,
     },
-    admin: {
+    app: {
       type: 'playwright.config.ts',
       description:
-        'Everything except e2e/auth and e2e/visual, reusing the storage state from setup.',
+        'Everything except e2e/auth and e2e/visual, as admin unless a spec picks another role.',
       required: true,
     },
     'visual-public': {
@@ -68,42 +56,39 @@ flowchart TD
   }}
 />
 
-- **Browser:** Desktop Chrome only; responsive checks resize the viewport.
-- **Timeout:** 20 s per test; traces kept on retry.
+- **Browser:** Desktop Chrome only.
+- **Timeout:** 30 s per test; traces kept for failures.
 - **Report:** HTML in `playwright/report`.
 - **Visual:** `maxDiffPixelRatio: 0.01`, to catch docs CSS bleeding into
   the Chakra app.
 
 ## Helpers
 
-- `e2e/setup/helpers.ts`: assertions most pages share.
-- `e2e/setup/pom.ts`: `DialogPOM` and `TablePOM`, used on nearly every page.
+- `e2e/setup/pages.ts`: every page with its roles, actions and links. Add a new
+  page or button here first; `navigation/` tests it for all five roles.
+- `e2e/setup/accounts.ts`: seeded members, plus spare ones a spec may change.
+- `e2e/setup/helpers.ts`: actions shared by the pages.
 
-- **Page:** `testNoErrors`, `testNoLoadingState`, `waitForNavigation`,
-  `testUrlPersistence`
-- **Filters:** `testSearchWithQueryParams`, `testFilterWithQueryParams`,
-  `testCheckboxFilter`, `testCheckboxFilterReset`, `testHighlightedText`
-- **Tables:** `testTableHeaders`, `testEmptyState`, `testPaginationNavigation`,
-  `testRowClickEdit`, `testStatsCardClick`, `testDeleteWithCheckbox`
-- **Dialogs:** `testDialogOpenClose`, `testFormValidationDisabled`,
-  `testEnterToSubmit`, `testEscapeToCancel`, `testSuccessToast`
-- **Misc:** `testKeyboardNavigation`, `uniqueName(prefix)`
+- **Pages:** `openPage`, `openList`, `reloadPage`, `expectToast`
+- **Tables:** `row`, `openRow`, `deleteRow`, `expectRows`, `expectHeaders`
+- **Filters:** `search`, `applyFilters`, `resetFilters`, `pickRange`
+- **Forms:** `openDialog`, `submit`, `closeDialog`, `fillDate`, `chooseRadio`,
+  `pickOption`, `pickOptions`
 
 ## Patterns
 
-- **Page load.** Title, heading, `testNoErrors`, `testNoLoadingState`.
-- **URL state.** Search and filters update the query string and survive a
-  reload; assert on `toHaveURL`.
-- **CRUD through dialogs.** **+ Add**, row click to edit, checkbox to delete;
-  each ends in `testSuccessToast` and a table update.
-- **Assert invariants, not data.** A guarded check
-  (`if (await el.isVisible()) expect(el).toBeVisible()`) can never fail.
-- Assert what always holds: the table renders, a coach never sees create.
-- **Unique, cleaned-up data.** `uniqueName()` rows, deleted in `afterEach`;
-  parallel runs share one database.
+- **Arrange, act, assert.** One behaviour per test, with a blank line between
+  the three parts.
+- **Each test stands alone.** It creates what it needs under a `uniqueName()`,
+  so tests run in parallel and in any order.
+- **Shared records run in order.** Specs that edit one record, such as the team
+  rule, set `mode: 'default'`.
+- **Another role.** `test.use({ storageState: STORAGE_STATE.player })`.
+- **No conditions.** A guarded check (`if (await el.isVisible())`) can never
+  fail.
 - **Wait for state, not time.** Web-first assertions over `waitForTimeout`.
-- Visual specs are the exception: chart animations escape
-  `animations: 'disabled'`.
+- **Known app bug.** Mark the test with `test.fail()` and the reason; it turns
+  red once the bug is fixed.
 
 ## Running & debugging
 
@@ -111,18 +96,19 @@ flowchart TD
 <Tab value="All">
 
 ```bash
-pnpm e2e                    # auth + setup + admin
-pnpm e2e --project=admin    # setup runs automatically
+pnpm e2e                  # auth + setup + app
+pnpm e2e --project=app    # setup runs automatically
 ```
 
-Requires `PW_USERNAME` and `PW_PASSWORD` in `.env` for the `setup` project.
+Requires `TEST_DATABASE_URL` in `.env`, pointing to an empty database that the
+suite may wipe.
 
 </Tab>
 <Tab value="One file or test">
 
 ```bash
 pnpm e2e overview/dashboard.spec.ts
-pnpm e2e -g "has correct title"
+pnpm e2e -g "deletes a team"
 ```
 
 </Tab>
@@ -141,7 +127,7 @@ pnpm e2e --debug            # Playwright Inspector
 ```
 
 - `await page.pause()` stops at that line.
-- Open a retry trace from `playwright/report`.
+- Open the trace of a failed test from `playwright/report`.
 
 </Tab>
 <Tab value="Visual">
@@ -156,11 +142,7 @@ pnpm exec playwright test -c playwright.visual.config.ts --update-snapshots
 
 ## CI status
 
-<Callout type="warn" title="Not running in CI">
-
-- `.github/workflows/playwright.yaml` runs on PRs to `main`, but `if: false`
-  always skips it.
-- The upload step reads `playwright/report/`, the folder the config writes.
-- Remove `if: false` to enable; until then broken E2E flows don't fail a PR.
-
-</Callout>
+- `.github/workflows/playwright.yaml` runs on PRs with the `e2e` label, or by
+  hand from the Actions tab.
+- Each run gets its own Postgres container, removed when the job ends.
+- The HTML report is attached to the run as `playwright-report`.

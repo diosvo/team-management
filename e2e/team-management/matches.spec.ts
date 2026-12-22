@@ -1,156 +1,145 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import {
-  applyDrawerFilters,
+  applyFilters,
+  chooseRadio,
+  closeDialog,
+  combobox,
+  dataRows,
+  deleteRow,
+  dialog,
+  expectHeaders,
+  expectTexts,
   expectToast,
   fillDate,
+  isoIn,
+  openDialog,
+  openPage,
+  openRow,
   pickOption,
-  resetDrawerFilters,
-  testTableHeaders,
+  pickRange,
+  rangeTrigger,
+  resetFilters,
+  row,
+  search,
+  submit,
 } from '../setup/helpers';
 
 const OPPONENT = 'CLB Bóng rổ Đà Lạt';
-const dialog = (page: Page) => page.getByRole('dialog');
+const VENUE = 'Nhà thi đấu Phú Thọ';
 
-/** An ISO day `days` from today. */
-function isoIn(days: number) {
-  const day = new Date();
-  day.setDate(day.getDate() + days);
-  return day.toISOString().slice(0, 10);
+/** Schedules a match on `day` and opens the list for that day alone. */
+async function scheduleMatch(page: Page, day: string) {
+  await openPage(page, `/matches?from=${day}&to=${day}`);
+  const form = await openDialog(page, 'Add', 'Add match');
+  await pickOption(combobox(form, 'Select opponents'), OPPONENT);
+  await fillDate(form, 'Date', day);
+  await form.getByLabel('Time').fill('19:00');
+  await pickOption(combobox(form, 'Select locations'), VENUE);
+  await submit(form, 'Add');
+  await expectToast(page, 'Added match successfully');
+  await closeDialog(form);
 }
 
-test.describe('Matches page', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/matches');
-  });
+test('shows the stats and the list', async ({ page }) => {
+  await openPage(page, '/matches');
 
-  test('has the title, stats and table', async ({ page }) => {
-    await expect(page).toHaveTitle(/Matches/);
-    for (const stat of [
-      'Total Matches',
-      'Avg Win Rate',
-      'Avg Points/Game',
-      'Win Streak',
-    ]) {
-      await expect(page.getByText(stat, { exact: true })).toBeVisible();
-    }
-    await testTableHeaders(page, [
-      'Opponent',
-      'League',
-      'Status',
-      'Score',
-      'Result',
-      'Location',
-      'Date',
-    ]);
-  });
-
-  test('filters by game type, match type and status, then resets', async ({
-    page,
-  }) => {
-    await applyDrawerFilters(page, ['Friendly', 'Completed']);
-    await expect(page).toHaveURL(/match_type=friendly/);
-    await expect(page).toHaveURL(/status=completed/);
-    await expect(page.getByRole('cell', { name: 'Scheduled' })).toHaveCount(0);
-
-    await resetDrawerFilters(page);
-    await expect(page).not.toHaveURL(/match_type=|status=/);
-
-    await applyDrawerFilters(page, ['3x3']);
-    await expect(page).toHaveURL(/game_type=/);
-  });
-
-  test('searches by opponent', async ({ page }) => {
-    await page.getByPlaceholder(/search/i).fill('Phú Nhuận');
-
-    await expect(page).toHaveURL(/q=/);
-    const rows = page.getByRole('row', { name: /^Select row/ });
-    await expect(rows.first()).toBeVisible();
-    for (const row of await rows.all()) {
-      await expect(row).toContainText('Phú Nhuận');
-    }
-  });
-
-  test('changes the time range', async ({ page }) => {
-    const trigger = page.getByRole('button', { name: /^Time:/ });
-    await trigger.click();
-    await page.getByRole('button', { name: 'Last year' }).click();
-
-    await expect(trigger).toHaveAccessibleName('Time: Last year');
-    await expect(page).toHaveURL(/from=\d{4}-01-01/);
-  });
-
-  test('opens the box score of a played match', async ({ page }) => {
-    await page.getByRole('link', { name: 'Record box score' }).first().click();
-    await expect(page).toHaveURL(/\/matches\/stats\?match=[0-9a-f-]{36}/);
-  });
+  await expectTexts(page, [
+    'Total Matches',
+    'Avg Win Rate',
+    'Avg Points/Game',
+    'Win Streak',
+  ]);
+  await expectHeaders(page, [
+    'Opponent',
+    'League',
+    'Status',
+    'Score',
+    'Result',
+    'Location',
+    'Date',
+  ]);
 });
 
-test.describe.serial('Match lifecycle', () => {
-  const day = isoIn(10);
-  const listUrl = `/matches?from=${day}&to=${day}`;
-  const matchRow = (page: Page) =>
-    page.getByRole('row', { name: new RegExp(`Select row .*${OPPONENT}`) });
+test('filters by type and status', async ({ page }) => {
+  await openPage(page, '/matches');
 
-  test('schedules a friendly match', async ({ page }) => {
-    await page.goto('/matches');
-    await page.getByRole('button', { name: 'Add' }).click();
-    await expect(page.getByRole('dialog', { name: 'Add match' })).toBeVisible();
+  await applyFilters(page, ['Friendly', 'Completed']);
+  await expect(page).toHaveURL(/match_type=friendly/);
+  await expect(page.getByRole('cell', { name: 'Scheduled' })).toHaveCount(0);
+  await resetFilters(page);
 
-    await pickOption(
-      page,
-      dialog(page).getByRole('combobox', { name: 'Select opponents' }),
-      OPPONENT,
-    );
-    await fillDate(page, 'Date', day);
-    await dialog(page).getByLabel('Time').fill('19:00');
-    await pickOption(
-      page,
-      dialog(page).getByRole('combobox', { name: 'Select locations' }),
-      'Nhà thi đấu Phú Thọ',
-    );
-    // An unplayed match has no score fields.
-    await expect(
-      dialog(page).getByRole('spinbutton', { name: 'Our Score' }),
-    ).toHaveCount(0);
-    await dialog(page).getByRole('button', { name: 'Add' }).click();
+  await expect(page).not.toHaveURL(/match_type=|status=/);
+});
 
-    await expectToast(page, 'Added match successfully');
-    await dialog(page).getByRole('button', { name: 'Close' }).click();
+test('searches by opponent', async ({ page }) => {
+  await openPage(page, '/matches');
 
-    await page.goto(listUrl);
-    await expect(matchRow(page)).toContainText('Scheduled');
-  });
+  await search(page, 'Phú Nhuận');
 
-  test('records the result once played', async ({ page }) => {
-    await page.goto(listUrl);
-    await matchRow(page).getByRole('cell', { name: 'Scheduled' }).click();
-    await expect(
-      page.getByRole('dialog', { name: 'Update match' }),
-    ).toBeVisible();
+  await expect(dataRows(page).filter({ hasNotText: 'Phú Nhuận' })).toHaveCount(
+    0,
+  );
+  await expect(row(page, 'Phú Nhuận').first()).toBeVisible();
+});
 
-    await dialog(page).getByText('Completed', { exact: true }).click();
-    await dialog(page)
-      .getByRole('spinbutton', { name: 'Our Score' })
-      .fill('82');
-    await dialog(page)
-      .getByRole('spinbutton', { name: 'Their Score' })
-      .fill('71');
-    await dialog(page).getByRole('button', { name: 'Update' }).click();
+test('narrows the list to a time range', async ({ page }) => {
+  await openPage(page, '/matches');
 
-    await expectToast(page, 'Updated match successfully');
-    await expect(matchRow(page)).toContainText('82 - 71');
-    await expect(matchRow(page)).toContainText('Win');
-  });
+  await pickRange(page, 'Time', 'Last year');
 
-  test('deletes the match', async ({ page }) => {
-    await page.goto(listUrl);
-    await matchRow(page)
-      .getByRole('checkbox', { name: 'Select row' })
-      .click({ force: true });
-    await page.getByRole('button', { name: 'Delete' }).click();
+  await expect(rangeTrigger(page, 'Time')).toHaveText('Last year');
+  await expect(page).toHaveURL(/from=\d{4}-01-01/);
+});
 
-    await expectToast(page, 'Successfully deleted 1 match.');
-    await expect(matchRow(page)).toHaveCount(0);
-  });
+test('schedules a match without a score', async ({ page }) => {
+  const day = isoIn(200);
+
+  await scheduleMatch(page, day);
+
+  await expect(row(page, OPPONENT)).toContainText('Scheduled');
+  await expect(row(page, OPPONENT)).toContainText(VENUE);
+});
+
+test('asks for the score once a match is completed', async ({ page }) => {
+  await openPage(page, '/matches');
+
+  const form = await openDialog(page, 'Add', 'Add match');
+  await expect(form.getByLabel('Our Score')).toHaveCount(0);
+  await chooseRadio(form, 'Status', 'Completed');
+
+  await expect(form.getByLabel('Our Score')).toBeVisible();
+  await expect(form.getByLabel('Their Score')).toBeVisible();
+});
+
+test('records the result of a match', async ({ page }) => {
+  await scheduleMatch(page, isoIn(201));
+
+  await openRow(page, OPPONENT, 'Scheduled');
+  const form = dialog(page, 'Update match');
+  await chooseRadio(form, 'Status', 'Completed');
+  await form.getByRole('spinbutton', { name: 'Our Score' }).fill('82');
+  await form.getByRole('spinbutton', { name: 'Their Score' }).fill('71');
+  await submit(form, 'Update');
+
+  await expectToast(page, 'Updated match successfully');
+  await expect(row(page, OPPONENT)).toContainText(/82 - 71.*Win/);
+});
+
+test('deletes a match', async ({ page }) => {
+  await scheduleMatch(page, isoIn(202));
+
+  await deleteRow(page, OPPONENT);
+
+  await expectToast(page, 'Successfully deleted 1 match.');
+  await expect(row(page, OPPONENT)).toHaveCount(0);
+});
+
+test('leads from a played match to its box score', async ({ page }) => {
+  await openPage(page, '/matches');
+
+  await page.getByRole('link', { name: 'Record box score' }).first().click();
+
+  await expect(page).toHaveURL(/\/matches\/stats\?match=[\w-]{36}/);
+  await expect(combobox(page, 'Match')).not.toHaveText('Pick a played match');
 });

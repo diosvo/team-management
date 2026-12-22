@@ -1,109 +1,125 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
-import { SEED } from '../setup/accounts';
-import { expectToast, pickOption } from '../setup/helpers';
+import { SEED, STORAGE_STATE } from '../setup/accounts';
+import {
+  combobox,
+  expectToast,
+  main,
+  openPage,
+  pickOption,
+  pickOptions,
+  reloadPage,
+  row,
+  submit,
+} from '../setup/helpers';
+
+const LEAGUE = 'Autumn Cup';
+const EXPORTS = ['CSV', 'PDF', 'Save'];
 
 const preview = (page: Page) =>
   page
     .locator('.chakra-card__root')
-    .filter({ has: page.getByText('Preview', { exact: true }) });
+    .filter({ has: page.getByRole('heading', { name: 'Preview' }) });
 
-/** Pick every active player and a league, which unlocks the preview. */
-async function prepare(page: Page) {
-  await page.getByRole('button', { name: 'Select all' }).click();
-  await pickOption(
-    page,
-    page.getByRole('combobox', { name: 'Select leagues' }),
-    /Autumn Cup/,
-  );
+async function register(page: Page) {
+  await openPage(page, '/registration');
+  await main(page).getByRole('button', { name: 'Select all' }).click();
+  await pickOption(combobox(page, 'Select leagues'), LEAGUE);
 }
 
-test.describe('Registration page', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/registration');
-  });
+async function downloadName(scope: Locator, button: string) {
+  const [download] = await Promise.all([
+    scope.page().waitForEvent('download'),
+    submit(scope, button),
+  ]);
+  return download.suggestedFilename();
+}
 
-  test('starts with nothing to preview', async ({ page }) => {
-    await expect(page).toHaveTitle(/Tournament Registration/);
-    await expect(page.getByText('Nothing to preview yet')).toBeVisible();
-    for (const action of ['CSV', 'PDF', 'Save']) {
-      await expect(
-        preview(page).getByRole('button', { name: action }),
-      ).toBeDisabled();
-    }
-    await expect(page.getByText('No saved registrations yet')).toBeVisible();
-  });
+test('has nothing to export at first', async ({ page }) => {
+  await openPage(page, '/registration');
 
-  test('selects and clears players', async ({ page }) => {
-    await page.getByRole('button', { name: 'Select all' }).click();
-    // Only active players can be registered.
-    await expect(page.getByText('15 selected')).toBeVisible();
-
-    await page.getByRole('button', { name: 'Clear', exact: true }).click();
-    await expect(page.getByText('0 selected')).toBeVisible();
-  });
-
-  test('previews the roster as a table once players and a league are set', async ({
-    page,
-  }) => {
-    await prepare(page);
-
-    await expect(
-      page.getByText('No PDF uploaded - showing the registration as a table.'),
-    ).toBeVisible();
-    await expect(
-      preview(page).getByRole('cell', { name: SEED.captain.name }),
-    ).toBeVisible();
-    for (const action of ['CSV', 'PDF', 'Save']) {
-      await expect(
-        preview(page).getByRole('button', { name: action }),
-      ).toBeEnabled();
-    }
-  });
-
-  test('downloads the registration as CSV and as PDF', async ({ page }) => {
-    await prepare(page);
-
-    const csv = page.waitForEvent('download');
-    await preview(page).getByRole('button', { name: 'CSV' }).click();
-    expect((await csv).suggestedFilename()).toMatch(/\.csv$/);
-    await expectToast(page, 'CSV downloaded');
-
-    const pdf = page.waitForEvent('download');
-    await preview(page).getByRole('button', { name: 'PDF' }).click();
-    expect((await pdf).suggestedFilename()).toMatch(/\.pdf$/);
-    await expectToast(page, 'PDF downloaded');
-  });
+  await expect(page.getByText('Nothing to preview yet')).toBeVisible();
+  for (const name of EXPORTS) {
+    await expect(preview(page).getByRole('button', { name })).toBeDisabled();
+  }
 });
 
-test.describe.serial('Saved registrations', () => {
-  test('saves, finds, downloads and removes a registration', async ({
-    page,
-  }) => {
-    await page.goto('/registration');
-    await prepare(page);
-    await preview(page).getByRole('button', { name: 'Save' }).click();
-    await expectToast(page, 'Registration saved');
+test('selects and clears the active players', async ({ page }) => {
+  await openPage(page, '/registration');
 
-    const saved = page.getByRole('row', { name: /Autumn Cup/ });
-    await expect(saved).toContainText('15');
+  await main(page).getByRole('button', { name: 'Select all' }).click();
+  await expect(page.getByText(/^[1-9]\d* selected$/)).toBeVisible();
+  await submit(main(page), 'Clear');
 
-    // Saved per browser, so it survives a reload.
-    await page.reload();
-    await expect(saved).toBeVisible();
+  await expect(page.getByText('0 selected')).toBeVisible();
+});
 
-    await page.getByPlaceholder('Filter by name...').fill('Autumn');
-    await expect(saved).toBeVisible();
-    await page.getByPlaceholder('Filter by name...').fill('No such league');
-    await expect(saved).toHaveCount(0);
-    await page.getByPlaceholder('Filter by name...').clear();
+test('previews the chosen player for the league', async ({ page }) => {
+  await openPage(page, '/registration');
 
-    const download = page.waitForEvent('download');
-    await saved.getByRole('button', { name: 'Download' }).click();
-    expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
+  await pickOptions(combobox(page, 'Select players'), [SEED.captain.name]);
+  await pickOption(combobox(page, 'Select leagues'), LEAGUE);
 
-    await saved.getByRole('button', { name: 'Remove' }).click();
-    await expectToast(page, 'Registration removed');
-    await expect(page.getByText('No saved registrations yet')).toBeVisible();
+  await expect(
+    preview(page).getByRole('cell', { name: SEED.captain.name }),
+  ).toBeVisible();
+  for (const name of EXPORTS) {
+    await expect(preview(page).getByRole('button', { name })).toBeEnabled();
+  }
+});
+
+for (const format of ['CSV', 'PDF']) {
+  test(`downloads the registration as ${format}`, async ({ page }) => {
+    await register(page);
+
+    const filename = await downloadName(preview(page), format);
+
+    expect(filename).toMatch(new RegExp(`\\.${format}$`, 'i'));
+    await expectToast(page, `${format} downloaded`);
+  });
+}
+
+test('keeps a saved registration after a reload', async ({ page }) => {
+  await register(page);
+
+  await submit(preview(page), 'Save');
+  await expectToast(page, 'Registration saved');
+  await reloadPage(page);
+
+  await expect(row(page, LEAGUE)).toBeVisible();
+});
+
+test('filters the saved registrations', async ({ page }) => {
+  await register(page);
+  await submit(preview(page), 'Save');
+  await expect(row(page, LEAGUE)).toBeVisible();
+
+  await page.getByPlaceholder('Filter by name...').fill('No such league');
+
+  await expect(row(page, LEAGUE)).toHaveCount(0);
+});
+
+test('downloads and removes a saved registration', async ({ page }) => {
+  await register(page);
+  await submit(preview(page), 'Save');
+
+  const filename = await downloadName(row(page, LEAGUE), 'Download');
+  await submit(row(page, LEAGUE), 'Remove');
+
+  expect(filename).toMatch(/\.pdf$/);
+  await expectToast(page, 'Registration removed');
+  await expect(row(page, LEAGUE)).toHaveCount(0);
+});
+
+test.describe('As a player', () => {
+  test.use({ storageState: STORAGE_STATE.player });
+
+  test('cannot fill in a registration', async ({ page }) => {
+    await openPage(page, '/registration');
+
+    await expect(
+      main(page).getByRole('button', { name: 'Select all' }),
+    ).toBeDisabled();
+    await expect(combobox(page, 'Select players')).toBeDisabled();
   });
 });

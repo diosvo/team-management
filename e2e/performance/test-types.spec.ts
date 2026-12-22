@@ -1,143 +1,145 @@
 import { expect, type Page, test } from '@playwright/test';
 
+import { SEED } from '../setup/accounts';
 import {
-  applyDrawerFilters,
+  applyFilters,
+  chooseRadio,
+  closeDialog,
+  combobox,
+  deleteRow,
+  dialog,
+  expectHeaders,
+  expectRows,
   expectToast,
-  resetDrawerFilters,
-  testTableHeaders,
+  openDialog,
+  openList,
+  openPage,
+  openRow,
+  pickOptions,
+  reloadPage,
+  resetFilters,
+  row,
+  search,
+  submit,
   uniqueName,
 } from '../setup/helpers';
 
-const dialog = (page: Page) => page.getByRole('dialog');
-const typeRow = (page: Page, name: string) =>
-  page.getByRole('row', { name: new RegExp(name) });
+const PATH = '/periodic-testing/test-types';
 
-test.describe('Test types page', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/periodic-testing/test-types');
-  });
+async function addTestType(page: Page, name: string) {
+  await openList(page, PATH, name);
+  const form = await openDialog(page, 'Add', 'Add Test Type');
+  await form.getByLabel('Name').fill(name);
+  await chooseRadio(form, 'Unit', 'Meters');
+  await chooseRadio(form, 'Progress', 'Higher is better');
+  await form.getByLabel('Target').fill('0.65');
+  await submit(form, 'Add');
+  await expectToast(page, /successfully/i);
+  await closeDialog(form);
+}
 
-  test('has the title and the seeded tests with direction and target', async ({
-    page,
-  }) => {
-    await expect(page).toHaveTitle(/Test Types/);
-    await testTableHeaders(page, [
-      'Name',
-      'Unit',
-      'Progress',
-      'Target',
-      'Last Updated',
-    ]);
-    await expect(typeRow(page, '20m sprint')).toContainText('Seconds');
-    await expect(typeRow(page, '20m sprint')).toContainText('Lower is better');
-    await expect(typeRow(page, '20m sprint')).toContainText('3.2');
-    await expect(typeRow(page, 'Standing long jump')).toContainText(
-      'Higher is better',
-    );
-  });
+test('lists each test with its unit, direction and target', async ({
+  page,
+}) => {
+  await openList(page, PATH, '20m sprint');
 
-  test('filters by unit and resets', async ({ page }) => {
-    await applyDrawerFilters(page, ['Seconds']);
-    await expect(page).toHaveURL(/unit=seconds/);
-    await expect(typeRow(page, '20m sprint')).toBeVisible();
-    await expect(typeRow(page, 'Beep test')).toHaveCount(0);
-
-    await resetDrawerFilters(page);
-    await expect(page).not.toHaveURL(/unit=/);
-  });
-
-  test('searches by name', async ({ page }) => {
-    await page.getByPlaceholder(/search/i).fill('sprint');
-    await expect(page).toHaveURL(/q=sprint/);
-    await expect(typeRow(page, '20m sprint')).toBeVisible();
-    await expect(typeRow(page, 'Beep test')).toHaveCount(0);
-  });
-
-  test('keeps a test type that has results', async ({ page }) => {
-    await typeRow(page, 'Beep test')
-      .getByRole('checkbox', { name: 'Select row' })
-      .click({ force: true });
-    await page.getByRole('button', { name: 'Delete' }).click();
-
-    await expectToast(page, /Type is being in use/);
-    await page.reload();
-    await expect(typeRow(page, 'Beep test')).toBeVisible();
-  });
+  await expectHeaders(page, [
+    'Name',
+    'Unit',
+    'Progress',
+    'Target',
+    'Last Updated',
+  ]);
+  await expect(row(page, '20m sprint')).toContainText(
+    /Seconds.*Lower is better.*3\.2/,
+  );
 });
 
-test.describe.serial('Test type lifecycle', () => {
-  const name = uniqueName('E2E Vertical jump');
+test('filters by unit', async ({ page }) => {
+  await openPage(page, PATH);
 
-  test.beforeEach(async ({ page }) => {
-    await page.goto(
-      `/periodic-testing/test-types?q=${encodeURIComponent(name)}`,
-    );
-  });
+  await applyFilters(page, ['Seconds']);
+  await expectRows(page, { shown: ['20m sprint'], hidden: ['Beep test'] });
+  await resetFilters(page);
 
-  test('adds a test type with a unit, direction and target', async ({
-    page,
-  }) => {
-    await page.getByRole('button', { name: 'Add' }).click();
-    await expect(
-      page.getByRole('dialog', { name: 'Add Test Type' }),
-    ).toBeVisible();
+  await expect(page).not.toHaveURL(/unit=/);
+});
 
-    await dialog(page).getByLabel('Name').fill(name);
-    await dialog(page)
-      .getByRole('radiogroup', { name: 'Unit' })
-      .getByText('Meters')
-      .click();
-    await dialog(page)
-      .getByRole('radiogroup', { name: 'Progress' })
-      .getByText('Higher is better')
-      .click();
-    await dialog(page).getByLabel('Target').fill('0.65');
-    await dialog(page).getByRole('button', { name: 'Add' }).click();
+test('searches by name', async ({ page }) => {
+  await openPage(page, PATH);
 
-    await expectToast(page, /successfully/i);
-    await dialog(page).getByRole('button', { name: 'Close' }).click();
-    const row = typeRow(page, name);
-    await expect(row).toContainText('Meters');
-    await expect(row).toContainText('0.65');
-  });
+  await search(page, 'sprint');
 
-  test('refuses a duplicate name', async ({ page }) => {
-    await page.getByRole('button', { name: 'Add' }).click();
-    await dialog(page).getByLabel('Name').fill(name);
-    await dialog(page).getByRole('button', { name: 'Add' }).click();
+  await expectRows(page, { shown: ['20m sprint'], hidden: ['Beep test'] });
+});
 
-    await expect(dialog(page)).toBeVisible();
-    await dialog(page).getByRole('button', { name: 'Close' }).click();
-    await expect(typeRow(page, name)).toHaveCount(1);
-  });
+test('adds a test type', async ({ page }) => {
+  const name = uniqueName('Vertical jump');
 
-  test('switches the direction to lower is better', async ({ page }) => {
-    await typeRow(page, name).getByRole('cell', { name: 'Meters' }).click();
-    await expect(
-      page.getByRole('dialog', { name: 'Update Test Type' }),
-    ).toBeVisible();
+  await addTestType(page, name);
 
-    await dialog(page)
-      .getByRole('radiogroup', { name: 'Progress' })
-      .getByText('Lower is better')
-      .click();
-    await dialog(page).getByLabel('Target').fill('');
-    await dialog(page).getByRole('button', { name: 'Update' }).click();
+  await expect(row(page, name)).toContainText(
+    /Meters.*Higher is better.*0\.65/,
+  );
+});
 
-    await expectToast(page, 'Test type updated successfully');
-    await expect(typeRow(page, name)).toContainText('Lower is better');
-    await expect(
-      typeRow(page, name).getByRole('cell', { name: '-', exact: true }),
-    ).toBeVisible();
-  });
+test('refuses a duplicate name', async ({ page }) => {
+  const name = uniqueName('Vertical jump');
+  await addTestType(page, name);
 
-  test('deletes an unused test type', async ({ page }) => {
-    await typeRow(page, name)
-      .getByRole('checkbox', { name: 'Select row' })
-      .click({ force: true });
-    await page.getByRole('button', { name: 'Delete' }).click();
+  const form = await openDialog(page, 'Add', 'Add Test Type');
+  await form.getByLabel('Name').fill(name);
+  await submit(form, 'Add');
 
-    await expectToast(page, /Successfully deleted 1 (test )?type/);
-    await expect(typeRow(page, name)).toHaveCount(0);
-  });
+  await expectToast(page, /already|duplicate/i);
+  await closeDialog(form);
+  await expect(row(page, name)).toHaveCount(1);
+});
+
+test('updates the direction and clears the target', async ({ page }) => {
+  const name = uniqueName('Vertical jump');
+  await addTestType(page, name);
+
+  await openRow(page, name, 'Meters');
+  const form = dialog(page, 'Update Test Type');
+  await chooseRadio(form, 'Progress', 'Lower is better');
+  await form.getByLabel('Target').fill('');
+  await submit(form, 'Update');
+
+  await expectToast(page, 'Test type updated successfully');
+  await expect(row(page, name)).toContainText('Lower is better');
+  await expect(row(page, name)).not.toContainText('0.65');
+});
+
+test('deletes an unused test type', async ({ page }) => {
+  const name = uniqueName('Vertical jump');
+  await addTestType(page, name);
+
+  await deleteRow(page, name);
+
+  await expectToast(page, /^Successfully deleted 1/);
+  await expect(row(page, name)).toHaveCount(0);
+});
+
+test('keeps a test type that has results', async ({ page }) => {
+  await openList(page, PATH, 'Beep test');
+
+  await deleteRow(page, 'Beep test');
+
+  await expectToast(page, /Type is being in use/);
+  await reloadPage(page);
+  await expect(row(page, 'Beep test')).toBeVisible();
+});
+
+test('offers a new test type when adding results', async ({ page }) => {
+  const name = uniqueName('Vertical jump');
+  await addTestType(page, name);
+  await openPage(page, '/periodic-testing/add-result');
+
+  await pickOptions(combobox(page, 'Select players'), [SEED.player.name]);
+  await pickOptions(combobox(page, 'Select types'), [name]);
+
+  await expect(
+    page.getByRole('spinbutton', { name: `${name} for ${SEED.player.name}` }),
+  ).toBeVisible();
 });

@@ -3,7 +3,6 @@ import '@env';
 import { randomBytes } from 'crypto';
 import { Client } from 'pg';
 
-/** Run `fn` against the e2e database (never the developer's own). */
 async function withTestDb<T>(fn: (client: Client) => Promise<T>) {
   const url = process.env.TEST_DATABASE_URL;
   if (!url) throw new Error('TEST_DATABASE_URL is not set');
@@ -17,11 +16,7 @@ async function withTestDb<T>(fn: (client: Client) => Promise<T>) {
   }
 }
 
-/**
- * Stores a password-reset token for `userId` the way better-auth does when it
- * emails a reset link, so a spec can walk `/new-password?token=...` without a
- * mailbox.
- */
+// Same row as Better Auth writes when it emails a reset link
 export async function createResetToken(userId: string) {
   const token = randomBytes(18).toString('hex');
 
@@ -36,7 +31,6 @@ export async function createResetToken(userId: string) {
   return token;
 }
 
-/** ISO day of the latest completed training session (seeded with attendance). */
 export async function latestCompletedSessionDay() {
   const { rows } = await withTestDb((client) =>
     client.query<{ day: string }>(

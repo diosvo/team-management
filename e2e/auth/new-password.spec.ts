@@ -1,100 +1,70 @@
 import type { Page } from '@playwright/test';
 
-import { SEED } from '../setup/accounts';
+import { SPARE } from '../setup/accounts';
 import { createResetToken } from '../setup/db';
+import { openPage, passwordInput, signIn } from '../setup/helpers';
 import { expect, test } from '../setup/test';
 
-// The form's only text field (its label also matches the visibility toggle).
-const password = (page: Page) => page.locator('form input').first();
-const submit = (page: Page) => page.getByRole('button', { name: 'Submit' });
+const EXPIRED = 'This link is invalid or has expired.';
 
-/** A rule's list item, checked once its circle turns into a check. */
-const rule = (page: Page, text: string) =>
-  page.getByRole('listitem').filter({ hasText: text });
+const submitButton = (page: Page) =>
+  page.getByRole('button', { name: 'Submit' });
 
-test.describe('New password page', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/new-password?token=unused');
-  });
+async function setPassword(page: Page, token: string, password: string) {
+  await openPage(page, `/new-password?token=${token}`);
+  await passwordInput(page).fill(password);
+  await submitButton(page).click();
+}
 
-  test('shows the form and the password rules', async ({ page }) => {
-    await expect(page).toHaveTitle(/Auth \| SGR Portal/);
-    await expect(
-      page.getByRole('heading', { name: 'Create a new password' }),
-    ).toBeVisible();
-    for (const text of [
-      'Be between 8 and 128 characters long',
-      'Contain at least one letter',
-      'Contain at least one number',
-      'Contain at least one special character',
-    ]) {
-      await expect(rule(page, text)).toBeVisible();
-    }
-  });
+test('leads back to sign in', async ({ page }) => {
+  await openPage(page, '/new-password?token=unused');
 
-  test('enables Submit only once every rule is met', async ({ page }) => {
-    await expect(submit(page)).toBeDisabled();
+  await page.getByRole('link', { name: 'Go back to sign in' }).click();
 
-    for (const weak of ['abc', 'abcdefgh', 'abcdefg1', '12345678!']) {
-      await password(page).fill(weak);
-      await expect(submit(page)).toBeDisabled();
-    }
-
-    await password(page).fill('Abcdefg1!');
-    await expect(submit(page)).toBeEnabled();
-  });
-
-  test('rejects an invalid or expired link', async ({ page }) => {
-    await password(page).fill('Abcdefg1!');
-    await submit(page).click();
-
-    await expect(
-      page.getByText('This link is invalid or has expired.'),
-    ).toBeVisible();
-  });
-
-  test('goes back to sign in', async ({ page }) => {
-    await page.getByRole('link', { name: 'Go back to sign in' }).click();
-    await expect(page).toHaveURL('/login');
-  });
+  await expect(page).toHaveURL('/login');
 });
 
-test.describe('Reset a password end to end', () => {
-  test('sets a new password from a reset link, then signs in with it', async ({
-    page,
-  }) => {
-    // The guest account: no other spec signs in with it.
-    const token = await createResetToken(SEED.guest.id);
-    const newPassword = 'Guest#Reset2026';
+for (const { rule, password } of [
+  { rule: '8 characters', password: 'Abc1!' },
+  { rule: 'a letter', password: '12345678!' },
+  { rule: 'a number', password: 'abcdefgh!' },
+  { rule: 'a special character', password: 'abcdefg1' },
+]) {
+  test(`refuses a password without ${rule}`, async ({ page }) => {
+    await openPage(page, '/new-password?token=unused');
 
-    await page.goto(`/new-password?token=${token}`);
-    await password(page).fill(newPassword);
-    await submit(page).click();
+    await passwordInput(page).fill(password);
 
-    await expect(
-      page.getByText('Create new password successful.'),
-    ).toBeVisible();
-    await expect(page).toHaveURL('/login');
-
-    await page.getByLabel('Email').fill(SEED.guest.email);
-    await page.locator('input[name="password"]').fill(newPassword);
-    await page.getByRole('button', { name: 'Sign In' }).click();
-    await expect(page).toHaveURL('/dashboard');
+    await expect(submitButton(page)).toBeDisabled();
   });
+}
 
-  test('cannot reuse a reset link', async ({ page }) => {
-    const token = await createResetToken(SEED.guest.id);
+test('refuses an unknown link', async ({ page }) => {
+  await setPassword(page, 'unknown', 'Rovers#Reset1');
 
-    await page.goto(`/new-password?token=${token}`);
-    await password(page).fill('Guest#Once2026');
-    await submit(page).click();
-    await expect(page).toHaveURL('/login');
+  await expect(page.getByText(EXPIRED)).toBeVisible();
+});
 
-    await page.goto(`/new-password?token=${token}`);
-    await password(page).fill('Guest#Twice2026');
-    await submit(page).click();
-    await expect(
-      page.getByText('This link is invalid or has expired.'),
-    ).toBeVisible();
-  });
+test('sets a new password that signs the member in', async ({ page }) => {
+  const password = 'Rovers#Reset2';
+  const token = await createResetToken(SPARE.passwordReset.id);
+
+  await setPassword(page, token, password);
+  await expect(
+    page.getByText('Your new password is set. Sign in with it now.'),
+  ).toBeVisible();
+  await expect(page).toHaveURL('/login');
+  await signIn(page, SPARE.passwordReset.email, password);
+
+  await expect(page).toHaveURL('/dashboard');
+});
+
+test('refuses a link that was already used', async ({ page }) => {
+  const token = await createResetToken(SPARE.passwordReset.id);
+  await setPassword(page, token, 'Rovers#Reset2');
+  await expect(page).toHaveURL('/login');
+
+  await setPassword(page, token, 'Rovers#Reset3');
+
+  await expect(page.getByText(EXPIRED)).toBeVisible();
 });

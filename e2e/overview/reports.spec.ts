@@ -1,148 +1,111 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import { SEED } from '../setup/accounts';
-import { openOptions, pickOption } from '../setup/helpers';
+import {
+  combobox,
+  deleteRow,
+  dialog,
+  expectTexts,
+  expectToast,
+  listOptions,
+  openDialog,
+  openPage,
+  openRow,
+  pickOption,
+  pickOptions,
+  row,
+  submit,
+  toggle,
+} from '../setup/helpers';
+
+// A club has one schedule per report, so these tests run one after another
+test.describe.configure({ mode: 'default' });
 
 const MONTHLY = 'Monthly · last month, on the 1st';
 const YEARLY = 'Yearly · last year, on 1 January';
 
-const dialog = (page: Page) => page.getByRole('dialog');
-const row = (page: Page, name: string) =>
-  page.getByRole('row', { name: new RegExp(name) });
-/** The row's enable switch (its hidden checkbox input). */
-const toggle = (page: Page, name: string) =>
-  row(page, name).getByLabel('Enable schedule');
+const schedule = (page: Page, name: string) =>
+  row(page, name).getByRole('checkbox', { name: 'Enable schedule' });
+const runNow = (page: Page, name: string) =>
+  row(page, name).getByRole('button', { name: 'Run now' });
 
-test.beforeEach(async ({ page }) => {
-  await page.goto('/reports');
+async function addYearlySchedule(page: Page) {
+  await openPage(page, '/reports');
+  const form = await openDialog(page, 'New Schedule', 'Add Report Schedule');
+  await pickOption(combobox(form, 'Report'), YEARLY);
+  await pickOptions(combobox(form, 'Select recipients'), [SEED.coach.name]);
+  await submit(form, 'Add');
+  await expectToast(page, 'Added report schedule successfully');
+}
+
+async function deleteYearlySchedule(page: Page) {
+  await deleteRow(page, YEARLY);
+  await expectToast(page, 'Deleted 1 schedule(s) successfully');
+}
+
+test('shows the schedules and the history', async ({ page }) => {
+  await openPage(page, '/reports');
+
+  await expectTexts(page, ['Report Schedules', 'Report History']);
+  await expect(row(page, MONTHLY)).toContainText('1 recipient(s)');
+  await expect(schedule(page, MONTHLY)).toBeChecked();
 });
 
-test.describe('Reports page', () => {
-  test('has the page title and both sections', async ({ page }) => {
-    await expect(page).toHaveTitle(/Reports/);
-    await expect(
-      page.getByRole('heading', { name: 'Report Schedules' }),
-    ).toBeVisible();
-    await expect(page.getByText('Report History')).toBeVisible();
-  });
+test('pauses and resumes a schedule', async ({ page }) => {
+  await openPage(page, '/reports');
 
-  test('lists the seeded monthly schedule', async ({ page }) => {
-    const monthly = row(page, MONTHLY);
-    await expect(monthly).toBeVisible();
-    await expect(monthly.getByText('1 recipient(s)')).toBeVisible();
-    await expect(toggle(page, MONTHLY)).toBeChecked();
+  await toggle(schedule(page, MONTHLY));
+  await expectToast(page, 'Schedule disabled successfully');
+  await expect(runNow(page, MONTHLY)).toBeDisabled();
+  await expect(schedule(page, MONTHLY)).toBeEnabled();
+  await toggle(schedule(page, MONTHLY));
+
+  await expectToast(page, 'Schedule enabled successfully');
+  await expect(runNow(page, MONTHLY)).toBeEnabled();
+});
+
+test('logs a manual run in the history', async ({ page }) => {
+  // Without a PDF renderer the server retries for about 25 seconds
+  test.slow();
+  await openPage(page, '/reports');
+
+  await runNow(page, MONTHLY).click();
+
+  await expect(row(page, /Last month Failed .*Manual/).first()).toBeVisible({
+    timeout: 60_000,
   });
 });
 
-// One file owns the report schedules, so these run in order against them.
-test.describe.serial('Schedule lifecycle', () => {
-  test('pauses and resumes a schedule', async ({ page }) => {
-    const monthly = row(page, MONTHLY);
+test('offers only the reports that are not scheduled yet', async ({ page }) => {
+  await openPage(page, '/reports');
 
-    await toggle(page, MONTHLY).click({ force: true });
-    await expect(
-      page.getByText('Schedule disabled successfully'),
-    ).toBeVisible();
-    await expect(toggle(page, MONTHLY)).not.toBeChecked();
-    await expect(toggle(page, MONTHLY)).toBeEnabled();
-    // A paused schedule cannot run and has no next run.
-    await expect(
-      monthly.getByRole('button', { name: 'Run now' }),
-    ).toBeDisabled();
+  const form = await openDialog(page, 'New Schedule', 'Add Report Schedule');
+  await combobox(form, 'Report').click();
 
-    await toggle(page, MONTHLY).click({ force: true });
-    await expect(page.getByText('Schedule enabled successfully')).toBeVisible();
-    await expect(toggle(page, MONTHLY)).toBeChecked();
-    await expect(
-      monthly.getByRole('button', { name: 'Run now' }),
-    ).toBeEnabled();
-  });
+  await expect(listOptions(page)).toHaveText([YEARLY]);
+});
 
-  test('runs a schedule on demand and reports the outcome', async ({
-    page,
-  }) => {
-    await row(page, MONTHLY).getByRole('button', { name: 'Run now' }).click();
+test('adds and deletes a schedule', async ({ page }) => {
+  const newSchedule = page.getByRole('button', { name: 'New Schedule' });
 
-    await expect(page.getByText('Generating report...')).toBeVisible();
-    // The e2e server has no PDF renderer, mail or blob credentials, so the
-    // run ends in a handled failure rather than emailing anyone: the loading
-    // toast resolves, and the attempt is logged as a manual run.
-    await expect(page.getByText('Generating report...')).toBeHidden({
-      timeout: 60_000,
-    });
-    await expect(
-      page.getByRole('row', { name: /Last month .*Manual/ }),
-    ).toBeVisible();
-  });
+  await addYearlySchedule(page);
+  await expect(row(page, YEARLY)).toContainText('1 recipient(s)');
+  await expect(newSchedule).toBeDisabled();
+  await deleteYearlySchedule(page);
 
-  test('adds a yearly schedule, offering only the unused report', async ({
-    page,
-  }) => {
-    await page.getByRole('button', { name: 'New Schedule' }).click();
-    await expect(
-      dialog(page).getByRole('heading', { name: 'Add Report Schedule' }),
-    ).toBeVisible();
-    const save = dialog(page).getByRole('button', { name: 'Add' });
-    await expect(save).toBeDisabled();
+  await expect(row(page, YEARLY)).toHaveCount(0);
+  await expect(newSchedule).toBeEnabled();
+});
 
-    await dialog(page).getByRole('combobox', { name: 'Report' }).click();
-    // Monthly is already scheduled, so only Yearly is offered.
-    await expect(openOptions(page)).toHaveText([YEARLY]);
-    await openOptions(page).first().click();
+test('updates the recipients of a schedule', async ({ page }) => {
+  await addYearlySchedule(page);
 
-    await pickOption(
-      page,
-      dialog(page).getByRole('combobox', { name: 'Select recipients' }),
-      new RegExp(SEED.coach.name),
-    );
-    await page.keyboard.press('Escape');
+  await openRow(page, YEARLY, '1 recipient(s)');
+  const form = dialog(page, 'Update Report Schedule');
+  await pickOptions(combobox(form, 'Select recipients'), [SEED.captain.name]);
+  await submit(form, 'Update');
 
-    await expect(save).toBeEnabled();
-    await save.click();
-
-    await expect(
-      page.getByText('Added report schedule successfully'),
-    ).toBeVisible();
-    await expect(row(page, YEARLY)).toBeVisible();
-    // Both reports are now scheduled.
-    await expect(
-      page.getByRole('button', { name: 'New Schedule' }),
-    ).toBeDisabled();
-  });
-
-  test('edits the recipients of a schedule', async ({ page }) => {
-    await row(page, YEARLY).getByText('1 recipient(s)').click();
-    await expect(
-      dialog(page).getByRole('heading', { name: 'Update Report Schedule' }),
-    ).toBeVisible();
-
-    await pickOption(
-      page,
-      dialog(page).getByRole('combobox', { name: 'Select recipients' }),
-      new RegExp(SEED.captain.name),
-    );
-    await page.keyboard.press('Escape');
-    await dialog(page).getByRole('button', { name: 'Update' }).click();
-
-    await expect(
-      page.getByText('Updated report schedule successfully'),
-    ).toBeVisible();
-    await expect(row(page, YEARLY).getByText('2 recipient(s)')).toBeVisible();
-  });
-
-  test('deletes a schedule through the row selection', async ({ page }) => {
-    await row(page, YEARLY)
-      .getByRole('checkbox', { name: 'Select row' })
-      .click({ force: true });
-    await expect(page.getByText('1 selected')).toBeVisible();
-    await page.getByRole('button', { name: 'Delete' }).click();
-
-    await expect(
-      page.getByText('Deleted 1 schedule(s) successfully'),
-    ).toBeVisible();
-    await expect(row(page, YEARLY)).toHaveCount(0);
-    await expect(
-      page.getByRole('button', { name: 'New Schedule' }),
-    ).toBeEnabled();
-  });
+  await expectToast(page, 'Updated report schedule successfully');
+  await expect(row(page, YEARLY)).toContainText('2 recipient(s)');
+  await deleteYearlySchedule(page);
 });

@@ -2,171 +2,143 @@ import { expect, type Page, test } from '@playwright/test';
 
 import { SEED } from '../setup/accounts';
 import {
-  applyDrawerFilters,
+  applyFilters,
+  closeDialog,
+  combobox,
+  deleteRow,
+  dialog,
+  expectRows,
   expectToast,
   fillDate,
-  pickOption,
-  resetDrawerFilters,
-  testTableHeaders,
+  isoIn,
+  openDialog,
+  openList,
+  openPage,
+  openRow,
+  pickOptions,
+  reloadPage,
+  resetFilters,
+  row,
+  search,
+  submit,
   uniqueName,
 } from '../setup/helpers';
 
-const dialog = (page: Page) => page.getByRole('dialog');
-const leagueRow = (page: Page, name: string | RegExp) =>
-  page.getByRole('row', {
-    name: typeof name === 'string' ? new RegExp(name) : name,
-  });
+const ONGOING = 'Autumn Cup';
+const UPCOMING = 'Spring Invitational';
+const ENDED = 'Saigon Open';
 
-/** An ISO day `days` from today. */
-function isoIn(days: number) {
-  const day = new Date();
-  day.setDate(day.getDate() + days);
-  return day.toISOString().slice(0, 10);
+const SAVED = 'League information saved successfully.';
+
+async function addUpcomingLeague(page: Page, name: string) {
+  await openList(page, '/leagues', name);
+  const form = await openDialog(page, 'Add', 'Add League');
+  await form.getByLabel('Name').fill(name);
+  await fillDate(form, 'Start Date', isoIn(90));
+  await fillDate(form, 'End Date', isoIn(120));
+  await pickOptions(combobox(form, 'Select players'), [
+    SEED.captain.name,
+    SEED.player.name,
+  ]);
+  await submit(form, 'Add');
+  await expectToast(page, SAVED);
+  await closeDialog(form);
 }
 
-test.describe('Leagues page', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/leagues');
-  });
-
-  test('has the title and lists the seeded leagues', async ({ page }) => {
-    await expect(page).toHaveTitle(/Leagues/);
-    await testTableHeaders(page, [
-      'Name',
-      'No. Players',
-      'Start Date',
-      'End Date',
-      'Status',
-    ]);
-    await expect(leagueRow(page, /^.*Autumn Cup/)).toContainText('Ongoing');
-    await expect(leagueRow(page, /Spring Invitational/)).toContainText(
-      'Upcoming',
-    );
-    await expect(leagueRow(page, /Saigon Open/)).toContainText('Ended');
-  });
-
-  test('offers recording an achievement only for ended leagues', async ({
+for (const { name, status, recordable } of [
+  { name: ONGOING, status: 'Ongoing', recordable: false },
+  { name: UPCOMING, status: 'Upcoming', recordable: false },
+  { name: ENDED, status: 'Ended', recordable: true },
+]) {
+  test(`${recordable ? 'offers' : 'offers no'} achievement for an ${status.toLowerCase()} league`, async ({
     page,
   }) => {
+    await openList(page, '/leagues', name);
+
+    await expect(row(page, name)).toContainText(status);
     await expect(
-      leagueRow(page, /Saigon Open/).getByRole('link', {
-        name: 'Record achievement',
-      }),
-    ).toBeVisible();
-    await expect(
-      leagueRow(page, /Spring Invitational/).getByRole('link', {
-        name: 'Record achievement',
-      }),
-    ).toHaveCount(0);
+      row(page, name).getByRole('link', { name: 'Record achievement' }),
+    ).toHaveCount(recordable ? 1 : 0);
   });
+}
 
-  test('filters by status and resets', async ({ page }) => {
-    await applyDrawerFilters(page, ['Upcoming']);
-    await expect(page).toHaveURL(/status=upcoming/);
-    await expect(leagueRow(page, /Spring Invitational/)).toBeVisible();
-    await expect(leagueRow(page, /Saigon Open/)).toHaveCount(0);
+test('filters by status', async ({ page }) => {
+  await openPage(page, '/leagues');
 
-    await resetDrawerFilters(page);
-    await expect(page).not.toHaveURL(/status=/);
-  });
+  await applyFilters(page, ['Upcoming']);
+  await expectRows(page, { shown: [UPCOMING], hidden: [ENDED] });
+  await resetFilters(page);
 
-  test('searches leagues by name', async ({ page }) => {
-    await page.getByPlaceholder(/search/i).fill('Summer');
+  await expect(page).not.toHaveURL(/status=/);
+});
 
-    await expect(page).toHaveURL(/q=Summer/);
-    await expect(leagueRow(page, /Saigon Summer League/)).toBeVisible();
-    await expect(leagueRow(page, /Autumn Cup/)).toHaveCount(0);
-  });
+test('searches by name', async ({ page }) => {
+  await openPage(page, '/leagues');
 
-  test('opens a league that has started read-only', async ({ page }) => {
-    await leagueRow(page, /Autumn Cup/)
-      .getByRole('cell', { name: /Autumn Cup/ })
-      .click();
+  await search(page, 'Summer');
 
-    await expect(dialog(page).getByText('Readonly')).toBeVisible();
-    await expect(dialog(page).getByLabel('Name')).toBeDisabled();
-    await expect(
-      dialog(page).getByRole('button', { name: 'Update' }),
-    ).toHaveCount(0);
+  await expectRows(page, {
+    shown: ['Saigon Summer League'],
+    hidden: [ONGOING],
   });
 });
 
-test.describe.serial('League lifecycle', () => {
-  const name = uniqueName('E2E Cup');
+test('opens a started league as read-only', async ({ page }) => {
+  await openList(page, '/leagues', ONGOING);
 
-  test.beforeEach(async ({ page }) => {
-    await page.goto(`/leagues?q=${encodeURIComponent(name)}`);
-  });
+  await openRow(page, ONGOING, ONGOING);
 
-  test('adds an upcoming league with a roster', async ({ page }) => {
-    await page.getByRole('button', { name: 'Add' }).click();
-    await expect(
-      page.getByRole('dialog', { name: 'Add League' }),
-    ).toBeVisible();
+  const form = dialog(page);
+  await expect(form.getByText('Readonly')).toBeVisible();
+  await expect(form.getByLabel('Name')).toBeDisabled();
+  await expect(form.getByRole('button', { name: 'Update' })).toHaveCount(0);
+});
 
-    await dialog(page).getByLabel('Name').fill(name);
-    await fillDate(page, 'Start Date', isoIn(90));
-    await fillDate(page, 'End Date', isoIn(120));
-    await dialog(page).getByPlaceholder('Comment...').fill('Created by e2e');
-    await pickOption(
-      page,
-      dialog(page).getByRole('combobox', { name: 'Select players' }),
-      new RegExp(SEED.captain.name),
-    );
-    await pickOption(
-      page,
-      dialog(page).getByRole('combobox', { name: 'Select players' }),
-      new RegExp(SEED.player.name),
-    );
-    // The multi-select list stays open; Escape closes just the list.
-    await page.keyboard.press('Escape');
-    await expect(
-      page.getByRole('dialog', { name: 'Add League' }),
-    ).toBeVisible();
-    await dialog(page).getByRole('button', { name: 'Add' }).click();
+test('adds an upcoming league with its players', async ({ page }) => {
+  const name = uniqueName('Cup');
 
-    await expectToast(page, 'League information saved successfully.');
-    // Adding keeps the dialog open, emptied for the next league.
-    await dialog(page).getByRole('button', { name: 'Close' }).click();
-    await expect(leagueRow(page, name)).toContainText('Upcoming');
-    await expect(leagueRow(page, name)).toContainText('2');
-  });
+  await addUpcomingLeague(page, name);
 
-  test('rejects an end date before the start date', async ({ page }) => {
-    await leagueRow(page, name).getByRole('cell', { name }).click();
+  await expect(row(page, name)).toContainText('Upcoming');
+  await expect(
+    row(page, name).getByRole('cell', { name: '2', exact: true }),
+  ).toBeVisible();
+});
 
-    await fillDate(page, 'End Date', isoIn(60));
-    // An end before the start (day 90) cannot be saved.
-    await expect(
-      dialog(page).getByRole('button', { name: 'Update' }),
-    ).toBeDisabled();
-  });
+test('refuses an end date before the start date', async ({ page }) => {
+  await openPage(page, '/leagues');
 
-  test('updates the league and its roster', async ({ page }) => {
-    await leagueRow(page, name).getByRole('cell', { name }).click();
-    await expect(
-      page.getByRole('dialog', { name: /Update League/ }),
-    ).toBeVisible();
-    await expect(dialog(page).getByLabel('Name')).toHaveValue(name);
+  const form = await openDialog(page, 'Add', 'Add League');
+  await form.getByLabel('Name').fill('Backwards cup');
+  await fillDate(form, 'Start Date', isoIn(90));
+  await fillDate(form, 'End Date', isoIn(60));
 
-    await dialog(page).getByPlaceholder('Comment...').fill('Edited by e2e');
-    await dialog(page).getByRole('button', { name: 'Update' }).click();
+  await expect(form.getByRole('button', { name: 'Add' })).toBeDisabled();
+});
 
-    await expectToast(page, 'League information saved successfully.');
-    await page.reload();
-    await leagueRow(page, name).getByRole('cell', { name }).click();
-    await expect(dialog(page).getByPlaceholder('Comment...')).toHaveValue(
-      'Edited by e2e',
-    );
-  });
+test('updates an upcoming league', async ({ page }) => {
+  const name = uniqueName('Cup');
+  await addUpcomingLeague(page, name);
 
-  test('deletes the league', async ({ page }) => {
-    await leagueRow(page, name)
-      .getByRole('checkbox', { name: 'Select row' })
-      .click({ force: true });
-    await page.getByRole('button', { name: 'Delete' }).click();
+  await openRow(page, name, name);
+  const form = dialog(page, /^Update League/);
+  await form.getByPlaceholder('Comment...').fill('Moved to another venue');
+  await submit(form, 'Update');
+  await expectToast(page, SAVED);
+  await reloadPage(page);
+  await openRow(page, name, name);
 
-    await expectToast(page, 'Successfully deleted 1 league.');
-    await expect(leagueRow(page, name)).toHaveCount(0);
-  });
+  await expect(form.getByPlaceholder('Comment...')).toHaveValue(
+    'Moved to another venue',
+  );
+});
+
+test('deletes a league', async ({ page }) => {
+  const name = uniqueName('Cup');
+  await addUpcomingLeague(page, name);
+
+  await deleteRow(page, name);
+
+  await expectToast(page, 'Successfully deleted 1 league.');
+  await expect(row(page, name)).toHaveCount(0);
 });

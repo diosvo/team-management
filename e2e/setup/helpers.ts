@@ -1,435 +1,226 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { addDays, format } from 'date-fns';
+import { escapeRegExp } from 'es-toolkit';
 
-/**
- * Reusable test helpers for E2E tests
- */
+type Name = string | RegExp;
 
-/**
- * Wait for navigation to complete and verify URL pattern
- */
-export async function waitForNavigation(page: Page, urlPattern: RegExp) {
-  await page.waitForLoadState('networkidle');
-  await expect(page).toHaveURL(urlPattern);
+const containing = (text: Name) =>
+  typeof text === 'string' ? new RegExp(escapeRegExp(text)) : text;
+
+// #region Data
+export const uniqueName = (prefix: string) =>
+  `${prefix} ${crypto.randomUUID().slice(0, 8)}`;
+
+export const isoDay = (date: Date) => format(date, 'yyyy-MM-dd');
+export const isoIn = (days: number) => isoDay(addDays(new Date(), days));
+// #endregion
+
+// #region Pages
+/** Server-rendered controls ignore input until React attaches to them. */
+async function waitForHydration(page: Page) {
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('button, input')].every((control) =>
+      Object.keys(control).some((key) => key.startsWith('__reactProps$')),
+    ),
+  );
 }
 
-/**
- * Test search functionality with query params
- */
-export async function testSearchWithQueryParams(
-  page: Page,
-  searchTerm: string,
-  expectedUrlPattern: RegExp,
-) {
-  const searchInput = page.getByPlaceholder(/search/i);
-  await searchInput.fill(searchTerm);
-  await expect(page).toHaveURL(expectedUrlPattern);
-
-  // Clear search
-  await searchInput.clear();
-  await expect(page).not.toHaveURL(expectedUrlPattern);
+export async function openPage(page: Page, path: string) {
+  await page.goto(path);
+  await waitForHydration(page);
 }
 
-/**
- * Test filter functionality with query params
- */
-export async function testFilterWithQueryParams(
-  page: Page,
-  filterSelector: string,
-  optionName: string,
-  expectedUrlPattern: RegExp,
-) {
-  await page.locator(filterSelector).click();
-  await page.getByRole('listbox').waitFor({ state: 'visible' });
-  await page.getByRole('option', { name: optionName }).click();
-  await expect(page).toHaveURL(expectedUrlPattern);
+/** Opens a list narrowed down to `term`, as its table shows ten rows a page. */
+export const openList = (page: Page, path: string, term: string) =>
+  openPage(page, `${path}?${new URLSearchParams({ q: term })}`);
+
+export async function reloadPage(page: Page) {
+  await page.reload();
+  await waitForHydration(page);
 }
 
-/**
- * Test pagination navigation
- */
-export async function testPaginationNavigation(page: Page) {
-  const nextButton = page.getByRole('button', { name: 'Next' });
-  if (await nextButton.isEnabled()) {
-    await nextButton.click();
-    await expect(page).toHaveURL(/page=2/);
+export async function signIn(page: Page, email: string, password: string) {
+  await page.getByLabel('Email').fill(email);
+  await passwordInput(page).fill(password);
+  await page.getByRole('button', { name: 'Sign In' }).click();
+}
 
-    const prevButton = page.getByRole('button', { name: 'Previous' });
-    await prevButton.click();
-    await expect(page).toHaveURL(/page=1/);
+// "Password" also labels the visibility toggle
+export const passwordInput = (page: Page) =>
+  page.getByRole('textbox', { name: 'Password' });
+
+export const mainNav = (page: Page) =>
+  page.getByRole('navigation', { name: 'Main' });
+export const main = (page: Page) => page.getByRole('main');
+
+export async function chooseAccountMenu(page: Page, item: string) {
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('menuitem', { name: item }).click();
+}
+
+export async function expectToast(page: Page, message: Name) {
+  await expect(
+    page
+      .getByRole('region', { name: /^Notifications/ })
+      .getByText(message)
+      .first(),
+  ).toBeVisible();
+}
+
+export async function expectTexts(scope: Page | Locator, texts: Array<string>) {
+  for (const text of texts) {
+    await expect(scope.getByText(text, { exact: true }).first()).toBeVisible();
   }
 }
+// #endregion
 
-/**
- * Test table headers visibility
- */
-export async function testTableHeaders(page: Page, headers: string[]) {
-  for (const header of headers) {
+// #region Tables
+export const row = (scope: Page | Locator, name: Name) =>
+  scope.getByRole('row', { name: containing(name) });
+
+/** Selectable rows only: leaves out the header and dialog tables. */
+export const dataRows = (page: Page) =>
+  page
+    .getByRole('row')
+    .filter({ has: page.getByRole('checkbox', { name: 'Select row' }) });
+
+export async function expectHeaders(page: Page, headers: Array<string>) {
+  for (const name of headers) {
     await expect(
-      page.getByRole('columnheader', { name: header, exact: true }),
+      page.getByRole('columnheader', { name, exact: true }),
     ).toBeVisible();
   }
 }
 
-/**
- * Test empty state with unique search
- */
-export async function testEmptyState(
+export async function expectRows(
   page: Page,
-  uniqueSearch: string,
-  emptyMessage: string,
+  { shown, hidden }: { shown: Array<Name>; hidden: Array<Name> },
 ) {
-  const searchInput = page.getByPlaceholder(/search/i);
-  await searchInput.fill(uniqueSearch);
-  await page.waitForTimeout(500);
-  await expect(page.getByText(emptyMessage)).toBeVisible();
-  await searchInput.clear();
+  for (const name of shown) await expect(row(page, name)).toBeVisible();
+  for (const name of hidden) await expect(row(page, name)).toHaveCount(0);
 }
 
-/**
- * Test dialog open and close
- */
-export async function testDialogOpenClose(
-  page: Page,
-  triggerSelector: string,
-  dialogTitle: string,
-) {
-  await page.locator(triggerSelector).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toBeVisible();
-  await expect(page.getByRole('heading', { name: dialogTitle })).toBeVisible();
+/** Chakra hides the input itself, so the click goes to the label around it. */
+export const toggle = (control: Locator) => control.locator('..').click();
 
-  // Close dialog
-  const cancelButton = page.getByRole('button', { name: /cancel/i });
-  if (await cancelButton.isVisible()) {
-    await cancelButton.click();
-    await expect(dialog).not.toBeVisible();
-  }
+export async function selectRow(page: Page, name: Name) {
+  const checkbox = row(page, name).getByRole('checkbox', {
+    name: 'Select row',
+  });
+  await toggle(checkbox);
+  await expect(checkbox).toBeChecked();
 }
 
-/**
- * Test form validation - submit button disabled when empty
- */
-export async function testFormValidationDisabled(
-  page: Page,
-  submitButtonName: string,
-) {
-  const submitButton = page
-    .getByRole('dialog')
-    .getByRole('button', { name: submitButtonName });
-  await expect(submitButton).toBeDisabled();
+export async function deleteRow(page: Page, name: Name) {
+  await selectRow(page, name);
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
 }
 
-/**
- * Test success toast message
- */
-export async function testSuccessToast(page: Page, message: string | RegExp) {
-  await expect(page.getByText(message)).toBeVisible();
+export async function openRow(page: Page, name: Name, cell: Name) {
+  await row(page, name)
+    .getByRole('cell', { name: containing(cell) })
+    .click();
+}
+// #endregion
+
+// #region Filters
+export async function search(page: Page, term: string) {
+  await main(page).getByRole('searchbox').fill(term);
 }
 
-/**
- * Test keyboard navigation with Tab
- */
-export async function testKeyboardNavigation(
-  page: Page,
-  startSelector: string,
-) {
-  const element = page.locator(startSelector);
-  await element.focus();
-  await page.keyboard.press('Tab');
-
-  // Verify focus moved
-  const activeElement = await page.evaluate(
-    () => document.activeElement?.tagName,
-  );
-  expect(activeElement).toBeTruthy();
-}
-
-/**
- * Test delete with checkbox selection
- */
-export async function testDeleteWithCheckbox(
-  page: Page,
-  searchTerm: string,
-  successMessage: RegExp,
-) {
-  const searchInput = page.getByPlaceholder(/search/i);
-  await searchInput.fill(searchTerm);
-  await page.waitForTimeout(500);
-
-  const count = await page
-    .getByRole('checkbox', { name: 'Select row' })
-    .count();
-
-  if (count > 0) {
-    const selectAll = page.getByRole('checkbox', { name: 'Select all rows' });
-    await selectAll.click({ force: true });
-
-    await expect(page.getByText(`${count} selected`)).toBeVisible();
-    await page.getByRole('button', { name: 'Delete' }).click();
-
-    await expect(page.getByText(successMessage)).toBeVisible();
-    await expect(page.getByText(`${count} selected`)).not.toBeVisible();
-  }
-}
-
-/**
- * Test stats card click behavior
- */
-export async function testStatsCardClick(
-  page: Page,
-  cardText: string,
-  expectedUrlPattern: RegExp | string,
-  shouldMatch: boolean = true,
-) {
-  await page.getByText(cardText).click();
-  await page.waitForTimeout(300);
-
-  if (shouldMatch) {
-    if (typeof expectedUrlPattern === 'string') {
-      expect(page.url()).toContain(expectedUrlPattern);
-    } else {
-      await expect(page).toHaveURL(expectedUrlPattern);
-    }
-  } else {
-    if (typeof expectedUrlPattern === 'string') {
-      expect(page.url()).not.toContain(expectedUrlPattern);
-    } else {
-      await expect(page).not.toHaveURL(expectedUrlPattern);
-    }
-  }
-}
-
-/**
- * Test URL parameter persistence after page reload
- */
-export async function testUrlPersistence(page: Page, urlPattern: RegExp) {
-  await expect(page).toHaveURL(urlPattern);
-  await page.reload();
-  await page.waitForLoadState('networkidle');
-  await expect(page).toHaveURL(urlPattern);
-}
-
-/**
- * Test row click to open edit dialog
- */
-export async function testRowClickEdit(
-  page: Page,
-  dialogTitle: string,
-  fieldName: string,
-) {
-  const firstRow = page.getByRole('row').nth(1);
-  if (await firstRow.isVisible()) {
-    await firstRow.click();
-
-    const dialog = page.getByRole('dialog');
-    if (await dialog.isVisible()) {
-      await expect(
-        page.getByRole('heading', { name: dialogTitle }),
-      ).toBeVisible();
-
-      const field = page.getByLabel(fieldName);
-      const value = await field.inputValue();
-      expect(value.length).toBeGreaterThan(0);
-    }
-  }
-}
-
-/**
- * Generate unique test name with timestamp
- */
-export function uniqueName(prefix: string): string {
-  return `${prefix} ${Date.now()}`;
-}
-
-/**
- * Test highlighted search results
- */
-export async function testHighlightedText(page: Page, searchTerm: string) {
-  const searchInput = page.getByPlaceholder(/search/i);
-  await searchInput.fill(searchTerm);
-  await page.waitForTimeout(500);
-
-  const highlightedText = page.locator('mark, [data-highlighted]');
-  if (await highlightedText.first().isVisible()) {
-    await expect(highlightedText.first()).toBeVisible();
-  }
-}
-
-/**
- * Test loading state doesn't persist
- */
-export async function testNoLoadingState(page: Page) {
-  await page.waitForTimeout(1000);
-  const loading = page.getByText(/loading/i).first();
-  const hasLoading = await loading.isVisible();
-  expect(hasLoading).toBeFalsy();
-}
-
-/**
- * Test no error messages on page load
- */
-export async function testNoErrors(page: Page) {
-  await page.waitForTimeout(1000);
-  const errorText = page.getByText(/error|failed|something went wrong/i);
-  const hasError = await errorText.isVisible();
-  expect(hasError).toBeFalsy();
-}
-
-/**
- * Test keyboard shortcut (Enter to submit)
- */
-export async function testEnterToSubmit(
-  page: Page,
-  inputSelector: string,
-  successMessage: RegExp,
-) {
-  const input = page.locator(inputSelector);
-  if (await input.isVisible()) {
-    await input.press('Enter');
-    await page.waitForTimeout(500);
-    await expect(page.getByText(successMessage)).toBeVisible();
-  }
-}
-
-/**
- * Type an ISO day (`yyyy-MM-dd`) into a date picker.
- *
- * Specs keep using ISO days - what the URL and the database hold - while the
- * input itself renders `LOCALE_DATE_FORMAT`. The picker only commits a typed
- * value on blur, so filling alone leaves the form state untouched.
- */
-export async function fillDate(page: Page, label: string, value: string) {
-  const [year, month, day] = value.split('-');
-  // By role: the picker's "Clear selected dates" button also matches the label.
-  const input = page.getByRole('textbox', { name: label });
-  await input.fill(`${day}/${month}/${year}`);
-  await input.blur();
-}
-
-/**
- * Test checkbox-based filter with query params
- */
-export async function testCheckboxFilter(
-  page: Page,
-  sectionText: string,
-  optionName: string,
-  expectedUrlPattern: RegExp,
-) {
-  const filterSection = page.locator(`text=${sectionText}`).first();
-  if (await filterSection.isVisible()) {
-    await filterSection.click();
-    const option = page.getByRole('checkbox', { name: optionName });
-    if (await option.isVisible()) {
-      await option.check();
-      const applyButton = page.getByRole('button', { name: 'Apply' });
-      if (await applyButton.isVisible()) {
-        await applyButton.click();
-      }
-      await expect(page).toHaveURL(expectedUrlPattern);
-    }
-  }
-}
-
-/**
- * Test checkbox-based filter apply and reset cycle
- */
-export async function testCheckboxFilterReset(
-  page: Page,
-  sectionText: string,
-  optionName: string,
-  expectedUrlPattern: RegExp,
-) {
-  const filterSection = page.locator(`text=${sectionText}`).first();
-  if (await filterSection.isVisible()) {
-    await filterSection.click();
-    const option = page.getByRole('checkbox', { name: optionName });
-    if (await option.isVisible()) {
-      await option.check();
-      const applyButton = page.getByRole('button', { name: 'Apply' });
-      if (await applyButton.isVisible()) {
-        await applyButton.click();
-        await expect(page).toHaveURL(expectedUrlPattern);
-      }
-      await filterSection.click();
-      const resetButton = page.getByRole('button', { name: 'Reset' });
-      if (await resetButton.isVisible()) {
-        await resetButton.click();
-        await expect(page).not.toHaveURL(expectedUrlPattern);
-      }
-    }
-  }
-}
-
-/**
- * Test Escape key to cancel
- */
-export async function testEscapeToCancel(page: Page) {
-  const dialog = page.getByRole('dialog');
-  if (await dialog.isVisible()) {
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(300);
-    await expect(dialog).not.toBeVisible();
-  }
-}
-
-/**
- * Tick options in the "Filters" drawer (checkbox groups) and apply them.
- * Each option is the visible label of a checkbox.
- */
-export async function applyDrawerFilters(page: Page, options: string[]) {
+async function openFilters(page: Page) {
   await page.getByRole('button', { name: /^Filters/ }).click();
-  const drawer = page.getByRole('dialog', { name: 'Advanced Filters' });
-  await expect(drawer).toBeVisible();
+  return page.getByRole('dialog', { name: 'Advanced Filters' });
+}
+
+export async function applyFilters(page: Page, options: Array<string>) {
+  const drawer = await openFilters(page);
   for (const option of options) {
     await drawer.getByText(option, { exact: true }).click();
   }
   await drawer.getByRole('button', { name: 'Apply' }).click();
-  await expect(drawer).not.toBeVisible();
+  await expect(drawer).toBeHidden();
 }
 
-/** Clear every drawer filter with "Reset all", then apply. */
-export async function resetDrawerFilters(page: Page) {
-  await page.getByRole('button', { name: /^Filters/ }).click();
-  const drawer = page.getByRole('dialog', { name: 'Advanced Filters' });
+export async function resetFilters(page: Page) {
+  const drawer = await openFilters(page);
   await drawer.getByRole('button', { name: 'Reset all' }).click();
   await drawer.getByRole('button', { name: 'Apply' }).click();
-  await expect(drawer).not.toBeVisible();
+  await expect(drawer).toBeHidden();
 }
 
-/** Wait for a toast with `message`, the outcome of a server action. */
-export async function expectToast(page: Page, message: string | RegExp) {
-  await expect(page.getByText(message).first()).toBeVisible();
+export const rangeTrigger = (page: Page, label: string) =>
+  page.getByRole('button', { name: new RegExp(`^${label}:`) });
+
+export async function pickRange(page: Page, label: string, preset: string) {
+  await rangeTrigger(page, label).click();
+  await page.getByRole('button', { name: preset, exact: true }).click();
+}
+// #endregion
+
+// #region Dialogs and forms
+export const dialog = (page: Page, name?: Name) =>
+  page.getByRole('dialog', { name });
+
+export async function openDialog(page: Page, trigger: string, title: Name) {
+  await main(page).getByRole('button', { name: trigger, exact: true }).click();
+  const opened = dialog(page, title);
+  await expect(opened).toBeVisible();
+  return opened;
 }
 
-/**
- * Open a Chakra Select/Combobox via `trigger` and pick `option` from the open
- * list. Inside a modal dialog the portalled list is hidden from the
- * accessibility tree, so the query includes hidden nodes but stays scoped to
- * the open list (the hidden native <select> has options too).
- */
-export async function pickOption(
-  page: Page,
-  trigger: Locator,
-  option: string | RegExp,
+export const submit = (form: Locator, name: Name) =>
+  form.getByRole('button', { name, exact: true }).click();
+
+export async function closeDialog(opened: Locator) {
+  await opened.getByRole('button', { name: 'Close' }).click();
+  await expect(opened).toBeHidden();
+}
+
+/** Date inputs show dd/MM/yyyy and commit on blur. */
+export async function fillDate(scope: Locator, label: string, iso: string) {
+  const input = scope.getByRole('textbox', { name: label });
+  await input.fill(iso.split('-').reverse().join('/'));
+  await input.blur();
+}
+
+export async function chooseRadio(
+  scope: Locator,
+  group: string,
+  option: string,
 ) {
+  await scope
+    .getByRole('radiogroup', { name: group })
+    .getByText(option, { exact: true })
+    .click();
+}
+
+/** Dialogs hide the portalled list from the accessibility tree. */
+export const listOptions = (page: Page) =>
+  page
+    .locator('[role="listbox"][data-state="open"]')
+    .getByRole('option', { includeHidden: true });
+
+/** Picks the option starting with `option`, after a jersey number if any. */
+export async function pickOption(trigger: Locator, option: Name) {
   await trigger.click();
-  // By visible text: some options nest a name and a caption and carry no
-  // accessible name of their own.
-  await openOptions(page)
+  await listOptions(trigger.page())
     .filter({
-      // A string matches the start of the option (captions may follow it).
       hasText:
         typeof option === 'string'
-          ? new RegExp(`^${option.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)
+          ? new RegExp(`^(\\d+ - )?${escapeRegExp(option)}`)
           : option,
     })
     .first()
     .click();
 }
 
-/** The options of the open Chakra list, by visible text. */
-export function openOptions(page: Page) {
-  return page
-    .locator('[role="listbox"][data-state="open"]')
-    .getByRole('option', { includeHidden: true });
+export const combobox = (scope: Page | Locator, name: Name) =>
+  scope.getByRole('combobox', { name });
+
+/** Multi-selects stay open after a pick; Escape closes only the list. */
+export async function pickOptions(trigger: Locator, options: Array<Name>) {
+  for (const option of options) await pickOption(trigger, option);
+  await trigger.page().keyboard.press('Escape');
 }
+// #endregion

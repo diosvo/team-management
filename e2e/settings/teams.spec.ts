@@ -1,115 +1,126 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { SEED } from '../setup/accounts';
-import { expectToast, testTableHeaders, uniqueName } from '../setup/helpers';
+import {
+  closeDialog,
+  combobox,
+  deleteRow,
+  dialog,
+  expectHeaders,
+  expectRows,
+  expectToast,
+  openDialog,
+  openList,
+  openPage,
+  openRow,
+  pickOption,
+  reloadPage,
+  row,
+  search,
+  submit,
+  uniqueName,
+} from '../setup/helpers';
 
-const dialog = (page: Page) => page.getByRole('dialog');
-const teamRow = (page: Page, name: string) =>
-  page.getByRole('row', { name: new RegExp(name) });
+const RIVAL = 'CLB Bóng rổ Phú Nhuận';
 
-test.describe('Teams page', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/teams');
-  });
+async function addTeam(page: Page, name: string, year: string) {
+  await openList(page, '/teams', name);
+  const form = await openDialog(page, 'Add', 'Add Team');
+  await form.getByLabel('Name').fill(name);
+  await form.getByLabel('Establish Year').fill(year);
+  await submit(form, 'Add');
+  await expectToast(page, 'Added team successfully');
+  await closeDialog(form);
+}
 
-  test('lists the opponents, not the club itself', async ({ page }) => {
-    await expect(page).toHaveTitle(/Teams/);
-    await testTableHeaders(page, [
-      'Name',
-      'Email',
-      'Established',
-      'Last Updated',
-    ]);
-    // 19 opponents, ten per page.
-    await expect(
-      page.getByRole('checkbox', { name: 'Select row' }),
-    ).toHaveCount(10);
-    await page.getByPlaceholder(/search/i).fill('Phú Nhuận');
-    await expect(teamRow(page, 'CLB Bóng rổ Phú Nhuận')).toContainText(
-      'bongro.phunhuan@example.com',
-    );
-    await page.getByPlaceholder(/search/i).fill('Saigon Rovers');
-    await expect(teamRow(page, SEED.team)).toHaveCount(0);
-  });
+test('lists the opponents without the club itself', async ({ page }) => {
+  await openPage(page, '/teams');
 
-  test('searches by name and by email', async ({ page }) => {
-    await page.getByPlaceholder(/search/i).fill('Thủ Đức');
-    await expect(page).toHaveURL(/q=/);
-    await expect(teamRow(page, 'CLB Bóng rổ Thủ Đức')).toBeVisible();
-    await expect(teamRow(page, 'CLB Bóng rổ Phú Nhuận')).toHaveCount(0);
+  await expectHeaders(page, ['Name', 'Email', 'Established', 'Last Updated']);
+  await search(page, 'Saigon Rovers');
 
-    await page.getByPlaceholder(/search/i).fill('bongro.cantho');
-    await expect(teamRow(page, 'CLB Bóng rổ Cần Thơ')).toBeVisible();
-  });
-
-  test('keeps a team that has match history', async ({ page }) => {
-    await page.getByPlaceholder(/search/i).fill('Phú Nhuận');
-    await teamRow(page, 'CLB Bóng rổ Phú Nhuận')
-      .getByRole('checkbox', { name: 'Select row' })
-      .click({ force: true });
-    await page.getByRole('button', { name: 'Delete' }).click();
-
-    await expectToast(page, /This team appears in \d+ match\(es\)/);
-    await page.reload();
-    await expect(teamRow(page, 'CLB Bóng rổ Phú Nhuận')).toBeVisible();
-  });
+  await expect(page.getByText('No teams found')).toBeVisible();
 });
 
-test.describe.serial('Team lifecycle', () => {
-  const name = uniqueName('E2E Opponents');
+test('searches by name', async ({ page }) => {
+  await openPage(page, '/teams');
 
-  test.beforeEach(async ({ page }) => {
-    await page.goto(`/teams?q=${encodeURIComponent(name)}`);
+  await search(page, 'Thủ Đức');
+
+  await expectRows(page, { shown: ['CLB Bóng rổ Thủ Đức'], hidden: [RIVAL] });
+});
+
+test('searches by email', async ({ page }) => {
+  await openPage(page, '/teams');
+
+  await search(page, 'bongro.cantho');
+
+  await expectRows(page, { shown: ['CLB Bóng rổ Cần Thơ'], hidden: [RIVAL] });
+});
+
+for (const { field, value } of [
+  { field: 'Email', value: 'not-an-email' },
+  { field: 'Establish Year', value: '1990' },
+]) {
+  test(`refuses "${value}" as ${field}`, async ({ page }) => {
+    await openPage(page, '/teams');
+
+    const form = await openDialog(page, 'Add', 'Add Team');
+    await form.getByLabel('Name').fill('Invalid team');
+    await form.getByLabel(field).fill(value);
+
+    await expect(form.getByRole('button', { name: 'Add' })).toBeDisabled();
   });
+}
 
-  test('validates the email and establish year', async ({ page }) => {
-    await page.getByRole('button', { name: 'Add' }).click();
-    const add = dialog(page).getByRole('button', { name: 'Add' });
+test('adds a team', async ({ page }) => {
+  const name = uniqueName('Opponents');
 
-    await dialog(page).getByLabel('Name').fill(name);
-    await dialog(page).getByLabel('Email').fill('not-an-email');
-    await expect(add).toBeDisabled();
+  await addTeam(page, name, '2020');
 
-    await dialog(page).getByLabel('Email').fill('');
-    await dialog(page).getByLabel('Establish Year').fill('1990');
-    await expect(add).toBeDisabled();
-  });
+  await expect(row(page, name)).toContainText('2020');
+});
 
-  test('adds an opponent team', async ({ page }) => {
-    await page.getByRole('button', { name: 'Add' }).click();
-    await expect(page.getByRole('dialog', { name: 'Add Team' })).toBeVisible();
+test('updates a team', async ({ page }) => {
+  const name = uniqueName('Opponents');
+  await addTeam(page, name, '2020');
 
-    await dialog(page).getByLabel('Name').fill(name);
-    await dialog(page).getByLabel('Email').fill('e2e.opponents@example.com');
-    await dialog(page).getByLabel('Establish Year').fill('2020');
-    await dialog(page).getByRole('button', { name: 'Add' }).click();
+  await openRow(page, name, '2020');
+  const form = dialog(page, 'Update Team');
+  await form.getByLabel('Establish Year').fill('2018');
+  await submit(form, 'Update');
 
-    await expectToast(page, 'Added team successfully');
-    await dialog(page).getByRole('button', { name: 'Close' }).click();
-    await expect(teamRow(page, name)).toContainText('2020');
-  });
+  await expectToast(page, 'Updated team successfully');
+  await expect(row(page, name)).toContainText('2018');
+});
 
-  test('updates the team from its row', async ({ page }) => {
-    await teamRow(page, name).getByRole('cell', { name: '2020' }).click();
-    await expect(
-      page.getByRole('dialog', { name: 'Update Team' }),
-    ).toBeVisible();
-    await expect(dialog(page).getByLabel('Name')).toHaveValue(name);
+test('deletes a team without matches', async ({ page }) => {
+  const name = uniqueName('Opponents');
+  await addTeam(page, name, '2020');
 
-    await dialog(page).getByLabel('Establish Year').fill('2018');
-    await dialog(page).getByRole('button', { name: 'Update' }).click();
+  await deleteRow(page, name);
 
-    await expectToast(page, 'Updated team successfully');
-    await expect(teamRow(page, name)).toContainText('2018');
-  });
+  await expectToast(page, 'Successfully deleted 1 team.');
+  await expect(row(page, name)).toHaveCount(0);
+});
 
-  test('deletes a team without matches', async ({ page }) => {
-    await teamRow(page, name)
-      .getByRole('checkbox', { name: 'Select row' })
-      .click({ force: true });
-    await page.getByRole('button', { name: 'Delete' }).click();
+test('keeps a team that has matches', async ({ page }) => {
+  await openList(page, '/teams', RIVAL);
 
-    await expectToast(page, 'Successfully deleted 1 team.');
-    await expect(teamRow(page, name)).toHaveCount(0);
-  });
+  await deleteRow(page, RIVAL);
+
+  await expectToast(page, /This team appears in \d+ match\(es\)/);
+  await reloadPage(page);
+  await expect(row(page, RIVAL)).toBeVisible();
+});
+
+test('offers a new team as an opponent for a match', async ({ page }) => {
+  const name = uniqueName('Opponents');
+  await addTeam(page, name, '2020');
+  await openPage(page, '/matches');
+
+  const form = await openDialog(page, 'Add', 'Add match');
+  const opponents = combobox(form, 'Select opponents');
+  await pickOption(opponents, name);
+
+  await expect(opponents).toHaveValue(name);
 });
