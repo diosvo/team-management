@@ -56,7 +56,8 @@ chuyển tới `/forbidden`.
   lưu đầu tiên); không còn bảng `rule` riêng, nên xóa đội là nội quy đi theo.
 - **Trình soạn thảo chỉ chạy trên trình duyệt.** `next/dynamic` với
   `ssr: false`; TipTap dùng `immediatelyRender: false`.
-- **Làm mới trang.** Lưu xong sẽ gọi `revalidatePath('/team-rule')`.
+- **Cache.** Trang đọc nội quy từ cache dữ liệu; lưu xong sẽ xóa cache nên lần
+  xem sau luôn là bản mới.
 - **Thời gian cập nhật.** `rule_updated_at` hiện thành "Last updated on …".
   - Chỉ `upsertRule` ghi cột này, nên đổi tên đội hay đổi logo không bị tính
     là sửa nội quy.

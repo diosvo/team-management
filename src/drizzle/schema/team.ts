@@ -75,6 +75,11 @@ export const TeamRelations = relations(TeamTable, ({ many }) => ({
 
 export type Team = typeof TeamTable.$inferSelect;
 export type NullishTeam = Nullish<Team>;
+/** An opponent, as lists show it. */
+export type Opponent = Pick<
+  Team,
+  'team_id' | 'name' | 'email' | 'establish_year' | 'image' | 'updated_at'
+>;
 export type InsertTeam = typeof TeamTable.$inferInsert;
 
 /** The rule document, now stored on `team` rather than in its own table. */

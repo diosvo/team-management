@@ -13,7 +13,7 @@ import { removeLocation } from '@/actions/location';
 import { LocationLink } from '@/components/common/LocationSelection';
 import DataTable, { type Column } from '@/components/DataTable';
 import HighlightText from '@/components/HighlightText';
-import type { Location } from '@/drizzle/schema';
+import type { LocationItem } from '@/drizzle/schema';
 import usePermissions from '@/hooks/use-permissions';
 import useTableState from '@/hooks/use-table-state';
 
@@ -22,7 +22,7 @@ import { UpsertLocation } from './UpsertLocation';
 export default function LocationTable({
   locations,
 }: {
-  locations: Array<Location>;
+  locations: Array<LocationItem>;
 }) {
   const t = useTranslations('locations.table');
   const { can } = usePermissions();
@@ -30,7 +30,7 @@ export default function LocationTable({
 
   const predicate = useMemo(
     () =>
-      buildPredicate<Location>({
+      buildPredicate<LocationItem>({
         search: { query: q, fields: ['name', 'address'] },
       }),
     [q],
@@ -45,7 +45,7 @@ export default function LocationTable({
     removeSelected,
   } = useTableState(locations, predicate, page);
 
-  const columns: Array<Column<Location>> = [
+  const columns: Array<Column<LocationItem>> = [
     {
       header: t('name'),
       cell: (item) => (

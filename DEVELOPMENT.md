@@ -67,7 +67,10 @@ pnpm db:migrate
 ```
 
 - Relations: `fields`/`references` on the side that owns the FK; omit them on the other side.
-- `'use cache'` + `cacheTag()` only for stable, low-param data with a clear `revalidateTag()` on every write.
+- `cached()` ([src/lib/data-cache.ts](src/lib/data-cache.ts)) only for rarely edited, low-param data; every write calls its `revalidate.*`, which runs `updateTag()`. Today: locations, opponents, the team rule.
+  - Don't cache what depends on today's date or on other tables (leagues), or anything per user.
+  - Edits made outside the app (SQL, scripts) may stay hidden for 5 minutes, then for one more view.
+  - `cacheComponents` stays off: it changes how every page renders (see #165).
 
 ## 🚀 Deployment (VPS, saigon-rovers.com)
 

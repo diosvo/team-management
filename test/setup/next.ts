@@ -136,4 +136,11 @@ vi.mock('next/cache', () => ({
   cacheTag: vi.fn(),
   revalidatePath: vi.fn(),
   revalidateTag: vi.fn(),
+  // Caches nothing, but returns JSON as the real one does
+  unstable_cache: vi.fn(
+    (load: (...args: Array<unknown>) => Promise<unknown>) =>
+      async (...args: Array<unknown>) =>
+        JSON.parse(JSON.stringify((await load(...args)) ?? null)),
+  ),
+  updateTag: vi.fn(),
 }));

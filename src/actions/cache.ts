@@ -1,21 +1,25 @@
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
+
+import { CACHE_TAG } from '@/utils/constants';
 
 /**
+ * - `updateTag` drops cached data at once; `revalidateTag` would serve it once more.
+ * @link https://nextjs.org/docs/app/api-reference/functions/updateTag
  * @link https://nextjs.org/docs/app/api-reference/functions/revalidatePath
  */
 export const revalidate = {
-  // Cached entities (use cache tag + revalidatePath)
-  leagues: () => {
-    revalidatePath('/leagues');
-    // revalidateTag(CACHE_TAG.LEAGUES, 'max');  // temp turn-off
-  },
+  // Cached entities (updateTag + revalidatePath)
   locations: () => {
+    updateTag(CACHE_TAG.LOCATIONS);
     revalidatePath('/locations');
-    // revalidateTag(CACHE_TAG.LOCATIONS, 'max');
   },
   rule: () => {
+    updateTag(CACHE_TAG.RULE);
     revalidatePath('/team-rule');
-    // revalidateTag(CACHE_TAG.RULE, 'max');
+  },
+  teams: () => {
+    updateTag(CACHE_TAG.OPPONENTS);
+    revalidatePath('/teams');
   },
   // Non-cached entities (revalidatePath only)
   accounts: () => revalidatePath('/accounts'),
@@ -23,6 +27,8 @@ export const revalidate = {
   assets: () => revalidatePath('/assets'),
   attendances: () => revalidatePath('/attendance'),
   documents: () => revalidatePath('/documents'),
+  // Not cached: status follows today's date, counts follow rosters and medals
+  leagues: () => revalidatePath('/leagues'),
   matches: () => revalidatePath('/matches'),
   reports: () => revalidatePath('/reports'),
   matchStats: () => {
@@ -33,7 +39,6 @@ export const revalidate = {
   roster: () => revalidatePath('/roster'),
   sessions: () => revalidatePath('/training'),
   templates: () => revalidatePath('/training/templates'),
-  teams: () => revalidatePath('/teams'),
   // Layout scope so the progression pages, built from the same results, refresh too.
   testResults: () => revalidatePath('/periodic-testing', 'layout'),
   testTypes: () => revalidatePath('/periodic-testing', 'layout'),

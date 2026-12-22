@@ -18,4 +18,6 @@ export const LocationRelations = relations(LocationTable, ({ many }) => ({
 }));
 
 export type Location = typeof LocationTable.$inferSelect;
+/** A venue, as lists show it. */
+export type LocationItem = Omit<Location, 'created_at'>;
 export type InsertLocation = typeof LocationTable.$inferInsert;

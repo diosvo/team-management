@@ -1,6 +1,6 @@
 import { revalidate } from '@/actions/cache';
 import { getDbErrorMessage } from '@/db/pg-error';
-import { selectRule, updateRule } from '@/db/rule';
+import { selectCachedRule, selectRule, updateRule } from '@/db/rule';
 import {
   mockWithAuth,
   mockWithResource,
@@ -17,6 +17,7 @@ vi.mock('./auth', () => ({
 }));
 
 vi.mock('@/db/rule', () => ({
+  selectCachedRule: vi.fn(),
   selectRule: vi.fn(),
   updateRule: vi.fn(),
 }));
@@ -47,16 +48,16 @@ describe('Rule Actions', () => {
 
   describe('getRule', () => {
     test('calls getRule with team_id through withAuth', async () => {
-      vi.mocked(selectRule).mockResolvedValue(MOCK_RULE);
+      vi.mocked(selectCachedRule).mockResolvedValue(MOCK_RULE);
 
       const result = await getRule();
 
-      expect(selectRule).toHaveBeenCalledWith(MOCK_TEAM.team_id);
+      expect(selectCachedRule).toHaveBeenCalledWith(MOCK_TEAM.team_id);
       expect(result).toEqual(MOCK_RULE);
     });
 
     test('returns null when the team cannot be read', async () => {
-      vi.mocked(selectRule).mockResolvedValue(null);
+      vi.mocked(selectCachedRule).mockResolvedValue(null);
 
       const result = await getRule();
       expect(result).toBeNull();
@@ -65,7 +66,7 @@ describe('Rule Actions', () => {
     test('propagates errors from getRule', async () => {
       const message = 'Database error';
       const error = new Error(message);
-      vi.mocked(selectRule).mockRejectedValue(error);
+      vi.mocked(selectCachedRule).mockRejectedValue(error);
 
       await expect(getRule()).rejects.toThrow(message);
     });

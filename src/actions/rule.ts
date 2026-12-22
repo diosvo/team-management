@@ -9,14 +9,14 @@ import { recordAudit, toChanges } from '@/lib/audit';
 
 import { revalidate } from '@/actions/cache';
 import { getDbErrorMessage } from '@/db/pg-error';
-import { selectRule, updateRule } from '@/db/rule';
+import { selectCachedRule, selectRule, updateRule } from '@/db/rule';
 
 import { withAuth, withResource } from './auth';
 
 const teamRule = withResource(Resource.TEAM_RULE);
 
 export const getRule = withAuth(
-  async ({ team_id }) => await selectRule(team_id),
+  async ({ team_id }) => await selectCachedRule(team_id),
 );
 
 // The lazily created per-team rule uses `team-rule:edit` only.

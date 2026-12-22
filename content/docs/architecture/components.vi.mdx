@@ -197,6 +197,8 @@ Bảng phân quyền đầy đủ: [Vai trò & Quyền](/docs/vi/access/roles-pe
   `user` được truyền vào, không lấy từ tham số.
 - **Không đọc trùng trong một request.** Các hàm đọc dùng chung được bọc React
   `cache()`, key là giá trị primitive.
+- **Cache dữ liệu.** Địa điểm, đối thủ và nội quy đội được giữ lại giữa các
+  request (`src/lib/data-cache.ts`); mỗi lần ghi sẽ xóa cache ngay.
 - **Streaming.** Mỗi phần của Bảng tổng quan có một `<Suspense>` riêng;
   Recharts, TipTap, `pdf-lib` và các dialog theo vai trò chỉ tải khi cần.
 

@@ -1,4 +1,4 @@
-import { revalidatePath, revalidateTag } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 
 import { CACHE_TAG } from '@/utils/constants';
 
@@ -11,16 +11,16 @@ describe('revalidate', () => {
     vi.clearAllMocks();
   });
 
-  describe('Cached entities (revalidatePath + revalidateTag)', () => {
+  describe('Cached entities (updateTag + revalidatePath)', () => {
     test.each([
-      ['leagues', '/leagues', CACHE_TAG.LEAGUES],
       ['locations', '/locations', CACHE_TAG.LOCATIONS],
       ['rule', '/team-rule', CACHE_TAG.RULE],
-    ] as const)('revalidate %s() correctly', (method, path, _) => {
+      ['teams', '/teams', CACHE_TAG.OPPONENTS],
+    ] as const)('revalidate %s() correctly', (method, path, tag) => {
       revalidate[method]();
 
       expect(revalidatePath).toHaveBeenCalledWith(path);
-      // expect(revalidateTag).toHaveBeenCalledWith(tag, 'max');
+      expect(updateTag).toHaveBeenCalledExactlyOnceWith(tag);
     });
   });
 
@@ -31,17 +31,17 @@ describe('revalidate', () => {
       ['assets', '/assets'],
       ['attendances', '/attendance'],
       ['documents', '/documents'],
+      ['leagues', '/leagues'],
       ['matches', '/matches'],
       ['reports', '/reports'],
       ['roster', '/roster'],
       ['sessions', '/training'],
-      ['teams', '/teams'],
       ['templates', '/training/templates'],
     ] as const)('revalidate %s() correctly', (method, path) => {
       revalidate[method]();
 
       expect(revalidatePath).toHaveBeenCalledWith(path);
-      expect(revalidateTag).not.toHaveBeenCalled();
+      expect(updateTag).not.toHaveBeenCalled();
     });
 
     test.each(['testResults', 'testTypes'] as const)(
@@ -53,7 +53,7 @@ describe('revalidate', () => {
           '/periodic-testing',
           'layout',
         );
-        expect(revalidateTag).not.toHaveBeenCalled();
+        expect(updateTag).not.toHaveBeenCalled();
       },
     );
 
@@ -71,14 +71,14 @@ describe('revalidate', () => {
       expect(revalidatePath).toHaveBeenCalledWith('/matches');
       expect(revalidatePath).toHaveBeenCalledWith('/matches/stats');
       expect(revalidatePath).toHaveBeenCalledWith('/performance/[id]', 'page');
-      expect(revalidateTag).not.toHaveBeenCalled();
+      expect(updateTag).not.toHaveBeenCalled();
     });
 
     test('user() calls revalidatePath with the correct profile path', () => {
       revalidate.user(MOCK_USER.id);
 
       expect(revalidatePath).toHaveBeenCalledWith('/profile/' + MOCK_USER.id);
-      expect(revalidateTag).not.toHaveBeenCalled();
+      expect(updateTag).not.toHaveBeenCalled();
     });
   });
 });

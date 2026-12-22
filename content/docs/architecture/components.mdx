@@ -194,6 +194,8 @@ Full permission table: [Roles & Permissions](/docs/access/roles-permissions).
 - **Scope from the session.** `team_id` and actor come from the injected
   `user`, never from arguments.
 - **Request dedup.** Shared reads use React `cache()`, keyed on primitives.
+- **Data cache.** Locations, opponents and the team rule stay cached across
+  requests (`src/lib/data-cache.ts`); every write drops them at once.
 - **Streaming.** One `<Suspense>` per dashboard section; Recharts, TipTap,
   `pdf-lib` and role-gated dialogs load lazily.
 

@@ -47,7 +47,10 @@ describe('selectTeams', () => {
 
     const result = await selectTeams();
 
-    expect(result).toEqual([MOCK_TEAM]);
+    // `updated_at` survives the cache as a Date
+    expect(result).toMatchObject([
+      { team_id: MOCK_TEAM.team_id, updated_at: MOCK_TEAM.updated_at },
+    ]);
   });
 
   test('returns an empty array when the query fails', async () => {

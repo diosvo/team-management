@@ -55,7 +55,8 @@ GUEST has no `view`, so the proxy redirects `/team-rule` to `/forbidden`.
   save); there is no separate `rule` table, so it goes with the team.
 - **Client-only editor.** `next/dynamic` with `ssr: false`; TipTap uses
   `immediatelyRender: false`.
-- **Revalidation.** Save calls `revalidatePath('/team-rule')`.
+- **Caching.** The page reads the rule from the data cache; Save drops it, so
+  the next view is fresh.
 - **Timestamp.** `rule_updated_at` shows as "Last updated on …".
   - Only `upsertRule` sets it, so renaming the team or changing its logo is
     not a rule revision.

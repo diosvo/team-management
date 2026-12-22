@@ -35,13 +35,12 @@ export const CACHE_KEY = {
 } as const;
 
 /**
- * Cache tags for `'use cache'` + `cacheTag()` in `db/`.
- * @link https://nextjs.org/docs/app/api-reference/directives/use-cache
+ * Tags of the reads kept by `cached()` (lib/data-cache).
+ * - Every write to the table must call the matching `revalidate.*`.
  */
 export const CACHE_TAG = {
-  ASSETS: 'assets',
-  LEAGUES: 'leagues',
   LOCATIONS: 'locations',
+  OPPONENTS: 'opponents',
   RULE: 'team-rule',
 } as const;
 

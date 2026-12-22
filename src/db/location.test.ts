@@ -59,9 +59,21 @@ describe('selectLocations', () => {
 
     const result = await selectLocations();
 
-    expect(result).toEqual([MOCK_LOCATION]);
+    // `updated_at` survives the cache as a Date
+    expect(result).toMatchObject([
+      {
+        location_id: MOCK_LOCATION.location_id,
+        updated_at: MOCK_LOCATION.updated_at,
+      },
+    ]);
     // Verify query construction
     expect(db.query.LocationTable.findMany).toHaveBeenCalledWith({
+      columns: {
+        location_id: true,
+        name: true,
+        address: true,
+        updated_at: true,
+      },
       orderBy: asc(LocationTable.name),
     });
   });

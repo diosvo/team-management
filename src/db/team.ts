@@ -1,15 +1,41 @@
 import { and, asc, eq } from 'drizzle-orm';
 
+import { CACHE_TAG } from '@/utils/constants';
+
+import { cached } from '@/lib/data-cache';
+
 import db from '@/drizzle';
-import { type InsertTeam, type Team, TeamTable } from '@/drizzle/schema/team';
+import {
+  type InsertTeam,
+  type Opponent,
+  type Team,
+  TeamTable,
+} from '@/drizzle/schema/team';
+
+const loadOpponents = cached(CACHE_TAG.OPPONENTS, async () =>
+  db.query.TeamTable.findMany({
+    columns: {
+      team_id: true,
+      name: true,
+      email: true,
+      establish_year: true,
+      image: true,
+      updated_at: true,
+    },
+    where: eq(TeamTable.is_external, true),
+    orderBy: asc(TeamTable.name),
+  }),
+);
 
 /** Opponents only — the club's own team is managed elsewhere. */
-export async function selectTeams() {
+export async function selectTeams(): Promise<Array<Opponent>> {
   try {
-    return await db.query.TeamTable.findMany({
-      where: eq(TeamTable.is_external, true),
-      orderBy: asc(TeamTable.name),
-    });
+    const opponents = await loadOpponents();
+
+    return opponents.map((team) => ({
+      ...team,
+      updated_at: new Date(team.updated_at),
+    }));
   } catch {
     return [];
   }

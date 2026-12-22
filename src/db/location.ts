@@ -1,13 +1,31 @@
 import { asc, eq } from 'drizzle-orm';
 
-import db from '@/drizzle';
-import { type InsertLocation, LocationTable } from '@/drizzle/schema';
+import { CACHE_TAG } from '@/utils/constants';
 
-export async function selectLocations() {
+import { cached } from '@/lib/data-cache';
+
+import db from '@/drizzle';
+import {
+  type InsertLocation,
+  type LocationItem,
+  LocationTable,
+} from '@/drizzle/schema';
+
+const loadLocations = cached(CACHE_TAG.LOCATIONS, async () =>
+  db.query.LocationTable.findMany({
+    columns: { location_id: true, name: true, address: true, updated_at: true },
+    orderBy: asc(LocationTable.name),
+  }),
+);
+
+export async function selectLocations(): Promise<Array<LocationItem>> {
   try {
-    return await db.query.LocationTable.findMany({
-      orderBy: asc(LocationTable.name),
-    });
+    const locations = await loadLocations();
+
+    return locations.map((location) => ({
+      ...location,
+      updated_at: new Date(location.updated_at),
+    }));
   } catch {
     return [];
   }

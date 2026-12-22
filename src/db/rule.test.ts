@@ -6,7 +6,7 @@ import { mockUpdateFailure, mockUpdateSuccess } from '@/test/db-operations';
 import { MOCK_RULE } from '@/test/mocks/rule';
 import { MOCK_TEAM } from '@/test/mocks/team';
 
-import { selectRule, updateRule } from './rule';
+import { selectCachedRule, selectRule, updateRule } from './rule';
 
 vi.mock('@/drizzle', () => ({
   default: {
@@ -71,6 +71,41 @@ describe('selectRule', () => {
 
     const result = await selectRule(MOCK_TEAM.team_id);
     expect(result).toBeNull();
+  });
+});
+
+describe('selectCachedRule', () => {
+  const findFirst = vi.mocked(db.query.TeamTable.findFirst);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  test('returns the rule with its revision time as a Date', async () => {
+    findFirst.mockResolvedValue(MOCK_RULE as Team);
+
+    await expect(selectCachedRule(MOCK_TEAM.team_id)).resolves.toEqual(
+      MOCK_RULE,
+    );
+  });
+
+  test('keeps an empty revision time empty', async () => {
+    const empty = { rule_content: null, rule_updated_at: null };
+    findFirst.mockResolvedValue(empty as Team);
+
+    await expect(selectCachedRule(MOCK_TEAM.team_id)).resolves.toEqual(empty);
+  });
+
+  test('returns null when the team does not exist', async () => {
+    findFirst.mockResolvedValue(undefined);
+
+    await expect(selectCachedRule(MOCK_TEAM.team_id)).resolves.toBeNull();
+  });
+
+  test('returns null when the query fails', async () => {
+    findFirst.mockRejectedValue(new Error('db down'));
+
+    await expect(selectCachedRule(MOCK_TEAM.team_id)).resolves.toBeNull();
   });
 });
 

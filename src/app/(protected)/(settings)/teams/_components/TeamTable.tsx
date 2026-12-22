@@ -15,14 +15,14 @@ import { useCommonParams } from '@/lib/nuqs';
 import { removeTeam } from '@/actions/team';
 import DataTable, { type Column } from '@/components/DataTable';
 import HighlightText from '@/components/HighlightText';
-import type { Team } from '@/drizzle/schema';
+import type { Opponent } from '@/drizzle/schema';
 import { useTeamLogo } from '@/hooks/use-image';
 import usePermissions from '@/hooks/use-permissions';
 import useTableState from '@/hooks/use-table-state';
 
 import { UpsertTeam } from './UpsertTeam';
 
-export default function TeamTable({ teams }: { teams: Array<Team> }) {
+export default function TeamTable({ teams }: { teams: Array<Opponent> }) {
   const t = useTranslations('teams.table');
   const { mutate } = useSWRConfig();
   const { can } = usePermissions();
@@ -30,7 +30,7 @@ export default function TeamTable({ teams }: { teams: Array<Team> }) {
 
   const predicate = useMemo(
     () =>
-      buildPredicate<Team>({
+      buildPredicate<Opponent>({
         search: { query: q, fields: ['name', 'email'] },
       }),
     [q],
@@ -45,7 +45,7 @@ export default function TeamTable({ teams }: { teams: Array<Team> }) {
     removeSelected,
   } = useTableState(teams, predicate, page);
 
-  const columns: Array<Column<Team>> = [
+  const columns: Array<Column<Opponent>> = [
     {
       header: t('name'),
       cell: (item) => <TeamNameCell team={item} query={q} />,
@@ -99,7 +99,7 @@ export default function TeamTable({ teams }: { teams: Array<Team> }) {
   );
 }
 
-function TeamNameCell({ team, query }: { team: Team; query: string }) {
+function TeamNameCell({ team, query }: { team: Opponent; query: string }) {
   const { data, isLoading } = useTeamLogo(team.image);
 
   return (
