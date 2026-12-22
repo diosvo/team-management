@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, ne } from 'drizzle-orm';
 
-import { AttendanceStatus, SessionStatus } from '@/utils/enum';
+import { SessionStatus } from '@/utils/enum';
 
 import type { TrainingSearchParams } from '@/lib/nuqs';
 
@@ -15,6 +15,7 @@ import type {
   TrainingSessionStats,
 } from '@/types/training-session';
 
+import { tallyAttendance } from './attendance-utils';
 import { withinRange } from './utils';
 
 export async function selectSessions(
@@ -63,22 +64,14 @@ export async function selectSessions(
     });
 
     const data = result.map((session) => {
-      const on_time = session.attendances.filter(
-        ({ status }) => status === AttendanceStatus.ON_TIME,
-      ).length;
-      const late = session.attendances.filter(
-        ({ status }) => status === AttendanceStatus.LATE,
-      ).length;
-      const total_attendances = session.attendances.length;
-      const present_rate =
-        total_attendances > 0
-          ? Number((((on_time + late) / total_attendances) * 100).toFixed(1))
-          : 0;
+      const { total, on_time, late, rate } = tallyAttendance(
+        session.attendances,
+      );
 
       return {
         ...session,
-        attendance_count: total_attendances,
-        analytics: { on_time, late, present_rate },
+        attendance_count: total,
+        analytics: { on_time, late, present_rate: rate },
       };
     });
 

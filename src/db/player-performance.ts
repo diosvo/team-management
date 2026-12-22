@@ -1,15 +1,6 @@
 import { cache } from 'react';
 import { subDays } from 'date-fns';
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  inArray,
-  isNotNull,
-  notInArray,
-  sql,
-} from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, notInArray, sql } from 'drizzle-orm';
 import { nth } from 'es-toolkit/compat';
 
 import {
@@ -51,10 +42,13 @@ import type {
 
 import {
   attendanceDate,
+  attendanceRate,
   attendedCountSql,
   isAttended,
+  tallyAttendance,
   teamAttendanceIn,
   totalCountSql,
+  untilToday,
 } from './attendance-utils';
 import { calculatePercentage, withinRange } from './utils';
 
@@ -110,7 +104,7 @@ const fetchAttendanceOverview = cache(
     start: string,
     end: string,
   ): Promise<AttendanceOverview> => {
-    const range = { from: start, to: end };
+    const range = untilToday({ from: start, to: end });
     const today = toIsoDay(new Date());
     const trendStart = toIsoDay(subDays(new Date(), TREND_WINDOW_DAYS * 2));
     const monthSql = attendanceDate('YYYY-MM');
@@ -119,7 +113,6 @@ const fetchAttendanceOverview = cache(
 
     try {
       const [rows, teamMonthly, trendRows] = await Promise.all([
-        // Session-backed rows only: a leave request has no session.
         db
           .select({
             date: AttendanceTable.date,
@@ -130,7 +123,6 @@ const fetchAttendanceOverview = cache(
           .where(
             and(
               eq(AttendanceTable.player_id, player_id),
-              isNotNull(AttendanceTable.session_id),
               withinRange(AttendanceTable.date, range),
             ),
           )
@@ -144,12 +136,7 @@ const fetchAttendanceOverview = cache(
           })
           .from(AttendanceTable)
           .innerJoin(UserTable, eq(UserTable.id, AttendanceTable.player_id))
-          .where(
-            and(
-              teamAttendanceIn(team_id, range),
-              isNotNull(AttendanceTable.session_id),
-            ),
-          )
+          .where(teamAttendanceIn(team_id, range))
           .groupBy(monthSql),
         // Rolling window is independent of the selected date range.
         db
@@ -161,7 +148,6 @@ const fetchAttendanceOverview = cache(
           .where(
             and(
               eq(AttendanceTable.player_id, player_id),
-              isNotNull(AttendanceTable.session_id),
               withinRange(AttendanceTable.date, {
                 from: trendStart,
                 to: today,
@@ -170,13 +156,7 @@ const fetchAttendanceOverview = cache(
           ),
       ]);
 
-      const on_time = rows.filter(
-        ({ status }) => status === AttendanceStatus.ON_TIME,
-      ).length;
-      const late = rows.filter(
-        ({ status }) => status === AttendanceStatus.LATE,
-      ).length;
-      const absent = rows.length - on_time - late;
+      const { total, on_time, late, absent, rate } = tallyAttendance(rows);
 
       const teamTotal = teamMonthly.reduce((sum, m) => sum + m.total, 0);
       const teamAttended = teamMonthly.reduce((sum, m) => sum + m.attended, 0);
@@ -198,7 +178,7 @@ const fetchAttendanceOverview = cache(
         const mine = byMonth.get(month);
         return {
           month,
-          player: mine ? _rate(mine.attended, mine.total) : null,
+          player: mine ? attendanceRate(mine.attended, mine.total) : null,
           team: teamByMonth.get(month) ?? null,
         };
       });
@@ -218,12 +198,12 @@ const fetchAttendanceOverview = cache(
         .slice(0, 5);
 
       return {
-        total: rows.length,
+        total,
         on_time,
         late,
         absent,
-        rate: _rate(on_time + late, rows.length),
-        team_rate: _rate(teamAttended, teamTotal),
+        rate,
+        team_rate: attendanceRate(teamAttended, teamTotal),
         ..._streaks(rows.map(({ status }) => status)),
         trend: _trend(trendRows),
         monthly,
@@ -478,11 +458,6 @@ export async function selectPlayerActivity(
   team_id: string,
   range: DateRange,
 ): Promise<Array<ActivityRecord>> {
-  const { from: start, to: end } = range;
-  // Only what has happened: no upcoming, cancelled or unpublished sessions.
-  const today = toIsoDay(new Date());
-  const until = end < today ? end : today;
-
   try {
     const [sessions, tests, matches] = await Promise.all([
       db
@@ -514,7 +489,8 @@ export async function selectPlayerActivity(
               SessionStatus.CANCELLED,
               SessionStatus.DRAFT,
             ]),
-            withinRange(TrainingSessionTable.date, { from: start, to: until }),
+            // Only what has happened: no upcoming, cancelled or unpublished sessions.
+            withinRange(TrainingSessionTable.date, untilToday(range)),
           ),
         ),
       db
@@ -623,10 +599,6 @@ export async function selectPlayerHonorSummary(
 
 //#region Helpers
 
-function _rate(attended: number, total: number) {
-  return total ? _round((attended / total) * 100) : 0;
-}
-
 function _round(value: number) {
   return Math.round(value * 10) / 10;
 }
@@ -652,10 +624,8 @@ function _trend(rows: Array<{ date: string; status: AttendanceStatus }>) {
   const previous = rows.filter(({ date }) => date <= pivot);
   if (recent.length === 0 || previous.length === 0) return null;
 
-  const rateOf = (list: typeof rows) =>
-    _rate(list.filter(({ status }) => isAttended(status)).length, list.length);
-  const r = rateOf(recent);
-  const p = rateOf(previous);
+  const { rate: r } = tallyAttendance(recent);
+  const { rate: p } = tallyAttendance(previous);
   return { recent: r, previous: p, delta: _round(r - p) };
 }
 

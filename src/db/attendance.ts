@@ -1,7 +1,5 @@
 import { desc, eq } from 'drizzle-orm';
 
-import { AttendanceStatus } from '@/utils/enum';
-
 import db from '@/drizzle';
 import {
   AttendanceTable,
@@ -11,7 +9,11 @@ import { UserTable } from '@/drizzle/schema/user';
 import type { AttendanceStats, AttendanceWithPlayer } from '@/types/attendance';
 import type { DataWithStats, DateRange } from '@/types/common';
 
-import { teamAttendanceIn } from './attendance-utils';
+import {
+  tallyAttendance,
+  teamAttendanceIn,
+  untilToday,
+} from './attendance-utils';
 
 export async function selectAttendances(
   team_id: string,
@@ -36,26 +38,20 @@ export async function selectAttendances(
       }),
     );
 
-    // Calculate statistics
-    const total_records = records.length;
-    const on_time_count = records.filter(
-      ({ status }) => status === AttendanceStatus.ON_TIME,
-    ).length;
-    const late_count = records.filter(
-      ({ status }) => status === AttendanceStatus.LATE,
-    ).length;
-    const absent_count = total_records - on_time_count - late_count;
-    const present_rate = total_records
-      ? ((on_time_count + late_count) / total_records) * 100
-      : 0;
+    const { on_time, late, absent } = tallyAttendance(records);
+    // Upcoming leave is listed and counted, but doesn't lower the rate yet
+    const { to: until } = untilToday(range);
+    const { rate } = tallyAttendance(
+      records.filter(({ date }) => date <= until),
+    );
 
     return {
       data: records,
       stats: {
-        on_time_count,
-        late_count,
-        absent_count,
-        present_rate: parseFloat(present_rate.toFixed(2)),
+        on_time_count: on_time,
+        late_count: late,
+        absent_count: absent,
+        present_rate: rate,
       },
     };
   } catch {

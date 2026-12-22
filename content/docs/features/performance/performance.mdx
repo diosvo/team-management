@@ -90,7 +90,7 @@ The active tab is stored in the URL (`tab`), so a refresh keeps the view. Only t
 
 - **FR-1:** Only PLAYER (captain included) and SUPER_ADMIN hold `performance:view`; the proxy redirects other roles to `/forbidden`.
 - **FR-2:** Every action resolves the `[id]` against the session first: a non-admin asking for anyone but themselves is rejected with `forbidden()`; an unknown id is `notFound()`. Reads are then keyed on the resolved target's id and team id.
-- **FR-3:** Attendance metrics only count session-backed rows (`session_id IS NOT NULL`); leave requests are excluded.
+- **FR-3:** Attendance metrics count every attendance record up to today, with or without a session, like the Attendance page and the dashboard. Leave counts as an absence once its date arrives.
 - **FR-4:** Attendance rate, streaks, monthly series and reasons respect the `from` / `to` range. The 4-week trend does not; it is always relative to today.
 - **FR-5:** Test metrics are all-time. Improvement is computed against the previous result of the same type and sign-flipped for lower-is-better units.
 - **FR-6:** The percentile compares only teammates tested for the same type on the same date; a player tested alone gets no percentile.

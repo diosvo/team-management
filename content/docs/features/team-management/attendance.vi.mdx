@@ -86,8 +86,11 @@ description: Điểm danh từng cầu thủ theo ngày; cầu thủ tự xin ng
   không kéo theo lịch sử cũ. Ngày nằm ngoài mọi giai đoạn thì tính cho đội
   hiện tại.
 - **Mỗi tầng một giá trị mặc định.** Cột: `on_time`; form xin nghỉ: `absent`.
-- **Tỉ lệ có mặt** = `(on_time + late) / total × 100`, làm tròn hai chữ số thập
-  phân.
+- **Tỉ lệ có mặt** = `(on_time + late) / total × 100`, làm tròn một chữ số thập
+  phân. Trang này, Dashboard, Training và Performance dùng chung một cách tính
+  (`attendance-utils`).
+- **Xin nghỉ tính là vắng** kể từ ngày nghỉ; đơn gửi trước vẫn hiện trong danh
+  sách nhưng chưa làm giảm tỉ lệ.
 
 ## Dữ liệu
 

@@ -1,5 +1,7 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { QueryBuilder } from 'drizzle-orm/pg-core';
 
+import { toIsoDay } from '@/utils/datetime';
 import { AttendanceStatus } from '@/utils/enum';
 
 import { AttendanceTable } from '@/drizzle/schema/attendance';
@@ -16,15 +18,45 @@ export const ATTENDED_STATUSES: ReadonlyArray<AttendanceStatus> = [
   AttendanceStatus.LATE,
 ];
 
-/** Statuses that count towards the total; leave doesn't. */
+/** Statuses that count towards the total; leave is saved as absent. */
 const COUNTED_STATUSES = [...ATTENDED_STATUSES, AttendanceStatus.ABSENT];
 
 export const isAttended = (status: AttendanceStatus) =>
   ATTENDED_STATUSES.includes(status);
 
-/** `TO_CHAR` over the attendance date, _e.g._ `'YYYY-MM'` for a month key. */
+/** Attended share in percent, one decimal like the SQL `calculatePercentage`. */
+export const attendanceRate = (attended: number, total: number) =>
+  total ? Math.round((attended / total) * 1000) / 10 : 0;
+
+/** Counts and rate over rows, whether or not they have a session. */
+export function tallyAttendance(rows: Array<{ status: AttendanceStatus }>) {
+  const countOf = (value: AttendanceStatus) =>
+    rows.filter(({ status }) => status === value).length;
+  const total = rows.length;
+  const on_time = countOf(AttendanceStatus.ON_TIME);
+  const late = countOf(AttendanceStatus.LATE);
+
+  return {
+    total,
+    on_time,
+    late,
+    absent: total - on_time - late,
+    rate: attendanceRate(on_time + late, total),
+  };
+}
+
+/** Ends the range today: leave filed ahead isn't an absence yet. */
+export function untilToday({ from, to }: DateRange): DateRange {
+  const today = toIsoDay(new Date());
+  return { from, to: to < today ? to : today };
+}
+
+/**
+ * `TO_CHAR` over the attendance date, _e.g._ `'YYYY-MM'` for a month key.
+ * - Inlined: as a parameter, `SELECT` and `GROUP BY` wouldn't match in Postgres.
+ */
 export function attendanceDate(format: string) {
-  return sql<string>`TO_CHAR(${AttendanceTable.date}, ${format})`;
+  return sql<string>`TO_CHAR(${AttendanceTable.date}, ${sql.raw(`'${format}'`)})`;
 }
 
 /**
@@ -34,17 +66,32 @@ export function attendanceDate(format: string) {
  * - Dates outside every stint: the current team.
  */
 function attendanceTeam() {
-  return sql`COALESCE(
-    (SELECT ${TrainingSessionTable.team_id} FROM ${TrainingSessionTable}
-      WHERE ${TrainingSessionTable.session_id} = ${AttendanceTable.session_id}),
-    (SELECT ${UserTeamTable.team_id} FROM ${UserTeamTable}
-      WHERE ${UserTeamTable.user_id} = ${AttendanceTable.player_id}
-        AND ${AttendanceTable.date} >= ${UserTeamTable.join_date}
-        AND (${UserTeamTable.leave_date} IS NULL OR ${AttendanceTable.date} <= ${UserTeamTable.leave_date})
-      ORDER BY ${UserTeamTable.join_date} DESC, ${UserTeamTable.leave_date} DESC NULLS FIRST
-      LIMIT 1),
-    ${UserTable.team_id}
-  )`;
+  const qb = new QueryBuilder();
+
+  const sessionTeam = qb
+    .select({ team_id: TrainingSessionTable.team_id })
+    .from(TrainingSessionTable)
+    .where(eq(TrainingSessionTable.session_id, AttendanceTable.session_id));
+
+  const stintTeam = qb
+    .select({ team_id: UserTeamTable.team_id })
+    .from(UserTeamTable)
+    .where(
+      and(
+        eq(UserTeamTable.user_id, AttendanceTable.player_id),
+        lte(UserTeamTable.join_date, AttendanceTable.date),
+        or(
+          isNull(UserTeamTable.leave_date),
+          gte(UserTeamTable.leave_date, AttendanceTable.date),
+        ),
+      ),
+    )
+    // Newest stint first; an open one (no `leave_date`) sorts ahead
+    .orderBy(desc(UserTeamTable.join_date), desc(UserTeamTable.leave_date))
+    .limit(1);
+
+  // Drizzle has no COALESCE helper
+  return sql`COALESCE(${sessionTeam}, ${stintTeam}, ${UserTable.team_id})`;
 }
 
 /** Rows for the team in the range; needs a join on `UserTable`. */

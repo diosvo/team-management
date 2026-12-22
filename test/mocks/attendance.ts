@@ -73,7 +73,7 @@ export const MOCK_ATTENDANCE_STATS: AttendanceStats = {
   absent_count: 1,
   late_count: 1,
   on_time_count: 1,
-  present_rate: 66.67,
+  present_rate: 66.7,
 };
 
 export const MOCK_ATTENDANCE_RESPONSE: DataWithStats<

@@ -38,19 +38,22 @@ vi.mock('drizzle-orm', () => ({
   ne: vi.fn((field, value) => ({ field, value, type: 'ne' })),
   or: vi.fn((...args) => args),
   relations: vi.fn((...args) => args),
-  sql: vi.fn((strings, ...values) => {
-    let result = '';
-    strings.forEach((str: string, i: number) => {
-      result += str + (values[i] !== undefined ? values[i] : '');
-    });
-    return {
-      queryChunks: [result],
-      mapWith: vi.fn(function (this: any, mapper: any) {
-        return { ...this, mapper };
-      }),
-      as: vi.fn(function (this: any, alias: string) {
-        return { ...this, alias };
-      }),
-    };
-  }),
+  sql: Object.assign(
+    vi.fn((strings, ...values) => {
+      let result = '';
+      strings.forEach((str: string, i: number) => {
+        result += str + (values[i] !== undefined ? values[i] : '');
+      });
+      return {
+        queryChunks: [result],
+        mapWith: vi.fn(function (this: any, mapper: any) {
+          return { ...this, mapper };
+        }),
+        as: vi.fn(function (this: any, alias: string) {
+          return { ...this, alias };
+        }),
+      };
+    }),
+    { raw: vi.fn((value) => value) },
+  ),
 }));

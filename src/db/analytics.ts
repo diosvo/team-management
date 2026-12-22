@@ -26,6 +26,7 @@ import {
   attendedCountSql,
   teamAttendanceIn,
   totalCountSql,
+  untilToday,
 } from './attendance-utils';
 import { calculatePercentage, countWhen, fromNow } from './utils';
 
@@ -118,7 +119,7 @@ export async function selectTeamAttendanceHistory(
       })
       .from(AttendanceTable)
       .innerJoin(UserTable, eq(UserTable.id, AttendanceTable.player_id))
-      .where(teamAttendanceIn(team_id, range))
+      .where(teamAttendanceIn(team_id, untilToday(range)))
       .groupBy(AttendanceTable.date)
       .orderBy(desc(AttendanceTable.date));
   } catch {
@@ -150,7 +151,7 @@ export async function selectPlayersAttendanceSummary(
         .select(baseSelect)
         .from(AttendanceTable)
         .innerJoin(UserTable, eq(UserTable.id, AttendanceTable.player_id))
-        .where(teamAttendanceIn(team_id, range))
+        .where(teamAttendanceIn(team_id, untilToday(range)))
         .groupBy(AttendanceTable.player_id, UserTable.name)
         .having(having)
         .orderBy(order)
@@ -197,7 +198,7 @@ export async function selectMostCommonAbsenceReasons(
       .innerJoin(UserTable, eq(UserTable.id, AttendanceTable.player_id))
       .where(
         and(
-          teamAttendanceIn(team_id, range),
+          teamAttendanceIn(team_id, untilToday(range)),
           inArray(AttendanceTable.status, [
             AttendanceStatus.ABSENT,
             AttendanceStatus.LATE,

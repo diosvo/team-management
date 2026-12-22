@@ -77,7 +77,11 @@ description: Per-player, per-date attendance; players file leave, admins and coa
   a transfer doesn't move past records. Dates outside every stint use the
   current team.
 - **Defaults differ by layer.** Column: `on_time`; leave form: `absent`.
-- **Present rate** = `(on_time + late) / total × 100`, two decimals.
+- **Present rate** = `(on_time + late) / total × 100`, one decimal. The same rule
+  (`attendance-utils`) serves this page, the dashboard, Training and
+  Performance.
+- **Leave is an absence** from its date on; leave filed ahead is listed but
+  doesn't lower the rate yet.
 
 ## Data
 

@@ -1,5 +1,7 @@
 import { desc, eq } from 'drizzle-orm';
 
+import { AttendanceStatus } from '@/utils/enum';
+
 import db from '@/drizzle';
 import {
   AttendanceTable,
@@ -66,7 +68,8 @@ vi.mock('@/drizzle/schema/user', () => ({
   },
 }));
 
-vi.mock('./attendance-utils', () => ({
+vi.mock('./attendance-utils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./attendance-utils')>()),
   teamAttendanceIn: vi.fn((team_id, range) => ({ team_id, range })),
 }));
 
@@ -110,6 +113,28 @@ describe('selectAttendances', () => {
       desc(AttendanceTable.date),
       desc(AttendanceTable.status),
     );
+  });
+
+  test('lists upcoming leave without lowering the present rate', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-02-10T12:00:00'));
+    const [today] = MOCK_JOINED_ROWS;
+    const leave = {
+      ...today!,
+      attendance: {
+        ...today!.attendance,
+        session_id: null,
+        date: '2026-02-20',
+        status: AttendanceStatus.ABSENT,
+      },
+    };
+    mockSelectSuccess([leave, today]);
+
+    const result = await selectAttendances(MOCK_TEAM.team_id, RANGE);
+    vi.useRealTimers();
+
+    expect(result.data).toHaveLength(2);
+    expect(result.stats).toMatchObject({ absent_count: 1, present_rate: 100 });
   });
 
   test('returns a zero present rate when there are no records', async () => {
