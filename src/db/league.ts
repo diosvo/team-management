@@ -3,7 +3,6 @@ import { and, desc, eq } from 'drizzle-orm';
 import { deriveDateStatus } from '@/utils/helper';
 
 import db from '@/drizzle';
-import type { User } from '@/drizzle/schema';
 import {
   type InsertLeague,
   LeagueTable,
@@ -11,6 +10,8 @@ import {
   LeagueTeamTable,
 } from '@/drizzle/schema/league';
 import type { UpsertLeagueSchemaValues } from '@/schemas/league';
+
+import type { PlayerOption } from './user';
 
 export async function selectLeagues() {
   try {
@@ -41,10 +42,11 @@ export async function selectLeagues() {
   }
 }
 
+/** The team's registered players, without PII: any member can read them. */
 export async function selectPlayersInLeague(
   team_id: string,
   league_id: string,
-): Promise<Array<User>> {
+): Promise<Array<PlayerOption>> {
   try {
     const results = await db.query.LeagueTeamRosterTable.findMany({
       columns: {},
@@ -54,8 +56,9 @@ export async function selectPlayersInLeague(
       ),
       with: {
         player: {
+          columns: {},
           with: {
-            user: true,
+            user: { columns: { id: true, name: true, image: true } },
           },
         },
       },

@@ -1,3 +1,5 @@
+import { exists } from 'drizzle-orm';
+
 import { NO_EMAIL_DOMAIN } from '@/utils/constants';
 import { AccountStatus } from '@/utils/enum';
 
@@ -23,7 +25,6 @@ vi.mock('@/drizzle', () => ({
     selectDistinct: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
-    execute: vi.fn(),
     query: { AccountTable: { findFirst: vi.fn() } },
   },
 }));
@@ -225,12 +226,17 @@ describe('isPasswordSet', () => {
 
 describe('isHistoryRecorded', () => {
   test.each([
-    [[{ has_history: true }], true],
-    [[{ has_history: false }], false],
+    [[{ id: 'user-456' }], true],
     [[], false],
   ])('reads %j → %s', async (rows, expected) => {
-    vi.mocked(db.execute).mockResolvedValue({ rows } as never);
+    mockQueryChain(() => Promise.resolve(rows));
 
     expect(await isHistoryRecorded('user-456')).toBe(expected);
+    // Attendance, box scores, tests, notes, league rosters, honors, sessions
+    expect(exists).toHaveBeenCalledTimes(7);
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
   });
 });

@@ -1,4 +1,5 @@
 import { and, desc, eq } from 'drizzle-orm';
+import { pick } from 'es-toolkit';
 
 import { AchievementType, LeagueStatus } from '@/utils/enum';
 
@@ -200,13 +201,11 @@ describe('selectPlayersInLeague', () => {
   });
 
   test('returns players in league when database query succeeds', async () => {
+    const player = pick(MOCK_USER, ['id', 'name', 'image']);
     // Relational `with` loads at runtime, so TS can't infer the extended type
     vi.mocked(db.query.LeagueTeamRosterTable.findMany).mockResolvedValue([
       {
-        player: {
-          ...MOCK_PLAYER,
-          user: MOCK_USER,
-        },
+        player: { user: player },
       },
     ] as any);
 
@@ -215,8 +214,8 @@ describe('selectPlayersInLeague', () => {
       MOCK_LEAGUE.league_id,
     );
 
-    expect(result).toEqual([MOCK_USER]);
-    // Verify query construction
+    expect(result).toEqual([player]);
+    // Named columns only: no email, phone or citizen ID
     expect(db.query.LeagueTeamRosterTable.findMany).toHaveBeenCalledWith({
       columns: {},
       where: and(
@@ -225,8 +224,9 @@ describe('selectPlayersInLeague', () => {
       ),
       with: {
         player: {
+          columns: {},
           with: {
-            user: true,
+            user: { columns: { id: true, name: true, image: true } },
           },
         },
       },

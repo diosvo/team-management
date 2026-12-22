@@ -2,12 +2,11 @@ import { revalidate } from '@/actions/cache';
 import { getDbErrorMessage } from '@/db/pg-error';
 import {
   deleteTestResultById,
-  insertTestResult,
   selectDates,
   selectExistingTestResults,
   selectTestResultByDate,
   updateTestResultById,
-  updateTestResults,
+  upsertTestResults,
 } from '@/db/test-result';
 import type { InsertTestResult } from '@/drizzle/schema';
 import {
@@ -42,9 +41,8 @@ vi.mock('@/db/test-result', () => ({
   selectTestResultByDate: vi.fn(),
   testResultKey: (result: InsertTestResult) =>
     `${result.date ?? ''}|${result.player_id}|${result.type_id}`,
-  insertTestResult: vi.fn(),
   updateTestResultById: vi.fn(),
-  updateTestResults: vi.fn(),
+  upsertTestResults: vi.fn(),
   deleteTestResultById: vi.fn(),
 }));
 
@@ -166,18 +164,13 @@ describe('Test Result Actions', () => {
 
     test('creates new results when none exist', async () => {
       vi.mocked(selectExistingTestResults).mockResolvedValue(new Map());
-      vi.mocked(insertTestResult).mockResolvedValue({
-        ...mockResult,
-        command: 'INSERT',
-      });
 
       const result = await createTestResult([MOCK_TEST_RESULT_INPUT]);
 
       expect(selectExistingTestResults).toHaveBeenCalledWith([
         MOCK_TEST_RESULT_INPUT,
       ]);
-      expect(insertTestResult).toHaveBeenCalledWith([MOCK_TEST_RESULT_INPUT]);
-      expect(updateTestResults).not.toHaveBeenCalled();
+      expect(upsertTestResults).toHaveBeenCalledWith([MOCK_TEST_RESULT_INPUT]);
       expect(result).toEqual({
         success: true,
         message: '1 created, 0 updated',
@@ -188,19 +181,15 @@ describe('Test Result Actions', () => {
       vi.mocked(selectExistingTestResults).mockResolvedValue(
         new Map([[keyOf(MOCK_TEST_RESULT_INPUT), MOCK_TEST_RESULT.result_id]]),
       );
-      vi.mocked(updateTestResults).mockResolvedValue([
-        { ...mockResult, command: 'UPDATE' },
-      ]);
 
       const result = await createTestResult([MOCK_TEST_RESULT_INPUT]);
 
       expect(selectExistingTestResults).toHaveBeenCalledWith([
         MOCK_TEST_RESULT_INPUT,
       ]);
-      expect(updateTestResults).toHaveBeenCalledWith([
+      expect(upsertTestResults).toHaveBeenCalledWith([
         { ...MOCK_TEST_RESULT_INPUT, result_id: MOCK_TEST_RESULT.result_id },
       ]);
-      expect(insertTestResult).not.toHaveBeenCalled();
       expect(result).toEqual({
         success: true,
         message: '0 created, 1 updated',
@@ -212,21 +201,16 @@ describe('Test Result Actions', () => {
       vi.mocked(selectExistingTestResults).mockResolvedValue(
         new Map([[keyOf(MOCK_TEST_RESULT_INPUT), MOCK_TEST_RESULT.result_id]]),
       );
-      vi.mocked(updateTestResults).mockResolvedValue([
-        { ...mockResult, command: 'UPDATE' },
-      ]);
-      vi.mocked(insertTestResult).mockResolvedValue({
-        ...mockResult,
-        command: 'INSERT',
-      });
 
       const result = await createTestResult([
         MOCK_TEST_RESULT_INPUT,
         newResult,
       ]);
 
-      expect(insertTestResult).toHaveBeenCalledWith([newResult]);
-      expect(updateTestResults).toHaveBeenCalledWith([
+      // One call, so a failure can't leave half of them saved
+      expect(upsertTestResults).toHaveBeenCalledTimes(1);
+      expect(upsertTestResults).toHaveBeenCalledWith([
+        newResult,
         { ...MOCK_TEST_RESULT_INPUT, result_id: MOCK_TEST_RESULT.result_id },
       ]);
       expect(result).toEqual({
@@ -235,10 +219,29 @@ describe('Test Result Actions', () => {
       });
     });
 
+    test('keeps the last value when a cell is submitted twice', async () => {
+      vi.mocked(selectExistingTestResults).mockResolvedValue(new Map());
+      const corrected = { ...MOCK_TEST_RESULT_INPUT, result: '9.000' };
+
+      await createTestResult([MOCK_TEST_RESULT_INPUT, corrected]);
+
+      expect(upsertTestResults).toHaveBeenCalledWith([corrected]);
+    });
+
+    test('ignores a submitted id, which could name another row', async () => {
+      vi.mocked(selectExistingTestResults).mockResolvedValue(new Map());
+
+      await createTestResult([
+        { ...MOCK_TEST_RESULT_INPUT, result_id: 'someone-elses-row' },
+      ]);
+
+      expect(upsertTestResults).toHaveBeenCalledWith([MOCK_TEST_RESULT_INPUT]);
+    });
+
     test('returns error response when batch operation fails', async () => {
       const errorMessage = 'Insert failed';
       vi.mocked(selectExistingTestResults).mockResolvedValue(new Map());
-      vi.mocked(insertTestResult).mockRejectedValue(new Error(errorMessage));
+      vi.mocked(upsertTestResults).mockRejectedValue(new Error(errorMessage));
       vi.mocked(getDbErrorMessage).mockReturnValue({
         message: errorMessage,
         constraint: null,

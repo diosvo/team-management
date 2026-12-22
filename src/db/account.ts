@@ -2,13 +2,15 @@ import {
   and,
   asc,
   eq,
+  exists,
   isNotNull,
   like,
   max,
   notLike,
-  type SQL,
+  or,
   sql,
 } from 'drizzle-orm';
+import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 
 import { NO_EMAIL_DOMAIN } from '@/utils/constants';
 import { isPlaceholderEmail } from '@/utils/email';
@@ -127,7 +129,7 @@ export async function selectAccounts(team_id: string): Promise<Array<Account>> {
         createdAt: UserTable.createdAt,
         last_sign_in_at: UserTable.last_sign_in_at,
         last_sign_in_ip: UserTable.last_sign_in_ip,
-        has_password: sql<boolean>`${passwords.user_id} is not null`,
+        has_password: isNotNull(passwords.user_id).mapWith(Boolean),
         active_sessions: sql<number>`coalesce(${sessions.active}, 0)`.mapWith(
           Number,
         ),
@@ -200,22 +202,26 @@ export async function isPasswordSet(user_id: string): Promise<boolean> {
 
 /** Whether the member has recorded history that prevents deletion. */
 export async function isHistoryRecorded(user_id: string): Promise<boolean> {
-  const recorded = (table: SQL, column: SQL) =>
-    sql`exists (select 1 from ${table} where ${column} = ${user_id})`;
+  const recorded = (table: PgTable, column: PgColumn) =>
+    exists(db.select({ id: column }).from(table).where(eq(column, user_id)));
 
-  const [row] = await db
-    .execute<{ has_history: boolean }>(
-      sql`select (
-    ${recorded(sql`${AttendanceTable}`, sql`${AttendanceTable.player_id}`)}
-    or ${recorded(sql`${MatchPlayerStatsTable}`, sql`${MatchPlayerStatsTable.player_id}`)}
-    or ${recorded(sql`${TestResultTable}`, sql`${TestResultTable.player_id}`)}
-    or ${recorded(sql`${TestNoteTable}`, sql`${TestNoteTable.player_id}`)}
-    or ${recorded(sql`${LeagueTeamRosterTable}`, sql`${LeagueTeamRosterTable.player_id}`)}
-    or ${recorded(sql`${AchievementTable}`, sql`${AchievementTable.player_id}`)}
-    or ${recorded(sql`${TrainingSessionTable}`, sql`${TrainingSessionTable.coach_id}`)}
-  ) as has_history`,
-    )
-    .then(({ rows }) => rows);
+  const rows = await db
+    .select({ id: UserTable.id })
+    .from(UserTable)
+    .where(
+      and(
+        eq(UserTable.id, user_id),
+        or(
+          recorded(AttendanceTable, AttendanceTable.player_id),
+          recorded(MatchPlayerStatsTable, MatchPlayerStatsTable.player_id),
+          recorded(TestResultTable, TestResultTable.player_id),
+          recorded(TestNoteTable, TestNoteTable.player_id),
+          recorded(LeagueTeamRosterTable, LeagueTeamRosterTable.player_id),
+          recorded(AchievementTable, AchievementTable.player_id),
+          recorded(TrainingSessionTable, TrainingSessionTable.coach_id),
+        ),
+      ),
+    );
 
-  return row?.has_history === true;
+  return rows.length > 0;
 }

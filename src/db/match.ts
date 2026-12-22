@@ -176,11 +176,13 @@ export async function selectPlayedMatches(team_id: string) {
         away_team_score: MatchTable.away_team_score,
         opponent: TeamTable.name,
         // Our players who already have a box score row for this match.
-        recorded: sql<number>`(
-          SELECT COUNT(*) FROM ${MatchPlayerStatsTable}
-          WHERE ${MatchPlayerStatsTable.match_id} = ${MatchTable.match_id}
-            AND ${MatchPlayerStatsTable.team_id} = ${team_id}
-        )`.mapWith(Number),
+        recorded: db.$count(
+          MatchPlayerStatsTable,
+          and(
+            eq(MatchPlayerStatsTable.match_id, MatchTable.match_id),
+            eq(MatchPlayerStatsTable.team_id, team_id),
+          ),
+        ),
       })
       .from(MatchTable)
       .innerJoin(TeamTable, eq(TeamTable.team_id, MatchTable.away_team))

@@ -8,8 +8,6 @@ import {
 import {
   mockDeleteFailure,
   mockDeleteSuccess,
-  mockInsertFailure,
-  mockInsertSuccess,
   mockSelectDistinctFailure,
   mockSelectDistinctSuccess,
   mockUpdateFailure,
@@ -25,12 +23,11 @@ import {
 
 import {
   deleteTestResultById,
-  insertTestResult,
   selectDates,
   selectExistingTestResults,
   selectTestResultByDate,
   updateTestResultById,
-  updateTestResults,
+  upsertTestResults,
 } from './test-result';
 
 vi.mock('@/drizzle', () => ({
@@ -164,7 +161,7 @@ describe('selectTestResultByDate', () => {
     });
     expect(db.query.TestResultTable.findMany).toHaveBeenCalledWith({
       with: {
-        player: { with: { user: true } },
+        player: { columns: {}, with: { user: { columns: { name: true } } } },
         type: { columns: { type_id: true, name: true, unit: true } },
       },
       where: eq(TestResultTable.date, MOCK_TEST_RESULT_DATE),
@@ -264,27 +261,47 @@ describe('selectExistingTestResults', () => {
   });
 });
 
-describe('insertTestResult', () => {
+describe('upsertTestResults', () => {
+  const mockUpsert = (run: () => Promise<unknown>) => {
+    const onConflictDoUpdate = vi.fn(run);
+    const values = vi.fn(() => ({ onConflictDoUpdate }));
+    vi.mocked(db.insert).mockReturnValue({ values } as never);
+    return { values, onConflictDoUpdate };
+  };
+
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  test('inserts test results successfully', async () => {
-    const mockValues = mockInsertSuccess([MOCK_TEST_RESULT]);
+  test('adds and updates every row in one statement', async () => {
+    const { values, onConflictDoUpdate } = mockUpsert(() => Promise.resolve());
+    const rows = [
+      MOCK_TEST_RESULT_INPUT,
+      { ...MOCK_TEST_RESULT_INPUT, result_id: MOCK_TEST_RESULT.result_id },
+    ];
 
-    const result = await insertTestResult([MOCK_TEST_RESULT_INPUT]);
+    await upsertTestResults(rows);
 
-    expect(result).toEqual([MOCK_TEST_RESULT]);
+    expect(db.insert).toHaveBeenCalledTimes(1);
     expect(db.insert).toHaveBeenCalledWith(TestResultTable);
-    expect(mockValues).toHaveBeenCalledWith([MOCK_TEST_RESULT_INPUT]);
+    expect(values).toHaveBeenCalledWith(rows);
+    expect(onConflictDoUpdate).toHaveBeenCalledWith({
+      target: TestResultTable.result_id,
+      set: { result: expect.anything(), updated_at: expect.any(Date) },
+    });
   });
 
-  test('throws error when insert fails', async () => {
-    const message = 'Insert failed';
-    mockInsertFailure(message);
+  test('does nothing without rows', async () => {
+    await upsertTestResults([]);
 
-    await expect(insertTestResult([{} as InsertTestResult])).rejects.toThrow(
-      message,
+    expect(db.insert).not.toHaveBeenCalled();
+  });
+
+  test('throws when the statement fails', async () => {
+    mockUpsert(() => Promise.reject(new Error('Upsert failed')));
+
+    await expect(upsertTestResults([MOCK_TEST_RESULT_INPUT])).rejects.toThrow(
+      'Upsert failed',
     );
   });
 });
@@ -323,34 +340,6 @@ describe('updateTestResultById', () => {
 
     await expect(
       updateTestResultById({ result_id: MOCK_TEST_RESULT.result_id }),
-    ).rejects.toThrow(message);
-  });
-});
-
-describe('updateTestResults', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  test('updates multiple test results successfully', async () => {
-    const { mockWhere } = mockUpdateSuccess(MOCK_TEST_RESULT);
-
-    await updateTestResults([
-      { ...MOCK_TEST_RESULT_INPUT, result_id: MOCK_TEST_RESULT.result_id },
-    ]);
-
-    expect(db.update).toHaveBeenCalledWith(TestResultTable);
-    expect(mockWhere).toHaveBeenCalled();
-  });
-
-  test('throws error when any update fails', async () => {
-    const message = 'Update failed';
-    mockUpdateFailure(message);
-
-    await expect(
-      updateTestResults([
-        { ...MOCK_TEST_RESULT_INPUT, result_id: MOCK_TEST_RESULT.result_id },
-      ]),
     ).rejects.toThrow(message);
   });
 });

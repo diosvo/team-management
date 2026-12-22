@@ -10,13 +10,12 @@ import { audited, recordAudit, toChanges } from '@/lib/audit';
 import { getDbErrorMessage } from '@/db/pg-error';
 import {
   deleteTestResultById,
-  insertTestResult,
   selectDates,
   selectExistingTestResults,
   selectTestResultByDate,
   testResultKey,
   updateTestResultById,
-  updateTestResults,
+  upsertTestResults,
 } from '@/db/test-result';
 import type { InsertTestResult } from '@/drizzle/schema';
 import { TestResultTable } from '@/drizzle/schema';
@@ -60,8 +59,14 @@ export const createTestResult = periodicTesting(
     try {
       const existings = await selectExistingTestResults(results);
 
-      results.forEach((result) => {
-        const result_id = existings.get(testResultKey(result));
+      // One row per cell: the last value wins if a cell was submitted twice
+      const cells = new Map(
+        results.map((result) => [testResultKey(result), result]),
+      );
+
+      cells.forEach(({ result_id: _, ...result }, key) => {
+        // Only ids found in the database: a submitted one could name another row
+        const result_id = existings.get(key);
 
         if (result_id) {
           toUpdate.push({ ...result, result_id });
@@ -70,9 +75,7 @@ export const createTestResult = periodicTesting(
         }
       });
 
-      // Perform batch operations
-      if (toCreate.length > 0) await insertTestResult(toCreate);
-      if (toUpdate.length > 0) await updateTestResults(toUpdate);
+      await upsertTestResults([...toCreate, ...toUpdate]);
 
       await recordAudit(user, {
         resource: AuditSubject.TEST_RESULT,

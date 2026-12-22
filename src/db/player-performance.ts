@@ -3,10 +3,12 @@ import { subDays } from 'date-fns';
 import {
   and,
   asc,
+  countDistinct,
   desc,
   eq,
   inArray,
   isNotNull,
+  max,
   notInArray,
   sql,
 } from 'drizzle-orm';
@@ -246,9 +248,8 @@ export async function selectPlayerTestingSummary(
   try {
     const [row] = await db
       .select({
-        tests_taken:
-          sql<number>`COUNT(DISTINCT ${TestResultTable.date})`.mapWith(Number),
-        last_tested: sql<Nullable<string>>`MAX(${TestResultTable.date})`,
+        tests_taken: countDistinct(TestResultTable.date),
+        last_tested: max(TestResultTable.date),
       })
       .from(TestResultTable)
       .where(eq(TestResultTable.player_id, player_id));

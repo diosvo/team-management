@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 
 import db from '@/drizzle';
 import {
@@ -29,8 +29,9 @@ export async function selectTestResultByDate(
     const results = await db.query.TestResultTable.findMany({
       with: {
         player: {
+          columns: {},
           with: {
-            user: true,
+            user: { columns: { name: true } },
           },
         },
         type: {
@@ -134,8 +135,17 @@ export async function selectExistingTestResults(
   return existings;
 }
 
-export async function insertTestResult(results: Array<InsertTestResult>) {
-  return await db.insert(TestResultTable).values(results);
+/** Saves every cell in one statement: a row with a `result_id` is updated, the rest are added. */
+export async function upsertTestResults(results: Array<InsertTestResult>) {
+  if (results.length === 0) return;
+
+  await db
+    .insert(TestResultTable)
+    .values(results)
+    .onConflictDoUpdate({
+      target: TestResultTable.result_id,
+      set: { result: sql`excluded.result`, updated_at: new Date() },
+    });
 }
 
 export async function updateTestResultById(result: Partial<InsertTestResult>) {
@@ -143,10 +153,6 @@ export async function updateTestResultById(result: Partial<InsertTestResult>) {
     .update(TestResultTable)
     .set(result)
     .where(eq(TestResultTable.result_id, result.result_id as string));
-}
-
-export async function updateTestResults(results: Array<InsertTestResult>) {
-  return await Promise.all(results.map(updateTestResultById));
 }
 
 export async function deleteTestResultById(result_id: string) {

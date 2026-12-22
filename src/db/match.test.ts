@@ -15,7 +15,11 @@ import { MatchResult, MatchStatus, MatchType } from '@/utils/enum';
 import type { MatchSearchParams } from '@/lib/nuqs';
 
 import db from '@/drizzle';
-import { type InsertMatch, MatchTable } from '@/drizzle/schema';
+import {
+  type InsertMatch,
+  MatchPlayerStatsTable,
+  MatchTable,
+} from '@/drizzle/schema';
 import type { UpsertMatchSchemaValues } from '@/schemas/match';
 import {
   mockDeleteFailure,
@@ -52,6 +56,7 @@ vi.mock('@/drizzle', () => ({
       },
     },
     select: vi.fn(),
+    $count: vi.fn(),
     insert: vi.fn(() => ({
       values: vi.fn(),
     })),
@@ -360,7 +365,9 @@ describe('insertMatch', () => {
   });
 
   test('inserts match successfully', async () => {
-    const { mockValues } = mockInsertReturningSuccess({ match_id: MOCK_MATCH.match_id });
+    const { mockValues } = mockInsertReturningSuccess({
+      match_id: MOCK_MATCH.match_id,
+    });
 
     const result = await insertMatch(MOCK_MATCH_INPUT);
 
@@ -503,6 +510,13 @@ describe('selectPlayedMatches', () => {
 
     await expect(selectPlayedMatches(MOCK_TEAM.team_id)).resolves.toEqual(rows);
 
+    expect(db.$count).toHaveBeenCalledWith(
+      MatchPlayerStatsTable,
+      and(
+        eq(MatchPlayerStatsTable.match_id, MatchTable.match_id),
+        eq(MatchPlayerStatsTable.team_id, MOCK_TEAM.team_id),
+      ),
+    );
     expect(mockInnerJoin).toHaveBeenCalled();
     expect(mockWhereWithGroupBy).toHaveBeenCalledWith(
       and(
