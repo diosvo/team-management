@@ -150,6 +150,17 @@ describe('League Actions', () => {
     const insertReturn = [{ league_id: MOCK_LEAGUE.league_id }];
     const updateReturn = { ...mockResult, command: 'UPDATE' };
 
+    test('refuses invalid values without saving', async () => {
+      const result = await upsertLeague('', { ...leagueData, name: '' }, []);
+
+      expect(insertLeague).not.toHaveBeenCalled();
+      expect(insertLeagueTeam).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        success: false,
+        message: 'Some values aren’t valid. Check them and try again.',
+      });
+    });
+
     describe('insert new league', () => {
       test('creates a new league from the submitted fields only', async () => {
         vi.mocked(insertLeague).mockResolvedValue(insertReturn);

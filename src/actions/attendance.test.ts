@@ -1,4 +1,4 @@
-import { AttendanceStatus } from '@/utils/enum';
+import { AttendanceStatus, UserRole } from '@/utils/enum';
 
 import { audited } from '@/lib/audit';
 
@@ -21,9 +21,11 @@ import {
   mockWithAuth,
   mockWithResource,
   mockWithResourceAction,
+  resetMockAuthUser,
+  setMockAuthUser,
 } from '@/test/mocks/auth';
 import { MOCK_TEAM } from '@/test/mocks/team';
-import { MOCK_USER } from '@/test/mocks/user';
+import { MOCK_PLAYER, MOCK_USER } from '@/test/mocks/user';
 
 import {
   getAttendances,
@@ -86,6 +88,8 @@ describe('Attendance Actions', () => {
     vi.clearAllMocks();
   });
 
+  afterEach(resetMockAuthUser);
+
   const mockResult = {
     rows: [],
     rowCount: 1,
@@ -123,9 +127,49 @@ describe('Attendance Actions', () => {
     const leaveData = {
       player_id: MOCK_USER.id,
       date: MOCK_ATTENDANCE_INPUT.date,
-      status: MOCK_ATTENDANCE_INPUT.status,
+      status: AttendanceStatus.ABSENT,
       reason: MOCK_ATTENDANCE_INPUT.reason,
     };
+
+    test('refuses invalid values without saving', async () => {
+      const result = await submitLeave({
+        ...leaveData,
+        reason: 'x'.repeat(129),
+      });
+
+      expect(insertAttendance).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        success: false,
+        message: 'Some values aren’t valid. Check them and try again.',
+      });
+    });
+
+    test('records a player’s own request as leave, whatever status is sent', async () => {
+      const values = {
+        ...leaveData,
+        status: AttendanceStatus.ON_TIME,
+        session_id: 'session-123',
+      };
+
+      await submitLeave(values);
+
+      expect(insertAttendance).toHaveBeenCalledWith(leaveData);
+    });
+
+    test('keeps the status a coach marks for a player', async () => {
+      setMockAuthUser({ ...MOCK_USER, role: UserRole.COACH });
+      // Mark Attendance sends no reason for players who are present
+      const values = {
+        player_id: MOCK_PLAYER.id,
+        date: MOCK_ATTENDANCE_DATE,
+        status: AttendanceStatus.ON_TIME,
+        reason: undefined,
+      };
+
+      await submitLeave(values);
+
+      expect(insertAttendance).toHaveBeenCalledWith(values);
+    });
 
     test('forbids a player from submitting leave for someone else', async () => {
       await expect(
@@ -225,6 +269,19 @@ describe('Attendance Actions', () => {
 
   describe('updateStatus', () => {
     const newStatus = AttendanceStatus.LATE;
+
+    test('refuses invalid values without saving', async () => {
+      const result = await updateStatus(
+        MOCK_ATTENDANCE_ID,
+        'excused' as AttendanceStatus,
+      );
+
+      expect(updateAttendance).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        success: false,
+        message: 'Some values aren’t valid. Check them and try again.',
+      });
+    });
 
     test('updates attendance status successfully and revalidates cache', async () => {
       vi.mocked(updateAttendance).mockResolvedValue({

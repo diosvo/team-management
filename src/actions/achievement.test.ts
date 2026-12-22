@@ -1,4 +1,5 @@
 import { isPast } from 'date-fns';
+import { omit } from 'es-toolkit';
 
 import { revalidate } from '@/actions/cache';
 import {
@@ -82,8 +83,10 @@ describe('permissions', () => {
 
 describe('Achievement Actions', () => {
   const errorMessage = 'An error occurred';
-  const achievementData =
-    MOCK_ACHIEVEMENT_INPUT as UpsertAchievementSchemaValues;
+  const achievementData = {
+    ...omit(MOCK_ACHIEVEMENT_INPUT, ['team_id']),
+    league_id: '11111111-1111-4111-8111-111111111111',
+  } as UpsertAchievementSchemaValues;
   const mockResult = {
     rows: [],
     rowCount: 1,
@@ -141,6 +144,20 @@ describe('Achievement Actions', () => {
   });
 
   describe('upsertAchievement', () => {
+    test('refuses invalid values without saving', async () => {
+      const result = await upsertAchievement('', {
+        ...achievementData,
+        year: 1900,
+      });
+
+      expect(selectLeagueById).not.toHaveBeenCalled();
+      expect(insertAchievement).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        success: false,
+        message: 'Some values aren’t valid. Check them and try again.',
+      });
+    });
+
     describe('ended-league enforcement', () => {
       test('returns error when the league does not exist', async () => {
         vi.mocked(selectLeagueById).mockResolvedValue(undefined);

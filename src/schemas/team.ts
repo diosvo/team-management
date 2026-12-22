@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const MIN_YEAR = 2000;
-const CURRENT_YEAR = new Date().getFullYear();
+const currentYear = () => new Date().getFullYear();
 
 const emptyToUndefined = (value: unknown) => (value === '' ? undefined : value);
 
@@ -12,8 +12,9 @@ export const UpsertTeamSchema = z.object({
     .number()
     .int()
     .min(MIN_YEAR)
-    .max(CURRENT_YEAR)
-    .default(CURRENT_YEAR),
+    // Checked per save: the server can run past New Year
+    .refine((year) => year <= currentYear(), { error: 'notInFuture' })
+    .default(currentYear),
 });
 
 export type UpsertTeamSchemaValues = z.infer<typeof UpsertTeamSchema>;

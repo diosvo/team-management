@@ -159,10 +159,26 @@ describe('Test Result Actions', () => {
   describe('createTestResult', () => {
     const keyOf = ({ date, player_id, type_id }: InsertTestResult) =>
       `${date ?? ''}|${player_id}|${type_id}`;
-    const newResult: InsertTestResult = {
+    const resultInput = {
       ...MOCK_TEST_RESULT_INPUT,
-      type_id: 'type-new',
+      type_id: '11111111-1111-4111-8111-111111111111',
+      date: MOCK_TEST_RESULT_DATE,
     };
+    const newResult = {
+      ...resultInput,
+      type_id: '22222222-2222-4222-8222-222222222222',
+    };
+
+    test('refuses invalid values without saving', async () => {
+      const result = await createTestResult([{ ...resultInput, result: '-1' }]);
+
+      expect(selectExistingTestResults).not.toHaveBeenCalled();
+      expect(insertTestResult).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        success: false,
+        message: 'Some values aren’t valid. Check them and try again.',
+      });
+    });
 
     test('creates new results when none exist', async () => {
       vi.mocked(selectExistingTestResults).mockResolvedValue(new Map());
@@ -171,12 +187,10 @@ describe('Test Result Actions', () => {
         command: 'INSERT',
       });
 
-      const result = await createTestResult([MOCK_TEST_RESULT_INPUT]);
+      const result = await createTestResult([resultInput]);
 
-      expect(selectExistingTestResults).toHaveBeenCalledWith([
-        MOCK_TEST_RESULT_INPUT,
-      ]);
-      expect(insertTestResult).toHaveBeenCalledWith([MOCK_TEST_RESULT_INPUT]);
+      expect(selectExistingTestResults).toHaveBeenCalledWith([resultInput]);
+      expect(insertTestResult).toHaveBeenCalledWith([resultInput]);
       expect(updateTestResults).not.toHaveBeenCalled();
       expect(result).toEqual({
         success: true,
@@ -186,19 +200,17 @@ describe('Test Result Actions', () => {
 
     test('updates existing results when they already exist', async () => {
       vi.mocked(selectExistingTestResults).mockResolvedValue(
-        new Map([[keyOf(MOCK_TEST_RESULT_INPUT), MOCK_TEST_RESULT.result_id]]),
+        new Map([[keyOf(resultInput), MOCK_TEST_RESULT.result_id]]),
       );
       vi.mocked(updateTestResults).mockResolvedValue([
         { ...mockResult, command: 'UPDATE' },
       ]);
 
-      const result = await createTestResult([MOCK_TEST_RESULT_INPUT]);
+      const result = await createTestResult([resultInput]);
 
-      expect(selectExistingTestResults).toHaveBeenCalledWith([
-        MOCK_TEST_RESULT_INPUT,
-      ]);
+      expect(selectExistingTestResults).toHaveBeenCalledWith([resultInput]);
       expect(updateTestResults).toHaveBeenCalledWith([
-        { ...MOCK_TEST_RESULT_INPUT, result_id: MOCK_TEST_RESULT.result_id },
+        { ...resultInput, result_id: MOCK_TEST_RESULT.result_id },
       ]);
       expect(insertTestResult).not.toHaveBeenCalled();
       expect(result).toEqual({
@@ -210,7 +222,7 @@ describe('Test Result Actions', () => {
     test('handles mixed create and update in batch', async () => {
       // only the first result exists; the second one is new
       vi.mocked(selectExistingTestResults).mockResolvedValue(
-        new Map([[keyOf(MOCK_TEST_RESULT_INPUT), MOCK_TEST_RESULT.result_id]]),
+        new Map([[keyOf(resultInput), MOCK_TEST_RESULT.result_id]]),
       );
       vi.mocked(updateTestResults).mockResolvedValue([
         { ...mockResult, command: 'UPDATE' },
@@ -220,14 +232,11 @@ describe('Test Result Actions', () => {
         command: 'INSERT',
       });
 
-      const result = await createTestResult([
-        MOCK_TEST_RESULT_INPUT,
-        newResult,
-      ]);
+      const result = await createTestResult([resultInput, newResult]);
 
       expect(insertTestResult).toHaveBeenCalledWith([newResult]);
       expect(updateTestResults).toHaveBeenCalledWith([
-        { ...MOCK_TEST_RESULT_INPUT, result_id: MOCK_TEST_RESULT.result_id },
+        { ...resultInput, result_id: MOCK_TEST_RESULT.result_id },
       ]);
       expect(result).toEqual({
         success: true,
@@ -244,7 +253,7 @@ describe('Test Result Actions', () => {
         constraint: null,
       });
 
-      const result = await createTestResult([MOCK_TEST_RESULT_INPUT]);
+      const result = await createTestResult([resultInput]);
 
       expect(getDbErrorMessage).toHaveBeenCalled();
       expect(result).toEqual({
@@ -255,10 +264,26 @@ describe('Test Result Actions', () => {
   });
 
   describe('updateTestResultById', () => {
-    const updateData: Partial<InsertTestResult> = {
-      result_id: MOCK_TEST_RESULT.result_id,
+    const updateData = {
+      result_id: '33333333-3333-4333-8333-333333333333',
       result: '5.000',
     };
+
+    test('refuses invalid values without saving', async () => {
+      const result = await updateTestResult({ ...updateData, result: '' });
+
+      expect(updateTestResultById).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        success: false,
+        message: 'Some values aren’t valid. Check them and try again.',
+      });
+    });
+
+    test('changes the score only', async () => {
+      await updateTestResult({ ...MOCK_TEST_RESULT, ...updateData });
+
+      expect(updateTestResultById).toHaveBeenCalledWith(updateData);
+    });
 
     test('updates test result and revalidates cache', async () => {
       vi.mocked(updateTestResultById).mockResolvedValue({

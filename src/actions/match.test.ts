@@ -157,9 +157,33 @@ describe('Match Actions', () => {
 
   describe('upsertMatch', () => {
     // The form values of the mock match (`home_team` comes from the session).
-    const matchData = omit(MOCK_MATCH_INPUT, [
-      'home_team',
-    ]) as UpsertMatchSchemaValues;
+    const matchData = {
+      ...omit(MOCK_MATCH_INPUT, ['home_team']),
+      away_team: '11111111-1111-4111-8111-111111111111',
+      league_id: '22222222-2222-4222-8222-222222222222',
+      location_id: null,
+    } as UpsertMatchSchemaValues;
+
+    test('refuses invalid values without saving', async () => {
+      const result = await upsertMatch('', {
+        ...matchData,
+        home_team_score: 101,
+      });
+
+      expect(insertMatch).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        success: false,
+        message: 'Some values aren’t valid. Check them and try again.',
+      });
+    });
+
+    test('keeps the home team when an update sends another one', async () => {
+      const values = { ...matchData, home_team: 'other-team' };
+
+      await upsertMatch(MOCK_MATCH_ID, values);
+
+      expect(updateMatch).toHaveBeenCalledWith(MOCK_MATCH_ID, matchData);
+    });
 
     test('updates existing match and revalidates cache', async () => {
       vi.mocked(updateMatch).mockResolvedValue({

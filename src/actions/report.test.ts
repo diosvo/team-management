@@ -129,6 +129,19 @@ describe('Report Actions', () => {
       recipients,
     };
 
+    test('refuses invalid values without saving', async () => {
+      const result = await upsertReportSchedule('', {
+        ...INPUT,
+        recipients: [],
+      });
+
+      expect(insertReportSchedule).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        success: false,
+        message: 'Some values aren’t valid. Check them and try again.',
+      });
+    });
+
     test('inserts a new schedule with a precomputed next run', async () => {
       const result = await upsertReportSchedule('', INPUT);
 

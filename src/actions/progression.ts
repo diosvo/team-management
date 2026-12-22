@@ -21,10 +21,14 @@ import {
   selectTypeNote,
   updateTestNote,
 } from '@/db/test-note';
-import type { TestNoteSchemaValues } from '@/schemas/periodic-testing';
+import {
+  TestNoteSchema,
+  type TestNoteSchemaValues,
+} from '@/schemas/periodic-testing';
 
 import { withResource } from './auth';
 import { revalidate } from './cache';
+import { invalidInput } from './input';
 
 const periodicTesting = withResource(Resource.PERIODIC_TESTING);
 
@@ -60,9 +64,13 @@ export const saveTestNote = periodicTesting(
   async function save(
     user,
     player_id: string,
-    data: TestNoteSchemaValues,
+    input: TestNoteSchemaValues,
     note_id?: string,
   ) {
+    const parsed = TestNoteSchema.safeParse(input);
+    if (!parsed.success) return await invalidInput();
+    const { data } = parsed;
+
     const t = await getTranslations('actions.testNote');
     try {
       // test_note has no team_id: only annotate players this team can see.

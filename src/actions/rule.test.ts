@@ -82,6 +82,16 @@ describe('Rule Actions', () => {
     };
     const errorMessage = 'An error occurred';
 
+    test('refuses invalid values without saving', async () => {
+      const result = await upsertRule(null as unknown as string);
+
+      expect(updateRule).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        success: false,
+        message: 'Some values aren’t valid. Check them and try again.',
+      });
+    });
+
     test('writes the content onto the team and revalidates cache', async () => {
       vi.mocked(selectRule).mockResolvedValue(MOCK_RULE);
       vi.mocked(updateRule).mockResolvedValue(mockResult);

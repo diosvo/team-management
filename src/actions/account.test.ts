@@ -523,6 +523,16 @@ describe('Account actions', () => {
   });
 
   describe('updateAccount', () => {
+    test('refuses invalid values without saving', async () => {
+      const result = await updateAccount(MEMBER.id, { name: 'A', email: '' });
+
+      expect(updateUser).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        success: false,
+        message: 'Some values aren’t valid. Check them and try again.',
+      });
+    });
+
     test('saves the name and keeps verification for the same email', async () => {
       const result = await updateAccount(MEMBER.id, {
         name: 'Linh Tran Updated',
@@ -544,7 +554,7 @@ describe('Account actions', () => {
     });
 
     test.each([
-      ['blank', '  '],
+      ['blank', ''],
       ['missing', undefined],
     ])('refuses a %s email for a member who has one', async (_, email) => {
       const result = await updateAccount(MEMBER.id, {

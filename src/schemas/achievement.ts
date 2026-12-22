@@ -24,10 +24,11 @@ export const UpsertAchievementSchema = z
       .min(new Date(ESTABLISHED_DATE).getFullYear(), {
         error: 'afterClubFounded',
       })
-      .max(new Date().getFullYear(), {
+      // Checked per save: the server can run past New Year
+      .refine((year) => year <= new Date().getFullYear(), {
         error: 'notInFuture',
       })
-      .default(new Date().getFullYear()),
+      .default(() => new Date().getFullYear()),
     league_id: z.uuid().nullish(),
     player_id: z.string().nullish(),
     description: z.string().max(256).nullish(),

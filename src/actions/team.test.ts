@@ -106,6 +106,25 @@ describe('Team Actions', () => {
   });
 
   describe('upsertTeam', () => {
+    test('refuses invalid values without saving', async () => {
+      const result = await upsertTeam('', { ...TEAM_INPUT, name: '' });
+
+      expect(insertTeam).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        success: false,
+        message: 'Some values aren’t valid. Check them and try again.',
+      });
+    });
+
+    test('drops fields outside the form', async () => {
+      await upsertTeam(MOCK_AWAY_TEAM.team_id, MOCK_AWAY_TEAM);
+
+      expect(updateTeam).toHaveBeenCalledWith(
+        MOCK_AWAY_TEAM.team_id,
+        TEAM_INPUT,
+      );
+    });
+
     test('inserts a new team when no id is provided', async () => {
       vi.mocked(insertTeam).mockResolvedValue({
         team_id: MOCK_AWAY_TEAM.team_id,

@@ -15,10 +15,14 @@ import {
 } from '@/db/location';
 import { getDbErrorMessage } from '@/db/pg-error';
 import { LocationTable } from '@/drizzle/schema';
-import type { UpsertLocationSchemaValues } from '@/schemas/location';
+import {
+  UpsertLocationSchema,
+  type UpsertLocationSchemaValues,
+} from '@/schemas/location';
 
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
+import { invalidInput } from './input';
 
 const locations = withResource(Resource.LOCATIONS);
 
@@ -35,8 +39,12 @@ export const upsertLocation = locations(
   async function upsert(
     user,
     location_id: string,
-    location: UpsertLocationSchemaValues,
+    values: UpsertLocationSchemaValues,
   ) {
+    const parsed = UpsertLocationSchema.safeParse(values);
+    if (!parsed.success) return await invalidInput();
+    const location = parsed.data;
+
     const t = await getTranslations('actions.location');
     try {
       await audited(

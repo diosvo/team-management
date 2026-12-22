@@ -18,10 +18,14 @@ import {
 import { selectLeagueById } from '@/db/league';
 import { getDbErrorMessage } from '@/db/pg-error';
 import { AchievementTable } from '@/drizzle/schema';
-import type { UpsertAchievementSchemaValues } from '@/schemas/achievement';
+import {
+  UpsertAchievementSchema,
+  type UpsertAchievementSchemaValues,
+} from '@/schemas/achievement';
 
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
+import { invalidInput } from './input';
 
 const achievements = withResource(Resource.ACHIEVEMENTS);
 
@@ -46,8 +50,12 @@ export const upsertAchievement = achievements(
   async function upsert(
     user,
     achievement_id: string,
-    achievement: UpsertAchievementSchemaValues,
+    values: UpsertAchievementSchemaValues,
   ) {
+    const parsed = UpsertAchievementSchema.safeParse(values);
+    if (!parsed.success) return await invalidInput();
+    const achievement = parsed.data;
+
     const { team_id } = user;
     const t = await getTranslations('actions.achievement');
 

@@ -22,10 +22,14 @@ import {
 import { getDbErrorMessage } from '@/db/pg-error';
 import { selectTeamPlayerIds } from '@/db/player';
 import { LeagueTable } from '@/drizzle/schema';
-import type { UpsertLeagueSchemaValues } from '@/schemas/league';
+import {
+  UpsertLeagueSchema,
+  type UpsertLeagueSchemaValues,
+} from '@/schemas/league';
 
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
+import { invalidInput } from './input';
 
 const leagues = withResource(Resource.LEAGUES);
 
@@ -54,9 +58,13 @@ export const upsertLeague = leagues(
   async function upsert(
     user,
     league_id: string,
-    league: UpsertLeagueSchemaValues,
+    values: UpsertLeagueSchemaValues,
     player_ids?: Array<string>,
   ) {
+    const parsed = UpsertLeagueSchema.safeParse(values);
+    if (!parsed.success) return await invalidInput();
+    const league = parsed.data;
+
     const t = await getTranslations('actions.league');
 
     try {

@@ -261,12 +261,34 @@ describe('Training Session Actions', () => {
       date: MOCK_TRAINING_SESSION_INPUT.date,
       start_time: MOCK_TRAINING_SESSION_INPUT.start_time,
       end_time: MOCK_TRAINING_SESSION_INPUT.end_time,
-      location_id: MOCK_TRAINING_SESSION_INPUT.location_id,
+      location_id: '11111111-1111-4111-8111-111111111111',
       status: MOCK_TRAINING_SESSION_INPUT.status!,
       type: SessionType.TRAINING,
       min_players: null,
       notes: null,
     };
+
+    test('refuses invalid values without saving', async () => {
+      const result = await upsertSession('', {
+        ...sessionData,
+        min_players: 51,
+      });
+
+      expect(insertSession).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        success: false,
+        message: 'Some values aren’t valid. Check them and try again.',
+      });
+    });
+
+    test('drops fields outside the form', async () => {
+      vi.mocked(selectTeamHeadCoach).mockResolvedValue(MOCK_COACH_WITH_NAME);
+      const values = { ...sessionData, team_id: 'other-team' };
+
+      await upsertSession(MOCK_SESSION_ID, values);
+
+      expect(updateSession).toHaveBeenCalledWith(MOCK_SESSION_ID, sessionData);
+    });
 
     test('updates existing session and revalidates cache', async () => {
       vi.mocked(selectTeamHeadCoach).mockResolvedValue(MOCK_COACH_WITH_NAME);

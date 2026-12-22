@@ -39,6 +39,7 @@ import {
 
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
+import { invalidInput } from './input';
 
 const profile = withResource(Resource.PROFILE);
 const registration = withResource(Resource.REGISTRATION);
@@ -173,7 +174,7 @@ export const updatePersonalInfo = profile(
 
     // Drops every field the form doesn't have
     const parsed = EditPersonalInfoSchema.safeParse(values);
-    if (!parsed.success) return ResponseFactory.error(t('invalidValues'));
+    if (!parsed.success) return await invalidInput();
     const info = parsed.data;
 
     try {
@@ -218,7 +219,7 @@ export const updateTeamInfo = profile(
 
     // Drops every field the form doesn't have
     const parsed = EditTeamInfoSchema.safeParse(values);
-    if (!parsed.success) return ResponseFactory.error(t('invalidValues'));
+    if (!parsed.success) return await invalidInput();
 
     // The current role tells which row to remove when switching role
     const target = await selectUserById(user_id);

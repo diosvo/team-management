@@ -37,12 +37,14 @@ import { localizeIssue } from '@/i18n/zod';
 import {
   PatchSessionSchema,
   type PatchSessionSchemaValues,
+  UpsertSessionSchema,
   type UpsertSessionSchemaValues,
 } from '@/schemas/training';
 import type { DateRange } from '@/types/common';
 
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
+import { invalidInput } from './input';
 
 const training = withResource(Resource.TRAINING);
 
@@ -103,8 +105,12 @@ export const upsertSession = training(
   async function upsert(
     user,
     session_id: string,
-    values: UpsertSessionSchemaValues,
+    input: UpsertSessionSchemaValues,
   ) {
+    const parsed = UpsertSessionSchema.safeParse(input);
+    if (!parsed.success) return await invalidInput();
+    const values = parsed.data;
+
     const t = await getTranslations('actions.training');
     const { team_id } = user;
     try {

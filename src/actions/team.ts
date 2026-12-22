@@ -18,10 +18,11 @@ import { countTeamMatches } from '@/db/match';
 import { getDbErrorMessage } from '@/db/pg-error';
 import { deleteTeam, insertTeam, selectTeams, updateTeam } from '@/db/team';
 import { TeamTable } from '@/drizzle/schema';
-import type { UpsertTeamSchemaValues } from '@/schemas/team';
+import { UpsertTeamSchema, type UpsertTeamSchemaValues } from '@/schemas/team';
 
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
+import { invalidInput } from './input';
 
 const teams = withResource(Resource.TEAMS);
 
@@ -36,7 +37,11 @@ export const getTeams = withAuth(selectTeams);
 
 export const upsertTeam = teams(
   ['create', 'edit'],
-  async function upsert(user, team_id: string, team: UpsertTeamSchemaValues) {
+  async function upsert(user, team_id: string, values: UpsertTeamSchemaValues) {
+    const parsed = UpsertTeamSchema.safeParse(values);
+    if (!parsed.success) return await invalidInput();
+    const team = parsed.data;
+
     const t = await getTranslations('actions.team');
     try {
       await audited(user, { ...AUDIT, id: team_id, values: team }, () =>

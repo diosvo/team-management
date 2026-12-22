@@ -106,6 +106,28 @@ describe('Asset Actions', () => {
   });
 
   describe('upsertAsset', () => {
+    test('refuses invalid values without saving', async () => {
+      const result = await upsertAsset('', {
+        ...MOCK_ASSET_INPUT,
+        quantity: 0,
+      });
+
+      expect(insertAsset).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        success: false,
+        message: 'Some values aren’t valid. Check them and try again.',
+      });
+    });
+
+    test('drops fields outside the form', async () => {
+      await upsertAsset(MOCK_ASSET.asset_id, MOCK_ASSET);
+
+      expect(updateAsset).toHaveBeenCalledWith(MOCK_ASSET.asset_id, {
+        ...MOCK_ASSET_INPUT,
+        team_id: MOCK_TEAM.team_id,
+      });
+    });
+
     test('updates existing asset and revalidates cache', async () => {
       vi.mocked(updateAsset).mockResolvedValue({
         ...mockResult,

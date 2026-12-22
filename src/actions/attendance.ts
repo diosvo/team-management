@@ -3,7 +3,7 @@
 import { forbidden } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
-import { type AttendanceStatus, AuditVerb, Resource } from '@/utils/enum';
+import { AttendanceStatus, AuditVerb, Resource } from '@/utils/enum';
 import { hasPermissions } from '@/utils/permissions';
 import { ResponseFactory } from '@/utils/response';
 
@@ -17,12 +17,17 @@ import {
 } from '@/db/attendance';
 import { getDbErrorMessage } from '@/db/pg-error';
 import { selectRule } from '@/db/rule';
-import type { InsertAttendance } from '@/drizzle/schema';
 import { AttendanceTable } from '@/drizzle/schema';
+import {
+  AttendanceStatusSchema,
+  SubmitLeaveSchema,
+  type SubmitLeaveValues,
+} from '@/schemas/attendance';
 import type { DateRange } from '@/types/common';
 
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
+import { invalidInput } from './input';
 
 const attendance = withResource(Resource.ATTENDANCE);
 
@@ -41,10 +46,18 @@ export const getAttendances = withAuth(
 
 export const submitLeave = attendance(
   ['create'],
-  async function submit(user, values: InsertAttendance) {
+  async function submit(user, input: SubmitLeaveValues) {
+    const parsed = SubmitLeaveSchema.safeParse(input);
+    if (!parsed.success) return await invalidInput();
+
     // Players may only submit leave for themselves
     const { isPlayer } = hasPermissions(user.role);
-    if (isPlayer && values.player_id !== user.id) forbidden();
+    if (isPlayer && parsed.data.player_id !== user.id) forbidden();
+
+    // Only staff record who attended; a player's own request is always leave
+    const values = isPlayer
+      ? { ...parsed.data, status: AttendanceStatus.ABSENT }
+      : parsed.data;
 
     const t = await getTranslations('actions.attendance');
 
@@ -85,7 +98,11 @@ export const submitLeave = attendance(
 
 export const updateStatus = attendance(
   ['edit'],
-  async function update(user, attendance_id: string, status: AttendanceStatus) {
+  async function update(user, attendance_id: string, input: AttendanceStatus) {
+    const parsed = AttendanceStatusSchema.safeParse(input);
+    if (!parsed.success) return await invalidInput();
+    const status = parsed.data;
+
     const t = await getTranslations('actions.attendance');
     try {
       await audited(

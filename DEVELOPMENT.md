@@ -36,6 +36,7 @@ sequenceDiagram
 | Action    | `src/actions/<entity>.ts` | `'use server'`; reads wrap `withAuth`, writes wrap `withResource(resource)(actions, fn)`; return `ResponseFactory`; call `revalidate.*` |
 | Data      | `src/db/<entity>.ts`      | Drizzle queries only; no auth, no i18n                                                                                                  |
 
+- Writes parse their input with the form's schema first (`safeParse`, then `invalidInput()` from [`actions/input.ts`](src/actions/input.ts)) and use only the parsed data, never the raw argument.
 - `team_id` always comes from the session; ids from the URL are checked against it.
 - Writes are audited ([`lib/audit.ts`](src/lib/audit.ts)): wrap the db call in `audited(user, { resource, table, column, id, values }, write)`, or call `recordAudit` for bulk and custom actions. Cron routes and webhooks call `recordSystemAudit`. Account removal and role changes require a `reason`; attendance rows keep the team rule version (`rule_version`). Denied and rate-limited writes are recorded by `withResource`. Rows are kept 1 year (`/api/audit-logs/retention`); sign-in events stay in the Better Auth dashboard.
 - Map DB errors with `getDbErrorMessage` (constraint names for friendly messages).

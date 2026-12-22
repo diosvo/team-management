@@ -44,6 +44,7 @@
     "statusUpdated": "Đã cập nhật trạng thái điểm danh"
   },
   "common": {
+    "invalidValues": "Một số thông tin chưa hợp lệ. Hãy kiểm tra rồi thử lại.",
     "rateLimited": "Bạn thao tác quá nhiều lần. Vui lòng thử lại sau {minutes} phút."
   },
   "document": {
@@ -157,7 +158,6 @@
   },
   "user": {
     "avatarUploaded": "Đã tải lên ảnh đại diện",
-    "invalidValues": "Một số thông tin chưa hợp lệ. Hãy kiểm tra rồi thử lại.",
     "jerseyTaken": "Số áo ''{number}'' đã có người sử dụng",
     "personalInfoUpdated": "Đã cập nhật thông tin cá nhân",
     "roleReasonRequired": "Vui lòng nhập lý do đổi vai trò",

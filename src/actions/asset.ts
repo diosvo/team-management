@@ -15,10 +15,14 @@ import {
 } from '@/db/asset';
 import { getDbErrorMessage } from '@/db/pg-error';
 import { AssetTable } from '@/drizzle/schema';
-import type { UpsertAssetSchemaValues } from '@/schemas/asset';
+import {
+  UpsertAssetSchema,
+  type UpsertAssetSchemaValues,
+} from '@/schemas/asset';
 
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
+import { invalidInput } from './input';
 
 const assets = withResource(Resource.ASSETS);
 
@@ -39,8 +43,11 @@ export const upsertAsset = assets(
     asset_id: string,
     asset: UpsertAssetSchemaValues,
   ) {
+    const parsed = UpsertAssetSchema.safeParse(asset);
+    if (!parsed.success) return await invalidInput();
+
     const t = await getTranslations('actions.asset');
-    const newData = { ...asset, team_id: user.team_id };
+    const newData = { ...parsed.data, team_id: user.team_id };
 
     try {
       await audited(user, { ...AUDIT, id: asset_id, values: newData }, () =>

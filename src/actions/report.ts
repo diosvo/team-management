@@ -28,10 +28,14 @@ import {
   updateReportSchedule,
 } from '@/db/report';
 import { ReportScheduleTable } from '@/drizzle/schema';
-import type { UpsertReportScheduleValues } from '@/schemas/report';
+import {
+  UpsertReportScheduleSchema,
+  type UpsertReportScheduleValues,
+} from '@/schemas/report';
 
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
+import { invalidInput } from './input';
 
 const reports = withResource(Resource.REPORTS);
 
@@ -63,12 +67,15 @@ export const upsertReportSchedule = reports(
     schedule_id: string,
     input: UpsertReportScheduleValues,
   ) {
+    const parsed = UpsertReportScheduleSchema.safeParse(input);
+    if (!parsed.success) return await invalidInput();
+
     const t = await getTranslations('actions.report');
     // Recompute `next_run_at` on every save
     const values = {
-      ...input,
+      ...parsed.data,
       team_id: user.team_id,
-      next_run_at: computeNextRun(input.interval, new Date()),
+      next_run_at: computeNextRun(parsed.data.interval, new Date()),
     };
 
     try {

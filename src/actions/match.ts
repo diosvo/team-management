@@ -26,11 +26,13 @@ import { MatchTable } from '@/drizzle/schema';
 import {
   SaveMatchPlayerStatsSchema,
   type SaveMatchPlayerStatsValues,
+  UpsertMatchSchema,
   type UpsertMatchSchemaValues,
 } from '@/schemas/match';
 
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
+import { invalidInput } from './input';
 
 const matches = withResource(Resource.MATCHES);
 
@@ -50,8 +52,12 @@ export const upsertMatch = matches(
   async function upsert(
     user,
     match_id: string,
-    match: UpsertMatchSchemaValues,
+    values: UpsertMatchSchemaValues,
   ) {
+    const parsed = UpsertMatchSchema.safeParse(values);
+    if (!parsed.success) return await invalidInput();
+    const match = parsed.data;
+
     const t = await getTranslations('actions.match');
     const extended = { ...match, home_team: user.team_id };
 

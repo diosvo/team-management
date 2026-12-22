@@ -56,3 +56,21 @@ describe('UpsertAchievementSchema title', () => {
     expect(result.success).toBe(true);
   });
 });
+
+describe('UpsertAchievementSchema year', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test('accepts the new year without a restart, and refuses the next one', () => {
+    const year = new Date().getFullYear() + 1;
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(year, 5, 1));
+
+    const parse = (value: number) =>
+      UpsertAchievementSchema.safeParse({ ...base, year: value }).success;
+
+    expect(parse(year)).toBe(true);
+    expect(parse(year + 1)).toBe(false);
+  });
+});

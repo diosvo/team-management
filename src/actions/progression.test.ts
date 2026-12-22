@@ -133,6 +133,20 @@ describe('getPlayerProgressionById', () => {
 });
 
 describe('saveTestNote', () => {
+  test('refuses invalid values without saving', async () => {
+    const result = await saveTestNote(MOCK_PLAYER.id, {
+      type_id: '',
+      content: 'x'.repeat(1001),
+      goal: '',
+    });
+
+    expect(insertTestNote).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      success: false,
+      message: 'Some values aren’t valid. Check them and try again.',
+    });
+  });
+
   test('stores a typed note with its goal', async () => {
     const result = await saveTestNote(MOCK_PLAYER.id, {
       type_id: MOCK_PROGRESSION_TYPE.type_id,

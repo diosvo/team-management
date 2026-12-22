@@ -134,7 +134,12 @@ const plugin = {
 export const namingConfig = [
   {
     files: ['src/actions/**/*.ts'],
-    ignores: ['**/*.test.ts', 'src/actions/auth.ts', 'src/actions/cache.ts'],
+    ignores: [
+      '**/*.test.ts',
+      'src/actions/auth.ts',
+      'src/actions/cache.ts',
+      'src/actions/input.ts',
+    ],
     plugins: { naming: plugin },
     rules: { 'naming/action-name': 'error' },
   },

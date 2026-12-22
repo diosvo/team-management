@@ -16,10 +16,14 @@ import {
   updateTestType,
 } from '@/db/test-type';
 import { TestTypeTable } from '@/drizzle/schema';
-import type { UpsertTestTypeSchemaValues } from '@/schemas/periodic-testing';
+import {
+  UpsertTestTypeSchema,
+  type UpsertTestTypeSchemaValues,
+} from '@/schemas/periodic-testing';
 
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
+import { invalidInput } from './input';
 
 const periodicTesting = withResource(Resource.PERIODIC_TESTING);
 
@@ -47,12 +51,15 @@ export const upsertTestType = periodicTesting(
     type_id: string,
     data: UpsertTestTypeSchemaValues,
   ) {
+    const parsed = UpsertTestTypeSchema.safeParse(data);
+    if (!parsed.success) return await invalidInput();
+
     const { team_id } = user;
     const t = await getTranslations('actions.testType');
     try {
       const existingTestType = await selectTestTypeById(type_id);
 
-      const { direction, target, ...rest } = data;
+      const { direction, target, ...rest } = parsed.data;
       const values = {
         ...rest,
         higher_is_better: direction === 'higher',

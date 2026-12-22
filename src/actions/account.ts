@@ -34,7 +34,10 @@ import { insertPlayer } from '@/db/player';
 import { deleteUser, selectUserById, updateUser } from '@/db/user';
 import { insertMembership } from '@/db/user-team';
 import type { User } from '@/drizzle/schema/user';
-import type { UpdateAccountValues } from '@/schemas/account';
+import {
+  UpdateAccountSchema,
+  type UpdateAccountValues,
+} from '@/schemas/account';
 import {
   AddUsersSchema,
   type AddUsersValues,
@@ -43,6 +46,7 @@ import {
 
 import { withResource } from './auth';
 import { revalidate } from './cache';
+import { invalidInput } from './input';
 
 const accounts = withResource(Resource.ACCOUNTS);
 
@@ -241,9 +245,14 @@ export const createAccounts = accounts(
 // Updates an existing account's details, including name and email.
 export const updateAccount = accounts(
   ['edit'],
-  async function update(user, user_id: string, values: UpdateAccountValues) {
+  async function update(user, user_id: string, input: UpdateAccountValues) {
     // Your own account is read-only here
     if (user.id === user_id) forbidden();
+
+    const parsed = UpdateAccountSchema.safeParse(input);
+    if (!parsed.success) return await invalidInput();
+    const values = parsed.data;
+
     const t = await getTranslations('actions.account');
     const target = await findTeamMember(user, user_id);
 

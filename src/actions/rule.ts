@@ -12,6 +12,7 @@ import { getDbErrorMessage } from '@/db/pg-error';
 import { selectRule, updateRule } from '@/db/rule';
 
 import { withAuth, withResource } from './auth';
+import { invalidInput } from './input';
 
 const teamRule = withResource(Resource.TEAM_RULE);
 
@@ -23,6 +24,8 @@ export const getRule = withAuth(
 export const upsertRule = teamRule(
   ['edit'],
   async function upsert(user, content: string) {
+    if (typeof content !== 'string') return await invalidInput();
+
     const { team_id } = user;
     const t = await getTranslations('actions.rule');
     try {

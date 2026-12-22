@@ -54,6 +54,11 @@ describe('permissions', () => {
 });
 
 describe('Location Actions', () => {
+  const LOCATION_INPUT = {
+    name: MOCK_LOCATION.name,
+    address: MOCK_LOCATION.address,
+  };
+
   const mockResult = {
     rows: [],
     rowCount: 1,
@@ -92,6 +97,16 @@ describe('Location Actions', () => {
   });
 
   describe('upsertLocation', () => {
+    test('refuses invalid values without saving', async () => {
+      const result = await upsertLocation('', { ...LOCATION_INPUT, name: '' });
+
+      expect(insertLocation).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        success: false,
+        message: 'Some values aren’t valid. Check them and try again.',
+      });
+    });
+
     test('updates existing location and revalidates cache', async () => {
       vi.mocked(updateLocation).mockResolvedValue({
         ...mockResult,
@@ -105,7 +120,7 @@ describe('Location Actions', () => {
 
       expect(updateLocation).toHaveBeenCalledWith(
         MOCK_LOCATION.location_id,
-        MOCK_LOCATION,
+        LOCATION_INPUT,
       );
       expect(insertLocation).not.toHaveBeenCalled();
       expect(revalidate.locations).toHaveBeenCalled();
@@ -120,7 +135,7 @@ describe('Location Actions', () => {
 
       const result = await upsertLocation('', MOCK_LOCATION);
 
-      expect(insertLocation).toHaveBeenCalledWith(MOCK_LOCATION);
+      expect(insertLocation).toHaveBeenCalledWith(LOCATION_INPUT);
       expect(updateLocation).not.toHaveBeenCalled();
       expect(revalidate.locations).toHaveBeenCalled();
       expect(result).toEqual({

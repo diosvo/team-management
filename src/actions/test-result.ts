@@ -20,9 +20,16 @@ import {
 } from '@/db/test-result';
 import type { InsertTestResult } from '@/drizzle/schema';
 import { TestResultTable } from '@/drizzle/schema';
+import {
+  CreateTestResultsSchema,
+  type CreateTestResultsSchemaValues,
+  UpdateTestResultSchema,
+  type UpdateTestResultSchemaValues,
+} from '@/schemas/periodic-testing';
 
 import { withAuth, withResource } from './auth';
 import { revalidate } from './cache';
+import { invalidInput } from './input';
 
 const periodicTesting = withResource(Resource.PERIODIC_TESTING);
 
@@ -52,7 +59,11 @@ export const getTestResult = withAuth(async (_: unknown, date: string) => {
 
 export const createTestResult = periodicTesting(
   ['create'],
-  async function create(user, results: Array<InsertTestResult>) {
+  async function create(user, values: CreateTestResultsSchemaValues) {
+    const parsed = CreateTestResultsSchema.safeParse(values);
+    if (!parsed.success) return await invalidInput();
+    const results = parsed.data;
+
     const t = await getTranslations('actions.testResult');
     const toCreate: Array<InsertTestResult> = [];
     const toUpdate: Array<InsertTestResult> = [];
@@ -94,7 +105,11 @@ export const createTestResult = periodicTesting(
 
 export const updateTestResult = periodicTesting(
   ['edit'],
-  async function updateById(user, result: Partial<InsertTestResult>) {
+  async function updateById(user, values: UpdateTestResultSchemaValues) {
+    const parsed = UpdateTestResultSchema.safeParse(values);
+    if (!parsed.success) return await invalidInput();
+    const result = parsed.data;
+
     const t = await getTranslations('actions.testResult');
     try {
       await audited(

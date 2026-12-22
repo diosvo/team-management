@@ -136,6 +136,16 @@ describe('Test Type Actions', () => {
       target: null,
     };
 
+    test('refuses invalid values without saving', async () => {
+      const result = await upsertTestType('', { ...typeData, target: '-1' });
+
+      expect(insertTestType).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        success: false,
+        message: 'Some values aren’t valid. Check them and try again.',
+      });
+    });
+
     test('updates existing test type and revalidates cache', async () => {
       vi.mocked(selectTestTypeById).mockResolvedValue(MOCK_TEST_TYPE);
       vi.mocked(updateTestType).mockResolvedValue({
