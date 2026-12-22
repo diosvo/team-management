@@ -44,7 +44,7 @@ description: Điểm danh từng cầu thủ theo ngày; cầu thủ tự xin ng
     ### Gửi đơn xin nghỉ (cầu thủ)
 
     - Bấm **Submit Leave Request**, chọn ngày và ghi lý do (tối đa 128 ký tự).
-    - `UpsertAttendanceSchema` mặc định `status` là `absent`.
+    - Bản ghi luôn là `absent`; server bỏ qua mọi trạng thái khác.
     - `player_id` là người đang đăng nhập; server sẽ kiểm tra lại lần nữa.
 
   </Step>
@@ -82,7 +82,6 @@ description: Điểm danh từng cầu thủ theo ngày; cầu thủ tự xin ng
 - **Ngày phải khớp với buổi tập.** Khoá ngoại kép `(session_id, date)` →
   `training_session` (cascade); `session_id` là `NULL` thì bỏ qua.
 - **Không có cột `team_id`.** Biết thuộc đội nào qua `player → user.team_id`.
-- **Đơn xin nghỉ của cầu thủ luôn là `absent`.** Máy chủ bỏ qua mọi trạng thái khác.
 - **Mỗi tầng một giá trị mặc định.** Cột: `on_time`; form xin nghỉ: `absent`.
 - **Tỉ lệ có mặt** = `(on_time + late) / total × 100`, làm tròn hai chữ số thập
   phân.

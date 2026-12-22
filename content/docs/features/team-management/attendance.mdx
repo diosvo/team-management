@@ -38,7 +38,7 @@ description: Per-player, per-date attendance; players file leave, admins and coa
     ### Submit leave (PLAYER)
 
     - **Submit Leave Request** captures a date and a reason (≤ 128 chars).
-    - `UpsertAttendanceSchema` defaults `status` to `absent`.
+    - The record is always `absent`; the server ignores any other status.
     - `player_id` is the session user; the server checks it again.
 
   </Step>
@@ -73,7 +73,6 @@ description: Per-player, per-date attendance; players file leave, admins and coa
 - **Date is bound to the session.** Composite FK `(session_id, date)` →
   `training_session` cascades; a `NULL` session skips the check.
 - **No `team_id` column.** Scope comes from `player → user.team_id`.
-- **A PLAYER's request is always `absent`.** The server ignores any other status.
 - **Defaults differ by layer.** Column: `on_time`; leave form: `absent`.
 - **Present rate** = `(on_time + late) / total × 100`, two decimals.
 
