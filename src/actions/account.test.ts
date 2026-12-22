@@ -9,7 +9,7 @@ import {
 } from '@/utils/enum';
 
 import { recordAudit } from '@/lib/audit';
-import { sendPasswordSetup } from '@/lib/password-setup';
+import { sendPasswordSetup, sendPasswordSetups } from '@/lib/password-setup';
 import { ACTION_RATE_LIMIT } from '@/lib/rate-limit';
 
 import { revalidate } from '@/actions/cache';
@@ -83,6 +83,7 @@ vi.mock('@/db/pg-error', () => ({
 
 vi.mock('@/lib/password-setup', () => ({
   sendPasswordSetup: vi.fn(),
+  sendPasswordSetups: vi.fn(),
 }));
 
 const { mockCreateAuthUser } = vi.hoisted(() => ({
@@ -177,6 +178,7 @@ describe('Account actions', () => {
 
     beforeEach(() => {
       mockCreateAuthUser.mockResolvedValue(newUser);
+      vi.mocked(sendPasswordSetups).mockResolvedValue(0);
     });
 
     test('invites a player and opens their membership', async () => {
@@ -192,7 +194,7 @@ describe('Account actions', () => {
         MOCK_TEAM.team_id,
         newPlayer.join_date,
       );
-      expect(sendPasswordSetup).toHaveBeenCalledWith(MOCK_USER.email);
+      expect(sendPasswordSetups).toHaveBeenCalledWith([MOCK_USER.email]);
       expect(revalidate.roster).toHaveBeenCalled();
       expect(revalidate.accounts).toHaveBeenCalled();
       expect(result).toEqual({
@@ -229,7 +231,7 @@ describe('Account actions', () => {
         }),
         { method: 'admin' },
       );
-      expect(sendPasswordSetup).not.toHaveBeenCalled();
+      expect(sendPasswordSetups).toHaveBeenCalledWith([]);
       expect(result).toEqual({
         success: true,
         message: `Added ${newUser.name}. Add their email later to invite them.`,
@@ -240,7 +242,7 @@ describe('Account actions', () => {
     test('treats a missing email like a blank one', async () => {
       await add({ ...newPlayer, email: undefined });
 
-      expect(sendPasswordSetup).not.toHaveBeenCalled();
+      expect(sendPasswordSetups).toHaveBeenCalledWith([]);
     });
 
     test('saves the date of birth separately', async () => {
@@ -299,7 +301,7 @@ describe('Account actions', () => {
         expect.any(Error),
         'user_email_unique',
       );
-      expect(sendPasswordSetup).not.toHaveBeenCalled();
+      expect(sendPasswordSetups).toHaveBeenCalledWith([]);
       expect(result).toEqual({
         success: false,
         message: 'This email is already used by another account',
@@ -345,7 +347,7 @@ describe('Account actions', () => {
       const result = await add(newPlayer);
 
       expect(deleteUser).toHaveBeenCalledWith('new-user-id');
-      expect(sendPasswordSetup).not.toHaveBeenCalled();
+      expect(sendPasswordSetups).toHaveBeenCalledWith([]);
       expect(revalidate.accounts).not.toHaveBeenCalled();
       expect(result).toMatchObject({
         success: false,
@@ -354,7 +356,7 @@ describe('Account actions', () => {
     });
 
     test('keeps the member when only the invite email fails', async () => {
-      vi.mocked(sendPasswordSetup).mockRejectedValueOnce(new Error('smtp'));
+      vi.mocked(sendPasswordSetups).mockResolvedValueOnce(1);
 
       const result = await add(newPlayer);
 
@@ -385,7 +387,10 @@ describe('Account actions', () => {
 
         expect(mockCreateAuthUser).toHaveBeenCalledTimes(3);
         expect(insertMembership).toHaveBeenCalledTimes(3);
-        expect(sendPasswordSetup).toHaveBeenCalledTimes(2);
+        expect(sendPasswordSetups).toHaveBeenCalledExactlyOnceWith([
+          MOCK_USER.email,
+          'second@example.com',
+        ]);
         expect(recordAudit).toHaveBeenCalledTimes(3);
         expect(revalidate.accounts).toHaveBeenCalledTimes(1);
         expect(result).toEqual({
@@ -424,10 +429,7 @@ describe('Account actions', () => {
       });
 
       test('counts the invites that could not be sent', async () => {
-        vi.mocked(sendPasswordSetup)
-          .mockRejectedValueOnce(new Error('smtp'))
-          .mockResolvedValueOnce(undefined)
-          .mockRejectedValueOnce(new Error('smtp'));
+        vi.mocked(sendPasswordSetups).mockResolvedValueOnce(2);
         const fourth: AddUserValues = {
           ...newPlayer,
           name: 'Fourth Player',
@@ -436,7 +438,11 @@ describe('Account actions', () => {
 
         const result = await add(newPlayer, second, third, fourth);
 
-        expect(sendPasswordSetup).toHaveBeenCalledTimes(3);
+        expect(sendPasswordSetups).toHaveBeenCalledExactlyOnceWith([
+          MOCK_USER.email,
+          'second@example.com',
+          'fourth@example.com',
+        ]);
         expect(result).toMatchObject({
           success: true,
           message:

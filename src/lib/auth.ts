@@ -11,8 +11,9 @@ import { COOKIE, PASSWORD_LINK_TTL } from '@/utils/constants';
 import { isDeliverable } from '@/utils/email';
 import { UserRole, UserState } from '@/utils/enum';
 
+import { emailOutbox } from '@/lib/email-outbox';
 import { AUTH_RATE_LIMIT, authRateLimitStorage } from '@/lib/rate-limit';
-import { sendEmail } from '@/lib/resend';
+import { type EmailProps, sendEmail } from '@/lib/resend';
 
 import ResetPassword from '@/app/(auth)/_components/ResetPassword';
 import { updateLastSignIn } from '@/db/account';
@@ -66,11 +67,16 @@ const options = {
       if (!isDeliverable(email)) return;
       const name = email.split('@')[0] ?? email;
 
-      await sendEmail({
+      const message: EmailProps = {
         to: email,
         subject: 'Create a new password',
         html: ResetPassword({ name, url }),
-      });
+      };
+
+      // Better Auth only logs an error thrown here, so /accounts sends its own
+      const outbox = emailOutbox.getStore();
+      if (outbox) outbox.push(message);
+      else await sendEmail(message);
     },
   },
   // `input: false`: clients can't set these fields through public endpoints; only server code can write them.

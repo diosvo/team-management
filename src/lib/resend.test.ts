@@ -1,7 +1,8 @@
-import { sendEmail } from './resend';
+import { sendEmail, sendEmails } from './resend';
 
-const { send, env } = vi.hoisted(() => ({
+const { send, sendBatch, env } = vi.hoisted(() => ({
   send: vi.fn(),
+  sendBatch: vi.fn(),
   env: {
     RESEND_API_KEY: 'test-api-key',
     EMAIL_FROM: '',
@@ -11,7 +12,7 @@ const { send, env } = vi.hoisted(() => ({
 
 vi.mock('resend', () => ({
   Resend: vi.fn(function () {
-    return { emails: { send } };
+    return { emails: { send }, batch: { send: sendBatch } };
   }),
 }));
 
@@ -112,5 +113,52 @@ describe('sendEmail', () => {
     });
 
     await expect(sendEmail(PAYLOAD)).rejects.toThrow('Invalid recipient');
+  });
+});
+
+describe('sendEmails', () => {
+  const EMAILS = ['a@example.com', 'b@example.com'].map((to) => ({
+    to,
+    subject: 'Welcome',
+    html: `<p>${to}</p>`,
+  }));
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  test('sends every email in one request', async () => {
+    sendBatch.mockResolvedValue({ data: { data: [] }, error: null });
+
+    await expect(sendEmails(EMAILS)).resolves.toBe(0);
+
+    expect(sendBatch).toHaveBeenCalledExactlyOnceWith(
+      EMAILS.map((email) => ({
+        from: 'Acme <onboarding@resend.dev>',
+        ...email,
+      })),
+      { batchValidation: 'permissive' },
+    );
+  });
+
+  test('counts the emails Resend refused', async () => {
+    sendBatch.mockResolvedValue({
+      data: {
+        data: [{ id: 'email-id' }],
+        errors: [{ index: 1, message: 'Invalid `to`' }],
+      },
+      error: null,
+    });
+
+    await expect(sendEmails(EMAILS)).resolves.toBe(1);
+  });
+
+  test('throws when the whole request fails', async () => {
+    sendBatch.mockResolvedValue({
+      data: null,
+      error: { message: 'Too many requests' },
+    });
+
+    await expect(sendEmails(EMAILS)).rejects.toThrow('Too many requests');
   });
 });

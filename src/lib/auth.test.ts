@@ -1,6 +1,7 @@
 import { PASSWORD_LINK_TTL } from '@/utils/constants';
 
-import { sendEmail } from '@/lib/resend';
+import { emailOutbox } from '@/lib/email-outbox';
+import { type EmailProps, sendEmail } from '@/lib/resend';
 
 import ResetPassword from '@/app/(auth)/_components/ResetPassword';
 import { isCaptain } from '@/db/player';
@@ -45,6 +46,11 @@ vi.mock('@better-auth/infra', () => ({
 vi.mock('@/drizzle', () => ({ default: { id: 'db' } }));
 
 vi.mock('@/db/player', () => ({ isCaptain: vi.fn() }));
+
+// The config is loaded after a module reset; keep one shared outbox.
+vi.mock('@/lib/email-outbox', () => ({
+  emailOutbox: { getStore: vi.fn() },
+}));
 
 vi.mock('@/lib/resend', () => ({ sendEmail: vi.fn() }));
 
@@ -162,6 +168,25 @@ describe('auth config', () => {
         subject: 'Create a new password',
         html: '<p>reset</p>',
       });
+    });
+
+    test('hands the email to a caller that collects them', async () => {
+      const outbox: Array<EmailProps> = [];
+      vi.mocked(emailOutbox.getStore).mockReturnValueOnce(outbox);
+
+      await config.emailAndPassword.sendResetPassword({
+        user: { email: 'jane.doe@example.com' },
+        url: URL,
+      });
+
+      expect(outbox).toEqual([
+        {
+          to: 'jane.doe@example.com',
+          subject: 'Create a new password',
+          html: '<p>reset</p>',
+        },
+      ]);
+      expect(sendEmail).not.toHaveBeenCalled();
     });
   });
 

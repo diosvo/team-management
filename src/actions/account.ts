@@ -17,7 +17,7 @@ import { type Response, ResponseFactory } from '@/utils/response';
 
 import { recordAudit, toChanges } from '@/lib/audit';
 import auth from '@/lib/auth';
-import { sendPasswordSetup } from '@/lib/password-setup';
+import { sendPasswordSetup, sendPasswordSetups } from '@/lib/password-setup';
 import { ACTION_RATE_LIMIT } from '@/lib/rate-limit';
 
 import {
@@ -119,16 +119,6 @@ async function addMember(user: User, values: AddUserValues) {
   return realEmail;
 }
 
-/** Sends the set-password link; `false` when the email couldn't go out. */
-async function sendInviteOf(email: string) {
-  try {
-    await sendPasswordSetup(email);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /**
  * A row the batch couldn't add.
  * - `index`: its position in the submit.
@@ -145,7 +135,7 @@ type BatchResult = {
   failed: Array<FailedMember>;
   /** Members added whose invite email failed. */
   unsent: number;
-  /** The only row's outcome, for single-member wording. */
+  /** The only row, for single-member wording; `invited` when it has an email. */
   single: { name: string; invited: boolean };
 };
 
@@ -183,7 +173,7 @@ function summarize(
 /**
  * Creates up to `MAX_NEW_MEMBERS` members without a password.
  * - Adds rows one by one; a failed row doesn't stop the rest.
- * - With an email: sends a set-password link once the member is complete.
+ * - With an email: sends a set-password link, all in one request at the end.
  * - Without: kept as "No email" until an admin adds one.
  * - A failed invite keeps the member; the toast says to resend the link.
  * - `data.failed` lists the rows that weren't added.
@@ -202,26 +192,22 @@ export const createAccounts = accounts(
 
     const { users } = parsed.data;
     const failed: Array<FailedMember> = [];
-    let unsent = 0;
-    let invited = false;
+    const invites: Array<string> = [];
 
     for (const [index, member] of users.entries()) {
-      let email: Nullable<string>;
       try {
-        email = await addMember(user, member);
+        const email = await addMember(user, member);
+        if (email) invites.push(email);
       } catch (error) {
         failed.push(
           isUniqueViolation(error, 'user_email_unique')
             ? { index, message: t('emailTaken'), field: 'email' }
             : { index, message: getDbErrorMessage(error).message, field: null },
         );
-        continue;
       }
-
-      if (!email) continue;
-      invited = await sendInviteOf(email);
-      if (!invited) unsent += 1;
     }
+
+    const unsent = await sendPasswordSetups(invites);
 
     if (failed.length < users.length) {
       revalidate.roster();
@@ -232,7 +218,7 @@ export const createAccounts = accounts(
       total: users.length,
       failed,
       unsent,
-      single: { name: users[0]!.name, invited },
+      single: { name: users[0]!.name, invited: invites.length > 0 },
     });
   },
   ACTION_RATE_LIMIT.accountCreate,
