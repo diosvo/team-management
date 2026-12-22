@@ -157,6 +157,7 @@
   },
   "user": {
     "avatarUploaded": "Uploaded avatar successfully",
+    "invalidValues": "Some values aren’t valid. Check them and try again.",
     "jerseyTaken": "Jersey number ''{number}'' is already taken",
     "personalInfoUpdated": "Updated personal information successfully",
     "roleReasonRequired": "Give a reason for changing the role",

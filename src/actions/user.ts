@@ -30,9 +30,11 @@ import {
   updateUser,
   updateUserTeamInfo,
 } from '@/db/user';
-import type {
-  EditPersonalInfoValues,
-  EditTeamInfoValues,
+import {
+  EditPersonalInfoSchema,
+  type EditPersonalInfoValues,
+  EditTeamInfoSchema,
+  type EditTeamInfoValues,
 } from '@/schemas/user';
 
 import { withAuth, withResource } from './auth';
@@ -169,14 +171,19 @@ export const updatePersonalInfo = profile(
 
     const t = await getTranslations('actions.user');
 
+    // Drops every field the form doesn't have
+    const parsed = EditPersonalInfoSchema.safeParse(values);
+    if (!parsed.success) return ResponseFactory.error(t('invalidValues'));
+    const info = parsed.data;
+
     try {
-      await updateUser(user_id, values);
+      await updateUser(user_id, info);
       // Log field names only, not personal details
       await recordAudit(user, {
         resource: Resource.PROFILE,
         action: AuditVerb.PERSONAL_UPDATE,
         target_id: user_id,
-        changes: toChanges(null, { fields: Object.keys(values) }),
+        changes: toChanges(null, { fields: Object.keys(info) }),
       });
 
       revalidate.user(user_id);
@@ -207,14 +214,22 @@ export const updateTeamInfo = profile(
       forbidden();
     }
 
+    const t = await getTranslations('actions.user');
+
+    // Drops every field the form doesn't have
+    const parsed = EditTeamInfoSchema.safeParse(values);
+    if (!parsed.success) return ResponseFactory.error(t('invalidValues'));
+
     // The current role tells which row to remove when switching role
     const target = await selectUserById(user_id);
     if (!target) notFound();
 
-    const t = await getTranslations('actions.user');
-
     try {
-      const { user: userData, player: playerData, coach: coachData } = values;
+      const {
+        user: userData,
+        player: playerData,
+        coach: coachData,
+      } = parsed.data;
 
       // Update role-specific tables based on the user's role
       const { isPlayer, isCoach } = hasPermissions(userData.role);

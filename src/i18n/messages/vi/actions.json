@@ -157,6 +157,7 @@
   },
   "user": {
     "avatarUploaded": "Đã tải lên ảnh đại diện",
+    "invalidValues": "Một số thông tin chưa hợp lệ. Hãy kiểm tra rồi thử lại.",
     "jerseyTaken": "Số áo ''{number}'' đã có người sử dụng",
     "personalInfoUpdated": "Đã cập nhật thông tin cá nhân",
     "roleReasonRequired": "Vui lòng nhập lý do đổi vai trò",

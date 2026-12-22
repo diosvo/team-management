@@ -511,6 +511,35 @@ describe('User Actions', () => {
       });
     });
 
+    test('saves only the fields of the form', async () => {
+      const extra = {
+        ...personalInfoData,
+        role: UserRole.SUPER_ADMIN,
+        team_id: 'another-team',
+        email: 'other@example.com',
+      };
+
+      await updatePersonalInfo(MOCK_USER.id, extra);
+
+      expect(updateUser).toHaveBeenCalledExactlyOnceWith(
+        MOCK_USER.id,
+        personalInfoData,
+      );
+    });
+
+    test('refuses invalid values without saving', async () => {
+      const result = await updatePersonalInfo(MOCK_USER.id, {
+        ...personalInfoData,
+        name: 'x',
+      });
+
+      expect(result).toEqual({
+        success: false,
+        message: 'Some values aren’t valid. Check them and try again.',
+      });
+      expect(updateUser).not.toHaveBeenCalled();
+    });
+
     test('returns error when update fails', async () => {
       vi.mocked(updateUser).mockRejectedValue(new Error(errorMessage));
 
@@ -592,6 +621,34 @@ describe('User Actions', () => {
 
       await expect(updateTeamInfo(MOCK_USER.id, escalation)).rejects.toThrow();
 
+      expect(updateUserTeamInfo).not.toHaveBeenCalled();
+    });
+
+    test('saves only the fields of the form', async () => {
+      await updateTeamInfo(MOCK_USER.id, {
+        ...teamInfoData,
+        user: { ...teamInfoData.user, email: 'x@example.com', team_id: 'x' },
+        player: { ...teamInfoData.player, is_captain: true },
+      } as EditTeamInfoValues);
+
+      const saved = vi.mocked(updateUserTeamInfo).mock.calls[0]![1];
+      expect(saved.user).toEqual({
+        role: teamInfoData.user.role,
+        state: teamInfoData.user.state,
+      });
+      expect(saved.player).toEqual(teamInfoData.player);
+    });
+
+    test('refuses invalid values without saving', async () => {
+      const result = await updateTeamInfo(MOCK_USER.id, {
+        ...teamInfoData,
+        player: { ...teamInfoData.player, jersey_number: 100 },
+      });
+
+      expect(result).toEqual({
+        success: false,
+        message: 'Some values aren’t valid. Check them and try again.',
+      });
       expect(updateUserTeamInfo).not.toHaveBeenCalled();
     });
 
