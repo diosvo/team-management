@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 
 import { AttendanceStatus } from '@/utils/enum';
 
@@ -11,14 +11,14 @@ import { UserTable } from '@/drizzle/schema/user';
 import type { AttendanceStats, AttendanceWithPlayer } from '@/types/attendance';
 import type { DataWithStats, DateRange } from '@/types/common';
 
-import { withinRange } from './utils';
+import { teamAttendanceIn } from './attendance-utils';
 
 export async function selectAttendances(
   team_id: string,
-  { from, to }: DateRange,
+  range: DateRange,
 ): Promise<DataWithStats<AttendanceWithPlayer, AttendanceStats>> {
   try {
-    // Joining the player filters by team and supplies the name
+    // Joining the player supplies the name and the fallback team
     const rows = await db
       .select({
         attendance: AttendanceTable,
@@ -26,12 +26,7 @@ export async function selectAttendances(
       })
       .from(AttendanceTable)
       .innerJoin(UserTable, eq(UserTable.id, AttendanceTable.player_id))
-      .where(
-        and(
-          eq(UserTable.team_id, team_id),
-          withinRange(AttendanceTable.date, { from, to }),
-        ),
-      )
+      .where(teamAttendanceIn(team_id, range))
       .orderBy(desc(AttendanceTable.date), desc(AttendanceTable.status));
 
     const records: Array<AttendanceWithPlayer> = rows.map(

@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 
 import db from '@/drizzle';
 import {
@@ -30,7 +30,7 @@ import {
   selectAttendances,
   updateAttendance,
 } from './attendance';
-import { withinRange } from './utils';
+import { teamAttendanceIn } from './attendance-utils';
 
 vi.mock('@/drizzle', () => ({
   default: {
@@ -66,6 +66,10 @@ vi.mock('@/drizzle/schema/user', () => ({
   },
 }));
 
+vi.mock('./attendance-utils', () => ({
+  teamAttendanceIn: vi.fn((team_id, range) => ({ team_id, range })),
+}));
+
 const MOCK_ATTENDANCE_ID = MOCK_ATTENDANCE_ON_TIME.attendance_id;
 
 // Joined rows, before folding into `player.user.name`
@@ -93,16 +97,13 @@ describe('selectAttendances', () => {
       name: UserTable.name,
     });
     expect(mockFrom).toHaveBeenCalledWith(AttendanceTable);
-    // The team is reached through the player, not stored on the record
+    // The player supplies the name; the team is the one on the date
     expect(mockInnerJoin).toHaveBeenCalledWith(
       UserTable,
       eq(UserTable.id, AttendanceTable.player_id),
     );
     expect(mockWhereWithGroupBy).toHaveBeenCalledWith(
-      and(
-        eq(UserTable.team_id, MOCK_TEAM.team_id),
-        withinRange(AttendanceTable.date, RANGE),
-      ),
+      teamAttendanceIn(MOCK_TEAM.team_id, RANGE),
     );
     // Newest day first, then by status within the day
     expect(mockOrderBy).toHaveBeenCalledWith(
