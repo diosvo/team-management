@@ -15,7 +15,6 @@ import {
   expectToast,
   fillDate,
   isoDay,
-  isoIn,
   openDialog,
   openPage,
   openRow,
@@ -25,6 +24,7 @@ import {
   resetFilters,
   row,
   submit,
+  uniqueDay,
 } from '../setup/helpers';
 
 const VENUE = 'Nhà thi đấu Rạch Miễu';
@@ -45,16 +45,9 @@ async function createSession(page: Page, day: string, status = 'Draft') {
   await closeDialog(form);
 }
 
-/** Each calendar test owns a week that far ahead. */
-function weekAhead(weeks: number) {
-  const monday = addDays(
-    startOfWeek(new Date(), { weekStartsOn: 1 }),
-    weeks * 7,
-  );
-  return {
-    day: isoDay(addDays(monday, 2)),
-    url: `/training?view=calendar&from=${isoDay(monday)}&to=${isoDay(addDays(monday, 6))}`,
-  };
+function calendarWeek(day: string) {
+  const monday = startOfWeek(day, { weekStartsOn: 1 });
+  return `/training?view=calendar&from=${isoDay(monday)}&to=${isoDay(addDays(monday, 6))}`;
 }
 
 const session = (page: Page) =>
@@ -114,14 +107,14 @@ test('needs an end time after the start time', async ({ page }) => {
 });
 
 test('creates a session as a draft', async ({ page }) => {
-  await createSession(page, isoIn(400));
+  await createSession(page, uniqueDay());
 
   await expect(row(page, VENUE)).toContainText(/18:00.*19:30/);
   await expect(row(page, VENUE)).toContainText('Draft');
 });
 
 test('updates a session', async ({ page }) => {
-  await createSession(page, isoIn(401));
+  await createSession(page, uniqueDay());
 
   await openRow(page, VENUE, '18:00');
   const form = dialog(page, 'Update Session');
@@ -133,7 +126,7 @@ test('updates a session', async ({ page }) => {
 });
 
 test('deletes a session', async ({ page }) => {
-  await createSession(page, isoIn(402));
+  await createSession(page, uniqueDay());
 
   await deleteRow(page, VENUE);
 
@@ -152,10 +145,10 @@ test('switches between the list and the calendar', async ({ page }) => {
 });
 
 test('explains why two sessions clash', async ({ page }) => {
-  const { day, url } = weekAhead(60);
+  const day = uniqueDay();
   await createSession(page, day);
   await createSession(page, day);
-  await openPage(page, url);
+  await openPage(page, calendarWeek(day));
 
   await session(page).first().click();
 
@@ -169,10 +162,10 @@ test('explains why two sessions clash', async ({ page }) => {
 });
 
 test('publishes a clashing week only with a reason', async ({ page }) => {
-  const { day, url } = weekAhead(62);
+  const day = uniqueDay();
   await createSession(page, day);
   await createSession(page, day);
-  await openPage(page, url);
+  await openPage(page, calendarWeek(day));
 
   await page.getByRole('button', { name: 'Publish week (2)' }).click();
   const form = dialog(page, 'Publish Sessions');
@@ -190,7 +183,7 @@ test('publishes a clashing week only with a reason', async ({ page }) => {
 });
 
 test('reaches the players once published', async ({ browser, page }) => {
-  const day = isoIn(403);
+  const day = uniqueDay();
   const context = await browser.newContext({
     storageState: STORAGE_STATE.player,
   });

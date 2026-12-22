@@ -12,7 +12,6 @@ import {
   expectTexts,
   expectToast,
   fillDate,
-  isoIn,
   openDialog,
   openPage,
   openRow,
@@ -23,6 +22,7 @@ import {
   row,
   search,
   submit,
+  uniqueDay,
 } from '../setup/helpers';
 
 const OPPONENT = 'CLB Bóng rổ Đà Lạt';
@@ -93,7 +93,7 @@ test('narrows the list to a time range', async ({ page }) => {
 });
 
 test('schedules a match without a score', async ({ page }) => {
-  const day = isoIn(200);
+  const day = uniqueDay();
 
   await scheduleMatch(page, day);
 
@@ -113,7 +113,7 @@ test('asks for the score once a match is completed', async ({ page }) => {
 });
 
 test('records the result of a match', async ({ page }) => {
-  await scheduleMatch(page, isoIn(201));
+  await scheduleMatch(page, uniqueDay());
 
   await openRow(page, OPPONENT, 'Scheduled');
   const form = dialog(page, 'Update match');
@@ -127,7 +127,7 @@ test('records the result of a match', async ({ page }) => {
 });
 
 test('deletes a match', async ({ page }) => {
-  await scheduleMatch(page, isoIn(202));
+  await scheduleMatch(page, uniqueDay());
 
   await deleteRow(page, OPPONENT);
 

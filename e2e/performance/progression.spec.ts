@@ -12,6 +12,7 @@ import {
   listOptions,
   main,
   openDialog,
+  openList,
   openPage,
   openRow,
   pickOption,
@@ -87,8 +88,7 @@ test('searches by player', async ({ page }) => {
 });
 
 test('opens a player and leads back to the list', async ({ page }) => {
-  await openPage(page, LIST);
-  await search(page, SEED.captain.name);
+  await openList(page, LIST, SEED.captain.name);
 
   await openRow(page, SEED.captain.name, SEED.captain.name);
   await expect(page).toHaveURL(PLAYER);
@@ -118,9 +118,12 @@ test('adds a coaching note with a goal for a test', async ({ page }) => {
   await form.getByLabel('Observation').fill(observation);
   await form.getByLabel(/^Goal for Next Test/).fill('9.5');
   await submit(form, 'Save');
-
   await expectToast(page, 'Note added successfully');
   await expect(noteCard(page, observation)).toContainText('Goal: 9.5');
+
+  // A test holds one note, so a repeat needs it free again
+  await submit(noteCard(page, observation), 'Remove note');
+  await expectToast(page, 'Note removed successfully');
 });
 
 test('leaves out a test that already has a note', async ({ page }) => {

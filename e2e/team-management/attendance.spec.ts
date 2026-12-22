@@ -11,7 +11,6 @@ import {
   expectTexts,
   expectToast,
   fillDate,
-  isoIn,
   openDialog,
   openPage,
   pickOption,
@@ -22,6 +21,7 @@ import {
   search,
   selectRow,
   submit,
+  uniqueDay,
 } from '../setup/helpers';
 
 const openDay = (page: Page, day: string) =>
@@ -42,6 +42,7 @@ async function markAbsent(page: Page, day: string, reason: string) {
   await form.getByPlaceholder('...', { exact: true }).fill(reason);
   await submit(form, 'Submit');
   await expectToast(page, 'Submitted leave requests for 1 player.');
+  await expect(form).toBeHidden();
 }
 
 async function requestLeave(page: Page, day: string, reason: string) {
@@ -111,7 +112,7 @@ test('goes back to today', async ({ page }) => {
 });
 
 test('marks a player absent and jumps to that day', async ({ page }) => {
-  const day = isoIn(60);
+  const day = uniqueDay();
 
   await markAbsent(page, day, 'Family wedding');
 
@@ -122,7 +123,7 @@ test('marks a player absent and jumps to that day', async ({ page }) => {
 });
 
 test('changes the status of a record', async ({ page }) => {
-  await markAbsent(page, isoIn(61), 'Traffic');
+  await markAbsent(page, uniqueDay(), 'Traffic');
 
   await selectRow(page, SEED.player.name);
   await page.getByRole('button', { name: 'Late', exact: true }).click();
@@ -132,7 +133,7 @@ test('changes the status of a record', async ({ page }) => {
 });
 
 test('deletes a record', async ({ page }) => {
-  await markAbsent(page, isoIn(62), 'Wrong day');
+  await markAbsent(page, uniqueDay(), 'Wrong day');
 
   await deleteRow(page, SEED.player.name);
 
@@ -144,7 +145,7 @@ test.describe('As a player', () => {
   test.use({ storageState: STORAGE_STATE.player });
 
   test('requests leave, which counts as absent', async ({ page }) => {
-    const day = isoIn(63);
+    const day = uniqueDay();
 
     await requestLeave(page, day, 'Midterm exams');
     await openDay(page, day);
@@ -155,7 +156,7 @@ test.describe('As a player', () => {
   });
 
   test('keeps the first request for a day', async ({ page }) => {
-    const day = isoIn(64);
+    const day = uniqueDay();
     await requestLeave(page, day, 'First reason');
 
     await requestLeave(page, day, 'Second reason');
