@@ -20,6 +20,7 @@ import {
   selectTemplateSessionDates,
   selectUpcomingTemplateSessions,
   updateTemplate,
+  updateTemplateWithSessions,
 } from './session-template';
 
 vi.mock('@/drizzle', () => ({
@@ -32,6 +33,7 @@ vi.mock('@/drizzle', () => ({
     insert: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
+    transaction: vi.fn(),
   },
 }));
 
@@ -99,6 +101,24 @@ describe('session template writes', () => {
     mockUpdateReturningSuccess([MOCK_TEMPLATE]);
 
     expect(await updateTemplate(ID, { name: 'New' })).toEqual([MOCK_TEMPLATE]);
+  });
+
+  test('updates a template and its sessions in one transaction', async () => {
+    const template = { name: 'New' };
+    const session = { start_time: '18:00' };
+    const returning = vi.fn().mockResolvedValue([{ session_id: 's-1' }]);
+    const set = vi.fn(() => ({
+      where: vi.fn(() => ({ returning })),
+    }));
+    const tx = { update: vi.fn(() => ({ set })) };
+    vi.mocked(db.transaction).mockImplementation((run) => run(tx as never));
+
+    expect(
+      await updateTemplateWithSessions(ID, template, session, '2026-11-03'),
+    ).toBe(1);
+    // One statement each, both on the transaction
+    expect(set.mock.calls).toEqual([[template], [session]]);
+    expect(db.update).not.toHaveBeenCalled();
   });
 
   test('deletes a template', async () => {

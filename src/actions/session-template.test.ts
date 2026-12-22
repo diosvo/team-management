@@ -14,8 +14,8 @@ import {
   selectTemplateSessionDates,
   selectUpcomingTemplateSessions,
   updateTemplate,
+  updateTemplateWithSessions,
 } from '@/db/session-template';
-import { updateSession } from '@/db/training-session';
 import { selectTeamHeadCoach } from '@/db/user';
 import type { SessionTemplate } from '@/drizzle/schema';
 import type { UpsertTemplateSchemaValues } from '@/schemas/training';
@@ -46,6 +46,7 @@ vi.mock('@/db/session-template', () => ({
   selectTemplate: vi.fn(),
   insertTemplate: vi.fn(),
   updateTemplate: vi.fn(),
+  updateTemplateWithSessions: vi.fn(),
   deleteTemplate: vi.fn(),
   selectUpcomingTemplateSessions: vi.fn(),
   selectTemplateSessionDates: vi.fn(),
@@ -54,10 +55,6 @@ vi.mock('@/db/session-template', () => ({
 
 vi.mock('@/db/schedule', () => ({
   selectScheduleContext: vi.fn(),
-}));
-
-vi.mock('@/db/training-session', () => ({
-  updateSession: vi.fn(),
 }));
 
 vi.mock('@/db/user', () => ({
@@ -370,9 +367,7 @@ describe('Session Template Actions', () => {
     });
 
     test('carries a cleared venue over', async () => {
-      vi.mocked(selectUpcomingTemplateSessions).mockResolvedValue([
-        { session_id: 's-1', date: '2026-11-09' },
-      ] as Awaited<ReturnType<typeof selectUpcomingTemplateSessions>>);
+      vi.mocked(updateTemplateWithSessions).mockResolvedValue(1);
 
       await upsertTemplate(
         TEMPLATE.template_id,
@@ -380,9 +375,11 @@ describe('Session Template Actions', () => {
         { applyToUpcoming: true },
       );
 
-      expect(updateSession).toHaveBeenCalledWith(
-        's-1',
+      expect(updateTemplateWithSessions).toHaveBeenCalledWith(
+        TEMPLATE.template_id,
+        expect.anything(),
         expect.objectContaining({ location_id: null }),
+        '2026-11-03',
       );
     });
 
@@ -390,7 +387,7 @@ describe('Session Template Actions', () => {
       const result = await upsertTemplate(TEMPLATE.template_id, VALUES);
 
       expect(updateTemplate).toHaveBeenCalledWith(TEMPLATE.template_id, VALUES);
-      expect(selectUpcomingTemplateSessions).not.toHaveBeenCalled();
+      expect(updateTemplateWithSessions).not.toHaveBeenCalled();
       expect(result).toEqual({
         success: true,
         message: 'Updated session template',
@@ -398,24 +395,25 @@ describe('Session Template Actions', () => {
     });
 
     test('carries changes over to upcoming sessions, keeping their dates', async () => {
-      vi.mocked(selectUpcomingTemplateSessions).mockResolvedValue([
-        { session_id: 's-0', date: '2026-11-04' },
-        { session_id: 's-1', date: '2026-11-09' },
-      ] as Awaited<ReturnType<typeof selectUpcomingTemplateSessions>>);
+      vi.mocked(updateTemplateWithSessions).mockResolvedValue(2);
+      const values = { ...VALUES, days_of_week: [3], start_time: '18:00' };
 
-      const result = await upsertTemplate(
-        TEMPLATE.template_id,
-        { ...VALUES, days_of_week: [3], start_time: '18:00' },
-        { applyToUpcoming: true },
-      );
-
-      expect(updateSession).toHaveBeenCalledTimes(2);
-      expect(updateSession).toHaveBeenCalledWith('s-0', {
-        type: SessionType.TRAINING,
-        start_time: '18:00',
-        end_time: '21:00',
-        location_id: LOCATION_ID,
+      const result = await upsertTemplate(TEMPLATE.template_id, values, {
+        applyToUpcoming: true,
       });
+
+      expect(updateTemplateWithSessions).toHaveBeenCalledWith(
+        TEMPLATE.template_id,
+        values,
+        {
+          type: SessionType.TRAINING,
+          start_time: '18:00',
+          end_time: '21:00',
+          location_id: LOCATION_ID,
+        },
+        '2026-11-03',
+      );
+      expect(updateTemplate).not.toHaveBeenCalled();
       expect(revalidate.sessions).toHaveBeenCalled();
       expect(result).toEqual({
         success: true,
@@ -424,14 +422,30 @@ describe('Session Template Actions', () => {
     });
 
     test('says so when there are no upcoming sessions to carry over to', async () => {
-      vi.mocked(selectUpcomingTemplateSessions).mockResolvedValue([]);
+      vi.mocked(updateTemplateWithSessions).mockResolvedValue(0);
 
       const result = await upsertTemplate(TEMPLATE.template_id, VALUES, {
         applyToUpcoming: true,
       });
 
-      expect(updateSession).not.toHaveBeenCalled();
+      expect(revalidate.sessions).not.toHaveBeenCalled();
       expect(result.message).toBe('Updated session template');
+    });
+
+    test('refreshes nothing when carrying over fails', async () => {
+      vi.mocked(updateTemplateWithSessions).mockRejectedValue(new Error('x'));
+      vi.mocked(getDbErrorMessage).mockReturnValue({
+        message: 'Failed',
+        constraint: null,
+      });
+
+      const result = await upsertTemplate(TEMPLATE.template_id, VALUES, {
+        applyToUpcoming: true,
+      });
+
+      expect(result).toEqual({ success: false, message: 'Failed' });
+      expect(revalidate.templates).not.toHaveBeenCalled();
+      expect(revalidate.sessions).not.toHaveBeenCalled();
     });
 
     test('needs a weekday when repeating by week', async () => {

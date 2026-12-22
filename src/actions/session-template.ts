@@ -35,8 +35,8 @@ import {
   selectTemplateSessionDates,
   selectUpcomingTemplateSessions,
   updateTemplate,
+  updateTemplateWithSessions,
 } from '@/db/session-template';
-import { updateSession } from '@/db/training-session';
 import { selectTeamHeadCoach } from '@/db/user';
 import type { SessionTemplate } from '@/drizzle/schema';
 import { SessionTemplateTable } from '@/drizzle/schema';
@@ -176,28 +176,29 @@ export const upsertTemplate = training(
         return ResponseFactory.error(t('notFound'));
       }
 
-      await audited(user, { ...AUDIT, id: template_id, values: data }, () =>
-        updateTemplate(template_id, data),
+      const applied = await audited(
+        user,
+        { ...AUDIT, id: template_id, values: data },
+        async () => {
+          if (!applyToUpcoming) {
+            await updateTemplate(template_id, data);
+            return 0;
+          }
+
+          // Dates stay put: a new rhythm applies to sessions generated next.
+          return updateTemplateWithSessions(
+            template_id,
+            data,
+            {
+              type: data.type,
+              start_time: data.start_time,
+              end_time: data.end_time,
+              location_id: data.location_id ?? null,
+            },
+            today(),
+          );
+        },
       );
-
-      let applied = 0;
-      if (applyToUpcoming) {
-        const upcoming = await selectUpcomingTemplateSessions(
-          template_id,
-          today(),
-        );
-
-        // Dates stay put: a new rhythm applies to sessions generated next.
-        for (const session of upcoming) {
-          await updateSession(session.session_id, {
-            type: data.type,
-            start_time: data.start_time,
-            end_time: data.end_time,
-            location_id: data.location_id ?? null,
-          });
-          applied++;
-        }
-      }
 
       revalidate.templates();
       if (applied > 0) revalidate.sessions();

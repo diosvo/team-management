@@ -59,20 +59,50 @@ export async function deleteTemplate(template_id: string) {
     .returning();
 }
 
+/** Draft or scheduled sessions of a template from `from` onwards. */
+const upcomingSessionsOf = (template_id: string, from: string) =>
+  and(
+    eq(TrainingSessionTable.template_id, template_id),
+    gte(TrainingSessionTable.date, from),
+    inArray(TrainingSessionTable.status, [
+      SessionStatus.DRAFT,
+      SessionStatus.SCHEDULED,
+    ]),
+  );
+
+/**
+ * Updates a template and its upcoming sessions together, or neither.
+ * @returns how many sessions changed
+ */
+export async function updateTemplateWithSessions(
+  template_id: string,
+  template: Partial<InsertSessionTemplate>,
+  session: Partial<InsertTrainingSession>,
+  from: string,
+) {
+  return db.transaction(async (tx) => {
+    await tx
+      .update(SessionTemplateTable)
+      .set(template)
+      .where(eq(SessionTemplateTable.template_id, template_id));
+
+    const sessions = await tx
+      .update(TrainingSessionTable)
+      .set(session)
+      .where(upcomingSessionsOf(template_id, from))
+      .returning({ session_id: TrainingSessionTable.session_id });
+
+    return sessions.length;
+  });
+}
+
 /** Upcoming open sessions from a template, which an edit can update. */
 export async function selectUpcomingTemplateSessions(
   template_id: string,
   from: string,
 ) {
   return db.query.TrainingSessionTable.findMany({
-    where: and(
-      eq(TrainingSessionTable.template_id, template_id),
-      gte(TrainingSessionTable.date, from),
-      inArray(TrainingSessionTable.status, [
-        SessionStatus.DRAFT,
-        SessionStatus.SCHEDULED,
-      ]),
-    ),
+    where: upcomingSessionsOf(template_id, from),
     columns: {
       session_id: true,
       date: true,
