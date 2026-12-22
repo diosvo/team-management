@@ -2,6 +2,7 @@ import { relations, sql } from 'drizzle-orm';
 import {
   date,
   foreignKey,
+  index,
   pgEnum,
   pgTable,
   text,
@@ -48,6 +49,8 @@ export const AttendanceTable = pgTable(
     })
       .onUpdate('cascade')
       .onDelete('cascade'),
+    index('idx_attendance_session').on(table.session_id),
+    index('idx_attendance_date').on(table.date),
     // One record per player per session.
     uniqueIndex('unique_player_per_session')
       .on(table.player_id, table.session_id)

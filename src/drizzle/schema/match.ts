@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   date,
+  index,
   integer,
   pgEnum,
   pgTable,
@@ -50,6 +51,7 @@ export const MatchTable = pgTable(
     updated_at,
   },
   (table) => [
+    index('idx_match_home_team_date').on(table.home_team, table.date),
     check('diff_team', sql`${table.home_team} != ${table.away_team}`),
     // Unplayed fixtures hold no score, so 0-0 is a real draw
     check(
@@ -83,7 +85,11 @@ export const MatchPlayerStatsTable = pgTable(
     created_at,
     updated_at,
   },
-  (table) => [primaryKey({ columns: [table.match_id, table.player_id] })],
+  (table) => [
+    primaryKey({ columns: [table.match_id, table.player_id] }),
+    // The key starts with the match, so a player's box scores need their own
+    index('idx_match_player_stats_player').on(table.player_id),
+  ],
 );
 
 export const MatchRelations = relations(MatchTable, ({ one, many }) => ({

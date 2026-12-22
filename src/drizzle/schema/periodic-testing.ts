@@ -3,6 +3,7 @@ import {
   boolean,
   date,
   decimal,
+  index,
   pgEnum,
   pgTable,
   text,
@@ -55,20 +56,32 @@ export const TestTypeRelations = relations(TestTypeTable, ({ one, many }) => ({
   notes: many(TestNoteTable),
 }));
 
-export const TestResultTable = pgTable('test_result', {
-  result_id: uuid().defaultRandom().primaryKey(),
-  player_id: text()
-    .notNull()
-    .references(() => PlayerTable.id, { onDelete: 'cascade' }),
-  type_id: uuid()
-    .notNull()
-    // Block deleting a test type that still has results (guarded in removeTestType).
-    .references(() => TestTypeTable.type_id, { onDelete: 'restrict' }),
-  result: decimal({ precision: 10, scale: 3 }).notNull(),
-  date: date().notNull(),
-  created_at,
-  updated_at,
-});
+export const TestResultTable = pgTable(
+  'test_result',
+  {
+    result_id: uuid().defaultRandom().primaryKey(),
+    player_id: text()
+      .notNull()
+      .references(() => PlayerTable.id, { onDelete: 'cascade' }),
+    type_id: uuid()
+      .notNull()
+      // Block deleting a test type that still has results (guarded in removeTestType).
+      .references(() => TestTypeTable.type_id, { onDelete: 'restrict' }),
+    result: decimal({ precision: 10, scale: 3 }).notNull(),
+    date: date().notNull(),
+    created_at,
+    updated_at,
+  },
+  (table) => [
+    // The testing page loads one day at a time
+    index('idx_test_result_date').on(table.date),
+    index('idx_test_result_player_type_date').on(
+      table.player_id,
+      table.type_id,
+      table.date,
+    ),
+  ],
+);
 
 export const TestResultRelations = relations(TestResultTable, ({ one }) => ({
   player: one(PlayerTable, {

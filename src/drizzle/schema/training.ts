@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   date,
+  index,
   pgEnum,
   pgTable,
   smallint,
@@ -111,6 +112,8 @@ export const TrainingSessionTable = pgTable(
   (table) => [
     // Required as the target of attendance's composite (session_id, date) foreign key.
     unique('training_session_id_date_unique').on(table.session_id, table.date),
+    // Every list filters by team and date range
+    index('idx_training_session_team_date').on(table.team_id, table.date),
     check('session_min_players', sql`${table.min_players} > 0`),
   ],
 );
