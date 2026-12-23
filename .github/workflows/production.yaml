@@ -58,8 +58,11 @@ jobs:
       - name: 🚚 Setup
         uses: ./.github/actions/setup
 
+      # Repository variable: Next.js inlines it into the browser code at build time.
       - name: 📦 Bundle
         shell: bash
+        env:
+          NEXT_PUBLIC_SENTINEL_IDENTIFY_URL: ${{ vars.NEXT_PUBLIC_SENTINEL_IDENTIFY_URL }}
         run: bash scripts/bundle.sh | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: 🚀 Ship and release on VPS

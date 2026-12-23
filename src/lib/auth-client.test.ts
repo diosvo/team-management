@@ -55,7 +55,7 @@ describe('auth-client', () => {
 
   test('adds the sentinel plugin in production', async () => {
     vi.stubEnv('NODE_ENV', 'production');
-    vi.stubEnv('SENTINEL_IDENTIFY_URL', 'https://identify.example');
+    vi.stubEnv('NEXT_PUBLIC_SENTINEL_IDENTIFY_URL', 'https://identify.example');
 
     await loadClient();
 

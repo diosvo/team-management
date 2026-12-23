@@ -18,7 +18,7 @@ export default createAuthClient({
     process.env.NEXT_PUBLIC_AUTH_INFRA !== 'off'
       ? [
           sentinelClient({
-            identifyUrl: process.env.SENTINEL_IDENTIFY_URL,
+            identifyUrl: process.env.NEXT_PUBLIC_SENTINEL_IDENTIFY_URL,
             autoSolveChallenge: true,
             identifyOptions: {
               timeout: 5000, // 5 seconds
