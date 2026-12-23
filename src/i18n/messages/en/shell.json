@@ -58,7 +58,7 @@
     "roster": "Roster",
     "stats": "Box Score",
     "team-rule": "Team Rule",
-    "teams": "Teams",
+    "teams": "Opponent Teams",
     "templates": "Templates",
     "test-types": "Test Types",
     "training": "Training"
@@ -82,10 +82,11 @@
     "collapseMenu": "Collapse menu",
     "expandMenu": "Expand menu",
     "groups": {
-      "club": "Club",
+      "club": "Club Management",
+      "directory": "Basketball Directory",
       "overview": "Overview",
-      "team": "Team",
-      "training-games": "Training & Games"
+      "team": "Team Management",
+      "training-games": "Training & Competition"
     },
     "mainNav": "Main",
     "subpages": "{label} pages"

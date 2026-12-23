@@ -196,9 +196,9 @@ describe('GlobalSearch', () => {
 
       expect(screen.getByText('Recent')).toBeInTheDocument();
       expect(options()).toEqual([
-        'RosterView the team rosterTeam',
-        'Training SessionsManage and schedule training sessionsTraining & Games',
-        'TeamsManage and view opponent teams information.Club',
+        'RosterView the team rosterTeam Management',
+        'Training SessionsManage and schedule training sessionsTraining & Competition',
+        'TeamsManage and view opponent teams information.Basketball Directory',
       ]);
     });
 
@@ -206,7 +206,7 @@ describe('GlobalSearch', () => {
       const view = setup({ recent: ['roster'] });
       await open(view);
 
-      expect(options()).toEqual(['RosterView the team rosterTeam']);
+      expect(options()).toEqual(['RosterView the team rosterTeam Management']);
     });
 
     test('opens the first recent page on Enter', async () => {
@@ -237,7 +237,7 @@ describe('GlobalSearch', () => {
       expect(
         screen.getByText(`Search “${exampleTerm}” within…`),
       ).toBeInTheDocument();
-      expect(options()).toEqual(['RosterTeam']);
+      expect(options()).toEqual(['RosterTeam Management']);
 
       await view.user.keyboard('{Enter}');
       expect(mockPush).toHaveBeenCalledWith(`/roster?q=${exampleTerm}`);
@@ -258,9 +258,9 @@ describe('GlobalSearch', () => {
         "Audit LogsWho changed what in the club's data, and when. Kept for 1 year.Administration",
         'AccountsAdministration',
         'Audit LogsAdministration',
-        'RosterTeam',
-        'AttendanceTeam',
-        'Tournament RegistrationTeam',
+        'RosterTeam Management',
+        'AttendanceTeam Management',
+        'Tournament RegistrationTeam Management',
       ]);
       expect(highlighted()).toBe(options()[0]);
     });
@@ -333,7 +333,7 @@ describe('GlobalSearch', () => {
       await user.type(input, 'doi hinh nguyen');
 
       expect(screen.getByText('Tìm “nguyen” trong…')).toBeInTheDocument();
-      expect(options()).toEqual(['Đội hìnhĐội']);
+      expect(options()).toEqual(['Đội hìnhQuản lý đội']);
 
       await user.keyboard('{Enter}');
       expect(mockPush).toHaveBeenCalledWith('/roster?q=nguyen');

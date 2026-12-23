@@ -58,15 +58,11 @@ export type SidebarFolder = {
   /** Key of the folder's label under `shell.nav` */
   label: keyof Messages['shell']['nav'];
   children: Array<SidebarItem>;
-  /** Starts open until the user folds it. */
-  defaultOpen?: boolean;
 };
 
 export type SidebarGroup = {
   /** Key under `shell.sidebar.groups`; also labels the pages in search */
   title: keyof Messages['shell']['sidebar']['groups'];
-  /** Leaves the group without a header, _e.g.,_ the top-level pages */
-  hideTitle?: boolean;
   items: Array<SidebarItem | SidebarFolder>;
 };
 
@@ -127,7 +123,6 @@ export function navLabel(t: NavTranslator, segment: string): string {
 export const SIDEBAR_GROUP: Array<SidebarGroup> = [
   {
     title: 'overview',
-    hideTitle: true,
     items: [
       { icon: LayoutDashboard, resource: 'dashboard' },
       { icon: ChartColumn, resource: 'reports' },
@@ -190,20 +185,24 @@ export const SIDEBAR_GROUP: Array<SidebarGroup> = [
     items: [
       { icon: Package, resource: 'assets', searchable: true },
       { icon: Film, resource: 'documents', searchable: true },
-      { icon: Swords, resource: 'teams', searchable: true },
-      { icon: Trophy, resource: 'leagues', searchable: true },
-      { icon: MapPinHouse, resource: 'locations', searchable: true },
       // Admin pages; hidden when none is allowed.
       {
         icon: Settings,
         label: 'administration',
-        defaultOpen: true,
         children: [
           { icon: MailSearch, resource: 'emails', searchable: true },
           { icon: KeyRound, resource: 'accounts', searchable: true },
           { icon: ScrollText, resource: 'audit-logs', searchable: true },
         ],
       },
+    ],
+  },
+  {
+    title: 'directory',
+    items: [
+      { icon: Swords, resource: 'teams', searchable: true },
+      { icon: Trophy, resource: 'leagues', searchable: true },
+      { icon: MapPinHouse, resource: 'locations', searchable: true },
     ],
   },
 ];
