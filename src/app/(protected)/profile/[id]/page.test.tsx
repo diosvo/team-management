@@ -25,16 +25,34 @@ type Performance = ReactElement<Record<string, unknown>>;
 
 const RANGE = { from: '2026-01-01', to: '2026-12-31' };
 
+type Viewer = {
+  id: string;
+  role: UserRole;
+  is_captain: boolean;
+  team_id: Nullable<string>;
+};
+const VIEWER: Viewer = {
+  id: 'admin-1',
+  role: UserRole.SUPER_ADMIN,
+  is_captain: false,
+  team_id: MOCK_USER.team_id,
+};
+const viewer = (overrides: Partial<Viewer>): Viewer => ({
+  ...VIEWER,
+  role: UserRole.PLAYER,
+  ...overrides,
+});
+
 describe('ProfilePage', () => {
   const setup = async ({
     targetUser = MOCK_USER as User,
     viewOnly = false,
-    viewer = { id: 'admin-1', role: UserRole.SUPER_ADMIN, is_captain: false },
+    viewer = VIEWER,
     searchParams,
   }: Partial<{
     targetUser: User;
     viewOnly: boolean;
-    viewer: Nullable<{ id: string; role: UserRole; is_captain: boolean }>;
+    viewer: Nullable<Viewer>;
     searchParams: Promise<Record<string, string>>;
   }> = {}) => {
     vi.mocked(getUserProfile).mockResolvedValue({ targetUser, viewOnly });
@@ -95,9 +113,9 @@ describe('ProfilePage', () => {
     });
   });
 
-  test('gives a captain the player performance', async () => {
+  test('gives a captain their teammate performance', async () => {
     const { performance } = await setup({
-      viewer: { id: 'captain-1', role: UserRole.PLAYER, is_captain: true },
+      viewer: viewer({ id: 'captain-1', is_captain: true }),
     });
 
     expect(performance).toBeTruthy();
@@ -105,26 +123,23 @@ describe('ProfilePage', () => {
 
   test('calls the player "You" on their own profile', async () => {
     const { performance } = await setup({
-      viewer: { id: MOCK_USER.id, role: UserRole.PLAYER, is_captain: false },
+      viewer: viewer({ id: MOCK_USER.id }),
     });
 
     expect((performance as Performance).props.subject).toBe('You');
   });
 
   test.each([
+    ['a teammate', viewer({ id: 'user-999' }), MOCK_USER],
     [
-      'a teammate',
-      { id: 'user-999', role: UserRole.PLAYER, is_captain: false },
+      'a captain of another team',
+      viewer({ id: 'captain-2', is_captain: true, team_id: 'other-team' }),
       MOCK_USER,
     ],
-    [
-      'a coach',
-      { id: 'coach-1', role: UserRole.COACH, is_captain: false },
-      MOCK_USER,
-    ],
+    ['a coach', viewer({ id: 'coach-1', role: UserRole.COACH }), MOCK_USER],
     [
       'anyone on a non-player profile',
-      { id: 'admin-1', role: UserRole.SUPER_ADMIN, is_captain: false },
+      VIEWER,
       { ...MOCK_USER, role: UserRole.COACH },
     ],
     ['a missing session', null, MOCK_USER],

@@ -87,6 +87,14 @@ export function can(
   return false;
 }
 
+/** Whether both members are on the same team; `false` when either has none. */
+export function isSameTeam(
+  a: { team_id: Nullable<string> },
+  b: { team_id: Nullable<string> },
+) {
+  return !!a.team_id && a.team_id === b.team_id;
+}
+
 export function hasPermissions(role: UserRole) {
   return {
     isAdmin: role === UserRole.SUPER_ADMIN,

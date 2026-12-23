@@ -7,7 +7,7 @@ title: "Performance"
 ## 1. Summary
 
 - **Performance** is a player's view of their own data: training attendance, periodic test results, an activity log, and per-match box scores. It is the second tab on the player's [Profile](/docs/features/profile), next to **Profile**. Players open it as **My Performance** from the avatar menu.
-- SUPER_ADMIN and captains see the same tab on any player's profile. Nobody else can look at another member's performance.
+- SUPER_ADMIN sees the same tab on any player's profile, and captains on their own team's players. Nobody else can look at another member's performance.
 - Nothing is edited here. The page only aggregates records created elsewhere.
 
 ## 2. Goals / metrics
@@ -33,18 +33,18 @@ Permissions come from `ROLE_CONFIG` in `src/utils/permissions.ts` (resource `per
 | ---------------- | -------- | --------------------------- |
 | GUEST            | No       | No                          |
 | PLAYER           | Yes      | No (`forbidden()`)          |
-| PLAYER (Captain) | Yes      | Yes, from their profile     |
+| PLAYER (Captain) | Yes      | Own team, from their profile |
 | COACH            | No       | No                          |
 | SUPER_ADMIN      | n/a      | Yes, from their profile     |
 
-The `[id]` in the URL is client-supplied, so every action in `src/actions/player-performance.ts` runs `resolveTarget` first: anyone but an admin or a captain must match the session user (`forbidden()` otherwise), and an unknown id is `notFound()`. Only then are reads issued, keyed on the target's id and team id. The profile page applies the same rule to decide whether to show the tab at all.
+The `[id]` in the URL is client-supplied, so every action in `src/actions/player-performance.ts` runs `resolveTarget` first: anyone but an admin must match the session user or be a captain on the target's team (`forbidden()` otherwise), and an unknown id is `notFound()`. Only then are reads issued, keyed on the target's id and team id. The profile page applies the same rule to decide whether to show the tab at all.
 
 ## 4. UX / flows
 
 ### Entry points
 
 - Players: avatar menu → **My Performance**, or **My Stats** on the dashboard. Both open their profile on the Performance tab. The menu item is hidden for every other role.
-- SUPER_ADMIN and captains: open a player's profile and pick the **Performance** tab.
+- SUPER_ADMIN, and captains for their own team: open a player's profile and pick the **Performance** tab.
 - The tab lives in the `section` URL param, so a link or refresh keeps it. Switching tabs stays on the client: both tabs arrive with the page and Performance streams in behind its own skeletons.
 
 ### Header
@@ -90,7 +90,7 @@ Second-level pill tabs inside Performance; the selected one is filled with the b
 ## 5. Functional requirements
 
 - **FR-1:** Only PLAYER (captain included) and SUPER_ADMIN hold `performance:view`. Other roles never see the Performance tab.
-- **FR-2:** Every action resolves the `[id]` against the session first: anyone but an admin or a captain asking for someone else is rejected with `forbidden()`; an unknown id is `notFound()`. Reads are then keyed on the resolved target's id and team id.
+- **FR-2:** Every action resolves the `[id]` against the session first: anyone but an admin asking for someone else is rejected with `forbidden()`, unless they captain the target's team; an unknown id is `notFound()`. Reads are then keyed on the resolved target's id and team id.
 - **FR-3:** Attendance metrics only count session-backed rows (`session_id IS NOT NULL`); leave requests are excluded.
 - **FR-4:** Attendance rate, streaks, monthly series and reasons respect the `from` / `to` range. The 4-week trend does not; it is always relative to today.
 - **FR-5:** Test metrics are all-time. Improvement is computed against the previous result of the same type and sign-flipped for lower-is-better units.
@@ -107,7 +107,7 @@ Second-level pill tabs inside Performance; the selected one is filled with the b
 - **AC-3:** Given no coach has recorded a box score for any of my matches, when I open the Matches tab, then I see an empty state, not zeros.
 - **AC-4:** Given I am a COACH, when I open a player's profile, then I see no Performance tab.
 - **AC-5:** Given I am a PLAYER who is not captain, when I open a teammate's profile, then I see no Performance tab, and calling the performance actions for them responds with `forbidden()`.
-- **AC-6:** Given I am SUPER_ADMIN or a captain, when I open a player's profile and pick **Performance**, then I see that player's stats, with comparisons naming the player.
+- **AC-6:** Given I am SUPER_ADMIN, or captain of the player's team, when I open a player's profile and pick **Performance**, then I see that player's stats, with comparisons naming the player.
 
 ## 7. Technical appendix
 

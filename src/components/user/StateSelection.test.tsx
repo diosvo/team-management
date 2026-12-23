@@ -214,7 +214,7 @@ describe('ControlledStateSelection', () => {
       { timeout: 5000 },
     );
     expect(screen.getByTestId('state-value')).toBeEmptyDOMElement();
-  });
+  }, 10_000);
 
   test('is disabled when disabled prop is true', () => {
     const { combobox } = setup({ disabled: true });

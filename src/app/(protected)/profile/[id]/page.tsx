@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { Stack } from '@chakra-ui/react';
 
 import { UserRole } from '@/utils/enum';
-import { hasPermissions } from '@/utils/permissions';
+import { hasPermissions, isSameTeam } from '@/utils/permissions';
 
 import { loadPerformanceFilters } from '@/lib/nuqs';
 
@@ -35,9 +35,10 @@ export default async function ProfilePage({
   const isOwn = session?.user.id === targetUser.id;
   // Same rule as `resolveTarget` in the performance actions.
   const { isAdmin } = hasPermissions(session?.user.role as UserRole);
-  const isCaptain = !!session?.user.is_captain;
+  const isTeamCaptain =
+    !!session?.user.is_captain && isSameTeam(session.user, targetUser);
   const canViewPerformance =
-    targetUser.role === UserRole.PLAYER && (isAdmin || isCaptain || isOwn);
+    targetUser.role === UserRole.PLAYER && (isAdmin || isTeamCaptain || isOwn);
 
   return (
     <Stack gap={6} width="full" maxWidth="7xl" marginInline="auto">

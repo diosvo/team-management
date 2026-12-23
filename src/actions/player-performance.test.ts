@@ -98,7 +98,20 @@ describe('Player Performance Actions', () => {
       expect(result.is_own).toBe(false);
     });
 
-    test('lets a captain open any member', async () => {
+    test('forbids a captain from opening another team member', async () => {
+      setMockAuthUser({ ...MOCK_USER, is_captain: true });
+      vi.mocked(selectUserById).mockResolvedValue({
+        ...MOCK_TARGET,
+        id: OTHER_ID,
+        team_id: 'other-team',
+      } as never);
+
+      await expect(getPerformanceIdentity(OTHER_ID)).rejects.toThrow(
+        'FORBIDDEN',
+      );
+    });
+
+    test('lets a captain open a teammate', async () => {
       setMockAuthUser({ ...MOCK_USER, is_captain: true });
       vi.mocked(selectUserById).mockResolvedValue({
         ...MOCK_TARGET,
