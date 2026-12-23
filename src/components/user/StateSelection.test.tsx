@@ -205,9 +205,12 @@ describe('ControlledStateSelection', () => {
     ).toBeInTheDocument();
     expect(screen.getByTestId('state-touched')).toHaveTextContent('false');
 
-    // Zag listens a tick after opening: click until it counts
+    // Zag listens a tick after opening: reopen if an early click closed it, then click until it counts
     await waitFor(
       async () => {
+        if (combobox.getAttribute('aria-expanded') !== 'true') {
+          await user.click(combobox);
+        }
         await clickOutside(user.click);
         expect(screen.getByTestId('state-touched')).toHaveTextContent('true');
       },
