@@ -12,7 +12,7 @@ export default defineConfig({
     setupFiles: ['./test/setup.ts'], // Reference a setup file
     globals: true, // Utilities functions (like describe, it, etc.)
     css: true, // CSS processing during tests
-    exclude: [...configDefaults.exclude, 'e2e/**'],
+    exclude: [...configDefaults.exclude, 'e2e/**', '.next/**'],
     coverage: {
       // Count files no test imports as 0%
       include: ['src/**/*.{ts,tsx}'],
