@@ -36,15 +36,25 @@ export default defineConfig({
 
   // https://playwright.dev/docs/test-webserver
   webServer: {
-    command: `pnpm build && pnpm exec next start --port ${E2E_PORT}`,
+    // The standalone server needs the static files next to it, as in the Dockerfile
+    command: [
+      'pnpm build',
+      'cp -R .next/static .next/standalone/.next/',
+      'cp -R public .next/standalone/',
+      'node .next/standalone/server.js',
+    ].join(' && '),
     url: E2E_URL,
     // Reuse a server left running by a previous local run; CI always builds.
     reuseExistingServer: !env.CI,
     timeout: 5 * 60 * 1000,
     env: {
+      PORT: String(E2E_PORT),
+      HOSTNAME: 'localhost',
       DATABASE_URL: process.env.TEST_DATABASE_URL ?? '',
       DEV_URL: E2E_URL,
       BETTER_AUTH_URL: E2E_URL,
+      // Keeps test sign-ins away from the Better Auth dashboard and Sentinel
+      NEXT_PUBLIC_AUTH_INFRA: 'off',
       RESEND_API_KEY: E2E_RESEND_KEY,
       UPLOAD_DIR: 'test-results/uploads',
       GITHUB_TOKEN: '',

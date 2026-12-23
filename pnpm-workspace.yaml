@@ -21,8 +21,8 @@ overrides:
   "exceljs>uuid": ^11.1.1
   # ESLint pulls minimatch 10 (GHSA-g3hv-75wg-m249); 11 keeps the same API.
   "minimatch@>=7.0.0 <11.0.1": ^11.0.1
-auditConfig:
-  ignoreGhsas:
+audit:
+  ignore:
     # zod: the only remaining copy is zod 3 (no patched 3.x release), reached
     # through puppeteer-core > chromium-bidi. Puppeteer only loads chromium-bidi
     # for the WebDriver BiDi protocol; getBrowser() launches Chrome over CDP.

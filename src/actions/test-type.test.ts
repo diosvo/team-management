@@ -164,6 +164,8 @@ describe('Test Type Actions', () => {
 
       const result = await upsertTestType('', typeData);
 
+      // An empty string is not a valid uuid
+      expect(selectTestTypeById).not.toHaveBeenCalled();
       expect(insertTestType).toHaveBeenCalledWith({
         ...dbValues,
         team_id: MOCK_TEAM.team_id,

@@ -68,4 +68,13 @@ describe('auth-client', () => {
       plugins: [fieldsPlugin, sessionPlugin, sentinelPlugin],
     });
   });
+
+  test('leaves the sentinel plugin out of e2e runs', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('NEXT_PUBLIC_AUTH_INFRA', 'off');
+
+    await loadClient();
+
+    expect(sentinelClient).not.toHaveBeenCalled();
+  });
 });

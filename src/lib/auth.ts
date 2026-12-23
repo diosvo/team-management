@@ -163,13 +163,20 @@ const resetKnownEmail = {
 } satisfies BetterAuthPlugin;
 
 /**
+ * Better Auth dashboard (BETTER_AUTH_API_KEY).
+ * - Left out of e2e runs (NEXT_PUBLIC_AUTH_INFRA=off), like Sentinel.
+ */
+const infraEnabled = process.env.NEXT_PUBLIC_AUTH_INFRA !== 'off';
+const dashPlugins = (infraEnabled ? [dash()] : []) as [];
+
+/**
  * Abuse checks on auth routes (BETTER_AUTH_API_KEY), production only.
  * - Pairs with sentinelClient (lib/auth-client).
  * - Empty-tuple type keeps the plugins' inferred types.
  * https://better-auth.com/docs/infrastructure/plugins/sentinel
  */
 const sentinelPlugins = (
-  process.env.NODE_ENV === 'production'
+  process.env.NODE_ENV === 'production' && infraEnabled
     ? [
         sentinel({
           security: {
@@ -202,7 +209,7 @@ const sentinelPlugins = (
 export default betterAuth({
   ...options,
   plugins: [
-    dash(),
+    ...dashPlugins,
     ...sentinelPlugins,
     resetKnownEmail,
     // `is_captain` is joined here for permission checks.

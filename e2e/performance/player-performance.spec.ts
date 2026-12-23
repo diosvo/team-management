@@ -29,8 +29,6 @@ test('sums up a player', async ({ page }) => {
 });
 
 test('counts the attended sessions', async ({ page }) => {
-  // The attendance query fails on its GROUP BY, so the page shows no sessions
-  test.fail();
   await openPage(page, performance(SEED.captain.id));
 
   await expect(page.getByText(/^\d+\/6 sessions$/)).toBeVisible();

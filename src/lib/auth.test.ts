@@ -188,6 +188,17 @@ describe('auth config', () => {
         'next-cookies',
       ]);
     });
+
+    test('is left out of e2e runs, together with the dashboard', async () => {
+      vi.stubEnv('NEXT_PUBLIC_AUTH_INFRA', 'off');
+      const { plugins } = await load('production');
+
+      expect(plugins.map(({ id }) => id)).toEqual([
+        'reset-known-email',
+        'custom-session',
+        'next-cookies',
+      ]);
+    });
   });
 
   describe('password reset for unknown emails', () => {
