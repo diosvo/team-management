@@ -20,8 +20,6 @@ export type SitePage = {
   nav?: string;
   /** Who sees the sidebar label, when fewer than can open the page */
   navRoles?: Array<Role>;
-  /** Should open for this role but doesn't yet */
-  brokenFor?: Role;
   actions?: Array<Action>;
   links?: Array<PageLink>;
 };
@@ -205,8 +203,6 @@ export const PAGES: Array<SitePage> = [
     path: '/audit-logs',
     title: 'Audit Logs',
     nav: 'Audit Logs',
-    roles: ['admin', 'captain'],
-    // `proxy.ts` checks the role alone, so captains end up on /forbidden
-    brokenFor: 'captain',
+    roles: ['admin'],
   },
 ];

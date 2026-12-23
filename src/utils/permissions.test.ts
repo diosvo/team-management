@@ -132,6 +132,14 @@ describe('can', () => {
       isCaptain: true,
       expected: false,
     },
+    // Audit logs are for super admins only
+    {
+      role: UserRole.PLAYER,
+      resource: 'audit-logs',
+      action: 'view',
+      isCaptain: true,
+      expected: false,
+    },
   ] as const;
 
   test.each(cases)(

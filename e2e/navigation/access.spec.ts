@@ -31,7 +31,7 @@ for (const role of ROLES) {
       await expect(mainNav(page).getByRole('link')).toHaveText(labels);
     });
 
-    for (const { path, title, roles, brokenFor, actions = [] } of PAGES) {
+    for (const { path, title, roles, actions = [] } of PAGES) {
       if (!roles.includes(role)) {
         test(`${path} is off limits`, async ({ page }) => {
           await page.goto(path);
@@ -48,7 +48,6 @@ for (const role of ROLES) {
         action.roles.includes(role),
       );
       test(`${path} opens with the actions for the role`, async ({ page }) => {
-        test.fail(brokenFor === role);
         await openPage(page, path);
 
         await expect(page).toHaveURL(path);

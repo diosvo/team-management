@@ -45,7 +45,7 @@ describe('getAuditLogs', () => {
     expect(selectAuditLogs).toHaveBeenCalledWith(null, range);
   });
 
-  test('keeps a captain to their own team', async () => {
+  test('keeps any other role to its own team', async () => {
     setMockAuthUser(CAPTAIN);
 
     await getAuditLogs(range);
