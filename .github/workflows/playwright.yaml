@@ -143,7 +143,7 @@ jobs:
       # global setup, so the schema and seed must exist first. Global setup
       # rebuilds them again, which is cheap and keeps local runs unchanged.
       - name: 🗄️ Run migrations & seed
-        run: pnpm exec tsx -e "import('./e2e/setup/global-setup.ts').then((m) => m.default())"
+        run: pnpm exec tsx -e "import('./e2e/setup/global-setup.ts').then((m) => m.default.default())"
 
       - name: 🎭 Install Playwright Browsers
         run: pnpm exec playwright install --with-deps chromium
