@@ -58,6 +58,8 @@ export type SidebarFolder = {
   /** Key of the folder's label under `shell.nav` */
   label: keyof Messages['shell']['nav'];
   children: Array<SidebarItem>;
+  /** Starts open until the user folds it. */
+  defaultOpen?: boolean;
 };
 
 export type SidebarGroup = {
@@ -195,6 +197,7 @@ export const SIDEBAR_GROUP: Array<SidebarGroup> = [
       {
         icon: Settings,
         label: 'administration',
+        defaultOpen: true,
         children: [
           { icon: MailSearch, resource: 'emails', searchable: true },
           { icon: KeyRound, resource: 'accounts', searchable: true },

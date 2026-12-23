@@ -223,7 +223,8 @@ type NavSectionProps = {
 /**
  * - Page links to itself; chevron toggles sub-pages.
  * - Folder's row toggles sub-pages or links to the first one.
- * - Auto-opens on active children and stays highlighted on collapsed rail.
+ * - Auto-opens on active children or a `defaultOpen` folder.
+ * - Stays highlighted on collapsed rail.
  */
 function NavSection({ item, activePath, isExpanded }: NavSectionProps) {
   const t = useTranslations('shell.sidebar');
@@ -241,7 +242,7 @@ function NavSection({ item, activePath, isExpanded }: NavSectionProps) {
   const isChildActive = children.some(
     (child) => itemPath(child) === activePath,
   );
-  const isOpen = toggled ?? isChildActive;
+  const isOpen = toggled ?? (isChildActive || (folder && !!item.defaultOpen));
   const showChildren = isExpanded && isOpen && children.length > 0;
   const isHighlighted = isCurrent || (isChildActive && !showChildren);
   const disclosure = {

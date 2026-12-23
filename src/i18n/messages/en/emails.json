@@ -1,20 +1,12 @@
 {
-  "error": "Error: {message}",
   "metadata": {
     "description": "Static, read-only previews of the transactional email templates.",
     "title": "Email Preview"
   },
+  "openResend": "Open in Resend",
   "previewTitle": "Email Preview",
   "samples": {
     "analyticsReport": "Analytics Report",
     "resetPassword": "Reset password"
-  },
-  "sentTitle": "Sent Emails",
-  "table": {
-    "createdAt": "Created At",
-    "empty": "No emails sent.",
-    "status": "Status",
-    "subject": "Subject",
-    "to": "To"
   }
 }

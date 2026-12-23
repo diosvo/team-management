@@ -7,11 +7,13 @@ vi.mock('./_components/EmailPreview', () => ({
 }));
 
 describe('Loading', () => {
-  test('renders the sent and preview section titles', async () => {
+  test('renders the preview title, the Resend link and the samples', async () => {
     renderWithUI(await Loading());
 
-    expect(screen.getByText('Sent Emails')).toBeInTheDocument();
     expect(screen.getByText('Email Preview')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Open in Resend' }),
+    ).toBeInTheDocument();
     expect(screen.getByTestId('email-preview')).toBeInTheDocument();
   });
 });

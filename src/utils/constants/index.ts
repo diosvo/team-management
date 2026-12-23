@@ -5,7 +5,6 @@ export * from './asset';
 export * from './attendance';
 export * from './audit';
 export * from './document';
-export * from './email';
 export * from './feedback';
 export * from './interval';
 export * from './league';

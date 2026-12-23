@@ -297,18 +297,18 @@ describe('Sidebar', () => {
       const folderRow = () =>
         screen.getByRole('button', { name: 'Administration' });
 
-      test('is a toggle, not a link, and folds its pages', async () => {
+      test('is a toggle, not a link, open by default', async () => {
         const { user } = setup({ can: only('accounts') });
 
         expect(queryLink(/administration/i)).not.toBeInTheDocument();
-        expect(folderRow()).toHaveAttribute('aria-expanded', 'false');
-        expect(queryLink(/accounts/i)).not.toBeInTheDocument();
-
-        await user.click(folderRow());
-
         expect(folderRow()).toHaveAttribute('aria-expanded', 'true');
         expect(getLink(/accounts/i)).toHaveAttribute('href', '/accounts');
         expect(queryLink(/emails/i)).not.toBeInTheDocument();
+
+        await user.click(folderRow());
+
+        expect(folderRow()).toHaveAttribute('aria-expanded', 'false');
+        expect(queryLink(/accounts/i)).not.toBeInTheDocument();
       });
 
       test('opens by itself on one of its pages', () => {
