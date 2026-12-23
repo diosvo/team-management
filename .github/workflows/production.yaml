@@ -13,17 +13,12 @@ name: 🚀 Deploy
 #   • VPS_KNOWN_HOSTS (pinned VPS host keys from `/etc/ssh/ssh_host_*_key.pub`).
 
 on:
-  # [Trial] Deploy from pull requests into main until the VPS setup is stable.
-  # Remove once the push trigger below is enabled.
+  # Every push to a pull request into main deploys to production.
   pull_request:
     branches: [main]
 
   # Manual redeploy from the Actions tab.
   workflow_dispatch:
-
-  # [After stable] Every merge to main deploys to production.
-  # push:
-  #   branches: [main]
 
 permissions:
   contents: read
@@ -36,8 +31,7 @@ concurrency:
 jobs:
   # Job id `deploy` is a required check on main.
   deploy:
-    # [Trial] Fork PRs get no secrets, so only deploy from branches in this repo.
-    # Remove together with the pull_request trigger.
+    # Fork PRs get no secrets, so only deploy from branches in this repo.
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
     environment: production
