@@ -3,32 +3,21 @@ title: Kiểm thử E2E
 description: Bộ test Playwright được sắp xếp ra sao, nên dùng lại helper nào, và cách chạy, gỡ lỗi.
 ---
 
-<Callout title="Quy mô bộ test">
-
-- 21 spec, 578 `test(`, đếm bằng `grep`; có thay đổi thì đếm lại.
-- 19 chức năng (576 test, `playwright.config.ts`).
-- 2 so sánh giao diện (`playwright.visual.config.ts`).
-
-</Callout>
-
-- Chạy trên **database thật** qua `pnpm dev`.
-- Spec nào tạo dữ liệu thì phải tự xóa dữ liệu đó.
-- CI vẫn tắt cho tới khi có database test riêng.
+- Chạy trên database riêng (`TEST_DATABASE_URL`), được xóa và seed lại trước mỗi
+  lần chạy, cùng một bản production build riêng ở cổng 3100.
+- Phần so sánh giao diện nằm riêng ở `playwright.visual.config.ts`, dùng dev
+  server.
 
 ## Cấu trúc
 
 <Mermaid
   chart={`
 flowchart TD
-    root["e2e/"] --> auth["auth/ — login, forgot-password, new-password (87)"]
-    root --> overview["overview/ — dashboard, team-rule (66)"]
-    root --> perf["performance/ — periodic-testing, add-result, test-types (137)"]
-    root --> res["resources/ — assets, emails (34)"]
-    root --> settings["settings/ — teams, leagues, locations (76)"]
-    root --> tm["team-management/ — roster, jersey-order, training, attendance, registration, matches (165)"]
-    root --> cc["cross-cutting.spec.ts — hành vi dùng chung (17)"]
-    root --> setup["setup/ — auth.ts, helpers.ts, pom.ts"]
-    root --> visual["visual/ — public.spec.ts, app.spec.ts + __screenshots__"]
+    root["e2e/"] --> auth["auth/ — đăng nhập và đặt lại mật khẩu"]
+    root --> nav["navigation/ — mỗi vai trò mở được gì, liên kết giữa các trang, khung app"]
+    root --> areas["overview/, performance/, resources/, settings/, team-management/ — mỗi trang một spec"]
+    root --> setup["setup/ — tài khoản, trang, helper, database"]
+    root --> visual["visual/ — so sánh giao diện"]
 `}
 />
 
@@ -44,13 +33,13 @@ flowchart TD
     setup: {
       type: 'playwright.config.ts',
       description:
-        'Đăng nhập bằng PW_USERNAME và PW_PASSWORD rồi ghi playwright/.auth/admin.json.',
+        'Đăng nhập bằng từng vai trò có trong seed rồi lưu phiên vào playwright/.auth.',
       required: true,
     },
-    admin: {
+    app: {
       type: 'playwright.config.ts',
       description:
-        'Mọi thứ trừ e2e/auth và e2e/visual, dùng lại storage state từ setup.',
+        'Mọi thứ trừ e2e/auth và e2e/visual, chạy bằng admin trừ khi spec chọn vai trò khác.',
       required: true,
     },
     'visual-public': {
@@ -68,44 +57,41 @@ flowchart TD
   }}
 />
 
-- **Trình duyệt:** chỉ Desktop Chrome; phần kiểm tra responsive chỉ
-  đổi kích thước viewport.
-- **Timeout:** 20 giây mỗi test; giữ trace khi chạy lại (retry).
+- **Trình duyệt:** chỉ Desktop Chrome.
+- **Timeout:** 30 giây mỗi test; giữ trace của test fail.
 - **Báo cáo:** HTML ở `playwright/report`.
 - **So sánh giao diện:** `maxDiffPixelRatio: 0.01`, để phát hiện CSS của docs
   lấn sang app Chakra.
 
 ## Helper
 
-- `e2e/setup/helpers.ts`: các assertion mà hầu hết trang đều dùng.
-- `e2e/setup/pom.ts`: `DialogPOM` và `TablePOM`, dùng ở gần như mọi trang.
+- `e2e/setup/pages.ts`: mọi trang kèm vai trò, hành động và liên kết. Có trang
+  hay nút mới thì thêm vào đây trước; `navigation/` sẽ test cho cả năm vai trò.
+- `e2e/setup/accounts.ts`: thành viên có trong seed, kèm vài người để spec tự do
+  chỉnh sửa.
+- `e2e/setup/helpers.ts`: các hành động dùng chung giữa các trang.
 
-- **Trang:** `testNoErrors`, `testNoLoadingState`, `waitForNavigation`,
-  `testUrlPersistence`
-- **Bộ lọc:** `testSearchWithQueryParams`, `testFilterWithQueryParams`,
-  `testCheckboxFilter`, `testCheckboxFilterReset`, `testHighlightedText`
-- **Bảng:** `testTableHeaders`, `testEmptyState`, `testPaginationNavigation`,
-  `testRowClickEdit`, `testStatsCardClick`, `testDeleteWithCheckbox`
-- **Hộp thoại:** `testDialogOpenClose`, `testFormValidationDisabled`,
-  `testEnterToSubmit`, `testEscapeToCancel`, `testSuccessToast`
-- **Khác:** `testKeyboardNavigation`, `uniqueName(prefix)`
+- **Trang:** `openPage`, `openList`, `reloadPage`, `expectToast`
+- **Bảng:** `row`, `openRow`, `deleteRow`, `expectRows`, `expectHeaders`
+- **Bộ lọc:** `search`, `applyFilters`, `resetFilters`, `pickRange`
+- **Form:** `openDialog`, `submit`, `closeDialog`, `fillDate`, `chooseRadio`,
+  `pickOption`, `pickOptions`
 
 ## Mẫu kiểm thử
 
-- **Tải trang.** Tiêu đề, heading, `testNoErrors`, `testNoLoadingState`.
-- **Trạng thái trên URL.** Tìm kiếm và bộ lọc cập nhật query string và giữ
-  nguyên sau khi tải lại; assert bằng `toHaveURL`.
-- **CRUD qua hộp thoại.** **+ Add** để thêm, bấm dòng để sửa, tick checkbox để
-  xóa; mỗi luồng kết thúc bằng `testSuccessToast` và bảng được cập nhật.
-- **Assert điều bất biến, không assert dữ liệu.** Kiểm tra kèm điều kiện
-  (`if (await el.isVisible()) expect(el).toBeVisible()`) không bao giờ fail.
-- Hãy assert điều luôn đúng: bảng có hiển thị, HLV không bao giờ thấy nút tạo.
-- **Dữ liệu không trùng và được dọn sạch.** Tạo dòng bằng `uniqueName()`, xóa
-  trong `afterEach`; các lần chạy song song dùng chung một database.
+- **Arrange, act, assert.** Mỗi test một hành vi, ba phần cách nhau bằng một
+  dòng trống.
+- **Test độc lập.** Mỗi test tự tạo dữ liệu bằng `uniqueName()`, nên chạy song
+  song và theo thứ tự nào cũng được.
+- **Dữ liệu dùng chung thì chạy lần lượt.** Spec cùng sửa một bản ghi, như nội
+  quy đội, đặt `mode: 'default'`.
+- **Vai trò khác.** `test.use({ storageState: STORAGE_STATE.player })`.
+- **Không dùng điều kiện.** Kiểm tra kèm `if (await el.isVisible())` không bao
+  giờ fail.
 - **Chờ trạng thái, không chờ thời gian.** Web-first assertion thay cho
   `waitForTimeout`.
-- Spec so sánh giao diện là ngoại lệ: animation của biểu đồ không bị
-  `animations: 'disabled'` tắt.
+- **Bug đã biết của app.** Đánh dấu test bằng `test.fail()` kèm lý do; test sẽ đỏ
+  khi bug được sửa.
 
 ## Chạy và gỡ lỗi
 
@@ -113,18 +99,19 @@ flowchart TD
 <Tab value="Tất cả">
 
 ```bash
-pnpm e2e                    # auth + setup + admin
-pnpm e2e --project=admin    # setup tự chạy trước
+pnpm e2e                  # auth + setup + app
+pnpm e2e --project=app    # setup tự chạy trước
 ```
 
-Cần `PW_USERNAME` và `PW_PASSWORD` trong `.env` cho project `setup`.
+Cần `TEST_DATABASE_URL` trong `.env`, trỏ tới một database trống mà bộ test được
+phép xóa.
 
 </Tab>
 <Tab value="Một tệp hoặc một test">
 
 ```bash
 pnpm e2e overview/dashboard.spec.ts
-pnpm e2e -g "has correct title"
+pnpm e2e -g "deletes a team"
 ```
 
 </Tab>
@@ -143,7 +130,7 @@ pnpm e2e --debug            # Playwright Inspector
 ```
 
 - `await page.pause()` dừng tại dòng đó.
-- Mở trace của lần chạy lại từ `playwright/report`.
+- Mở trace của test fail từ `playwright/report`.
 
 </Tab>
 <Tab value="Hình ảnh">
@@ -158,12 +145,7 @@ pnpm exec playwright test -c playwright.visual.config.ts --update-snapshots
 
 ## Trạng thái CI
 
-<Callout type="warn" title="Chưa chạy trên CI">
-
-- `.github/workflows/playwright.yaml` chạy khi có PR vào `main`, nhưng
-  `if: false` luôn bỏ qua job.
-- Bước upload đọc `playwright/report/`, đúng thư mục config ghi ra.
-- Bỏ `if: false` để bật lại; trước đó, luồng E2E có hỏng cũng không làm PR
-  fail.
-
-</Callout>
+- `.github/workflows/playwright.yaml` chạy với PR có label `e2e`, hoặc chạy tay
+  từ tab Actions.
+- Mỗi lần chạy có một container Postgres riêng, xóa khi job kết thúc.
+- Báo cáo HTML được đính kèm vào lần chạy với tên `playwright-report`.

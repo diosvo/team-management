@@ -14,10 +14,11 @@ export default createAuthClient({
     inferAdditionalFields<Auth>(),
     customSessionClient<Auth>(),
     // Device fingerprint for Sentinel; solves its proof-of-work challenges.
-    ...(process.env.NODE_ENV === 'production'
+    ...(process.env.NODE_ENV === 'production' &&
+    process.env.NEXT_PUBLIC_AUTH_INFRA !== 'off'
       ? [
           sentinelClient({
-            identifyUrl: process.env.SENTINEL_IDENTIFY_URL,
+            identifyUrl: process.env.NEXT_PUBLIC_SENTINEL_IDENTIFY_URL,
             autoSolveChallenge: true,
             identifyOptions: {
               timeout: 5000, // 5 seconds

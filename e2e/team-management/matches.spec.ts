@@ -1,343 +1,145 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 import {
+  applyFilters,
+  chooseRadio,
+  closeDialog,
+  combobox,
+  dataRows,
+  deleteRow,
+  dialog,
+  expectHeaders,
+  expectTexts,
+  expectToast,
   fillDate,
-  testCheckboxFilter,
-  testCheckboxFilterReset,
-  testDeleteWithCheckbox,
-  testEmptyState,
-  testSearchWithQueryParams,
-  testTableHeaders,
+  openDialog,
+  openPage,
+  openRow,
+  pickOption,
+  pickRange,
+  rangeTrigger,
+  resetFilters,
+  row,
+  search,
+  submit,
+  uniqueDay,
 } from '../setup/helpers';
-import { DialogPOM, TablePOM } from '../setup/pom';
 
-const uniqueScore = () => `${Math.floor(Math.random() * 10)}`;
+const OPPONENT = 'CLB Bóng rổ Đà Lạt';
+const VENUE = 'Nhà thi đấu Phú Thọ';
 
-test.beforeEach(async ({ page }) => {
-  await page.goto('/matches');
+/** Schedules a match on `day` and opens the list for that day alone. */
+async function scheduleMatch(page: Page, day: string) {
+  await openPage(page, `/matches?from=${day}&to=${day}`);
+  const form = await openDialog(page, 'Add', 'Add match');
+  await pickOption(combobox(form, 'Select opponents'), OPPONENT);
+  await fillDate(form, 'Date', day);
+  await form.getByLabel('Time').fill('19:00');
+  await pickOption(combobox(form, 'Select locations'), VENUE);
+  await submit(form, 'Add');
+  await expectToast(page, 'Added match successfully');
+  await closeDialog(form);
+}
+
+test('shows the stats and the list', async ({ page }) => {
+  await openPage(page, '/matches');
+
+  await expectTexts(page, [
+    'Total Matches',
+    'Avg Win Rate',
+    'Avg Points/Game',
+    'Win Streak',
+  ]);
+  await expectHeaders(page, [
+    'Opponent',
+    'League',
+    'Status',
+    'Score',
+    'Result',
+    'Location',
+    'Date',
+  ]);
 });
 
-test.describe('Matches Page', () => {
-  test('has correct title', async ({ page }) => {
-    await expect(page).toHaveTitle(/Matches/);
-  });
+test('filters by type and status', async ({ page }) => {
+  await openPage(page, '/matches');
 
-  test('displays stats cards', async ({ page }) => {
-    await expect(page.getByText('Total Matches')).toBeVisible();
-    await expect(page.getByText('Win Streak')).toBeVisible();
-    await expect(page.getByText('Avg Win Rate')).toBeVisible();
-    await expect(page.getByText('Avg Points/Game')).toBeVisible();
-  });
+  await applyFilters(page, ['Friendly', 'Completed']);
+  await expect(page).toHaveURL(/match_type=friendly/);
+  await expect(page.getByRole('cell', { name: 'Scheduled' })).toHaveCount(0);
+  await resetFilters(page);
 
-  test('renders the table with headers', async ({ page }) => {
-    await testTableHeaders(page, [
-      'Opponent',
-      'League',
-      'Status',
-      'Score',
-      'Result',
-      'Location',
-      'Date',
-    ]);
-  });
-
-  test('displays empty state when no matches found', async ({ page }) => {
-    await testEmptyState(page, 'NonExistentMatch12345', 'No matches found');
-  });
+  await expect(page).not.toHaveURL(/match_type=|status=/);
 });
 
-test.describe('Matches - Search and Filtering', () => {
-  test('filters matches by opponent name and updates query params', async ({
-    page,
-  }) => {
-    await testSearchWithQueryParams(page, 'Arsenal', /q=Arsenal/);
-  });
+test('searches by opponent', async ({ page }) => {
+  await openPage(page, '/matches');
 
-  test('filters matches by result status', async ({ page }) => {
-    await testCheckboxFilter(page, 'Result', 'Win', /result=/);
-  });
+  await search(page, 'Phú Nhuận');
 
-  test('filters matches by date range', async ({ page }) => {
-    const filterSection = page.locator('text=Date').first();
-    if (await filterSection.isVisible()) {
-      await filterSection.click();
-
-      const fromDate = page.getByLabel('From');
-      if (await fromDate.isVisible()) {
-        await fromDate.fill('2026-01-01');
-
-        const applyButton = page.getByRole('button', { name: 'Apply' });
-        if (await applyButton.isVisible()) {
-          await applyButton.click();
-        }
-
-        await expect(page).toHaveURL(/from=/);
-      }
-    }
-  });
-
-  test('clears filters when reset is clicked', async ({ page }) => {
-    await testCheckboxFilterReset(page, 'Result', 'Win', /result=/);
-  });
-
-  test('displays result badges with proper styling', async ({ page }) => {
-    const firstDataRow = page.getByRole('row').nth(1);
-    if (await firstDataRow.isVisible()) {
-      const resultBadge = firstDataRow.locator('[data-badge]');
-      await expect(resultBadge).toBeVisible();
-    }
-  });
-
-  test('combines multiple filters', async ({ page }) => {
-    const searchInput = page.getByPlaceholder('Search...');
-    await searchInput.fill('Team');
-
-    const filterSection = page.locator('text=Result').first();
-    if (await filterSection.isVisible()) {
-      await filterSection.click();
-      const winOption = page.getByRole('checkbox', { name: 'Win' });
-      if (await winOption.isVisible()) {
-        await winOption.check();
-        const applyButton = page.getByRole('button', { name: 'Apply' });
-        if (await applyButton.isVisible()) {
-          await applyButton.click();
-        }
-      }
-    }
-
-    await expect(page).toHaveURL(/q=Team/);
-    await expect(page).toHaveURL(/result=/);
-  });
+  await expect(dataRows(page).filter({ hasNotText: 'Phú Nhuận' })).toHaveCount(
+    0,
+  );
+  await expect(row(page, 'Phú Nhuận').first()).toBeVisible();
 });
 
-test.describe('Matches - Pagination', () => {
-  test('displays pagination controls when there are multiple pages', async ({
-    page,
-  }) => {
-    const pagination = page.getByRole('navigation', { name: 'pagination' });
-    const hasMultiplePages = await pagination.isVisible();
+test('narrows the list to a time range', async ({ page }) => {
+  await openPage(page, '/matches');
 
-    if (hasMultiplePages) {
-      await expect(pagination).toBeVisible();
-    }
-  });
+  await pickRange(page, 'Time', 'Last year');
 
-  test('navigates to next page and updates query params', async ({ page }) => {
-    await new TablePOM(page).navigateToNextPage();
-  });
+  await expect(rangeTrigger(page, 'Time')).toHaveText('Last year');
+  await expect(page).toHaveURL(/from=\d{4}-01-01/);
 });
 
-test.describe('Add Match', () => {
-  test('opens dialog and displays form', async ({ page }) => {
-    await page.getByRole('button', { name: 'Add' }).click();
+test('schedules a match without a score', async ({ page }) => {
+  const day = uniqueDay();
 
-    await expect(
-      page.getByRole('heading', { name: 'Add Match' }),
-    ).toBeVisible();
+  await scheduleMatch(page, day);
 
-    // Check for form fields
-    await expect(page.getByLabel('Date')).toBeVisible();
-    await expect(page.getByLabel('Time')).toBeVisible();
-  });
-
-  test('disables Submit button when form is invalid', async ({ page }) => {
-    const dialog = new DialogPOM(page);
-    await dialog.open('Add');
-    await dialog.expectSubmitDisabled('Add');
-  });
-
-  test('adds a new match with required fields', async ({ page }) => {
-    await page.getByRole('button', { name: 'Add' }).click();
-
-    // Fill required fields
-    await fillDate(page, 'Date', '2026-12-31');
-    await page.getByLabel('Time').fill('18:00');
-
-    // Select opponent team
-    const opponentSelect = page.locator('[data-testid="opponent-select"]');
-    if (await opponentSelect.isVisible()) {
-      await opponentSelect.click();
-      const firstOption = page.getByRole('option').first();
-      if (await firstOption.isVisible()) {
-        await firstOption.click();
-      }
-    }
-
-    // Fill scores
-    await page.getByLabel('Home Score').fill(uniqueScore());
-    await page.getByLabel('Away Score').fill(uniqueScore());
-
-    const submitButton = page
-      .getByRole('dialog')
-      .getByRole('button', { name: 'Add' });
-
-    if (await submitButton.isEnabled()) {
-      await submitButton.click();
-
-      // Verify success toast
-      await expect(page.getByText(/Saving match|success/i)).toBeVisible();
-    }
-  });
-
-  test('displays league selection', async ({ page }) => {
-    await page.getByRole('button', { name: 'Add' }).click();
-
-    const leagueSelect = page.locator('text=League');
-    await expect(leagueSelect).toBeVisible();
-  });
-
-  test('displays location selection', async ({ page }) => {
-    await page.getByRole('button', { name: 'Add' }).click();
-
-    const locationSelect = page.locator('text=Location');
-    await expect(locationSelect).toBeVisible();
-  });
-
-  test('closes dialog on cancel', async ({ page }) => {
-    const dialog = new DialogPOM(page);
-    await dialog.open('Add');
-    await dialog.close();
-  });
+  await expect(row(page, OPPONENT)).toContainText('Scheduled');
+  await expect(row(page, OPPONENT)).toContainText(VENUE);
 });
 
-test.describe('Update Match', () => {
-  test('opens dialog when clicking a table row', async ({ page }) => {
-    await new TablePOM(page).clickFirstRow();
-    await expect(
-      page.getByRole('heading', { name: 'Update Match' }),
-    ).toBeVisible();
-  });
+test('asks for the score once a match is completed', async ({ page }) => {
+  await openPage(page, '/matches');
 
-  test('updates an existing match', async ({ page }) => {
-    const firstRow = page.getByRole('row').nth(1);
-    if (await firstRow.isVisible()) {
-      await firstRow.click();
+  const form = await openDialog(page, 'Add', 'Add match');
+  await expect(form.getByLabel('Our Score')).toHaveCount(0);
+  await chooseRadio(form, 'Status', 'Completed');
 
-      // Modify the score
-      const homeScoreField = page.getByLabel('Home Score');
-      if (await homeScoreField.isVisible()) {
-        await homeScoreField.clear();
-        await homeScoreField.fill('5');
-
-        await page
-          .getByRole('dialog')
-          .getByRole('button', { name: 'Update' })
-          .click();
-
-        await expect(page.getByText(/Saving match|success/i)).toBeVisible();
-      }
-    }
-  });
-
-  test('pre-fills form with existing match data', async ({ page }) => {
-    const firstRow = page.getByRole('row').nth(1);
-    if (await firstRow.isVisible()) {
-      await firstRow.click();
-
-      const dateField = page.getByLabel('Date');
-      await expect(dateField).not.toHaveValue('');
-    }
-  });
+  await expect(form.getByLabel('Our Score')).toBeVisible();
+  await expect(form.getByLabel('Their Score')).toBeVisible();
 });
 
-test.describe('Delete Match', () => {
-  test('selects and deletes matches via checkboxes', async ({ page }) => {
-    await testDeleteWithCheckbox(page, 'E2E', /Successfully deleted.*match/i);
-  });
+test('records the result of a match', async ({ page }) => {
+  await scheduleMatch(page, uniqueDay());
 
-  test('shows loading state during deletion', async ({ page }) => {
-    const searchInput = page.getByPlaceholder('Search...');
-    await searchInput.fill('E2E');
+  await openRow(page, OPPONENT, 'Scheduled');
+  const form = dialog(page, 'Update match');
+  await chooseRadio(form, 'Status', 'Completed');
+  await form.getByRole('spinbutton', { name: 'Our Score' }).fill('82');
+  await form.getByRole('spinbutton', { name: 'Their Score' }).fill('71');
+  await submit(form, 'Update');
 
-    const count = await page
-      .getByRole('checkbox', { name: 'Select row' })
-      .count();
-
-    if (count > 0) {
-      const selectAll = page.getByRole('checkbox', {
-        name: 'Select all rows',
-      });
-      await selectAll.click({ force: true });
-
-      await page.getByRole('button', { name: 'Delete' }).click();
-
-      // Should show loading toast
-      await expect(page.getByText(/Deleting matches/i)).toBeVisible();
-    }
-  });
+  await expectToast(page, 'Updated match successfully');
+  await expect(row(page, OPPONENT)).toContainText(/82 - 71.*Win/);
 });
 
-test.describe('Match Details Display', () => {
-  test('displays score in correct format', async ({ page }) => {
-    const firstRow = page.getByRole('row').nth(1);
-    if (await firstRow.isVisible()) {
-      const scoreCell = firstRow
-        .getByRole('cell')
-        .filter({ hasText: /-/ })
-        .first();
-      const scoreText = await scoreCell.textContent();
+test('deletes a match', async ({ page }) => {
+  await scheduleMatch(page, uniqueDay());
 
-      // Score should be in format "X - Y"
-      expect(scoreText).toMatch(/\d+\s*-\s*\d+/);
-    }
-  });
+  await deleteRow(page, OPPONENT);
 
-  test('displays date with day and formatted date', async ({ page }) => {
-    const firstRow = page.getByRole('row').nth(1);
-    if (await firstRow.isVisible()) {
-      const dateCell = firstRow.getByRole('cell').last();
-      const dateText = await dateCell.textContent();
-
-      // Should contain day of week and formatted date
-      expect(dateText?.length).toBeGreaterThan(0);
-    }
-  });
-
-  test('displays league link', async ({ page }) => {
-    const firstRow = page.getByRole('row').nth(1);
-    if (await firstRow.isVisible()) {
-      const leagueCell = firstRow
-        .getByRole('cell')
-        .filter({ has: page.getByRole('link') })
-        .first();
-
-      if (await leagueCell.isVisible()) {
-        const link = leagueCell.getByRole('link');
-        await expect(link).toBeVisible();
-      }
-    }
-  });
-
-  test('displays location link', async ({ page }) => {
-    const firstRow = page.getByRole('row').nth(1);
-    if (await firstRow.isVisible()) {
-      const locationLinks = firstRow.getByRole('link');
-      const count = await locationLinks.count();
-
-      // Should have at least one link (league or location)
-      expect(count).toBeGreaterThanOrEqual(0);
-    }
-  });
+  await expectToast(page, 'Successfully deleted 1 match.');
+  await expect(row(page, OPPONENT)).toHaveCount(0);
 });
 
-test.describe('Match Stats Integration', () => {
-  test('stats cards display numeric values', async ({ page }) => {
-    const totalMatches = page.getByText('Total Matches').locator('..');
-    const statsValue = totalMatches.locator('[data-stat-value]');
+test('leads from a played match to its box score', async ({ page }) => {
+  await openPage(page, '/matches');
 
-    if (await statsValue.isVisible()) {
-      const value = await statsValue.textContent();
-      expect(value).toBeTruthy();
-    }
-  });
+  await page.getByRole('link', { name: 'Record box score' }).first().click();
 
-  test('win streak shows positive or negative indicator', async ({ page }) => {
-    const winStreakCard = page.getByText('Win Streak').locator('..');
-    await expect(winStreakCard).toBeVisible();
-  });
-
-  test('win rate displays percentage', async ({ page }) => {
-    const winRateCard = page.getByText('Avg Win Rate').locator('..');
-    await expect(winRateCard).toBeVisible();
-  });
+  await expect(page).toHaveURL(/\/matches\/stats\?match=[\w-]{36}/);
+  await expect(combobox(page, 'Match')).not.toHaveText('Pick a played match');
 });

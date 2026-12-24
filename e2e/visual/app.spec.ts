@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
 // Authenticated Chakra UI screenshots.
-// - Needs PW_USERNAME/PW_PASSWORD against the dev database (`setup` project).
+// - Needs the seeded admin in the dev database (`setup` project).
 // - Runs under `visual-app` only.
 
 async function settle(page: Page) {

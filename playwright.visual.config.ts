@@ -44,8 +44,8 @@ export default defineConfig({
       testMatch: 'visual/public.spec.ts',
     },
 
-    // Reuses the functional login; PW_USERNAME must exist in the dev database
-    { name: 'setup', testMatch: 'setup/auth.ts' },
+    // Reuses the functional login; the seeded admin must exist in the dev database
+    { name: 'setup', testMatch: 'setup/auth.ts', grep: /admin/ },
     {
       name: 'visual-app',
       testMatch: 'visual/app.spec.ts',

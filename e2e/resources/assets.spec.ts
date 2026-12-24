@@ -1,204 +1,157 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
+import { SEED } from '../setup/accounts';
 import {
-  testDeleteWithCheckbox,
-  testSearchWithQueryParams,
-  testTableHeaders,
-  uniqueName as makeUniqueName,
+  applyFilters,
+  chooseRadio,
+  closeDialog,
+  combobox,
+  dataRows,
+  deleteRow,
+  dialog,
+  expectHeaders,
+  expectRows,
+  expectTexts,
+  expectToast,
+  openDialog,
+  openList,
+  openPage,
+  openRow,
+  pickOption,
+  pickRange,
+  rangeTrigger,
+  resetFilters,
+  row,
+  search,
+  submit,
+  uniqueName,
 } from '../setup/helpers';
-import { DialogPOM } from '../setup/pom';
 
-const uniqueName = () => makeUniqueName('E2E Asset');
+async function addAsset(page: Page, name: string) {
+  await openList(page, '/assets', name);
+  const form = await openDialog(page, 'Add', 'Add Item');
+  await form.getByLabel('Name').fill(name);
+  await form.getByRole('spinbutton').fill('12');
+  await chooseRadio(form, 'Category', 'Training');
+  await chooseRadio(form, 'Condition', 'Fair');
+  await pickOption(combobox(form, 'Select owner'), SEED.captain.name);
+  await form.getByRole('textbox', { name: 'Note' }).fill('Keep cold.');
+  await submit(form, 'Add');
+  await expectToast(page, 'Added asset successfully');
+  await closeDialog(form);
+}
 
-test.beforeEach(async ({ page }) => {
-  await page.goto('/assets');
+test('shows the stats and the assigned member', async ({ page }) => {
+  await openPage(page, '/assets');
+
+  await expectTexts(page, ['Total Quantity', 'Need Replacement', 'Outdated']);
+  await expectHeaders(page, [
+    'Name',
+    'Category',
+    'Quantity',
+    'Condition',
+    'Assigned To',
+    'Acquired Date',
+    'Last Updated',
+    'Note',
+  ]);
+  await search(page, 'Tactics board');
+
+  await expect(row(page, 'Tactics board')).toContainText(SEED.coach.name);
 });
 
-test.describe('Assets Page', () => {
-  test('has correct title', async ({ page }) => {
-    await expect(page).toHaveTitle(/Assets/);
-  });
+test('filters by condition from a stat card', async ({ page }) => {
+  await openPage(page, '/assets');
 
-  test('displays stats cards', async ({ page }) => {
-    await expect(page.getByText('Total Items')).toBeVisible();
-    await expect(page.getByText('Need Replacement')).toBeVisible();
+  await page.getByRole('button', { name: /^Need Replacement/ }).click();
+  await expectRows(page, {
+    shown: ['Agility ladders'],
+    hidden: ['Tactics board'],
   });
+  await page.getByRole('button', { name: /^Total Quantity/ }).click();
 
-  test('clicking "Total Items" resets filters', async ({ page }) => {
-    // Apply a condition filter first
-    await page.getByTestId('condition-filter').click();
-    await page.getByRole('listbox').waitFor({ state: 'visible' });
-    await page.getByRole('option', { name: 'Poor' }).click();
-    await expect(page).toHaveURL(/condition=POOR/);
-
-    // Click "Total Items" to reset
-    await page.getByText('Total Items').click();
-    await expect(page).not.toHaveURL(/condition=/);
-  });
-
-  test('clicking "Need Replacement" filters by Poor condition', async ({
-    page,
-  }) => {
-    await page.getByText('Need Replacement').click();
-    await expect(page).toHaveURL(/condition=POOR/);
-  });
-
-  test('renders the table with headers', async ({ page }) => {
-    await testTableHeaders(page, [
-      'Name',
-      'Category',
-      'Quantity',
-      'Condition',
-      'Last Updated',
-      'Note',
-    ]);
-  });
+  await expect(page).not.toHaveURL(/condition=/);
 });
 
-test.describe('Filtering', () => {
-  test('filters assets by name and updates query params', async ({ page }) => {
-    await testSearchWithQueryParams(page, 'Ball', /q=Ball/);
+test('filters by category', async ({ page }) => {
+  await openPage(page, '/assets');
+
+  await applyFilters(page, ['Training']);
+  await expectRows(page, {
+    shown: ['Training cones'],
+    hidden: ['Tactics board'],
   });
+  await resetFilters(page);
 
-  test('filters assets by acquired date and clears back to all time', async ({
-    page,
-  }) => {
-    const trigger = page.getByRole('button', { name: /^Acquired Date:/ });
-    // Optional window: no dates in the URL until one is picked.
-    await expect(trigger).toHaveAccessibleName('Acquired Date: All time');
-    await expect(page).not.toHaveURL(/from=/);
+  await expect(page).not.toHaveURL(/category=/);
+});
 
-    await trigger.click();
-    await page.getByRole('button', { name: 'This year' }).click();
+test('filters by acquired date', async ({ page }) => {
+  await openPage(page, '/assets');
 
-    await expect(page).toHaveURL(/from=\d{4}-01-01/);
-    await expect(page).toHaveURL(/to=\d{4}-12-31/);
-    await expect(trigger).toHaveAccessibleName('Acquired Date: This year');
+  await pickRange(page, 'Acquired Date', 'This year');
+  await expect(page).toHaveURL(/from=\d{4}-01-01/);
+  await page.getByRole('button', { name: 'Clear Acquired Date' }).click();
 
-    await page.getByRole('button', { name: 'Clear Acquired Date' }).click();
+  await expect(rangeTrigger(page, 'Acquired Date')).toHaveText(/All time/);
+  await expect(page).not.toHaveURL(/from=/);
+});
 
-    await expect(trigger).toHaveAccessibleName('Acquired Date: All time');
-    await expect(page).not.toHaveURL(/from=/);
-  });
+test('searches by name', async ({ page }) => {
+  await openPage(page, '/assets');
 
-  test('filters assets by Condition and updates query params', async ({
-    page,
-  }) => {
-    // Open condition select
-    await page.getByTestId('condition-filter').click();
-    await page.getByRole('listbox').waitFor({ state: 'visible' });
-    await page.getByRole('option', { name: 'Good' }).click();
+  await search(page, 'jersey');
 
-    await expect(page).toHaveURL(/condition=GOOD/);
-
-    // Clear filter
-    await page.getByTestId('condition-filter').click();
-    await page.getByRole('listbox').waitFor({ state: 'visible' });
-    await page.getByRole('option', { name: 'All' }).click();
-    await expect(page).not.toHaveURL(/condition=/);
-  });
-
-  test('filters assets by Category and updates query params', async ({
-    page,
-  }) => {
-    // Open condition select
-    await page.getByTestId('category-filter').click();
-    await page.getByRole('listbox').waitFor({ state: 'visible' });
-    await page.getByRole('option', { name: 'Equipment' }).click();
-
-    await expect(page).toHaveURL(/category=EQUIPMENT/);
-
-    // Clear filter
-    await page.getByTestId('category-filter').click();
-    await page.getByRole('listbox').waitFor({ state: 'visible' });
-    await page.getByRole('option', { name: 'All', exact: true }).click();
-    await expect(page).not.toHaveURL(/category=/);
+  await expectRows(page, {
+    shown: ['Home jerseys'],
+    hidden: ['Tactics board'],
   });
 });
 
-test.describe('Add Asset', () => {
-  test('opens dialog and adds a new asset with required fields', async ({
-    page,
-  }) => {
-    await page.getByRole('button', { name: 'Add' }).click();
+test('adds an asset assigned to a member', async ({ page }) => {
+  const name = uniqueName('Water bottles');
 
-    // Dialog should be visible
-    await expect(page.getByRole('heading', { name: 'Add Item' })).toBeVisible();
+  await addAsset(page, name);
 
-    // Fill required fields
-    await page.getByLabel('Name').fill(uniqueName());
-
-    // Verify defaults are pre-selected
-    await expect(page.getByLabel('Equipment')).toBeChecked();
-    await expect(page.getByLabel('Good')).toBeChecked();
-
-    await page.getByRole('button', { name: 'Add' }).click();
-
-    // Verify success toast
-    await expect(page.getByText('Added asset successfully')).toBeVisible();
-  });
-
-  test('disables Submit button when form is empty', async ({ page }) => {
-    const dialog = new DialogPOM(page);
-    await dialog.open('Add');
-    await dialog.expectSubmitDisabled('Add');
-  });
-
-  test('adds a new asset with all fields', async ({ page }) => {
-    await page.getByRole('button', { name: 'Add' }).click();
-
-    // Fill all fields
-    await page.getByLabel('Name').fill(uniqueName());
-    await page.getByLabel('Quantity').fill('5');
-    await page
-      .getByRole('radiogroup', { name: 'Category' })
-      .getByText('Training')
-      .click();
-    await page
-      .getByRole('radiogroup', { name: 'Condition' })
-      .getByText('Fair')
-      .click();
-    await page.getByLabel('Note').fill('E2E test note');
-
-    await page.getByRole('dialog').getByRole('button', { name: 'Add' }).click();
-
-    // Success toast
-    await expect(page.getByText('Added asset successfully')).toBeVisible();
-  });
+  await expect(row(page, name)).toContainText(
+    new RegExp(`Training.*12.*Fair.*${SEED.captain.name}`),
+  );
 });
 
-test.describe('Update Asset', () => {
-  test('opens dialog and updates an existing asset', async ({ page }) => {
-    // Click the first data row to open the update dialog
-    const firstRow = page.getByRole('row').nth(1);
-    await firstRow.click();
+test('refuses a duplicate name', async ({ page }) => {
+  const name = uniqueName('Water bottles');
+  await addAsset(page, name);
 
-    await expect(
-      page.getByRole('heading', { name: 'Update Item' }),
-    ).toBeVisible();
+  const form = await openDialog(page, 'Add', 'Add Item');
+  await form.getByLabel('Name').fill(name);
+  await form.getByRole('textbox', { name: 'Note' }).fill('Same bottles.');
+  await submit(form, 'Add');
 
-    // Modify the note field
-    const noteField = page.getByLabel('Note');
-    await noteField.clear();
-    await noteField.fill('Updated via E2E');
-
-    await page
-      .getByRole('dialog')
-      .getByRole('button', { name: 'Update' })
-      .click();
-
-    // Verify success toast
-    await expect(page.getByText('Updated asset successfully')).toBeVisible();
-    // Verify update reflects in the table without refresh
-    await expect(
-      page.getByRole('cell', { name: 'Updated via E2E' }),
-    ).toBeVisible();
-  });
+  await expectToast(page, /already|duplicate/i);
+  await closeDialog(form);
+  await expect(dataRows(page)).toHaveCount(1);
 });
 
-test.describe('Delete Asset', () => {
-  test('selects and deletes assets via checkboxes', async ({ page }) => {
-    await testDeleteWithCheckbox(page, 'E2E', /Successfully deleted.*asset/i);
-    await page.getByText('No items found').waitFor({ state: 'visible' });
-  });
+test('updates an asset', async ({ page }) => {
+  const name = uniqueName('Water bottles');
+  await addAsset(page, name);
+
+  await openRow(page, name, name);
+  const form = dialog(page, 'Update Item');
+  await form.getByRole('spinbutton').fill('20');
+  await chooseRadio(form, 'Condition', 'Poor');
+  await submit(form, 'Update');
+
+  await expectToast(page, 'Updated asset successfully');
+  await expect(row(page, name)).toContainText(/20.*Poor/);
+});
+
+test('deletes an asset', async ({ page }) => {
+  const name = uniqueName('Water bottles');
+  await addAsset(page, name);
+
+  await deleteRow(page, name);
+
+  await expectToast(page, 'Successfully deleted 1 asset.');
+  await expect(row(page, name)).toHaveCount(0);
 });

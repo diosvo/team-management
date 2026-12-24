@@ -1,25 +1,17 @@
-import { expect, test as setup } from '@playwright/test';
-import path from 'path';
-
-import env from '@env';
-
 import { DEFAULT_LOGIN_REDIRECT, LOGIN_PATH } from '@/routes';
-const adminFile = path.join(__dirname, '../../playwright/.auth/admin.json');
 
-setup('authenticate as admin', async ({ page }) => {
-  // Perform authentication steps
-  await page.goto(LOGIN_PATH);
+import { ROLES, SEED, SEED_PASSWORD, STORAGE_STATE } from './accounts';
+import { mainNav, openPage, signIn } from './helpers';
+import { expect, test as setup } from './test';
 
-  await expect(page.getByLabel('Email')).toBeVisible();
-  await expect(page.locator('input[name="password"]')).toBeVisible();
+for (const role of ROLES) {
+  setup(`authenticate as ${role}`, async ({ page }) => {
+    await openPage(page, LOGIN_PATH);
 
-  await page.getByLabel('Email').fill(env.PW_USERNAME);
-  await page.locator('input[name="password"]').fill(env.PW_PASSWORD);
-  await page.getByRole('button', { name: 'Sign In' }).click();
+    await signIn(page, SEED[role].email, SEED_PASSWORD);
 
-  // Wait for the final URL: sign-in sets cookies across several redirects
-  await page.waitForURL(DEFAULT_LOGIN_REDIRECT);
-
-  // End of authentication steps.
-  await page.context().storageState({ path: adminFile });
-});
+    await expect(page).toHaveURL(DEFAULT_LOGIN_REDIRECT);
+    await expect(mainNav(page)).toBeVisible();
+    await page.context().storageState({ path: STORAGE_STATE[role] });
+  });
+}

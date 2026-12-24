@@ -1,5 +1,6 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 
+import type { LOCALE_DATE_FORMAT } from '@/utils/constants';
 import { AttendanceStatus } from '@/utils/enum';
 
 import { AttendanceTable } from '@/drizzle/schema/attendance';
@@ -20,9 +21,15 @@ const COUNTED_STATUSES = [...ATTENDED_STATUSES, AttendanceStatus.ABSENT];
 export const isAttended = (status: AttendanceStatus) =>
   ATTENDED_STATUSES.includes(status);
 
-/** `TO_CHAR` over the attendance date, _e.g._ `'YYYY-MM'` for a month key. */
-export function attendanceDate(format: string) {
-  return sql<string>`TO_CHAR(${AttendanceTable.date}, ${format})`;
+type AttendanceDateFormat =
+  typeof LOCALE_DATE_FORMAT | 'YYYY-MM' | 'Mon DD' | 'FMDay';
+
+/**
+ * `TO_CHAR` over the attendance date, _e.g._ `'YYYY-MM'` for a month key.
+ * - Inlines the format: Postgres rejects `GROUP BY` on a parameterized one.
+ */
+export function attendanceDate(format: AttendanceDateFormat) {
+  return sql<string>`TO_CHAR(${AttendanceTable.date}, ${sql.raw(`'${format}'`)})`;
 }
 
 /** Rows for the team in the range; needs a join on `UserTable`. */

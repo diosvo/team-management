@@ -1,223 +1,207 @@
 import { expect, type Page, test } from '@playwright/test';
+import { addDays, startOfWeek } from 'date-fns';
 
+import { STORAGE_STATE } from '../setup/accounts';
 import {
+  applyFilters,
+  chooseRadio,
+  closeDialog,
+  combobox,
+  dataRows,
+  deleteRow,
+  dialog,
+  expectHeaders,
+  expectTexts,
+  expectToast,
   fillDate,
-  testCheckboxFilter,
-  testCheckboxFilterReset,
-  testDeleteWithCheckbox,
-  testEmptyState,
-  testSearchWithQueryParams,
-  testTableHeaders,
+  isoDay,
+  openDialog,
+  openPage,
+  openRow,
+  pickOption,
+  pickRange,
+  rangeTrigger,
+  resetFilters,
+  row,
+  submit,
+  uniqueDay,
 } from '../setup/helpers';
-import { DialogPOM, TablePOM } from '../setup/pom';
 
-test.beforeEach(async ({ page }) => {
-  await page.goto('/training');
+const VENUE = 'Nhà thi đấu Rạch Miễu';
+const CREATED = 'Created training session successfully';
+
+/** Creates a session on `day` and opens the list for that day alone. */
+async function createSession(page: Page, day: string, status = 'Draft') {
+  await openPage(page, `/training?from=${day}&to=${day}`);
+  const form = await openDialog(page, 'New Session', 'Create Session');
+  await fillDate(form, 'Date', day);
+  await form.getByLabel('Start Time').fill('18:00');
+  await form.getByLabel('End Time').fill('19:30');
+  await pickOption(combobox(form, 'Select locations'), VENUE);
+  await chooseRadio(form, 'Type', 'Recovery');
+  await chooseRadio(form, 'Status', status);
+  await submit(form, 'Create');
+  await expectToast(page, CREATED);
+  await closeDialog(form);
+}
+
+function calendarWeek(day: string) {
+  const monday = startOfWeek(day, { weekStartsOn: 1 });
+  return `/training?view=calendar&from=${isoDay(monday)}&to=${isoDay(addDays(monday, 6))}`;
+}
+
+const session = (page: Page) =>
+  page.getByRole('button', { name: /^18:00 - 19:30/ });
+
+const panel = (page: Page) =>
+  page.getByRole('complementary', { name: 'Conflict panel' });
+
+test('shows the stats and the list', async ({ page }) => {
+  await openPage(page, '/training');
+
+  await expectTexts(page, [
+    'Completed Sessions',
+    'Average Attendance',
+    'Total Hours',
+  ]);
+  await expectHeaders(page, [
+    'Date',
+    'Type',
+    'Time',
+    'Location',
+    'Status',
+    'Checks',
+    'Present Rate',
+  ]);
 });
 
-test.describe('Training Sessions Page', () => {
-  test('has correct title', async ({ page }) => {
-    await expect(page).toHaveTitle(/Training Sessions/);
-  });
+test('narrows the list to a time range', async ({ page }) => {
+  await openPage(page, '/training');
 
-  test('displays stats cards', async ({ page }) => {
-    await expect(page.getByText('Completed Sessions')).toBeVisible();
-    await expect(page.getByText('Average Attendance')).toBeVisible();
-    await expect(page.getByText('Total Hours')).toBeVisible();
-  });
+  await pickRange(page, 'Time', 'Last month');
 
-  test('renders the table with headers', async ({ page }) => {
-    await testTableHeaders(page, [
-      'Date',
-      'Time',
-      'Type',
-      'Location',
-      'Status',
-      'Checks',
-      'Present Rate',
-    ]);
-  });
-
-  test('displays empty state when no sessions found', async ({ page }) => {
-    await testEmptyState(
-      page,
-      'NonExistentLocation12345',
-      'No training sessions found',
-    );
-  });
-
-  test('links to the session templates', async ({ page }) => {
-    await page.getByRole('button', { name: 'Training pages' }).click();
-    await page.getByRole('link', { name: 'Templates' }).click();
-    await expect(page).toHaveURL(/\/training\/templates/);
-    await expect(
-      page.getByRole('heading', { level: 2, name: /Session Templates/ }),
-    ).toBeVisible();
-  });
+  await expect(rangeTrigger(page, 'Time')).toHaveText('Last month');
+  await expect(page).toHaveURL(/from=\d{4}-\d{2}-01/);
 });
 
-test.describe('Training Sessions - Search and Filtering', () => {
-  test('filters sessions by location and updates query params', async ({
-    page,
-  }) => {
-    await testSearchWithQueryParams(page, 'Stadium', /q=Stadium/);
-  });
+test('filters by status', async ({ page }) => {
+  await openPage(page, '/training');
 
-  test('filters sessions by status', async ({ page }) => {
-    await testCheckboxFilter(page, 'Status', 'Scheduled', /status=/);
-  });
+  await applyFilters(page, ['Completed']);
+  await expect(dataRows(page).filter({ hasNotText: 'Completed' })).toHaveCount(
+    0,
+  );
+  await resetFilters(page);
 
-  test('filters sessions by draft status', async ({ page }) => {
-    await testCheckboxFilter(page, 'Status', 'Draft', /status=draft/);
-  });
-
-  test('filters sessions by type', async ({ page }) => {
-    await testCheckboxFilter(page, 'Type', 'Fitness', /type=fitness/);
-  });
-
-  test('opens on this year and filters sessions by date range', async ({
-    page,
-  }) => {
-    const trigger = page.getByRole('button', { name: /^Time:/ });
-    await expect(trigger).toHaveAccessibleName('Time: This year');
-
-    await trigger.click();
-    await page.getByRole('button', { name: 'Last month' }).click();
-
-    await expect(page).toHaveURL(/from=\d{4}-\d{2}-\d{2}/);
-    await expect(page).toHaveURL(/to=\d{4}-\d{2}-\d{2}/);
-    await expect(trigger).toHaveAccessibleName('Time: Last month');
-  });
-
-  test('clears filters when reset is clicked', async ({ page }) => {
-    await testCheckboxFilterReset(page, 'Status', 'Completed', /status=/);
-  });
+  await expect(page).not.toHaveURL(/status=/);
 });
 
-test.describe('Training Sessions - Pagination', () => {
-  test('navigates to next page and updates query params', async ({ page }) => {
-    await new TablePOM(page).navigateToNextPage();
-  });
+test('needs an end time after the start time', async ({ page }) => {
+  await openPage(page, '/training');
+
+  const form = await openDialog(page, 'New Session', 'Create Session');
+  await form.getByLabel('Start Time').fill('19:00');
+  await form.getByLabel('End Time').fill('18:00');
+
+  await expect(form.getByRole('button', { name: 'Create' })).toBeDisabled();
 });
 
-test.describe('New Training Session', () => {
-  test('opens dialog and displays form', async ({ page }) => {
-    await page.getByRole('button', { name: 'New Session' }).click();
+test('creates a session as a draft', async ({ page }) => {
+  await createSession(page, uniqueDay());
 
-    const dialog = page.getByRole('dialog');
-    await expect(
-      dialog.getByRole('heading', { name: 'Create Session' }),
-    ).toBeVisible();
-    await expect(dialog.getByRole('textbox', { name: 'Date' })).toBeVisible();
-    await expect(dialog.getByLabel('Start Time')).toBeVisible();
-    await expect(dialog.getByLabel('End Time')).toBeVisible();
-    await expect(dialog.getByText('Minimum Players')).toBeVisible();
-    await expect(dialog.getByLabel('Notes / Objective')).toBeVisible();
-  });
-
-  test('defaults new sessions to a training draft', async ({ page }) => {
-    await page.getByRole('button', { name: 'New Session' }).click();
-
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.getByRole('radio', { name: 'Training' })).toBeChecked();
-    await expect(dialog.getByRole('radio', { name: 'Draft' })).toBeChecked();
-  });
-
-  test('validates time range (end time after start time)', async ({ page }) => {
-    await page.getByRole('button', { name: 'New Session' }).click();
-
-    await fillDate(page, 'Date', '2026-12-31');
-    await page.getByLabel('Start Time').fill('18:00');
-    await page.getByLabel('End Time').fill('16:00');
-
-    await new DialogPOM(page).expectSubmitDisabled('Create');
-  });
-
-  test('closes dialog on close', async ({ page }) => {
-    const dialog = new DialogPOM(page);
-    await dialog.open('New Session');
-    await dialog.close();
-  });
+  await expect(row(page, VENUE)).toContainText(/18:00.*19:30/);
+  await expect(row(page, VENUE)).toContainText('Draft');
 });
 
-test.describe('Update Training Session', () => {
-  // Time cell: the other cells hold controls; data rows have a checkbox
-  const openFirstSession = (page: Page) =>
-    page
-      .getByRole('row')
-      .filter({ has: page.getByRole('checkbox', { name: 'Select row' }) })
-      .first()
-      .getByRole('cell')
-      .nth(2)
-      .click();
+test('updates a session', async ({ page }) => {
+  await createSession(page, uniqueDay());
 
-  test('opens dialog when clicking a table row', async ({ page }) => {
-    await openFirstSession(page);
-    await expect(
-      page.getByRole('heading', { name: 'Update Session' }),
-    ).toBeVisible();
-  });
+  await openRow(page, VENUE, '18:00');
+  const form = dialog(page, 'Update Session');
+  await form.getByLabel('End Time').fill('20:00');
+  await submit(form, 'Update');
 
-  test('pre-fills form with existing session data', async ({ page }) => {
-    await openFirstSession(page);
-    await expect(page.getByRole('textbox', { name: 'Date' })).not.toHaveValue(
-      '',
-    );
-  });
+  await expectToast(page, 'Updated training session successfully');
+  await expect(row(page, VENUE)).toContainText('20:00');
 });
 
-test.describe('Delete Training Session', () => {
-  test('selects and deletes sessions via checkboxes', async ({ page }) => {
-    await testDeleteWithCheckbox(page, 'E2E', /Successfully deleted.*session/i);
-  });
+test('deletes a session', async ({ page }) => {
+  await createSession(page, uniqueDay());
+
+  await deleteRow(page, VENUE);
+
+  await expectToast(page, 'Successfully deleted 1 session.');
+  await expect(row(page, VENUE)).toHaveCount(0);
 });
 
-test.describe('Training Session Display', () => {
-  test('displays time range in correct format', async ({ page }) => {
-    const firstRow = new TablePOM(page).firstDataRow();
-    await expect(firstRow.getByRole('cell').nth(2)).toHaveText(
-      /\d{2}:\d{2}.*\d{2}:\d{2}/,
-    );
-  });
+test('switches between the list and the calendar', async ({ page }) => {
+  await openPage(page, '/training');
 
-  test('displays present rate with tooltip', async ({ page }) => {
-    const firstRow = new TablePOM(page).firstDataRow();
-    const presentRate = firstRow.getByRole('cell').last().getByText(/\d+%/);
-    await expect(presentRate).toBeVisible();
+  await page.getByRole('button', { name: 'Calendar view' }).click();
+  await expect(page.getByRole('region', { name: /^Monday/ })).toBeVisible();
+  await page.getByRole('button', { name: 'List view' }).click();
 
-    await presentRate.hover();
-
-    const tooltip = page.getByRole('tooltip');
-    await expect(tooltip).toContainText(/On Time: \d+/);
-    await expect(tooltip).toContainText(/Late: \d+/);
-  });
-
-  test('clicking date navigates to attendance for that day', async ({
-    page,
-  }) => {
-    const dateLink = new TablePOM(page)
-      .firstDataRow()
-      .getByRole('link')
-      .first();
-    await expect(dateLink).toHaveAttribute(
-      'href',
-      /\/attendance\?from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}/,
-    );
-  });
+  await expect(page.getByRole('table')).toBeVisible();
 });
 
-test.describe('Training Sessions - Views', () => {
-  test('switches between list and calendar views', async ({ page }) => {
-    await page.getByRole('button', { name: 'Calendar view' }).click();
-    await expect(page).toHaveURL(/view=calendar/);
-    await expect(
-      page.getByRole('complementary', { name: 'Conflict panel' }),
-    ).toBeVisible();
+test('explains why two sessions clash', async ({ page }) => {
+  const day = uniqueDay();
+  await createSession(page, day);
+  await createSession(page, day);
+  await openPage(page, calendarWeek(day));
 
-    await page.getByRole('button', { name: 'List view' }).click();
-    await expect(page).not.toHaveURL(/view=calendar/);
-    await expect(
-      page.getByRole('columnheader', { name: 'Checks' }),
-    ).toBeVisible();
+  await session(page).first().click();
+
+  await expect(session(page)).toHaveCount(2);
+  await expect(panel(page)).toContainText(
+    'Overlaps another recovery session (18:00-19:30)',
+  );
+  await expect(
+    panel(page).getByRole('button', { name: 'Publish anyway...' }),
+  ).toBeVisible();
+});
+
+test('publishes a clashing week only with a reason', async ({ page }) => {
+  const day = uniqueDay();
+  await createSession(page, day);
+  await createSession(page, day);
+  await openPage(page, calendarWeek(day));
+
+  await page.getByRole('button', { name: 'Publish week (2)' }).click();
+  const form = dialog(page, 'Publish Sessions');
+  await expect(
+    form.getByRole('button', { name: 'Publish anyway' }),
+  ).toBeDisabled();
+  await form.getByLabel('Override reason').fill('Shared court');
+  await submit(form, 'Publish anyway');
+  await expectToast(page, 'Published 2 sessions');
+  await session(page).first().click();
+
+  await expect(panel(page)).toContainText(
+    'Published with override: Shared court',
+  );
+});
+
+test('reaches the players once published', async ({ browser, page }) => {
+  const day = uniqueDay();
+  const context = await browser.newContext({
+    storageState: STORAGE_STATE.player,
   });
+  const playerPage = await context.newPage();
+  await createSession(page, day, 'Scheduled');
+
+  await openPage(playerPage, `/training?from=${day}&to=${day}`);
+
+  await expect(row(playerPage, VENUE)).toContainText('Scheduled');
+  await context.close();
+});
+
+test('leads from a completed session to its attendance', async ({ page }) => {
+  await openPage(page, '/training');
+  await applyFilters(page, ['Completed']);
+
+  await dataRows(page).first().getByRole('link').first().click();
+
+  await expect(page).toHaveURL(/\/attendance\?from=/);
+  await expect(dataRows(page)).toHaveCount(10);
 });

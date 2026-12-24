@@ -50,7 +50,10 @@ export const upsertTestType = periodicTesting(
     const { team_id } = user;
     const t = await getTranslations('actions.testType');
     try {
-      const existingTestType = await selectTestTypeById(type_id);
+      // Empty id: a new test type
+      const existingTestType = type_id
+        ? await selectTestTypeById(type_id)
+        : null;
 
       const { direction, target, ...rest } = data;
       const values = {
