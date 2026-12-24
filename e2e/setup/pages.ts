@@ -41,7 +41,7 @@ export const PAGES: Array<SitePage> = [
       { name: 'View Matches', to: '/matches' },
       {
         name: 'My Stats',
-        to: `/performance/${SEED.player.id}`,
+        to: `/profile/${SEED.player.id}`,
         as: 'player',
       },
     ],
