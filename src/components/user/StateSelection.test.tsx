@@ -18,17 +18,6 @@ afterEach(async () => {
   await new Promise((resolve) => setTimeout(resolve, 10));
 });
 
-/** Click outside the open dropdown. */
-const clickOutside = async (click: (element: Element) => Promise<void>) => {
-  const outside = document.createElement('button');
-  document.body.appendChild(outside);
-  try {
-    await click(outside);
-  } finally {
-    outside.remove();
-  }
-};
-
 // ---------------------------------------------------------------------------
 // StateSelection (always inside a Field, which provides the label)
 // ---------------------------------------------------------------------------
@@ -147,6 +136,7 @@ function TestControlledStateForm({
         disabled={disabled}
         error={error}
       />
+      <button type="button">Outside</button>
       <div data-testid="state-value">{state}</div>
       <div data-testid="state-touched">{String(!!touchedFields.state)}</div>
     </>
@@ -205,19 +195,14 @@ describe('ControlledStateSelection', () => {
     ).toBeInTheDocument();
     expect(screen.getByTestId('state-touched')).toHaveTextContent('false');
 
-    // Zag listens a tick after opening: reopen if an early click closed it, then click until it counts
-    await waitFor(
-      async () => {
-        if (combobox.getAttribute('aria-expanded') !== 'true') {
-          await user.click(combobox);
-        }
-        await clickOutside(user.click);
-        expect(screen.getByTestId('state-touched')).toHaveTextContent('true');
-      },
-      { timeout: 5000 },
-    );
+    // Zag listens a tick after opening: click until it counts
+    const outside = screen.getByRole('button', { name: 'Outside' });
+    await waitFor(async () => {
+      await user.click(outside);
+      expect(screen.getByTestId('state-touched')).toHaveTextContent('true');
+    });
     expect(screen.getByTestId('state-value')).toBeEmptyDOMElement();
-  }, 10_000);
+  });
 
   test('is disabled when disabled prop is true', () => {
     const { combobox } = setup({ disabled: true });

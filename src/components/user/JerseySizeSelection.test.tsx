@@ -35,6 +35,7 @@ function Harness({
         label="Size áo"
         options={options}
       />
+      <button type="button">Outside</button>
       <div data-testid="touched">{String(!!touchedFields.size)}</div>
     </>
   );
@@ -92,14 +93,12 @@ describe('JerseySizeSelection', () => {
     await screen.findAllByRole('option');
     expect(screen.getByTestId('touched')).toHaveTextContent('false');
 
-    const outside = document.createElement('button');
-    document.body.appendChild(outside);
-    await user.click(outside);
-    outside.remove();
-
-    await waitFor(() =>
-      expect(screen.getByTestId('touched')).toHaveTextContent('true'),
-    );
+    // Zag listens a tick after opening: click until it counts
+    const outside = screen.getByRole('button', { name: 'Outside' });
+    await waitFor(async () => {
+      await user.click(outside);
+      expect(screen.getByTestId('touched')).toHaveTextContent('true');
+    });
   });
 
   test('offers custom options instead of sizes', async () => {
