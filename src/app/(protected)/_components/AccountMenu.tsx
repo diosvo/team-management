@@ -86,7 +86,7 @@ export default function AccountMenu() {
       icon: UserRound,
       href: '/profile',
     },
-    // Players have performance data; admins access player pages via roster actions.
+    // `/performance/<id>` redirects to the profile's Performance tab.
     ...(user.role === UserRole.PLAYER
       ? [{ title: t('performance'), icon: ChartSpline, href: '/performance' }]
       : []),

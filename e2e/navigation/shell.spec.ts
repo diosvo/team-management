@@ -125,8 +125,12 @@ test.describe('Signed in as a player', () => {
 
     await chooseAccountMenu(page, 'Performance');
 
-    await expect(page).toHaveURL(`/performance/${SEED.player.id}`);
-    await expect(page.getByText('My Performance')).toBeVisible();
+    await expect(page).toHaveURL(
+      `/profile/${SEED.player.id}?section=performance`,
+    );
+    await expect(
+      page.getByRole('tab', { name: 'Performance' }),
+    ).toHaveAttribute('aria-selected', 'true');
   });
 
   test('the search palette leaves out pages they cannot open', async ({

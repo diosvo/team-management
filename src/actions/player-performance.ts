@@ -5,7 +5,7 @@ import { forbidden, notFound } from 'next/navigation';
 import { pick } from 'es-toolkit';
 
 import { Resource, UserRole } from '@/utils/enum';
-import { hasPermissions } from '@/utils/permissions';
+import { hasPermissions, isSameTeam } from '@/utils/permissions';
 
 import {
   selectPlayerActivity,
@@ -30,13 +30,15 @@ const performance = withResource(Resource.PERFORMANCE);
 // Request-scoped: the stat row and every tab resolve the same target.
 const fetchTarget = cache(selectUserById);
 
-/** The page's subject: players see themselves, SUPER_ADMIN anyone. */
+/** Players see themselves, captains their team, admins anyone. */
 async function resolveTarget(user: User, target_id: string) {
   const { isAdmin } = hasPermissions(user.role);
-  if (!isAdmin && user.id !== target_id) forbidden();
+  const isOwn = user.id === target_id;
+  if (!isAdmin && !isOwn && !user.is_captain) forbidden();
 
   const target = await fetchTarget(target_id);
   if (!target) notFound();
+  if (!isAdmin && !isOwn && !isSameTeam(user, target)) forbidden();
 
   return target;
 }

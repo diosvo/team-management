@@ -2,9 +2,9 @@
 
 import { useTranslations } from 'next-intl';
 import {
-  Badge,
   HStack,
   List,
+  Progress,
   Separator,
   SimpleGrid,
   Span,
@@ -15,47 +15,14 @@ import { CalendarCheck } from 'lucide-react';
 
 import { TREND_WINDOW_DAYS } from '@/utils/constants';
 import { AttendanceStatus } from '@/utils/enum';
-import { colorRank } from '@/utils/helper';
+import { colorRank, getColor } from '@/utils/helper';
 
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Stat } from '@/components/ui/stat';
 import { enumLabel } from '@/i18n/enums';
-import type {
-  AttendanceOverview as AttendanceOverviewData,
-  AttendanceTrend,
-} from '@/types/performance';
+import type { AttendanceOverview as AttendanceOverviewData } from '@/types/performance';
 
 import { AttendanceTrendChart } from '../LazyCharts';
-import TrendBadge from '../TrendBadge';
-
-function TrendLine({ trend }: { trend: AttendanceTrend | null }) {
-  const t = useTranslations('performance.attendance');
-  const weeks = TREND_WINDOW_DAYS / 7;
-
-  if (!trend) {
-    return (
-      <Text fontSize="sm" color="GrayText">
-        {t('notEnough', { weeks: weeks * 2 })}
-      </Text>
-    );
-  }
-
-  return (
-    <HStack justifyContent="space-between">
-      <VStack alignItems="start" gap={0}>
-        <Text fontSize="sm">{t('lastWeeks', { weeks })}</Text>
-        <Text fontSize="xs" color="GrayText">
-          {t('trendCompare', {
-            recent: trend.recent,
-            previous: trend.previous,
-          })}
-        </Text>
-      </VStack>
-      <TrendBadge value={trend.delta} />
-    </HStack>
-  );
-}
 
 export default function AttendanceOverview({
   data,
@@ -67,15 +34,35 @@ export default function AttendanceOverview({
 }) {
   const t = useTranslations('performance.attendance');
   const te = useTranslations('enums');
-  const hasSessions = data.total > 0;
-  const diff = Math.round((data.rate - data.team_rate) * 10) / 10;
+  const { trend } = data;
+
+  const breakdown = [
+    { status: AttendanceStatus.ON_TIME, count: data.on_time },
+    { status: AttendanceStatus.ABSENT, count: data.absent },
+  ];
 
   return (
     <SimpleGrid columns={{ base: 1, lg: 3 }} gap={6}>
       <Card
         gridColumn={{ lg: 'span 2' }}
         title={t('trendTitle')}
-        description={t('trendDescription')}
+        description={
+          trend
+            ? t.rich('trendSummary', {
+                recent: trend.recent,
+                previous: trend.previous,
+                weeks: TREND_WINDOW_DAYS / 7,
+                rate: (chunks) => (
+                  <Span
+                    fontWeight="semibold"
+                    color={`${colorRank(trend.recent)}.fg`}
+                  >
+                    {chunks}
+                  </Span>
+                ),
+              })
+            : t('trendDescription')
+        }
       >
         {data.monthly.length > 0 ? (
           <AttendanceTrendChart records={data.monthly} subject={subject} />
@@ -90,75 +77,52 @@ export default function AttendanceOverview({
 
       <Card title={t('breakdownTitle')} description={t('breakdownDescription')}>
         <VStack alignItems="stretch" gap={4}>
-          <SimpleGrid columns={3} gap={2}>
-            <Stat
+          {breakdown.map(({ status, count }) => (
+            <Progress.Root
+              key={status}
               size="sm"
-              label={enumLabel(
-                te,
-                'attendanceStatus',
-                AttendanceStatus.ON_TIME,
-              )}
-              value={data.on_time}
-              color="green"
-            />
-            <Stat
-              size="sm"
-              label={enumLabel(te, 'attendanceStatus', AttendanceStatus.LATE)}
-              value={data.late}
-              color="orange"
-            />
-            <Stat
-              size="sm"
-              label={enumLabel(te, 'attendanceStatus', AttendanceStatus.ABSENT)}
-              value={data.absent}
-              color="red"
-            />
-          </SimpleGrid>
-
-          <Separator />
-
-          <HStack justifyContent="space-between">
-            <VStack alignItems="start" gap={0}>
-              <Text fontSize="sm">{t('againstTeam')}</Text>
-              <Text fontSize="xs" color="GrayText">
-                {t('comparison', {
-                  subject,
-                  rate: data.rate,
-                  teamRate: data.team_rate,
-                })}
-              </Text>
-            </VStack>
-            {hasSessions ? (
-              <Badge
-                variant="surface"
-                borderRadius="full"
-                colorPalette={diff > 0 ? 'green' : diff < 0 ? 'red' : 'gray'}
-              >
-                {t('pointsDiff', { diff: `${diff > 0 ? '+' : ''}${diff}` })}
-              </Badge>
-            ) : (
-              <Span fontSize="sm" color="GrayText">
-                –
-              </Span>
-            )}
-          </HStack>
-
-          <Separator />
-
-          <TrendLine trend={data.trend} />
+              shape="full"
+              colorPalette={getColor(status)}
+              value={count}
+              max={Math.max(data.total, 1)}
+            >
+              <HStack justifyContent="space-between" marginBottom={1}>
+                <Progress.Label fontWeight="normal">
+                  {enumLabel(te, 'attendanceStatus', status)}
+                </Progress.Label>
+                <Progress.ValueText
+                  fontSize="sm"
+                  fontWeight="normal"
+                  fontVariantNumeric="tabular-nums"
+                >
+                  {count}
+                </Progress.ValueText>
+              </HStack>
+              <Progress.Track>
+                <Progress.Range />
+              </Progress.Track>
+            </Progress.Root>
+          ))}
 
           {data.reasons.length > 0 && (
             <>
               <Separator />
-              <VStack alignItems="stretch" gap={1}>
-                <Text fontSize="sm">{t('reasonsTitle')}</Text>
-                <List.Root paddingInline={4} fontSize="sm" color="GrayText">
+              <VStack alignItems="stretch">
+                <Text fontSize="sm" fontWeight="semibold">
+                  {t('reasonsTitle')}
+                </Text>
+                <List.Root variant="plain" gap={1.5} fontSize="sm">
                   {data.reasons.map(({ name, count }) => (
-                    <List.Item key={name ?? ''}>
-                      {name ?? t('unknownReason')}
-                      <Span marginLeft={1} color={colorRank(100 - count * 10)}>
-                        ×{count}
+                    <List.Item
+                      key={name ?? ''}
+                      display="flex"
+                      justifyContent="space-between"
+                      gap={3}
+                    >
+                      <Span color={name ? undefined : 'fg.muted'}>
+                        {name ?? t('unknownReason')}
                       </Span>
+                      <Span fontVariantNumeric="tabular-nums">{count}</Span>
                     </List.Item>
                   ))}
                 </List.Root>

@@ -102,6 +102,9 @@ export interface MatchPerformanceRecord {
   match_id: string;
   date: string;
   opponent: string;
+  /** `null` for a friendly. */
+  league: Nullable<string>;
+  location: Nullable<string>;
   result: MatchResult;
   score: string;
   points_scored: number;

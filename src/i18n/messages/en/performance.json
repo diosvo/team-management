@@ -1,14 +1,9 @@
 {
   "activity": {
-    "columns": {
-      "date": "Date",
-      "details": "Details",
-      "outcome": "Outcome",
-      "type": "Type"
-    },
     "description": "Every session, test and match in this period",
     "emptyDescription": "Try another time range or activity type.",
     "emptyTitle": "No activity in this period",
+    "filterLabel": "Activity type",
     "filters": {
       "match": "Matches",
       "test": "Fitness tests",
@@ -27,20 +22,15 @@
     "versus": "vs {opponent}"
   },
   "attendance": {
-    "againstTeam": "Against the team",
     "breakdownDescription": "Sessions in the selected period",
     "breakdownTitle": "Breakdown",
-    "comparison": "{subject} {rate}% · Team {teamRate}%",
     "emptyDescription": "No sessions were recorded in this period.",
     "emptyTitle": "No attendance records",
-    "lastWeeks": "Last {weeks} weeks",
-    "notEnough": "Not enough sessions in the last {weeks} weeks to compare.",
-    "pointsDiff": "{diff} pts",
-    "reasonsTitle": "Reasons for absences and late arrivals",
+    "reasonsTitle": "Reasons for absences",
     "target": "Target {rate}%",
     "team": "Team",
-    "trendCompare": "{recent}% vs {previous}% before",
     "trendDescription": "Monthly attendance against the team",
+    "trendSummary": "Monthly attendance against the team. <rate>{recent}%</rate> in the last {weeks} weeks vs {previous}% before.",
     "trendTitle": "Attendance Rate Trend",
     "unknownReason": "Unknown"
   },
@@ -51,22 +41,26 @@
   "matches": {
     "average": "Avg {stat}",
     "boxScoresDescription": "One line per recorded match",
-    "boxScoresTitle": "Box Scores",
+    "boxScoresTitle": "Scouting",
     "chartDescription": "Points, rebounds and assists per match in the selected period",
     "chartTitle": "Recent Match Statistics",
     "columns": {
       "date": "Date",
+      "league": "League",
+      "location": "Location",
       "opponent": "Opponent",
       "score": "Score"
     },
     "emptyDescription": "Points, rebounds and assists appear here once a coach records the box score for a match the player played.",
     "emptyTitle": "No box scores yet",
+    "friendly": "Friendly",
     "noBoxScores": "No box scores",
-    "title": "Match Statistics"
+    "title": "Match Statistics",
+    "versus": "vs {opponent}"
   },
   "metadata": {
-    "title": "Performance",
-    "description": "Attendance, test results and match statistics for a player"
+    "description": "Attendance, test results and match statistics for a player",
+    "title": "Performance"
   },
   "notFound": {
     "description": "The player you are looking for does not exist or has been removed.",
@@ -75,8 +69,8 @@
   "page": {
     "notPlayer": {
       "description": "Attendance, test results and box scores are recorded for players only.",
-      "own": "No performance data for this account",
       "other": "{name} is not a player",
+      "own": "No performance data for this account",
       "title": "Players only"
     },
     "ownTitle": "My Performance",
@@ -84,7 +78,6 @@
     "you": "You"
   },
   "skeleton": {
-    "average": "Average",
     "description": "Loading description text",
     "helpText": "Help text",
     "statLabel": "Label"
@@ -112,19 +105,14 @@
   },
   "testing": {
     "betterThan": "Better than {percentile}% of teammates",
+    "direction": "{direction, select, lower {lower is better} other {higher is better}}",
     "emptyDescription": "Results appear here once a coach records a periodic test.",
     "emptyTitle": "No test results yet",
-    "firstResult": "First result",
     "latestDescription": "Last tested {date} · pick a test to chart it",
     "latestTitle": "Latest Results",
-    "noComparisonDescription": "No teammates were tested on the latest date.",
-    "noComparisonTitle": "No comparison yet",
     "noTeammates": "No teammates tested",
-    "percentile": "Percentile",
     "progressDescription": "{name} ({unit}) · {direction, select, lower {lower is better} other {higher is better}} · dashed line is the team average on the same day",
     "progressTitle": "Progress Over Time",
-    "standingDescription": "Share of teammates beaten on the latest testing date, per test",
-    "standingTitle": "Team Standing",
     "teamAverage": "Team average",
     "teamAvg": "Team avg {value}",
     "title": "Fitness Tests"

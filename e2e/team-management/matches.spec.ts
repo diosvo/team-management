@@ -123,7 +123,7 @@ test('records the result of a match', async ({ page }) => {
   await submit(form, 'Update');
 
   await expectToast(page, 'Updated match successfully');
-  await expect(row(page, OPPONENT)).toContainText(/82 - 71.*Win/);
+  await expect(row(page, OPPONENT)).toContainText(/Win.*82 - 71/);
 });
 
 test('deletes a match', async ({ page }) => {

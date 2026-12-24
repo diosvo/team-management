@@ -98,6 +98,40 @@ describe('Player Performance Actions', () => {
       expect(result.is_own).toBe(false);
     });
 
+    test('forbids a captain from opening another team member', async () => {
+      setMockAuthUser({ ...MOCK_USER, is_captain: true });
+      vi.mocked(selectUserById).mockResolvedValue({
+        ...MOCK_TARGET,
+        id: OTHER_ID,
+        team_id: 'other-team',
+      } as never);
+
+      await expect(getPerformanceIdentity(OTHER_ID)).rejects.toThrow(
+        'FORBIDDEN',
+      );
+    });
+
+    test('lets a captain open a teammate', async () => {
+      setMockAuthUser({ ...MOCK_USER, is_captain: true });
+      vi.mocked(selectUserById).mockResolvedValue({
+        ...MOCK_TARGET,
+        id: OTHER_ID,
+      } as never);
+
+      const result = await getPerformanceIdentity(OTHER_ID);
+
+      expect(forbidden).not.toHaveBeenCalled();
+      expect(result.id).toBe(OTHER_ID);
+    });
+
+    test('forbids a coach from opening a player page', async () => {
+      setMockAuthUser({ ...MOCK_USER, role: UserRole.COACH });
+
+      await expect(getPerformanceIdentity(OTHER_ID)).rejects.toThrow(
+        'FORBIDDEN',
+      );
+    });
+
     test('throws not found for an unknown member', async () => {
       vi.mocked(selectUserById).mockResolvedValue(undefined as never);
 

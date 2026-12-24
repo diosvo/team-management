@@ -11,10 +11,21 @@ import {
   Text,
 } from '@chakra-ui/react';
 
-/** Label/value rows shared by the profile's detail cards. */
-export function DetailList({ children }: PropsWithChildren) {
+export function DetailList({
+  columns = 2,
+  children,
+}: PropsWithChildren<{ columns?: 2 | 3 }>) {
   return (
-    <DataList.Root orientation="horizontal" gap={4}>
+    <DataList.Root
+      orientation="vertical"
+      display="grid"
+      rowGap={4}
+      columnGap={6}
+      gridTemplateColumns={{
+        base: 'repeat(2, minmax(0, 1fr))',
+        md: `repeat(${columns}, minmax(0, 1fr))`,
+      }}
+    >
       {children}
     </DataList.Root>
   );
@@ -33,7 +44,6 @@ export function SectionRule({ title }: { title: string }) {
   );
 }
 
-/** A group under a labelled rule; two rows per line when the card fits them. */
 export function DetailSection({
   title,
   children,
@@ -41,16 +51,7 @@ export function DetailSection({
   return (
     <Stack as="section" gap={4}>
       <SectionRule title={title} />
-      <DataList.Root
-        orientation="horizontal"
-        display="grid"
-        rowGap={4}
-        columnGap={6}
-        // At most 2 columns, each at least 13rem; narrower cards drop to 1.
-        gridTemplateColumns="repeat(auto-fit, minmax(max(13rem, calc((100% - 1.5rem) / 2)), 1fr))"
-      >
-        {children}
-      </DataList.Root>
+      <DetailList>{children}</DetailList>
     </Stack>
   );
 }
@@ -71,13 +72,8 @@ export function DetailItem({
     children === '';
 
   return (
-    <DataList.Item>
-      {/*
-       * Label column: 8rem on wide rows so values line up, but never more
-       * than 40% of the row, which leaves the value room in the two-column
-       * Jersey section. `minWidth` drops the recipe's fixed 120px.
-       */}
-      <DataList.ItemLabel width="min(40%, 8rem)" minWidth={0} flexShrink={0}>
+    <DataList.Item minWidth={0} gap={0.5}>
+      <DataList.ItemLabel textStyle="xs" fontWeight="semibold">
         {label}
       </DataList.ItemLabel>
       <DataList.ItemValue minWidth={0} overflowWrap="anywhere">

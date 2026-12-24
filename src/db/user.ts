@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 
 import { UserRole, UserState } from '@/utils/enum';
 
@@ -42,6 +42,10 @@ export type RosterUser = Pick<
     coach: Nullish<Pick<Coach, 'position'>>;
   }>;
 
+/** The user's jersey number, for `orderBy`; `null` if none. */
+const jerseyNumber = sql`(select p.jersey_number from ${PlayerTable} p where p.id = ${UserTable.id})`;
+
+/** Active members first, then by jersey number. */
 export async function selectRosterUsers(
   team_id: string,
 ): Promise<Array<RosterUser>> {
@@ -76,6 +80,11 @@ export async function selectRosterUsers(
           },
         },
       },
+      orderBy: [
+        desc(eq(UserTable.state, UserState.ACTIVE)),
+        asc(jerseyNumber),
+        asc(UserTable.name),
+      ],
     });
   } catch {
     return [];

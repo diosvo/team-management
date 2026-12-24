@@ -52,10 +52,9 @@ describe('MatchPerformance', () => {
     expect(screen.getByTestId('match-stats-chart')).toHaveTextContent(
       'Opponent 1,Opponent 2',
     );
-    expect(screen.getByText('Avg points')).toBeInTheDocument();
+    expect(screen.getByText('Avg PTS')).toBeInTheDocument();
     expect(screen.getByText('12.5')).toBeInTheDocument();
-    // Fouls have no average card.
-    expect(screen.queryByText('Avg personal fouls')).not.toBeInTheDocument();
+    expect(screen.queryByText('Avg STL')).not.toBeInTheDocument();
   });
 
   test('lists box scores newest first with the result badge', () => {
@@ -68,6 +67,19 @@ describe('MatchPerformance', () => {
     expect(screen.getByText('82 - 70')).toBeInTheDocument();
   });
 
+  test('shows the league and location, or Friendly and a dash', () => {
+    setup([
+      createMatchRecord(1),
+      { ...createMatchRecord(2), league: null, location: null },
+    ]);
+
+    const [, newest, oldest] = screen.getAllByRole('row');
+    expect(newest).toHaveTextContent('Friendly');
+    expect(newest).toHaveTextContent('-');
+    expect(oldest).toHaveTextContent('City League');
+    expect(oldest).toHaveTextContent('Court A');
+  });
+
   test('shows the requested page and pages through the box scores', async () => {
     const records = Array.from({ length: 12 }, (_, index) =>
       createMatchRecord(index + 1),
@@ -75,9 +87,9 @@ describe('MatchPerformance', () => {
     const { setParams, user } = setup(records, 2);
 
     // Page 2 holds the two oldest matches.
-    expect(screen.getByText('Opponent 1')).toBeInTheDocument();
-    expect(screen.getByText('Opponent 2')).toBeInTheDocument();
-    expect(screen.queryByText('Opponent 12')).not.toBeInTheDocument();
+    expect(screen.getByText('vs Opponent 1')).toBeInTheDocument();
+    expect(screen.getByText('vs Opponent 2')).toBeInTheDocument();
+    expect(screen.queryByText('vs Opponent 12')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /previous page/i }));
 

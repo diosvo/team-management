@@ -101,11 +101,14 @@ describe('QuickActions', () => {
     ).toHaveAttribute('href', '/training');
   });
 
-  test('links My Stats to the player stats page', async () => {
+  test('links My Stats to the profile Performance tab', async () => {
     setup({ isPlayer: true });
 
     expect(
       await screen.findByRole('link', { name: 'My Stats' }),
-    ).toHaveAttribute('href', `/performance/${MOCK_SESSION_USER.id}`);
+    ).toHaveAttribute(
+      'href',
+      `/profile/${MOCK_SESSION_USER.id}?section=performance`,
+    );
   });
 });

@@ -12,6 +12,7 @@ import {
 import {
   createPermissionsMock,
   createToasterMock,
+  enumFullText,
   enumText,
   expectNoA11yViolations,
   renderWithUI,
@@ -85,18 +86,19 @@ describe('TeamInfo', () => {
         screen.getByText(formatDate(MOCK_USER_WITH_PLAYER.join_date)),
       ).toBeInTheDocument();
     });
-    // Role, position, state and jersey number live in the header.
-    for (const label of ['Role', 'Position', 'State', 'Number']) {
-      expect(screen.queryByText(label)).not.toBeInTheDocument();
-    }
     expect(
-      screen.queryByText(`#${MOCK_PLAYER.jersey_number}`),
-    ).not.toBeInTheDocument();
-    // Jersey details sit in their own section
-    const section = screen
-      .getByRole('heading', { name: 'Jersey' })
-      .closest('section')!;
-    expect(section).toHaveTextContent(MOCK_PLAYER.jersey_name!);
+      screen.getByText(enumFullText('playerPosition', MOCK_PLAYER.position)),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(enumText('userState', MOCK_USER.state)),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(enumText('userRole', UserRole.PLAYER)),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(`#${MOCK_PLAYER.jersey_number}`),
+    ).toBeInTheDocument();
+    expect(screen.getByText(MOCK_PLAYER.jersey_name!)).toBeInTheDocument();
     expect(screen.getByText(MOCK_PLAYER.shirt_size!)).toBeInTheDocument();
     expect(screen.getByText(MOCK_PLAYER.short_size!)).toBeInTheDocument();
     expect(
@@ -127,7 +129,7 @@ describe('TeamInfo', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getAllByText('Not provided')).toHaveLength(4);
+      expect(screen.getAllByText('Not provided')).toHaveLength(5);
     });
   });
 
@@ -139,7 +141,7 @@ describe('TeamInfo', () => {
     renderWithUI(<TeamInfo user={MOCK_USER} viewOnly={false} />);
 
     await waitFor(() => {
-      expect(screen.getAllByText('Not provided')).toHaveLength(4);
+      expect(screen.getAllByText('Not provided')).toHaveLength(5);
     });
   });
 
@@ -157,18 +159,17 @@ describe('TeamInfo', () => {
     await waitFor(() => {
       expect(screen.getByText('Join Date')).toBeInTheDocument();
     });
-    expect(
-      screen.queryByRole('heading', { name: 'Jersey' }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText('Jersey Number')).not.toBeInTheDocument();
     expect(screen.queryByText('Shirt Size')).not.toBeInTheDocument();
   });
 
-  test('disables editing when viewOnly is set', async () => {
+  test('shows a View Only badge instead of the edit button', async () => {
     setup({ viewOnly: true });
 
     await waitFor(() => {
-      expect(screen.getByRole('button')).toBeDisabled();
+      expect(screen.getByText('View Only')).toBeInTheDocument();
     });
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   test('reveals the editable fields when editing', async () => {

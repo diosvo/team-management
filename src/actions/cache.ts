@@ -28,7 +28,7 @@ export const revalidate = {
   matchStats: () => {
     revalidatePath('/matches');
     revalidatePath('/matches/stats');
-    revalidatePath('/performance/[id]', 'page');
+    revalidatePath('/profile/[id]', 'page');
   },
   roster: () => revalidatePath('/roster'),
   sessions: () => revalidatePath('/training'),

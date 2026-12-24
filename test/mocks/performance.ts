@@ -29,6 +29,8 @@ export const createMatchRecord = (index: number): MatchPerformanceRecord => ({
   match_id: `match-${index}`,
   date: `2026-08-${String(index).padStart(2, '0')}`,
   opponent: `Opponent ${index}`,
+  league: 'City League',
+  location: 'Court A',
   result: MatchResult.WIN,
   score: `${80 + index} - 70`,
   points_scored: index,
@@ -44,9 +46,6 @@ export const MOCK_MATCH_AVERAGES: MatchesOverview['averages'] = {
   points_scored: 12.5,
   rebounds: 5,
   assists: 3,
-  steals: 1,
-  blocks: 0,
-  turnovers: 2,
 };
 
 export const createTestType = (

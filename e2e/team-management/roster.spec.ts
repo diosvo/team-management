@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { sortBy } from 'es-toolkit';
 
 import { SEED, STORAGE_STATE } from '../setup/accounts';
 import {
@@ -67,26 +68,27 @@ test('keeps the search after a reload', async ({ page }) => {
   });
 });
 
-test('offers no performance page for a coach', async ({ page }) => {
-  await openList(page, '/roster', SEED.coach.name);
-
-  const coach = row(page, SEED.coach.name);
-
-  await expect(coach.getByRole('link', { name: 'View profile' })).toBeVisible();
-  await expect(
-    coach.getByRole('link', { name: 'View performance' }),
-  ).toHaveCount(0);
-});
-
 test.describe('As a player', () => {
   test.use({ storageState: STORAGE_STATE.player });
 
-  test('lists teammates without the row links', async ({ page }) => {
+  test('lists the members by jersey number', async ({ page }) => {
+    await openPage(page, '/roster');
+    await expect(row(page, SEED.player.name)).toBeVisible();
+
+    const numbers = (
+      await page.locator('tbody tr td:first-child').allTextContents()
+    ).map(Number);
+
+    expect(numbers).toHaveLength(10);
+    expect(numbers).toEqual(sortBy(numbers, [Number]));
+  });
+
+  test('hides who has a verified email', async ({ page }) => {
     await openList(page, '/roster', SEED.captain.name);
 
     await expect(row(page, SEED.captain.name)).toBeVisible();
     await expect(
-      page.getByRole('link', { name: 'View performance' }),
+      page.getByRole('columnheader', { name: 'Verified' }),
     ).toHaveCount(0);
   });
 });

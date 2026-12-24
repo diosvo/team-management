@@ -6,7 +6,7 @@ import {
 } from '@/actions/player-performance';
 import type { DateRange } from '@/types/common';
 
-import ActivityTable from './activity/ActivityTable';
+import ActivityLog from './activity/ActivityLog';
 import AttendanceOverview from './attendance/AttendanceOverview';
 import MatchPerformance from './matches/MatchPerformance';
 import TestingOverview from './testing/TestingOverview';
@@ -34,7 +34,7 @@ export async function TestingSection({
 
 export async function ActivitySection({ target_id, range }: SectionProps) {
   const records = await getPlayerActivity(target_id, range);
-  return <ActivityTable records={records} />;
+  return <ActivityLog records={records} />;
 }
 
 export async function MatchesSection({ target_id, range }: SectionProps) {

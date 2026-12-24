@@ -16,9 +16,12 @@ const MASKED_ID = /^\*{8}\d{4}$/;
 
 const profile = (id: string) => `/profile/${id}`;
 
+const performanceTab = (page: Page) =>
+  page.getByRole('tab', { name: 'Performance' });
+
 const section = (page: Page, title: string) =>
   page
-    .locator('form')
+    .locator('.chakra-card__root')
     .filter({ has: page.getByRole('heading', { name: title }) });
 
 async function editSection(page: Page, title: string) {
@@ -33,8 +36,7 @@ test('sums up a player', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: SEED.captain.name }),
   ).toBeVisible();
-  await expect(main(page)).toContainText(/Point Guard.*#7/);
-  await expect(page.getByText(/^Joined for /)).toBeVisible();
+  await expect(main(page)).toContainText(/#7 · Point Guard · Joined for /);
 });
 
 test('links the email for a quick message', async ({ page }) => {
@@ -107,12 +109,10 @@ test('keeps the profile of an admin read-only', async ({ page }) => {
 
   for (const title of ['Personal Information', 'Team Information']) {
     await expect(
-      section(page, title).getByRole('button', { name: 'View Only' }),
-    ).toBeDisabled();
+      section(page, title).getByText('View Only', { exact: true }),
+    ).toBeVisible();
   }
-  await expect(
-    page.getByRole('link', { name: 'View performance' }),
-  ).toHaveCount(0);
+  await expect(performanceTab(page)).toHaveCount(0);
 });
 
 test.describe('As a player', () => {
@@ -126,9 +126,7 @@ test.describe('As a player', () => {
         name: 'Edit',
       }),
     ).toBeEnabled();
-    await expect(
-      page.getByRole('link', { name: 'View performance' }),
-    ).toBeVisible();
+    await expect(performanceTab(page)).toBeVisible();
   });
 
   test('sees a teammate read-only with a masked citizen ID', async ({
@@ -141,8 +139,6 @@ test.describe('As a player', () => {
     await expect(
       page.getByRole('button', { name: 'Show full citizen ID' }),
     ).toHaveCount(0);
-    await expect(
-      page.getByRole('link', { name: 'View performance' }),
-    ).toHaveCount(0);
+    await expect(performanceTab(page)).toHaveCount(0);
   });
 });

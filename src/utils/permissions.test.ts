@@ -1,5 +1,5 @@
 import { UserRole } from './enum';
-import { can, defineAbility, hasPermissions } from './permissions';
+import { can, defineAbility, hasPermissions, isSameTeam } from './permissions';
 
 describe('can', () => {
   const cases = [
@@ -148,6 +148,17 @@ describe('can', () => {
       expect(can(role, resource, action, isCaptain)).toBe(expected);
     },
   );
+});
+
+describe('isSameTeam', () => {
+  test.each([
+    ['team-1', 'team-1', true],
+    ['team-1', 'team-2', false],
+    [null, null, false],
+    [null, 'team-1', false],
+  ])('%s and %s: %s', (a, b, expected) => {
+    expect(isSameTeam({ team_id: a }, { team_id: b })).toBe(expected);
+  });
 });
 
 describe('hasPermissions', () => {

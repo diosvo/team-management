@@ -6,6 +6,7 @@ import {
   mainNav,
   openList,
   openPage,
+  openRow,
   pickOption,
   row,
   search,
@@ -65,27 +66,23 @@ test('breadcrumbs lead back to the parent page', async ({ page }) => {
 test('a roster row leads to the profile, then to the performance', async ({
   page,
 }) => {
-  await openPage(page, '/roster');
-  await search(page, SEED.player.name);
+  await openList(page, '/roster', SEED.player.name);
 
-  await row(page, SEED.player.name)
-    .getByRole('link', { name: 'View profile' })
-    .click();
+  await openRow(page, SEED.player.name, SEED.player.name);
   await expect(page).toHaveURL(`/profile/${SEED.player.id}`);
-  await followLink(page, 'View performance');
+  await page.getByRole('tab', { name: 'Performance' }).click();
 
-  await expect(page).toHaveURL(`/performance/${SEED.player.id}`);
+  await expect(page).toHaveURL(
+    `/profile/${SEED.player.id}?section=performance`,
+  );
 });
 
-test('a roster row leads straight to the performance', async ({ page }) => {
-  await openPage(page, '/roster');
-  await search(page, SEED.player.name);
+test('an old performance link leads to the profile tab', async ({ page }) => {
+  await openPage(page, `/performance/${SEED.player.id}?tab=testing`);
 
-  await row(page, SEED.player.name)
-    .getByRole('link', { name: 'View performance' })
-    .click();
-
-  await expect(page).toHaveURL(`/performance/${SEED.player.id}`);
+  await expect(page).toHaveURL(
+    `/profile/${SEED.player.id}?section=performance&tab=testing`,
+  );
 });
 
 test('an account leads to the profile of its member', async ({ page }) => {

@@ -2,16 +2,14 @@ import { expect, type Page, test } from '@playwright/test';
 
 import { SEED, STORAGE_STATE } from '../setup/accounts';
 import {
-  expectHeaders,
   expectTexts,
   main,
   openPage,
   pickRange,
   rangeTrigger,
-  toggle,
 } from '../setup/helpers';
 
-const performance = (id: string) => `/performance/${id}`;
+const performance = (id: string) => `/profile/${id}?section=performance`;
 
 const openTab = (page: Page, name: string) =>
   page.getByRole('tab', { name }).click();
@@ -19,7 +17,7 @@ const openTab = (page: Page, name: string) =>
 test('sums up a player', async ({ page }) => {
   await openPage(page, performance(SEED.captain.id));
 
-  await expect(main(page)).toContainText(/#7.*Captain/);
+  await expect(main(page)).toContainText(/Captain.*#7/);
   await expectTexts(page, [
     'Attendance Rate',
     'Current Streak',
@@ -47,7 +45,7 @@ test('charts the chosen test', async ({ page }) => {
   await openPage(page, performance(SEED.captain.id));
 
   await openTab(page, 'Testing');
-  await expectTexts(page, ['Latest Results', 'Team Standing']);
+  await expectTexts(page, ['Latest Results', 'Progress Over Time']);
   await main(page)
     .getByText('Standing long jump', { exact: true })
     .first()
@@ -59,12 +57,13 @@ test('charts the chosen test', async ({ page }) => {
 });
 
 test('narrows the activity log to one kind', async ({ page }) => {
-  const tests = page.getByRole('row', { name: /\d+ test types/ });
+  const tests = main(page)
+    .getByRole('listitem')
+    .filter({ hasText: /\d+ test types/ });
   await openPage(page, performance(SEED.captain.id));
 
   await openTab(page, 'Activity');
-  await expectHeaders(page, ['Date', 'Type', 'Details', 'Outcome']);
-  await toggle(page.getByRole('radio', { name: 'Fitness tests' }));
+  await page.getByRole('button', { name: 'Fitness tests' }).click();
 
   await expect(page).toHaveURL(/kind=test/);
   await expect(tests).toHaveCount(3);
@@ -75,24 +74,38 @@ test('shows the box scores', async ({ page }) => {
 
   await openTab(page, 'Matches');
 
-  await expectTexts(page, ['Recent Match Statistics', 'Box Scores']);
+  await expectTexts(page, ['Recent Match Statistics', 'Scouting']);
 });
 
 test('is for players only', async ({ page }) => {
   await openPage(page, performance(SEED.coach.id));
 
   await expect(
-    page.getByText(`${SEED.coach.name} is not a player`),
+    page.getByRole('heading', { name: SEED.coach.name }),
   ).toBeVisible();
+  await expect(page.getByRole('tab')).toHaveCount(0);
+});
+
+test.describe('As a captain', () => {
+  test.use({ storageState: STORAGE_STATE.captain });
+
+  test('sees the performance of a teammate', async ({ page }) => {
+    await openPage(page, performance(SEED.player.id));
+
+    await expectTexts(page, ['Attendance Rate', 'Tests Taken']);
+  });
 });
 
 test.describe('As a player', () => {
   test.use({ storageState: STORAGE_STATE.player });
 
-  test('cannot open the performance of a teammate', async ({ page }) => {
-    await page.goto(performance(SEED.captain.id));
+  test('cannot see the performance of a teammate', async ({ page }) => {
+    await openPage(page, performance(SEED.captain.id));
 
-    await expect(page.getByText('Access Denied')).toBeVisible();
-    await expect(page.getByText(SEED.captain.name)).toHaveCount(0);
+    await expect(
+      page.getByRole('heading', { name: SEED.captain.name }),
+    ).toBeVisible();
+    await expect(page.getByRole('tab')).toHaveCount(0);
+    await expect(page.getByText('Attendance Rate')).toHaveCount(0);
   });
 });

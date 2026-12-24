@@ -20,6 +20,8 @@ import { formatDay } from '@/utils/datetime';
 
 import type { MonthlyAttendance } from '@/types/performance';
 
+const TARGET_KEY = 'target' as const;
+
 export default function AttendanceTrendChart({
   records,
   subject,
@@ -30,15 +32,16 @@ export default function AttendanceTrendChart({
 }) {
   const t = useTranslations('performance.attendance');
   const locale = useLocale();
-  // `YYYY-MM` → "Feb 2026" / "thg 2 2026"; `parseISO` keeps the day local.
-  const data = useMemo(
-    () =>
-      records.map((record) => ({
-        ...record,
-        label: formatDay(parseISO(`${record.month}-01`), 'MMM yyyy', locale),
-      })),
-    [records, locale],
-  );
+  // "Feb" within one year, "Feb 26" across years; `parseISO` keeps the day local.
+  const data = useMemo(() => {
+    const years = new Set(records.map(({ month }) => month.slice(0, 4)));
+    const pattern = years.size > 1 ? 'MMM yy' : 'MMM';
+    return records.map((record) => ({
+      ...record,
+      [TARGET_KEY]: ATTENDANCE_TARGET_RATE,
+      label: formatDay(parseISO(`${record.month}-01`), pattern, locale),
+    }));
+  }, [records, locale]);
   const chart = useChart({
     data,
     series: [
@@ -49,11 +52,17 @@ export default function AttendanceTrendChart({
         label: t('team'),
         strokeDasharray: '4 4',
       },
+      // Drawn as the reference line; listed here for the legend.
+      {
+        name: TARGET_KEY,
+        color: 'orange.500',
+        label: t('target', { rate: ATTENDANCE_TARGET_RATE }),
+      },
     ],
   });
 
   return (
-    <Chart.Root chart={chart} maxHeight="sm">
+    <Chart.Root chart={chart} maxHeight="xs">
       <LineChart data={chart.data} responsive>
         <CartesianGrid
           stroke={chart.color('border')}
@@ -70,33 +79,45 @@ export default function AttendanceTrendChart({
           axisLine={false}
           tickLine={false}
           domain={[0, 100]}
-          width={32}
+          ticks={[0, 50, 100]}
+          width={40}
           tickFormatter={(value) => `${value}%`}
         />
         <Tooltip content={<Chart.Tooltip />} />
-        <Legend content={<Chart.Legend />} />
+        <Legend
+          content={({ payload = [] }) => (
+            <Chart.Legend
+              payload={[...payload, { value: TARGET_KEY, dataKey: TARGET_KEY }]}
+            />
+          )}
+        />
         <ReferenceLine
           y={ATTENDANCE_TARGET_RATE}
-          stroke="orange"
-          strokeDasharray="2 2"
-          label={{
-            value: t('target', { rate: ATTENDANCE_TARGET_RATE }),
-            position: 'insideTopRight',
-            fontSize: 12,
-          }}
+          stroke={chart.color('orange.500')}
+          strokeWidth={1.5}
+          strokeDasharray="4 3"
         />
-        {chart.series.map((item) => (
-          <Line
-            key={item.name}
-            type="monotone"
-            connectNulls
-            isAnimationActive={false}
-            dataKey={chart.key(item.name)}
-            stroke={chart.color(item.color)}
-            strokeDasharray={item.strokeDasharray}
-            strokeWidth={item.name === 'player' ? 2 : 1.5}
-          />
-        ))}
+        {chart.series
+          .filter(({ name }) => name !== TARGET_KEY)
+          .map((item) => (
+            <Line
+              key={item.name}
+              type="monotone"
+              connectNulls
+              isAnimationActive={false}
+              dataKey={chart.key(item.name)}
+              stroke={chart.color(item.color)}
+              strokeDasharray={item.strokeDasharray}
+              strokeWidth={item.name === 'player' ? 2.5 : 1.5}
+              dot={
+                item.name === 'player' && {
+                  r: 4,
+                  fill: chart.color(item.color),
+                  strokeWidth: 0,
+                }
+              }
+            />
+          ))}
       </LineChart>
     </Chart.Root>
   );

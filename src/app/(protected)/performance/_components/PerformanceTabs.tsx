@@ -35,9 +35,8 @@ export default function PerformanceTabs({
   return (
     <Tabs.Root
       value={tab}
-      variant="enclosed"
-      size={{ base: 'sm', md: 'md' }}
-      fitted
+      variant="subtle"
+      size="sm"
       onValueChange={({ value }) =>
         setSearchParams(
           { tab: value as PerformanceTab, page: 1 },
@@ -45,9 +44,21 @@ export default function PerformanceTabs({
         )
       }
     >
-      <Tabs.List>
+      <Tabs.List gap={1} overflowX="auto">
         {PERFORMANCE_TAB_SELECTION.map(({ value }) => (
-          <Tabs.Trigger key={value} value={value}>
+          <Tabs.Trigger
+            key={value}
+            value={value}
+            height={8}
+            borderRadius="md"
+            borderWidth="1px"
+            borderColor="transparent"
+            _selected={{
+              bg: 'primary',
+              color: 'white',
+              borderColor: 'primary',
+            }}
+          >
             {t(value)}
           </Tabs.Trigger>
         ))}
