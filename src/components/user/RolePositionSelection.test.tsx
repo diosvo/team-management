@@ -6,21 +6,17 @@ import { PlayerPosition, UserRole } from '@/utils/enum';
 
 import {
   act,
-  cleanup,
   expectNoA11yViolations,
   fireEvent,
   renderWithUI,
   screen,
+  unmountDropdowns,
   waitFor,
 } from '@/test/utilities';
 
 import { RolePositionSelection, RoleSelection } from './RolePositionSelection';
 
-// Unmount first: a stale zag layer swallows later outside interactions
-afterEach(async () => {
-  cleanup();
-  await new Promise((resolve) => setTimeout(resolve, 10));
-});
+afterEach(unmountDropdowns);
 
 /** Moves focus outside the open dropdown and runs zag's deferred frames. */
 const focusOutside = async () => {

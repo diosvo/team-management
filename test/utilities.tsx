@@ -1,5 +1,5 @@
 import type { PropsWithChildren } from 'react';
-import { render as renderComponent } from '@testing-library/react';
+import { cleanup, render as renderComponent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { configureAxe } from 'jest-axe';
 export * from '@testing-library/react';
@@ -78,6 +78,18 @@ export const expectNoA11yViolations = async (
 };
 
 type RenderOptions = Parameters<typeof renderComponent>[1];
+
+/**
+ * Unmounts, then waits until Zag forgets the closed dropdowns: two frames.
+ * - Before that, a new dropdown ignores every outside interaction.
+ * - Call it in `afterEach`: the global one cancels pending frames.
+ */
+export const unmountDropdowns = async () => {
+  cleanup();
+  for (let frame = 0; frame < 3; frame++) {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
+};
 
 /** Renders with userEvent. */
 export const render = (ui: React.ReactElement, options?: RenderOptions) => {

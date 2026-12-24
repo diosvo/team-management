@@ -3,31 +3,16 @@ import { useForm } from 'react-hook-form';
 import { UserState } from '@/utils/enum';
 
 import {
-  cleanup,
   expectNoA11yViolations,
   renderWithUI,
   screen,
+  unmountDropdowns,
   waitFor,
 } from '@/test/utilities';
 
 import { ControlledStateSelection, StateSelection } from './StateSelection';
 
-// Clean up before the global rAF mock drops pending frames.
-afterEach(async () => {
-  cleanup();
-  await new Promise((resolve) => setTimeout(resolve, 10));
-});
-
-/** Click outside the open dropdown. */
-const clickOutside = async (click: (element: Element) => Promise<void>) => {
-  const outside = document.createElement('button');
-  document.body.appendChild(outside);
-  try {
-    await click(outside);
-  } finally {
-    outside.remove();
-  }
-};
+afterEach(unmountDropdowns);
 
 // ---------------------------------------------------------------------------
 // StateSelection (always inside a Field, which provides the label)
@@ -208,10 +193,10 @@ describe('ControlledStateSelection', () => {
     // Zag listens a tick after opening: click until it counts
     await waitFor(
       async () => {
-        await clickOutside(user.click);
+        await user.click(screen.getByTestId('state-value'));
         expect(screen.getByTestId('state-touched')).toHaveTextContent('true');
       },
-      { timeout: 5000 },
+      { timeout: 4000 },
     );
     expect(screen.getByTestId('state-value')).toBeEmptyDOMElement();
   });

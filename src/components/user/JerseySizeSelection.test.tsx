@@ -5,10 +5,13 @@ import {
   renderWithUI,
   screen,
   setupTestLifecycle,
+  unmountDropdowns,
   waitFor,
 } from '@/test/utilities';
 
 import JerseySizeSelection from './JerseySizeSelection';
+
+afterEach(unmountDropdowns);
 
 type Values = { size: Nullable<string> };
 
@@ -92,13 +95,13 @@ describe('JerseySizeSelection', () => {
     await screen.findAllByRole('option');
     expect(screen.getByTestId('touched')).toHaveTextContent('false');
 
-    const outside = document.createElement('button');
-    document.body.appendChild(outside);
-    await user.click(outside);
-    outside.remove();
-
-    await waitFor(() =>
-      expect(screen.getByTestId('touched')).toHaveTextContent('true'),
+    // Zag listens a tick after opening: click until it counts
+    await waitFor(
+      async () => {
+        await user.click(screen.getByTestId('touched'));
+        expect(screen.getByTestId('touched')).toHaveTextContent('true');
+      },
+      { timeout: 4000 },
     );
   });
 
