@@ -17,7 +17,7 @@ import { getDbErrorMessage } from '@/db/pg-error';
 import { AssetTable } from '@/drizzle/schema';
 import type { UpsertAssetSchemaValues } from '@/schemas/asset';
 
-import { withAuth, withResource } from './auth';
+import { withResource } from './auth';
 import { revalidate } from './cache';
 
 const assets = withResource(Resource.ASSETS);
@@ -28,7 +28,8 @@ const AUDIT = {
   column: AssetTable.asset_id,
 };
 
-export const getAssets = withAuth(
+export const getAssets = assets(
+  'view',
   async ({ team_id }) => await selectAssets(team_id),
 );
 

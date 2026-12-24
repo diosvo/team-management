@@ -41,7 +41,7 @@ import {
 } from '@/schemas/training';
 import type { DateRange } from '@/types/common';
 
-import { withAuth, withResource } from './auth';
+import { withResource } from './auth';
 import { revalidate } from './cache';
 
 const training = withResource(Resource.TRAINING);
@@ -54,11 +54,13 @@ const AUDIT = {
 
 const dayRange = (date: string): DateRange => ({ from: date, to: date });
 
-export const getCoach = withAuth(
+export const getCoach = training(
+  'view',
   async ({ team_id }) => await selectTeamHeadCoach(team_id),
 );
 
-export const getSessions = withAuth(
+export const getSessions = training(
+  'view',
   async ({ team_id, role }, filters: TrainingSearchParams) => {
     // Drafts and checks (who is on leave, clashes) are for planning only.
     if (!can(role as UserRole, 'training', 'edit')) {

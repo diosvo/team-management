@@ -22,7 +22,7 @@ import {
   type UpsertDocumentSchemaValues,
 } from '@/schemas/document';
 
-import { withAuth, withResource } from './auth';
+import { withResource } from './auth';
 import { revalidate } from './cache';
 
 const documents = withResource(Resource.DOCUMENTS);
@@ -33,11 +33,12 @@ const AUDIT = {
   column: DocumentTable.document_id,
 };
 
-export const getDocuments = withAuth(
+export const getDocuments = documents(
+  'view',
   async ({ team_id }) => await selectDocuments(team_id),
 );
 
-export const getAlbumItems = withAuth(async (_, folder_id: string) =>
+export const getAlbumItems = documents('view', async (_, folder_id: string) =>
   // Only ids that pass the Drive id shape reach the query string.
   DRIVE_ID_PATTERN.test(folder_id) ? await listDriveFolder(folder_id) : null,
 );

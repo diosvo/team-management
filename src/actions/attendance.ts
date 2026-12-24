@@ -21,7 +21,7 @@ import type { InsertAttendance } from '@/drizzle/schema';
 import { AttendanceTable } from '@/drizzle/schema';
 import type { DateRange } from '@/types/common';
 
-import { withAuth, withResource } from './auth';
+import { withResource } from './auth';
 import { revalidate } from './cache';
 
 const attendance = withResource(Resource.ATTENDANCE);
@@ -34,7 +34,8 @@ const audit = async (team_id: string) => ({
   rule_version: (await selectRule(team_id))?.rule_updated_at ?? null,
 });
 
-export const getAttendances = withAuth(
+export const getAttendances = attendance(
+  'view',
   async ({ team_id }, range: DateRange) =>
     await selectAttendances(team_id, range),
 );
