@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, ne } from 'drizzle-orm';
 
 import { UserRole, UserState } from '@/utils/enum';
 
@@ -220,6 +220,16 @@ describe('selectRosterUsers', () => {
           },
         },
       },
+      orderBy: [
+        desc(eq(UserTable.state, UserState.ACTIVE)),
+        {
+          direction: 'asc',
+          field: expect.objectContaining({
+            queryChunks: [expect.stringContaining('select p.jersey_number')],
+          }),
+        },
+        asc(UserTable.name),
+      ],
     });
   });
 

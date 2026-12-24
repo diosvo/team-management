@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Badge, Icon, Text } from '@chakra-ui/react';
+import { Badge, Icon, Text, VisuallyHidden } from '@chakra-ui/react';
 import { ShieldAlert, ShieldCheck, SwatchBook } from 'lucide-react';
 
 import { visibleEmail } from '@/utils/email';
@@ -47,8 +47,9 @@ export default function RosterTable({ users }: { users: Array<RosterUser> }) {
     ...(canManage
       ? [
           {
-            header: t('verified'),
+            header: <VisuallyHidden>{t('verified')}</VisuallyHidden>,
             align: 'center',
+            headerProps: { width: '1px', title: t('verified') },
             cell: (user: RosterUser) =>
               user.emailVerified ? (
                 <Icon as={ShieldCheck} size="sm" color="green.500" />
