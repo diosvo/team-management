@@ -75,10 +75,7 @@ describe('PersonalInfo', () => {
       'href',
       `mailto:${MOCK_USER.email}`,
     );
-    const age = screen.getByText(/^\d+ years old$/);
-    expect(age.parentElement).toHaveTextContent(
-      new RegExp(`^${formatDate(MOCK_USER.dob)} \\d+ years old$`),
-    );
+    expect(screen.getByText(formatDate(MOCK_USER.dob))).toBeVisible();
   });
 
   test('marks the unset optional fields as not provided', async () => {

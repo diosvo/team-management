@@ -20,7 +20,6 @@
   },
   "notProvided": "Chưa cung cấp",
   "personal": {
-    "age": "{age} tuổi",
     "citizenId": "Số CCCD",
     "dob": "Ngày sinh",
     "fullname": "Họ và tên",
