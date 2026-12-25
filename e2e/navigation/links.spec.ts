@@ -63,6 +63,12 @@ test('breadcrumbs lead back to the parent page', async ({ page }) => {
   await expect(page).toHaveURL('/periodic-testing');
 });
 
+test('the profile breadcrumb shows only Profile', async ({ page }) => {
+  await openPage(page, `/profile/${SEED.player.id}`);
+
+  await expect(breadcrumbs(page)).toHaveText('Profile');
+});
+
 test('a roster row leads to the profile, then to the performance', async ({
   page,
 }) => {

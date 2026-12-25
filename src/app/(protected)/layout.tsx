@@ -1,6 +1,7 @@
 import { redirect, RedirectType } from 'next/navigation';
 
 import { verifySession } from '@/actions/auth';
+import BreadcrumbProvider from '@/providers/breadcrumb';
 import SessionProvider from '@/providers/session';
 import { LOGIN_PATH } from '@/routes';
 
@@ -20,7 +21,9 @@ export default async function ProtectedLayout({
   // Only `session.user` crosses to the client — the session token stays server-side.
   return (
     <SessionProvider initialUser={session.user}>
-      <AppShell>{children}</AppShell>
+      <BreadcrumbProvider>
+        <AppShell>{children}</AppShell>
+      </BreadcrumbProvider>
     </SessionProvider>
   );
 }
