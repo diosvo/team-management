@@ -222,13 +222,12 @@ type NavSectionProps = {
 /**
  * - Page links to itself; chevron toggles sub-pages.
  * - Folder's row toggles sub-pages or links to the first one.
- * - Sub-pages show until the user folds them away.
+ * - Folders start open; pages start folded, unless a sub-page is open.
  * - Stays highlighted on collapsed rail.
  */
 function NavSection({ item, activePath, isExpanded }: NavSectionProps) {
   const t = useTranslations('shell.sidebar');
   const tNav = useTranslations('shell.nav');
-  const [isOpen, setIsOpen] = useState<boolean>(true);
 
   const folder = isFolder(item);
   const children = item.children ?? [];
@@ -241,6 +240,7 @@ function NavSection({ item, activePath, isExpanded }: NavSectionProps) {
   const isChildActive = children.some(
     (child) => itemPath(child) === activePath,
   );
+  const [isOpen, setIsOpen] = useState<boolean>(folder || isChildActive);
   const showChildren = isExpanded && isOpen && children.length > 0;
   const isHighlighted = isCurrent || (isChildActive && !showChildren);
   const disclosure = {

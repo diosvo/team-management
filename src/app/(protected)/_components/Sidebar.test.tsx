@@ -218,8 +218,20 @@ describe('Sidebar', () => {
         .getAllByRole('link')
         .filter((link) => link.getAttribute('aria-current') === 'page');
 
-    test('shows sub-pages until their section is folded away', async () => {
+    test.each([
+      ['training', 'Training', /templates/i],
+      ['periodic-testing', 'Periodic Testing', /progression/i],
+    ])('folds the %s sub-pages by default', (resource, label, subPage) => {
+      setup({ can: only(resource) });
+
+      expect(toggleFor(label)).toHaveAttribute('aria-expanded', 'false');
+      expect(queryLink(subPage)).not.toBeInTheDocument();
+    });
+
+    test('shows sub-pages while their section is unfolded', async () => {
       const { user } = setup({ can: only('periodic-testing') });
+
+      await user.click(toggleFor('Periodic Testing'));
 
       expect(toggleFor('Periodic Testing')).toHaveAttribute(
         'aria-expanded',
@@ -261,11 +273,13 @@ describe('Sidebar', () => {
       expect(getLink(/periodic testing/i)).not.toHaveAttribute('aria-current');
     });
 
-    test('hides sub-pages the user cannot open', () => {
-      setup({
+    test('hides sub-pages the user cannot open', async () => {
+      const { user } = setup({
         can: (resource, action) =>
           resource === 'periodic-testing' && action === 'view',
       });
+
+      await user.click(toggleFor('Periodic Testing'));
 
       expect(getLink(/progression/i)).toBeInTheDocument();
       expect(queryLink(/test types/i)).not.toBeInTheDocument();
