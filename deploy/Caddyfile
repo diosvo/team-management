@@ -29,6 +29,16 @@ www.saigon-rovers.com {
 intro.saigon-rovers.com {
 	root * /srv/rovers-intro
 	encode zstd gzip
+
+	# Own access log: CADDY_LOG_DIR=/var/log/caddy/intro traffic-report.sh
+	log {
+		output file /var/log/caddy/intro/access.log {
+			roll_size 50MiB
+			roll_keep 10
+		}
+		format json
+	}
+
 	# Names carry a content hash, so they can be kept for good; the page itself is always checked.
 	@hashed path_regexp \.[0-9a-f]{8}\.(js|webp)$
 	@page not path_regexp \.[0-9a-f]{8}\.(js|webp)$

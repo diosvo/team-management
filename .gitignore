@@ -58,3 +58,7 @@ traffic-report.html
 /pnpm-audit.json
 /audit-summary.md
 dist/
+./traffic-report.html
+
+# Intro site traffic report
+/intro-traffic.html
