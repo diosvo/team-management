@@ -287,7 +287,7 @@ function NavSection({ item, activePath, isExpanded }: NavSectionProps) {
           {isExpanded && children.length > 0 && (
             <IconButton
               size="2xs"
-              variant="subtle"
+              variant="plain"
               aria-label={t('subpages', { label })}
               {...disclosure}
             >
