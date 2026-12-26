@@ -24,6 +24,9 @@ SITES = ("portal", "intro")
 VIETNAM = timezone(timedelta(hours=7))
 JAIL = "team-portal-probe"
 BAN_REFRESH_SECONDS = 60
+# Expired requests are dropped at most this often.
+EXPIRE_SECONDS = 60
+UNITS = {"m": 60, "h": 3600, "d": 86400}
 # Shortest time between two reads, however often the page asks.
 BAN_PAUSE_SECONDS = 3
 # Chakra UI adds its styles inline.
@@ -275,14 +278,41 @@ def score(visitor, neighbours):
     return min(sum(points for points, _ in signs), 100), [reason for _, reason in signs]
 
 
+def pick(entry):
+    """Keeps only the fields that are counted; raises if one is missing or invalid."""
+    request = entry["request"]
+    ipaddress.ip_address(request["client_ip"])
+    agents = request.get("headers", {}).get("User-Agent")
+    return {
+        "ts": float(entry["ts"]),
+        "status": int(entry["status"]),
+        "size": entry.get("size", 0),
+        "request": {
+            **{key: request[key] for key in ("client_ip", "method", "uri")},
+            "headers": {"User-Agent": agents} if agents else {},
+        },
+    }
+
+
 class Traffic:
     def __init__(self, work, window, geo, host):
         self.files = {site: Path(work) / f"{site}.requests" for site in SITES}
         self.offsets = dict.fromkeys(SITES, 0)
         self.window = window
+        self.seconds = int(window[:-1]) * UNITS[window[-1]]
+        self.events = []
         self.geo = geo
         self.host = host
         self.countries = {}
+        self.reset()
+        self.bans = None
+        self.jail_logs = []
+        self.jail_asked = threading.Event()
+        self.lock = threading.Lock()
+
+    def reset(self):
+        """Sets every count back to zero."""
+        self.oldest = float("inf")
         self.visitors = defaultdict(Visitor)
         self.sites = {
             site: {
@@ -294,10 +324,16 @@ class Traffic:
             }
             for site in SITES
         }
-        self.bans = None
-        self.jail_logs = []
-        self.jail_asked = threading.Event()
-        self.lock = threading.Lock()
+
+    def expire(self, now):
+        """Counts again without the requests older than the window."""
+        cutoff = now - self.seconds
+        if self.oldest >= cutoff - EXPIRE_SECONDS:
+            return
+        self.events = [event for event in self.events if event[1]["ts"] >= cutoff]
+        self.reset()
+        for site, entry in self.events:
+            self.add(site, entry)
 
     def read(self):
         """Adds the complete lines written since the last call."""
@@ -309,13 +345,15 @@ class Traffic:
             self.offsets[site] += len(chunk)
             for line in chunk.splitlines():
                 try:
-                    self.add(site, json.loads(line))
+                    entry = pick(json.loads(line))
                 except (ValueError, KeyError, TypeError):
                     continue
+                self.events.append((site, entry))
+                self.add(site, entry)
 
     def add(self, site, entry):
         ip = entry["request"]["client_ip"]
-        ipaddress.ip_address(ip)
+        self.oldest = min(self.oldest, entry["ts"])
         self.visitors[ip].add(site, entry)
         totals = self.sites[site]
         agent = (entry["request"].get("headers", {}).get("User-Agent") or [""])[0]
@@ -337,6 +375,7 @@ class Traffic:
     def report(self):
         with self.lock:
             self.read()
+            self.expire(time.time())
             groups = Counter(
                 network(ip) for ip, visitor in self.visitors.items() if visitor.suspicious
             )
