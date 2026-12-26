@@ -6,10 +6,11 @@ filter = team-portal-probe
 backend = auto
 logpath = /var/log/caddy/access.log
 
-# 5 probes in 10 minutes → banned for a day.
+# 5 probes in 10 minutes → banned until unbanned by hand:
+# fail2ban-client set team-portal-probe unbanip <ip>
 maxretry = 5
 findtime = 10m
-bantime = 1d
+bantime = -1
 ignoreip = 127.0.0.1/8 ::1
 
 # Web ports only, so a wrong ban never locks anyone out of SSH.
