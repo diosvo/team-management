@@ -12,8 +12,7 @@ permissions:
   pull-requests: write
 
 concurrency:
-  # Adding or removing an unrelated label lands in its own group, so it never
-  # cancels a test run that is already going.
+  # Unrelated label changes use a separate concurrency group.
   group: e2e-${{ github.event.pull_request.number || github.ref }}-${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'e2e' && github.event.label.name || 'run' }}
   cancel-in-progress: true
 
@@ -114,7 +113,7 @@ jobs:
     # and removes it when the job ends, pass or fail.
     services:
       postgres:
-        image: postgres:17-alpine
+        image: postgres:18-alpine
         env:
           POSTGRES_USER: e2e
           POSTGRES_PASSWORD: e2e
