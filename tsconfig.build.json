@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "exclude": [
+    "node_modules",
+    "docs",
+    "e2e",
+    "scripts",
+    "test",
+    "playwright.*.ts",
+    "traffic",
+    "**/*.test.ts",
+    "**/*.test.tsx"
+  ]
+}

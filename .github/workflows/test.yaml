@@ -30,8 +30,8 @@ on:
         value: ${{ inputs.audit-summary-file }}
 
 jobs:
-  # `next build` only type-checks files its routes reach, so type errors in
-  # specs never fail a build.
+  # `next build` type-checks with tsconfig.build.json, which skips tests, e2e/,
+  # scripts/ and traffic/, so type errors there never fail a build.
   # Vitest transpiles without checking types at all.
   # The Type Check step is the only thing covering them.
   checks:

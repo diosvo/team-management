@@ -27,6 +27,8 @@ const nextConfig: NextConfig = {
   // Self-contained server bundle (scripts/bundle.sh, Dockerfile).
   output: 'standalone',
   poweredByHeader: false,
+  // Skips tests, scripts/ and traffic/, which never ship; `pnpm typecheck` covers them.
+  typescript: { tsconfigPath: 'tsconfig.build.json' },
   async headers() {
     return [{ source: '/:path*', headers: SECURITY_HEADERS }];
   },
