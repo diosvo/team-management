@@ -1,92 +1,41 @@
 # Saigon Rovers Basketball Club Management
 
-A private web portal for a basketball club: roster, training, attendance, matches, performance testing, and assets, all behind role-based access. This page covers the technology stack and how to run the app and its tests locally.
+![Uptime SLA](https://badge.uptimerobot.com/sla/42ccd19c90e9f13a83dd055df9cb129f.svg?theme=light)
 
-For the system design see the [Architecture docs page](content/docs/project/architecture.mdx) (served at `/docs/project/architecture`); for naming and folder conventions see [DEVELOPMENT.md](DEVELOPMENT.md).
+A private web portal for a basketball club: roster, training, attendance, matches, performance testing, and assets, all behind role-based access.
+
+See the [architecture docs](content/docs/project/architecture.mdx) for the system design and [DEVELOPMENT.md](DEVELOPMENT.md) for conventions and deployment.
 
 ## 🧑‍💻 Technology stack
 
-- 🚀 Framework: [Next.js](https://nextjs.org/)
-- 🗄️ Backend:
-  - [Drizzle](https://orm.drizzle.team/) as the ORM for migrations and database access
-  - [Neon](https://vercel.com/marketplace/neon) for PostgreSQL database interaction
-  - [Better Auth](https://www.better-auth.com) for authentication
-  - [Resend](https://resend.com/) for email confirmation
-  - [Sharp](https://sharp.pixelplumbing.com/) for file storage
-- 💃 Frontend:
-  - [Chakra UI](https://chakra-ui.com/) for component library
-  - [Chakra UI Charts](https://chakra-ui.com/docs/charts/installation) with [Recharts](https://recharts.org/) for analytics charts
-  - [Tiptap](https://tiptap.dev/) for the rich text editor
-  - [Lucide](https://lucide.dev/) for icons
-  - [zod](https://zod.dev/) and [React Hook Form](https://react-hook-form.com/) for schema validation
-  - [nuqs](https://github.com/47ng/nuqs) for filters state management
-  - [SWR](https://swr.vercel.app/) for data fetching and caching
-- 🌎 Internationalization: [next-intl](https://next-intl.dev/) for English and Vietnamese translations
-- 📄 PDF generation:
-  - [pdf-lib](https://pdf-lib.js.org/) and [@pdf-lib/fontkit](https://github.com/Hopding/fontkit) for PDF manipulation and custom fonts
-  - [Puppeteer](https://pptr.dev/) with [@sparticuz/chromium-min](https://github.com/Sparticuz/chromium) for rendering analytics reports
-  - [js-base64](https://www.npmjs.com/package/js-base64) for base64 encoding and decoding
-- 🧰 Utilities:
-  - [date-fns](https://date-fns.org/) for datetime manipulation
-  - [es-toolkit](https://es-toolkit.com/) for utility functions
-- 📚 Documentation: [Fumadocs](https://fumadocs.dev/) for the documentation site, with [Mermaid](https://mermaid.js.org/) diagrams
-- 🧪 Testing:
-  - [Vitest](https://vitest.dev/) for unit and integration tests
-  - [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/) for component testing
-  - [Axe](https://github.com/nickcolley/jest-axe) for accessibility testing
-  - [Playwright](https://playwright.dev/) for end-to-end testing
-- 🚢 Deployment:
-  - [Vercel](http://vercel.com/) for hosting, with [Analytics](https://vercel.com/docs/analytics) and [Speed Insights](https://vercel.com/docs/speed-insights)
-  - CI/CD with GitHub Actions
+| Area             | Built with                                                                                                                                                                                                                                                                        |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🚀 Framework     | [Next.js 16](https://nextjs.org/), [React 19](https://react.dev/), [TypeScript](https://www.typescriptlang.org/), [Node.js 26](https://nodejs.org/), [pnpm](https://pnpm.io/)                                                                                                     |
+| 🗄️ Backend       | [PostgreSQL 18](https://www.postgresql.org/), [Drizzle](https://orm.drizzle.team/), [Better Auth](https://www.better-auth.com), [Resend](https://resend.com/) (emails), [Sharp](https://sharp.pixelplumbing.com/) (images)                                                        |
+| 💃 UI            | [Chakra UI](https://chakra-ui.com/), [Recharts](https://recharts.org/), [Tiptap](https://tiptap.dev/) (rich text), [Lucide](https://lucide.dev/) (icons)                                                                                                                          |
+| 🔄 Forms & state | [React Hook Form](https://react-hook-form.com/), [zod](https://zod.dev/), [nuqs](https://github.com/47ng/nuqs) (URL filters), [SWR](https://swr.vercel.app/) (data fetching)                                                                                                      |
+| 🌎 Languages     | [next-intl](https://next-intl.dev/) (English and Vietnamese)                                                                                                                                                                                                                      |
+| 📄 Exports       | [pdf-lib](https://pdf-lib.js.org/) and [Puppeteer](https://pptr.dev/) (PDF), [ExcelJS](https://github.com/exceljs/exceljs), [Google Drive API](https://developers.google.com/workspace/drive)                                                                                     |
+| 🧰 Utilities     | [date-fns](https://date-fns.org/), [es-toolkit](https://es-toolkit.dev/)                                                                                                                                                                                                          |
+| 📚 Docs site     | [Fumadocs](https://fumadocs.dev/), [Mermaid](https://mermaid.js.org/), [Tailwind CSS](https://tailwindcss.com/)                                                                                                                                                                   |
+| 🧪 Quality       | [Vitest](https://vitest.dev/), [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/), [jest-axe](https://github.com/nickcolley/jest-axe), [Playwright](https://playwright.dev/), [ESLint](https://eslint.org/), [Prettier](https://prettier.io/) |
+| 🚢 Deployment    | Debian VPS with [Caddy](https://caddyserver.com/), [GitHub Actions](https://github.com/features/actions), [UptimeRobot](https://uptimerobot.com/), [GoAccess](https://goaccess.io/) (traffic)                                                                                     |
 
 ## ✨ How to start
 
-Install the pnpm packages:
-
 ```bash
 pnpm install
+pnpm dev       # app at http://localhost:3000
+pnpm analyze   # bundle report at http://localhost:4000
 ```
-
-And start the live server with the following script:
-
-```bash
-pnpm dev
-```
-
-Then open the app at [localhost:3000](http://localhost:3000/).
-
-### 📦 Package analyzer
-
-```bash
-pnpm analyze
-```
-
-Then open the report at [localhost:4000](http://localhost:4000/).
 
 ## 🧪 Testing
 
-Run all tests with:
-
 ```bash
-pnpm test
+pnpm test      # unit and integration tests
+pnpm test:ui   # the same, with coverage in the Vitest UI
+pnpm e2e       # end-to-end tests
+pnpm e2e:ui    # the same, in the Playwright UI
 ```
 
-To check coverage report in Vitest UI, run:
-
-```bash
-pnpm test:ui
-```
-
-Run all end-to-end tests with:
-
-```bash
-pnpm e2e
-```
-
-To open Playwright Test Runner UI, run:
-
-```bash
-pnpm e2e:ui
-```
-
-Note: set `TEST_DATABASE_URL` in `.env` to a separate, empty database first. The suite wipes and reseeds it on every run.
+Before running the end-to-end tests, set `TEST_DATABASE_URL` in `.env` to a separate, empty database: every run wipes and reseeds it.
