@@ -35,7 +35,7 @@ export function useCrumbName() {
 }
 
 /**
- * Names the `[id]` crumb of the current page; renders nothing.
+ * Names the `[id]` crumb while mounted; renders nothing.
  *
  * @example <BreadcrumbName id={user.id} name={user.name} />
  */
@@ -44,6 +44,7 @@ export function BreadcrumbName({ id, name }: Crumb) {
 
   useEffect(() => {
     setCrumb?.({ id, name });
+    return () => setCrumb?.(null);
   }, [id, name, setCrumb]);
 
   return null;

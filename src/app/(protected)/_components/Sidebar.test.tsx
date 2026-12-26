@@ -367,6 +367,34 @@ describe('Sidebar', () => {
       });
     });
 
+    test('unfolds when the route moves to a sub-page', () => {
+      const { rerender } = setup({
+        can: only('periodic-testing'),
+        pathname: '/roster',
+      });
+
+      mockUsePathname.mockReturnValue('/periodic-testing/progression');
+      rerender(buildSidebar());
+
+      expect(currentLinks()).toEqual([getLink(/progression/i)]);
+    });
+
+    test('stays folded by the user when the route moves to a sub-page', async () => {
+      const { user, rerender } = setup({
+        can: only('periodic-testing'),
+        pathname: '/periodic-testing/progression',
+      });
+      await user.click(toggleFor('Periodic Testing'));
+
+      mockUsePathname.mockReturnValue('/periodic-testing/test-types');
+      rerender(buildSidebar());
+
+      expect(toggleFor('Periodic Testing')).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      );
+    });
+
     test('keeps the parent lit when its open sub-page is folded away', async () => {
       const { user } = setup({
         can: only('periodic-testing'),

@@ -106,6 +106,25 @@ describe('Breadcrumbs', () => {
     expect(screen.getByText('Profile')).toHaveAttribute('aria-current', 'page');
   });
 
+  test('drops the name once the page that set it is left', () => {
+    const { rerender } = setup('/periodic-testing/progression/user-1', {
+      id: 'user-1',
+      named: { id: 'user-1', name: 'Alice' },
+    });
+    expect(screen.getByText('Alice')).toBeInTheDocument();
+
+    mockUsePathname.mockReturnValue('/profile/user-1');
+    rerender(
+      <BreadcrumbProvider>
+        <Breadcrumbs />
+      </BreadcrumbProvider>,
+    );
+
+    expect(
+      screen.getAllByRole('listitem').map((item) => item.textContent),
+    ).toEqual(['Profile']);
+  });
+
   test('shows the name set for the id as the current crumb', () => {
     setup('/periodic-testing/progression/user-1', {
       id: 'user-1',

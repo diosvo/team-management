@@ -222,7 +222,8 @@ type NavSectionProps = {
 /**
  * - Page links to itself; chevron toggles sub-pages.
  * - Folder's row toggles sub-pages or links to the first one.
- * - Folders start open; pages start folded, unless a sub-page is open.
+ * - Folders start open; pages open while on a sub-page.
+ * - The user's own toggle wins over both.
  * - Stays highlighted on collapsed rail.
  */
 function NavSection({ item, activePath, isExpanded }: NavSectionProps) {
@@ -240,13 +241,14 @@ function NavSection({ item, activePath, isExpanded }: NavSectionProps) {
   const isChildActive = children.some(
     (child) => itemPath(child) === activePath,
   );
-  const [isOpen, setIsOpen] = useState<boolean>(folder || isChildActive);
+  const [toggled, setToggled] = useState<boolean>();
+  const isOpen = toggled ?? (folder || isChildActive);
   const showChildren = isExpanded && isOpen && children.length > 0;
   const isHighlighted = isCurrent || (isChildActive && !showChildren);
   const disclosure = {
     'aria-expanded': isOpen,
     'aria-controls': listId,
-    onClick: () => setIsOpen(!isOpen),
+    onClick: () => setToggled(!isOpen),
   };
 
   return (
