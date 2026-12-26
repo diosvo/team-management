@@ -92,7 +92,9 @@ test('opens a player and leads back to the list', async ({ page }) => {
 
   await openRow(page, SEED.captain.name, SEED.captain.name);
   await expect(page).toHaveURL(PLAYER);
-  await page.getByRole('link', { name: 'Progression' }).first().click();
+  const breadcrumb = page.getByRole('navigation', { name: 'breadcrumb' });
+  await expect(breadcrumb).toContainText(SEED.captain.name);
+  await breadcrumb.getByRole('link', { name: 'Progression' }).click();
 
   await expect(page).toHaveURL(LIST);
 });

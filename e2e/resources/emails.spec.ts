@@ -5,11 +5,12 @@ import { openPage } from '../setup/helpers';
 const template = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true });
 
-test('says when the sent emails cannot be loaded', async ({ page }) => {
-  // The test server has no valid Resend key
+test('links to the sent emails in Resend', async ({ page }) => {
   await openPage(page, '/emails');
 
-  await expect(page.getByText(/^Error: /)).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Open in Resend' }),
+  ).toHaveAttribute('href', 'https://resend.com/emails');
 });
 
 for (const name of ['Reset password', 'Analytics Report']) {
