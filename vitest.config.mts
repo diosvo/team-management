@@ -24,10 +24,7 @@ export default defineConfig({
       },
       reporter: ['text', 'html'],
       exclude: [
-        'coverage/**',
-        'test/**',
         '**/*.d.ts',
-        '**/*.config.*',
         // Chakra UI components (already well-tested by Chakra)
         '**/components/ui/**',
         // Pure data/type definitions
