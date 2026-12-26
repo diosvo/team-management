@@ -1,0 +1,66 @@
+/* Notes added by traffic-guide.js. Neutral tints work on every GoAccess theme. */
+.traffic-guide {
+  /* Stays above neighbouring blocks, which could take its clicks. */
+  position: relative;
+  z-index: 1;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(128, 138, 157, 0.14);
+  font-size: 1.3rem;
+  line-height: 1.5;
+}
+
+.traffic-guide[data-guide='overview'] {
+  margin: 16px 0;
+}
+
+.traffic-guide summary {
+  display: list-item;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.traffic-guide p {
+  margin: 6px 0 0;
+}
+
+.traffic-guide ol {
+  margin: 6px 0 0;
+  padding-inline-start: 20px;
+}
+
+.traffic-guide a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.traffic-guide-now {
+  font-weight: 600;
+}
+
+.traffic-guide-now.is-alert {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #ffe2a8;
+  color: #4a2e00;
+}
+
+/* Card pagination: separate buttons, since GoAccess rounds each one but joins them. */
+#panels .pagination {
+  display: flex;
+  gap: 4px;
+}
+
+#panels .pagination > li > a {
+  min-width: 30px;
+  margin-left: 0;
+  border-radius: 6px;
+  text-align: center;
+}
+
+.traffic-flag {
+  font-size: 1.6em;
+  line-height: 1;
+  vertical-align: middle;
+}
