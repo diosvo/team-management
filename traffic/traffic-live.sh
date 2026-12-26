@@ -153,12 +153,14 @@ if [[ -n "$GEO_DB" ]]; then GEO=(--geoip-database="$GEO_DB"); fi
 
 # Runs on the VPS: past requests since the cutoff, then new ones as they arrive.
 # --pid ends tail with the SSH session.
+# UptimeRobot: only its own checks of / and /login are dropped; anyone can use its name.
 REMOTE='
 set -euo pipefail
 dir="$1" cutoff="$2" log="$1/access.log"
 size="$(stat -c %s "$log")"
 clean() {
-  sed -uE "/\"http\.log\.access/!d; /UptimeRobot/d
+  sed -uE "/\"http\.log\.access/!d
+    /\"method\":\"(GET|HEAD)\",\"host\":\"[^\"]*\",\"uri\":\"\/(login)?\",\"headers\":\{.*\"User-Agent\":\[\"Mozilla\/5\.0\+\(compatible; UptimeRobot\/2\.0; http:\/\/www\.uptimerobot\.com\/\)\"\]/d
     s/(\"uri\":\"[^\"?]*)\?[^\"]*/\1/; s/(\"(Referer|Location)\":\[\"[^\"?]*)\?[^\"]*/\1/g"
 }
 {
