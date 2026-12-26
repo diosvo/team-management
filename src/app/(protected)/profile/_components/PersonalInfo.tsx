@@ -10,12 +10,10 @@ import {
   Input,
   Link,
   SimpleGrid,
-  Span,
   Stack,
   Text,
 } from '@chakra-ui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { differenceInYears } from 'date-fns';
 import { Edit, Eye, EyeOff, Save } from 'lucide-react';
 
 import { formatDate, formatDatetime } from '@/utils/datetime';
@@ -228,16 +226,7 @@ export default function PersonalInfo({
               )}
             </DetailItem>
             <DetailItem label={t('personal.dob')}>
-              {user.dob && (
-                <>
-                  {formatDate(user.dob)}{' '}
-                  <Span textStyle="xs" color="fg.muted">
-                    {t('personal.age', {
-                      age: differenceInYears(new Date(), user.dob),
-                    })}
-                  </Span>
-                </>
-              )}
+              {user.dob && formatDate(user.dob)}
             </DetailItem>
             <DetailItem label={t('personal.phoneNumber')}>
               {user.phone_number && (

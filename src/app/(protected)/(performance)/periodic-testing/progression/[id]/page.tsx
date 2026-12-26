@@ -8,6 +8,7 @@ import { PerformanceBand, ProgressStatus } from '@/utils/enum';
 import { getPlayerProgressionById } from '@/actions/progression';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Stat, StatGroup } from '@/components/ui/stat';
+import { BreadcrumbName } from '@/providers/breadcrumb';
 
 import PlayerProgressionHeader from './_components/PlayerProgressionHeader';
 import TestHistory from './_components/TestHistory';
@@ -43,6 +44,7 @@ export default async function PlayerProgressionPage({
 
   return (
     <>
+      <BreadcrumbName id={player_id} name={player_name} />
       <PlayerProgressionHeader
         playerId={player_id}
         playerName={player_name}

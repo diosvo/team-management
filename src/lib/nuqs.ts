@@ -19,7 +19,6 @@ import {
   SELECTABLE_ATTENDANCE_STATUS,
   SELECTABLE_AUDIT_STATUS,
   SELECTABLE_DOCUMENT_TYPES,
-  SELECTABLE_EMAIL_STATUS,
   SELECTABLE_GAME_TYPES,
   SELECTABLE_LEAGUE_STATUS,
   SELECTABLE_MATCH_STATUS,
@@ -198,13 +197,6 @@ const auditLogSearchParams = {
 };
 const auditLogFilters = { params: auditLogSearchParams, window: thisMonth };
 
-const emailSearchParams = {
-  ...commonParams,
-  status: parseAsArrayOf(
-    parseAsStringEnum([...SELECTABLE_EMAIL_STATUS]),
-  ).withDefault([]),
-};
-
 const trainingSearchParams = {
   ...commonParams,
   ...dateRangeParams,
@@ -282,7 +274,6 @@ export const useTrainingFilters = createRangeFilters(trainingFilters, {
 export const useDashboardFilters = createRangeFilters(dashboardFilters, {
   shallow: false,
 });
-export const useEmailFilters = createFilters(emailSearchParams);
 export const useAuditLogFilters = createRangeFilters(auditLogFilters, {
   shallow: false,
 });

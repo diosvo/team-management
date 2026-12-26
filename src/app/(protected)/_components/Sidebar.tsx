@@ -63,7 +63,6 @@ function Chevron({ isOpen }: { isOpen: boolean }) {
     <Icon
       as={ChevronDown}
       boxSize={3.5}
-      color="gray.500"
       transition="transform 0.2s"
       transform={isOpen ? 'rotate(180deg)' : undefined}
       _motionReduce={{ transition: 'none' }}
@@ -90,7 +89,7 @@ type NavButtonProps = {
   trailing?: ReactNode;
 } & Pick<
   ButtonProps,
-  'disabled' | 'onClick' | 'aria-expanded' | 'aria-controls'
+  'disabled' | 'onClick' | 'backgroundColor' | 'aria-expanded' | 'aria-controls'
 >;
 
 // Memoized: a route change re-renders only the old and new active buttons.
@@ -223,12 +222,13 @@ type NavSectionProps = {
 /**
  * - Page links to itself; chevron toggles sub-pages.
  * - Folder's row toggles sub-pages or links to the first one.
- * - Auto-opens on active children and stays highlighted on collapsed rail.
+ * - Folders start open; pages open while on a sub-page.
+ * - The user's own toggle wins over both.
+ * - Stays highlighted on collapsed rail.
  */
 function NavSection({ item, activePath, isExpanded }: NavSectionProps) {
   const t = useTranslations('shell.sidebar');
   const tNav = useTranslations('shell.nav');
-  const [toggled, setToggled] = useState<boolean>();
 
   const folder = isFolder(item);
   const children = item.children ?? [];
@@ -241,7 +241,8 @@ function NavSection({ item, activePath, isExpanded }: NavSectionProps) {
   const isChildActive = children.some(
     (child) => itemPath(child) === activePath,
   );
-  const isOpen = toggled ?? isChildActive;
+  const [toggled, setToggled] = useState<boolean>();
+  const isOpen = toggled ?? (folder || isChildActive);
   const showChildren = isExpanded && isOpen && children.length > 0;
   const isHighlighted = isCurrent || (isChildActive && !showChildren);
   const disclosure = {
@@ -258,12 +259,14 @@ function NavSection({ item, activePath, isExpanded }: NavSectionProps) {
           label={label}
           isHighlighted={isHighlighted}
           isExpanded
+          backgroundColor={isOpen ? 'bg.muted' : undefined}
           trailing={
             <Span
               display="flex"
               justifyContent="center"
               width={6}
               flexShrink={0}
+              marginInlineEnd={1}
             >
               <Chevron isOpen={isOpen} />
             </Span>
@@ -286,7 +289,7 @@ function NavSection({ item, activePath, isExpanded }: NavSectionProps) {
           {isExpanded && children.length > 0 && (
             <IconButton
               size="2xs"
-              variant="ghost"
+              variant="plain"
               aria-label={t('subpages', { label })}
               {...disclosure}
             >
@@ -409,28 +412,28 @@ export default function Sidebar({ isExpanded, children }: SidebarProps) {
         minHeight={0}
         overflowY="auto"
         alignItems="stretch"
-        gap={4}
+        gap={3}
         paddingTop={1}
         paddingBottom={4}
         paddingInline={2}
         css={SCROLL_AREA_CSS}
       >
-        {visibleGroups.map(({ title, hideTitle, items }) => (
+        {visibleGroups.map(({ title, items }, index) => (
           <VStack key={title} alignItems="stretch">
             {/* Fixed height; title and separator cross-fade in place. */}
-            {!hideTitle && (
-              <Flex position="relative" height={4} alignItems="center">
-                <Text
-                  textStyle="overline"
-                  color="gray.700"
-                  marginLeft={NAV_INSET}
-                  truncate
-                  opacity={isExpanded ? 1 : 0}
-                  aria-hidden={!isExpanded}
-                  css={FADE_CSS}
-                >
-                  {t(`groups.${title}`)}
-                </Text>
+            <Flex position="relative" height={4} alignItems="center">
+              <Text
+                textStyle="overline"
+                color="gray.700"
+                marginLeft={NAV_INSET}
+                truncate
+                opacity={isExpanded ? 1 : 0}
+                aria-hidden={!isExpanded}
+                css={FADE_CSS}
+              >
+                {t(`groups.${title}`)}
+              </Text>
+              {index > 0 && (
                 <Separator
                   position="absolute"
                   insetInline={0}
@@ -438,16 +441,18 @@ export default function Sidebar({ isExpanded, children }: SidebarProps) {
                   aria-hidden={isExpanded}
                   css={FADE_CSS}
                 />
-              </Flex>
-            )}
-            {items.map((item) => (
-              <NavSection
-                key={isFolder(item) ? item.label : itemPath(item)}
-                item={item}
-                activePath={activePath}
-                isExpanded={isExpanded}
-              />
-            ))}
+              )}
+            </Flex>
+            <VStack alignItems="stretch" gap={1}>
+              {items.map((item) => (
+                <NavSection
+                  key={isFolder(item) ? item.label : itemPath(item)}
+                  item={item}
+                  activePath={activePath}
+                  isExpanded={isExpanded}
+                />
+              ))}
+            </VStack>
           </VStack>
         ))}
       </VStack>

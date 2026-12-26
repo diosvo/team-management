@@ -58,7 +58,7 @@
     "roster": "Đội hình",
     "stats": "Thống kê trận",
     "team-rule": "Nội quy đội",
-    "teams": "Đội",
+    "teams": "Đội đối thủ",
     "templates": "Mẫu buổi tập",
     "test-types": "Bài kiểm tra",
     "training": "Tập luyện"
@@ -82,9 +82,10 @@
     "collapseMenu": "Thu gọn",
     "expandMenu": "Mở rộng",
     "groups": {
-      "club": "Câu lạc bộ",
+      "club": "Quản lý câu lạc bộ",
+      "directory": "Danh bạ bóng rổ",
       "overview": "Tổng quan",
-      "team": "Đội",
+      "team": "Quản lý đội",
       "training-games": "Tập luyện & Thi đấu"
     },
     "mainNav": "Điều hướng chính",

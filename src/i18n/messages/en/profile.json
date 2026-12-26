@@ -20,7 +20,6 @@
   },
   "notProvided": "Not provided",
   "personal": {
-    "age": "{age, plural, one {# year old} other {# years old}}",
     "citizenId": "Citizen ID",
     "dob": "Date of Birth",
     "fullname": "Full Name",

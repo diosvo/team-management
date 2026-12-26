@@ -1,25 +1,19 @@
 import { getTranslations } from 'next-intl/server';
-import { Separator } from '@chakra-ui/react';
 
-import FiltersSkeleton from '@/components/filters/FiltersSkeleton';
-import { TableSkeleton } from '@/components/PageSkeleton';
-import PageTitle from '@/components/PageTitle';
+import PageHeader from '@/components/PageHeader';
 
 import EmailPreview from './_components/EmailPreview';
+import ResendLink from './_components/ResendLink';
 
+/** Static samples and a plain link: rendered for real. */
 export default async function Loading() {
   const t = await getTranslations('emails');
 
   return (
     <>
-      <PageTitle title={t('sentTitle')} />
-      <FiltersSkeleton filters />
-      <TableSkeleton columns={4} />
-
-      <Separator />
-
-      {/* Static samples: rendered for real. */}
-      <PageTitle title={t('previewTitle')} />
+      <PageHeader title={t('previewTitle')}>
+        <ResendLink />
+      </PageHeader>
       <EmailPreview />
     </>
   );

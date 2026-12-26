@@ -1,35 +1,25 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { Separator, Text } from '@chakra-ui/react';
 
-import { resend } from '@/lib/resend';
-
-import PageTitle from '@/components/PageTitle';
+import PageHeader from '@/components/PageHeader';
 
 import EmailPreview from './_components/EmailPreview';
-import SentEmails from './_components/SentEmails';
+import ResendLink from './_components/ResendLink';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('emails.metadata');
   return { title: t('title'), description: t('description') };
 }
 
+/** Email template previews; sent emails live in the Resend dashboard. */
 export default async function EmailPreviewPage() {
   const t = await getTranslations('emails');
-  const { data, error } = await resend.emails.list();
 
   return (
     <>
-      <PageTitle title={t('sentTitle')} />
-      {error ? (
-        <Text color="tomato">{t('error', { message: error.message })}</Text>
-      ) : (
-        <SentEmails emails={data.data} />
-      )}
-
-      <Separator />
-
-      <PageTitle title={t('previewTitle')} />
+      <PageHeader title={t('previewTitle')}>
+        <ResendLink />
+      </PageHeader>
       <EmailPreview />
     </>
   );
