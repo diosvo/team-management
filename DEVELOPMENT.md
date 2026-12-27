@@ -85,8 +85,8 @@ flowchart LR
 - **Build:** [scripts/bundle.sh](scripts/bundle.sh) → `dist/app.tar.gz` (Next.js standalone + `migrate.cjs` + migrations + Linux `sharp`). The VPS never builds or sees the source.
 - **Ship:** [deploy/ship.sh](deploy/ship.sh) rsyncs it and streams [release.sh](deploy/release.sh): migrate as the owner, re-grant the app role ([app-role.sql](deploy/db/app-role.sql)), flip `~/team-portal/current`, restart, wait for `/login`, keep 3 releases.
 - **CI:** push to `main` or a manual run of [production.yaml](.github/workflows/production.yaml) (secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`). Manual: `bash scripts/bundle.sh && bash deploy/ship.sh`.
-- **Host config:** [deploy/](deploy/) (Caddyfile, systemd unit, crontab, `cron.sh`), pushed with the root `.env.production` by `bash deploy/sync.sh`. The app restarts only when the env changed.
-- **Secrets:** the gitignored root `.env.production` is the only copy off the VPS (`~/team-portal/shared/.env`).
+- **Host config:** [deploy/](deploy/) (Caddyfile, systemd unit, crontab, `cron.sh`), pushed with the root `.env.vps` by `bash deploy/sync.sh`. The app restarts only when the env changed.
+- **Secrets:** the gitignored root `.env.vps` is the only copy off the VPS (`~/team-portal/shared/.env`).
 - **Security:** sign-in is geo-blocked (VN) and rate-checked by Sentinel ([src/lib/auth.ts](src/lib/auth.ts)); Better Auth limits sign-in and password links per IP ([src/lib/rate-limit.ts](src/lib/rate-limit.ts)).
 - **Scanners:** fail2ban ([deploy/fail2ban](deploy/fail2ban/jail.d/team-portal.local), pushed by `sync.sh`) bans an IP from the web ports after 5 probes (`/.env`, `*.php`, `/wp-*`…) in 10 minutes, until we unban it.
 - **Cron (UTC):** 01:00 report schedules, 02:00 retention, 19:30 `pg_dump` to `~/team-portal/backups`.

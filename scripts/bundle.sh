@@ -5,9 +5,9 @@ set -euo pipefail
 OUT=dist/app; TMP="$(mktemp -d)"
 rm -rf "$OUT" dist/app.tar.gz; mkdir -p "$OUT"
 
-# Keep local env files out of the build (Next copies them into standalone).
-for f in .env .env.production; do [[ -f $f ]] && mv "$f" "$TMP/$f"; done
-trap 'for f in .env .env.production; do [[ -f $TMP/$f ]] && mv "$TMP/$f" "$f"; done; rm -rf "$TMP"' EXIT
+# Keep the local .env out of the build (Next copies it into standalone).
+if [[ -f .env ]]; then mv .env "$TMP/.env"; fi
+trap 'if [[ -f $TMP/.env ]]; then mv "$TMP/.env" .env; fi; rm -rf "$TMP"' EXIT
 
 pnpm install --frozen-lockfile
 RESEND_API_KEY=re_build_placeholder \
@@ -23,7 +23,7 @@ cp -a .next/static "$OUT/.next/static"
 cp -a public "$OUT/public"
 mkdir -p "$OUT/src/drizzle" && cp -a src/drizzle/migrations "$OUT/src/drizzle/"
 cp deploy/db/app-role.sql "$OUT/"
-rm -f "$OUT/.env" "$OUT/.env.production"   # belt and braces
+rm -f "$OUT/.env"   # belt and braces
 
 # Linux sharp binaries (a Mac install only has darwin-arm64; harmless on Linux).
 # Read the file by path: sharp's "exports" doesn't expose ./package.json.
