@@ -2,6 +2,8 @@ import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 import { createMDX } from 'fumadocs-mdx/next';
 
+import { docsRewrites } from './src/app/docs/_lib/i18n';
+
 /**
  * Security headers sent on every response:
  * - Restricts framing to same-origin; allows blob PDF previews.
@@ -31,6 +33,10 @@ const nextConfig: NextConfig = {
   typescript: { tsconfigPath: 'tsconfig.build.json' },
   async headers() {
     return [{ source: '/:path*', headers: SECURITY_HEADERS }];
+  },
+  async rewrites() {
+    // After public/, which also holds images under /docs.
+    return { afterFiles: docsRewrites };
   },
   devIndicators: {
     position: 'bottom-right',

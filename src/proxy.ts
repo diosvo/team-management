@@ -54,20 +54,14 @@ function clearSessionCookies(req: NextRequest, res: NextResponse) {
 
 /**
  * Docs live at `src/app/docs/[lang]`, English unprefixed:
- * - `/docs/roster` serves `/docs/en/roster`; `/docs/vi/roster` as-is.
  * - `/docs/en/...` redirects to the unprefixed URL.
+ * - Others pass through; `docsRewrites` in next.config.ts maps `/docs/...` to English.
  */
 function handleDocs(
   req: NextRequest,
   docs: NonNullable<ReturnType<typeof parseDocsPath>>,
 ) {
-  if (!docs.explicit) {
-    const url = new URL(req.nextUrl);
-    url.pathname = `/docs/${i18n.defaultLanguage}${req.nextUrl.pathname.slice('/docs'.length)}`;
-    return NextResponse.rewrite(url);
-  }
-
-  if (docs.lang === i18n.defaultLanguage) {
+  if (docs.explicit && docs.lang === i18n.defaultLanguage) {
     const url = new URL(req.nextUrl);
     url.pathname = docsUrl(docs.slugs, docs.lang);
     return NextResponse.redirect(url, Status.PERMANENT_REDIRECT);
@@ -84,9 +78,10 @@ export default async function proxy(req: NextRequest) {
 
   const currentPath = req.nextUrl.pathname;
 
-  // Docs are public and need no session; they only need the language rewrite.
+  // Docs are public and need no session; they only need the language redirect.
   const docs = parseDocsPath(currentPath);
   if (docs) return handleDocs(req, docs);
+
   const isProtectedRoute = !PUBLIC_ROUTES.has(currentPath);
   const isAuthRoute = AUTH_ROUTES.add('/').has(currentPath);
 
