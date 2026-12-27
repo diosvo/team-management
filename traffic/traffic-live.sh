@@ -11,7 +11,8 @@
 # - intro:  http://localhost:7892 (updates on 7893)
 # - security: http://localhost:7894, suspicious IPs of both sites (only with `all`)
 #
-# - Signs in with the SSH key of `portal-prod`; HOST=<ssh-host> picks another server.
+# - Reads as the SSH host `portal-readonly`; HOST=<ssh-host> picks another.
+# - Copied ban commands use `portal-prod`, which may change bans; BAN_HOST=<ssh-host> picks another.
 # - Listens on 127.0.0.1 only: the reports hold visitor IPs.
 # - traffic-guide.js and .css adjust the page: notes, columns, pagination.
 # - Countries come from the free DB-IP database, downloaded once a month; IPs are looked up locally.
@@ -67,7 +68,8 @@ fi
 
 SITES="${1:-all}"
 SINCE="${2:-7d}"
-HOST="${HOST:-portal-prod}"
+HOST="${HOST:-portal-readonly}"
+BAN_HOST="${BAN_HOST:-portal-prod}"
 
 # Sets NAME, PORT, LOG_DIR and DOMAIN of a site.
 site_config() {
@@ -244,7 +246,7 @@ serve_security() {
     echo "Couldn't build the security page: run pnpm install first." >&2
     exit 1
   fi
-  python3 "$SCRIPT_DIR/security/server.py" "$SECURITY_PORT" "$WORK" "$SINCE" "$HOST" \
+  python3 "$SCRIPT_DIR/security/server.py" "$SECURITY_PORT" "$WORK" "$SINCE" "$HOST" "$BAN_HOST" \
     ${GEO_DB:+--geo "$GEO_DB"} < /dev/null > "$WORK/security.log" 2>&1 &
   PIDS+=("$!")
 }

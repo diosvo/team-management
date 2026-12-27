@@ -1,9 +1,10 @@
 """Security page for the live traffic reports: scores the IPs of both sites.
 
-Usage: python3 server.py <port> <work-dir> <window> <ssh-host> [--geo <file.mmdb>]
+Usage: python3 server.py <port> <work-dir> <window> <ssh-host> <ban-ssh-host> [--geo <file.mmdb>]
 - Serves <work-dir>/page.js, bundled from page/ by traffic-live.sh.
 - Reads <work-dir>/{portal,intro}.requests, which traffic-live.sh keeps filling.
 - Reads current fail2ban bans over SSH every minute and when the page asks; never changes them.
+- Puts <ban-ssh-host> in the ban commands that the page copies; never signs in there.
 - Listens on 127.0.0.1 only: the data holds visitor IPs.
 """
 
@@ -295,7 +296,7 @@ def pick(entry):
 
 
 class Traffic:
-    def __init__(self, work, window, geo, host):
+    def __init__(self, work, window, geo, host, ban_host):
         self.files = {site: Path(work) / f"{site}.requests" for site in SITES}
         self.offsets = dict.fromkeys(SITES, 0)
         self.window = window
@@ -303,6 +304,7 @@ class Traffic:
         self.events = []
         self.geo = geo
         self.host = host
+        self.ban_host = ban_host
         self.countries = {}
         self.reset()
         self.bans = None
@@ -397,7 +399,7 @@ class Traffic:
                 "banned": None
                 if self.bans is None
                 else [{"ip": ip, "until": end} for ip, end in self.bans.items()],
-                "jailCommand": f"ssh {self.host} fail2ban-client set {JAIL}",
+                "jailCommand": f"ssh {self.ban_host} fail2ban-client set {JAIL}",
                 "jailWatchesIntro": any("/intro/" in log for log in self.jail_logs),
                 "timeline": self.timeline(levels),
                 "sites": {site: self.summary(site, levels) for site in SITES},
@@ -484,10 +486,14 @@ class Traffic:
 def read_jail(host):
     """Returns ({ip: end of ban}, log files); (None, []) if the server can't be reached."""
     client = f"fail2ban-client get {JAIL}"
+    # Only root may ask fail2ban; the read-only user has sudo for exactly these two.
+    command = " ".join(
+        f"if [ $(id -u) = 0 ]; then {ask}; else sudo -n {ask}; fi;"
+        for ask in (f"{client} banip --with-time", f"{client} logpath")
+    )
     try:
         result = subprocess.run(
-            ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", host]
-            + [f"{client} banip --with-time; {client} logpath"],
+            ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", host, command],
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
@@ -568,9 +574,11 @@ def main():
     parser.add_argument("work")
     parser.add_argument("window")
     parser.add_argument("host")
+    parser.add_argument("ban_host")
     parser.add_argument("--geo")
     args = parser.parse_args()
-    traffic = Traffic(args.work, args.window, GeoDatabase(args.geo) if args.geo else None, args.host)
+    geo = GeoDatabase(args.geo) if args.geo else None
+    traffic = Traffic(args.work, args.window, geo, args.host, args.ban_host)
     threading.Thread(target=watch_jail, args=(traffic,), daemon=True).start()
     handler = make_handler(traffic, args.port, Path(args.work) / "page.js")
     ThreadingHTTPServer(("127.0.0.1", args.port), handler).serve_forever()
