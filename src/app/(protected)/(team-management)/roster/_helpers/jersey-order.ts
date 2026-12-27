@@ -375,7 +375,7 @@ export function buildJerseyOrder(
   const team = addOrderSheet(
     workbook,
     SHEET.TEAM,
-    'Nếu số áo bị trùng (ô tô màu cam), các bạn trao đổi với nhau và cập nhật lại sau nhé!',
+    'Nếu số áo bị trùng (ô tô màu cam), hãy trao đổi với nhau và cập nhật lại.',
     sortPlayers(players),
     SPARE_TEAM_ROWS,
   );

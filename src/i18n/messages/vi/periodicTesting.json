@@ -4,7 +4,7 @@
     "activeQuery": "đang hoạt động",
     "cellLabel": "{type} của {name}",
     "configuration": "Thiết lập bài kiểm tra",
-    "emptyDescription": "Chọn đủ các trường bắt buộc để nhập kết quả cho cầu thủ nhé.",
+    "emptyDescription": "Hãy chọn đủ các trường bắt buộc để nhập kết quả cho cầu thủ.",
     "emptyTitle": "Chưa có thiết lập nào.",
     "metadata": {
       "description": "Thêm kết quả kiểm tra định kỳ mới.",

@@ -19,17 +19,17 @@
     "protectFailed": "Đã mở, nhưng cột “Đã thu tiền” chưa được khóa: bạn cần bật Google Sheets API cho ứng dụng.",
     "provider": "Nhà cung cấp đồ",
     "providerHelper": "Bảng size của nhà cung cấp sẽ được thêm vào tab “Bảng size”.",
-    "shareFailed": "Đã mở, nhưng link chưa công khai: bạn chia sẻ sheet trong Google Sheets nhé.",
+    "shareFailed": "Đã mở, nhưng link chưa công khai: hãy chia sẻ sheet trong Google Sheets.",
     "sheetFailed": "Không thể mở form bằng Google Sheets.",
     "submit": "Tải xuống",
-    "tabBlocked": "Trình duyệt đã chặn tab mới. Bạn cho phép pop-up cho trang này rồi thử lại nhé.",
+    "tabBlocked": "Trình duyệt đã chặn tab mới. Hãy cho phép pop-up cho trang này rồi thử lại.",
     "tabFailed": "Không thể tạo Google Sheet. Bạn có thể đóng tab này.",
     "title": "Form đặt áo",
     "trigger": "Form đặt áo"
   },
   "metadata": {
-    "description": "Xem danh sách đội",
-    "title": "Danh sách đội"
+    "description": "Xem đội hình của đội",
+    "title": "Đội hình"
   },
   "table": {
     "actions": "Thao tác",
@@ -44,5 +44,5 @@
     "viewPerformance": "Xem phong độ",
     "viewProfile": "Xem hồ sơ"
   },
-  "title": "Danh sách đội"
+  "title": "Đội hình"
 }

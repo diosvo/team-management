@@ -13,7 +13,7 @@ describe('Field', () => {
 
   test.each([
     ['en', 'This field is required.'],
-    ['vi', 'Bạn điền mục này nhé.'],
+    ['vi', 'Hãy điền mục này.'],
   ] as const)('translates a validation key in %s', (locale, message) => {
     setup('required', locale);
 

@@ -52,14 +52,14 @@
   },
   "upcomingMatches": {
     "description": "3 trận đấu tiếp theo",
-    "emptyDescription": "Cùng tập chăm và sẵn sàng cho trận đấu tiếp theo nhé!",
+    "emptyDescription": "Hãy tập trung tập luyện và sẵn sàng cho trận đấu tiếp theo!",
     "emptyTitle": "Chưa có gì",
     "title": "Trận sắp tới",
     "today": "Hôm nay"
   },
   "upcomingSessions": {
     "description": "3 buổi tập tiếp theo",
-    "emptyDescription": "Lịch tập mới sẽ sớm được cập nhật nhé.",
+    "emptyDescription": "Lịch tập mới sẽ sớm được cập nhật.",
     "emptyTitle": "Chưa có gì",
     "title": "Buổi tập sắp tới",
     "today": "Hôm nay"

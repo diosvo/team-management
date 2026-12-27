@@ -6,21 +6,21 @@
     "addedSome": "Đã thêm {added}/{total} thành viên. Hãy sửa các dòng còn lại rồi thêm lại.",
     "deleteFailed": "Không thể xóa tài khoản",
     "deleted": "Đã xóa tài khoản",
-    "emailRequired": "Bạn nhập email nhé: thành viên đã có email thì không thể để trống.",
+    "emailRequired": "Hãy nhập email: thành viên đã có email thì không thể để trống.",
     "emailTaken": "Email này đã được tài khoản khác sử dụng",
-    "hasHistory": "{name} đã có dữ liệu nên không xóa được. Bạn chuyển họ sang Ngừng hoạt động trong hồ sơ nhé.",
+    "hasHistory": "{name} đã có dữ liệu nên không thể xóa. Hãy chuyển sang Ngừng hoạt động trong hồ sơ.",
     "invalidRows": "Một số dòng chưa hợp lệ. Hãy kiểm tra rồi thử lại.",
     "invited": "Đã gửi email hướng dẫn",
     "linkFailed": "Không thể gửi email",
     "linkSent": "Đã gửi liên kết đặt mật khẩu tới {email}",
     "noEmail": "{name} chưa có email. Thêm email để gửi liên kết.",
-    "reasonRequired": "Vui lòng nhập lý do xóa tài khoản",
+    "reasonRequired": "Hãy nhập lý do xóa tài khoản",
     "signOutFailed": "Không thể đăng xuất",
     "signedOut": "Đã đăng xuất {name} khỏi mọi thiết bị",
     "unlockFailed": "Không thể mở khóa tài khoản",
     "unlocked": "Đã mở khóa tài khoản của {name}",
     "updated": "Đã cập nhật tài khoản",
-    "updatedLinkFailed": "Đã lưu, nhưng chưa gửi được email. Bạn thử bấm Gửi liên kết đặt mật khẩu nhé."
+    "updatedLinkFailed": "Đã lưu, nhưng chưa gửi được email. Hãy thử Gửi liên kết mật khẩu."
   },
   "achievement": {
     "deleted": "Đã xóa thành tích",
@@ -44,7 +44,7 @@
     "statusUpdated": "Đã cập nhật trạng thái điểm danh"
   },
   "common": {
-    "rateLimited": "Bạn thao tác quá nhiều lần. Vui lòng thử lại sau {minutes} phút."
+    "rateLimited": "Bạn thao tác quá nhiều lần. Hãy thử lại sau {minutes} phút."
   },
   "document": {
     "added": "Đã thêm tài liệu",
@@ -55,7 +55,7 @@
     "updated": "Đã cập nhật tài liệu"
   },
   "feedback": {
-    "failed": "Hiện chưa gửi được góp ý. Bạn thử lại sau nhé.",
+    "failed": "Hiện chưa gửi được góp ý. Hãy thử lại sau.",
     "submitted": "Cảm ơn bạn! Góp ý của bạn đã được ghi nhận với mã #{number}."
   },
   "jerseyOrder": {
@@ -80,7 +80,7 @@
   },
   "match": {
     "added": "Đã thêm trận đấu",
-    "boxScoreInvalid": "Thống kê trận chưa hợp lệ. Bạn kiểm tra lại nhé.",
+    "boxScoreInvalid": "Thống kê trận chưa hợp lệ. Hãy kiểm tra lại.",
     "boxScoreNotCompleted": "Chỉ trận đã kết thúc mới có thống kê trận.",
     "boxScoreSaved": "Đã lưu thống kê trận cho {count, plural, other {# cầu thủ}}",
     "deleted": "Đã xóa trận đấu",
@@ -159,7 +159,7 @@
     "avatarUploaded": "Đã tải lên ảnh đại diện",
     "jerseyTaken": "Số áo ''{number}'' đã có người sử dụng",
     "personalInfoUpdated": "Đã cập nhật thông tin cá nhân",
-    "roleReasonRequired": "Vui lòng nhập lý do đổi vai trò",
+    "roleReasonRequired": "Hãy nhập lý do đổi vai trò",
     "teamInfoUpdated": "Đã cập nhật thông tin đội"
   }
 }

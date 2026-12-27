@@ -50,7 +50,7 @@
     "addTitle": "Thêm tài liệu",
     "eventDate": "Ngày sự kiện",
     "link": "Link Google Drive",
-    "linkHelper": "Trước tiên, bạn chia sẻ thư mục hoặc tệp ở chế độ \"Bất kỳ ai có đường liên kết\" nhé. Ứng dụng không tải tệp lên.",
+    "linkHelper": "Trước tiên, hãy chia sẻ thư mục hoặc tệp ở chế độ \"Bất kỳ ai có đường liên kết\". Ứng dụng không tải tệp lên.",
     "note": "Ghi chú",
     "noteHelper": "Tối đa {max} ký tự.",
     "notePlaceholder": "Bình luận...",

@@ -1,7 +1,7 @@
 {
   "activity": {
     "description": "Mọi buổi tập, bài kiểm tra và trận đấu trong khoảng thời gian này",
-    "emptyDescription": "Thử chọn khoảng thời gian hoặc loại hoạt động khác nhé.",
+    "emptyDescription": "Hãy thử chọn khoảng thời gian hoặc loại hoạt động khác.",
     "emptyTitle": "Chưa có hoạt động nào trong khoảng này",
     "filterLabel": "Loại hoạt động",
     "filters": {
@@ -30,7 +30,7 @@
     "target": "Mục tiêu {rate}%",
     "team": "Đội",
     "trendDescription": "Tỉ lệ điểm danh theo tháng so với cả đội",
-    "trendSummary": "Tỷ lệ điểm danh theo tháng so với cả đội. <rate>{recent}%</rate> trong {weeks} tuần gần đây so với {previous}% trước đó.",
+    "trendSummary": "Tỉ lệ điểm danh theo tháng so với cả đội. <rate>{recent}%</rate> trong {weeks} tuần gần đây so với {previous}% trước đó.",
     "trendTitle": "Xu hướng điểm danh",
     "unknownReason": "Không rõ"
   },

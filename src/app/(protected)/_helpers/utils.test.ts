@@ -36,7 +36,7 @@ describe('navLabel', () => {
   test.each([
     ['en', 'periodic-testing', 'Periodic Testing'],
     ['vi', 'periodic-testing', 'Kiểm tra định kỳ'],
-    ['vi', 'roster', 'Danh sách đội'],
+    ['vi', 'roster', 'Đội hình'],
   ] as const)('labels a known segment in %s', (locale, segment, label) => {
     expect(navLabel(t(locale), segment)).toBe(label);
   });

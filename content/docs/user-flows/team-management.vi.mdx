@@ -1,6 +1,6 @@
 ---
 title: Quản lý đội
-description: Danh sách đội, buổi tập, điểm danh, giải đấu, đăng ký giải và trận đấu nối tiếp nhau thế nào.
+description: Đội hình, buổi tập, điểm danh, giải đấu, đăng ký giải và trận đấu nối tiếp nhau thế nào.
 ---
 
 <Callout type="info" title="Phạm vi">
@@ -10,13 +10,13 @@ description: Danh sách đội, buổi tập, điểm danh, giải đấu, đăn
 
 </Callout>
 
-## Từ danh sách đội đến ngày thi đấu
+## Từ đội hình đến ngày thi đấu
 
 <Mermaid
   chart={`
 flowchart TD
     subgraph CA["Đội trưởng / Admin"]
-        R[Danh sách đội: mời, xoá thành viên] --> REG[Đăng ký giải: PDF / CSV cho một giải]
+        R[Đội hình: mời, xoá thành viên] --> REG[Đăng ký giải: PDF / CSV cho một giải]
     end
     subgraph AD["Admin"]
         LG[Giải đấu: ghi danh đội, chọn cầu thủ] --> REG
@@ -34,7 +34,7 @@ flowchart TD
 `}
 />
 
-- **Danh sách đội** (**Roster**; `createUser`, `removeUser`, quyền `roster`): nơi
+- **Đội hình** (**Roster**; `createUser`, `removeUser`, quyền `roster`): nơi
   mỗi thành viên bắt đầu; mọi trang khác đọc `user` / `player` từ đây.
 - **Giải đấu** (**Leagues**; `upsertLeague`, chỉ admin): ghi danh đội qua
   `league_team`; đồng bộ cầu thủ được chọn vào `league_team_roster` (lưu DB).
