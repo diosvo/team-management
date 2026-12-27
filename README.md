@@ -4,7 +4,7 @@
 
 A private web portal for a basketball club: roster, training, attendance, matches, performance testing, and assets, all behind role-based access.
 
-See the [architecture docs](content/docs/project/architecture.mdx) for the system design and [DEVELOPMENT.md](DEVELOPMENT.md) for conventions and deployment.
+See the [architecture docs](content/docs/architecture/index.mdx) for the system design and [DEVELOPMENT.md](DEVELOPMENT.md) for conventions and deployment.
 
 ## 🧑‍💻 Technology stack
 
