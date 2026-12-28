@@ -3,11 +3,12 @@
 saigon-rovers.com {
 	encode zstd gzip
 
-	# JSON access log for GoAccess (--log-format=CADDY).
+	# JSON access log for GoAccess; mode 0640 for read access.
 	log {
 		output file /var/log/caddy/access.log {
 			roll_size 50MiB
 			roll_keep 10
+			mode 0640
 		}
 		format json
 	}
@@ -35,11 +36,12 @@ intro.saigon-rovers.com {
 		output file /var/log/caddy/intro/access.log {
 			roll_size 50MiB
 			roll_keep 10
+			mode 0640
 		}
 		format json
 	}
 
-	# Names carry a content hash, so they can be kept for good; the page itself is always checked.
+	# Cache hashed assets forever; keep the page fresh.
 	@hashed path_regexp \.[0-9a-f]{8}\.(js|webp)$
 	@page not path_regexp \.[0-9a-f]{8}\.(js|webp)$
 	header @page Cache-Control "no-cache"

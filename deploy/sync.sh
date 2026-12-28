@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Push the host configs in deploy/ and the root .env.production to the VPS.
+# Push the host configs in deploy/ and the root .env.vps to the VPS.
 # Usage: bash deploy/sync.sh [ssh-host]   (default: portal-prod from ~/.ssh/config)
-# .env.production is gitignored: the one source of truth, kept on the Mac.
+# .env.vps is gitignored: the one source of truth, kept on the Mac.
+# Next.js would load a file named .env.production into local builds.
 set -euo pipefail
 
 HOST="${1:-portal-prod}"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ENV_FILE="$DIR/../.env.production"
-[[ -f "$ENV_FILE" ]] || { echo "Missing .env.production in the repo root" >&2; exit 1; }
+ENV_FILE="$DIR/../.env.vps"
+[[ -f "$ENV_FILE" ]] || { echo "Missing .env.vps in the repo root" >&2; exit 1; }
 
 scp -q "$DIR/Caddyfile" "$HOST:/etc/caddy/Caddyfile.new"
 scp -q "$DIR/team-portal.service" "$HOST:/etc/systemd/system/team-portal.service"

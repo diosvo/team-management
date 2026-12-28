@@ -2,7 +2,7 @@ name: 🚀 Deploy
 
 # Production VPS, https://saigon-rovers.com
 # Next.js standalone bundle (scripts/bundle.sh) → rsync → deploy/release.sh
-# (systemd + host Caddy; configs and .env.production pushed by deploy/sync.sh).
+# (systemd + host Caddy; configs and .env.vps pushed by deploy/sync.sh).
 # The VPS never builds or receives source files; .env files never leave the Mac/VPS.
 #
 # Repository secrets (Settings → Secrets → Actions, not the `production` environment):
