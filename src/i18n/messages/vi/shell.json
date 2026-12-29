@@ -11,8 +11,8 @@
   },
   "feedback": {
     "description": "Mô tả",
-    "descriptionPlaceholder": "Chuyện gì đã xảy ra, và bạn mong đợi điều gì?",
-    "filedForYou": "Góp ý của bạn sẽ được gửi kèm tên của bạn.",
+    "descriptionPlaceholder": "Chuyện gì đã xảy ra, và bạn mong muốn điều gì?",
+    "filedForYou": "Góp ý sẽ được gửi kèm tên của bạn.",
     "includePage": "Đính kèm trang tôi đang xem ({pathname})",
     "label": "Góp ý + phản hồi + ý tưởng",
     "send": "Gửi",
@@ -61,7 +61,7 @@
     "teams": "Đội đối thủ",
     "templates": "Mẫu buổi tập",
     "test-types": "Bài kiểm tra",
-    "training": "Tập luyện"
+    "training": "Buổi tập"
   },
   "search": {
     "account": "Tài khoản",

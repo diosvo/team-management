@@ -99,11 +99,11 @@ describe('authErrorMessage', () => {
     ],
     [
       'Anonymous connections (VPN, proxy, Tor) are not allowed.',
-      'Bạn hãy tắt VPN hoặc proxy rồi thử lại nhé.',
+      'Hãy tắt VPN hoặc proxy rồi thử lại.',
     ],
     [
       'Too many failed attempts. Please try again later.',
-      'Bạn thử quá nhiều lần. Vui lòng thử lại sau.',
+      'Bạn đã thử quá nhiều lần. Hãy thử lại sau.',
     ],
   ])('translates the Sentinel message "%s"', (message, expected) => {
     const error = context({ message }, 403);
@@ -132,7 +132,7 @@ describe('authErrorMessage', () => {
     const error = context({}, 429, { 'X-Retry-After': '60' });
 
     expect(authErrorMessage(error, t('vi'))).toBe(
-      'Bạn thử quá nhiều lần. Vui lòng thử lại lúc 10:01:00.',
+      'Bạn đã thử quá nhiều lần. Hãy thử lại lúc 10:01:00.',
     );
     expect(authErrorMessage(error, t('en'))).toBe(
       'Rate limit exceeded. Retry at 10:01:00',
@@ -141,7 +141,7 @@ describe('authErrorMessage', () => {
 
   test('localizes the rate limit without a retry time', () => {
     expect(authErrorMessage(context({}, 429), t('vi'))).toBe(
-      'Bạn thử quá nhiều lần. Vui lòng thử lại sau.',
+      'Bạn đã thử quá nhiều lần. Hãy thử lại sau.',
     );
   });
 });

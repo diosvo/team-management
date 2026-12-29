@@ -87,31 +87,17 @@ describe('proxy middleware', () => {
     expect(mockGetCookieCache).not.toHaveBeenCalled();
   });
 
-  describe('public docs (language rewrite, no auth)', () => {
-    test('rewrites the unprefixed docs root to the default language', async () => {
-      const response = await proxy(buildRequest('/docs'));
+  describe('public docs (language redirect, no auth)', () => {
+    test.each(['/docs', '/docs/features/team-management/roster', '/docs/vi'])(
+      'lets %s through without a session check',
+      async (path) => {
+        const response = await proxy(buildRequest(path));
 
-      expect(rewritePath(response)).toBe('/docs/en');
-      expect(redirectPath(response)).toBeNull();
-      expect(mockGetSessionCookie).not.toHaveBeenCalled();
-    });
-
-    test('rewrites an unprefixed docs page to the default language', async () => {
-      const response = await proxy(
-        buildRequest('/docs/features/team-management/roster'),
-      );
-
-      expect(rewritePath(response)).toBe(
-        '/docs/en/features/team-management/roster',
-      );
-    });
-
-    test('serves a prefixed non-default language as-is', async () => {
-      const response = await proxy(buildRequest('/docs/vi/features'));
-
-      expect(rewritePath(response)).toBeNull();
-      expect(redirectPath(response)).toBeNull();
-    });
+        expect(rewritePath(response)).toBeNull();
+        expect(redirectPath(response)).toBeNull();
+        expect(mockGetSessionCookie).not.toHaveBeenCalled();
+      },
+    );
 
     test('redirects an explicit default-language prefix to the canonical URL', async () => {
       const response = await proxy(buildRequest('/docs/en/features'));

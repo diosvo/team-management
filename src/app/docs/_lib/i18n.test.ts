@@ -1,6 +1,37 @@
-import { docsUrl, parseDocsPath, switchDocsLanguage } from './i18n';
+import {
+  getRewrittenUrl,
+  unstable_getResponseFromNextConfig,
+} from 'next/experimental/testing/server';
+
+import {
+  docsRewrites,
+  docsUrl,
+  parseDocsPath,
+  switchDocsLanguage,
+} from './i18n';
 
 describe('docs i18n helpers', () => {
+  describe('docsRewrites', () => {
+    test.each([
+      ['/docs', '/docs/en'],
+      ['/docs/features', '/docs/en/features'],
+      ['/docs/features/team/roster', '/docs/en/features/team/roster'],
+      ['/docs/video', '/docs/en/video'],
+      ['/docs/vi', null],
+      ['/docs/vi/features', null],
+      ['/docs/en/features', null],
+      ['/documents', null],
+    ])('%s → %s', async (path, expected) => {
+      const response = await unstable_getResponseFromNextConfig({
+        url: `http://localhost${path}`,
+        nextConfig: { rewrites: async () => docsRewrites },
+      });
+      const url = getRewrittenUrl(response);
+
+      expect(url && new URL(url).pathname).toBe(expected);
+    });
+  });
+
   describe('docsUrl', () => {
     test('leaves the default language unprefixed', () => {
       expect(docsUrl([], 'en')).toBe('/docs');

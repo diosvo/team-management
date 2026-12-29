@@ -9,7 +9,7 @@
     "period": "Kỳ báo cáo",
     "timeDuration": "Khoảng thời gian",
     "title": "Lịch sử báo cáo",
-    "trigger": "Kích hoạt"
+    "trigger": "Cách chạy"
   },
   "metadata": {
     "description": "Báo cáo phân tích định kỳ và lịch sử tạo báo cáo.",

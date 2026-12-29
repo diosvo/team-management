@@ -4,7 +4,7 @@
     "state": "Trạng thái"
   },
   "jerseyOrder": {
-    "checkboxesFailed": "Đã mở, nhưng cột “Đã thu tiền” chưa thành checkbox: hãy bật Google Sheets API cho ứng dụng.",
+    "checkboxesFailed": "Đã mở, nhưng cột “Đã thu tiền” chưa thành checkbox: bạn cần bật Google Sheets API cho ứng dụng.",
     "createNew": "Tạo mới",
     "existing": "Sheet năm nay đã được tạo ngày {date}. Bạn có thể mở lại, hoặc tạo sheet mới để thay thế.",
     "exporting": "Đang xuất...",
@@ -16,7 +16,7 @@
     "preparing": "Đang tạo Google Sheet…",
     "price": "Đơn giá mặc định mỗi bộ (VND)",
     "priceHelper": "Mỗi bộ có cùng giá này; sheet tự tính tổng theo số dòng đã điền.",
-    "protectFailed": "Đã mở, nhưng cột “Đã thu tiền” chưa được khoá: hãy bật Google Sheets API cho ứng dụng.",
+    "protectFailed": "Đã mở, nhưng cột “Đã thu tiền” chưa được khóa: bạn cần bật Google Sheets API cho ứng dụng.",
     "provider": "Nhà cung cấp đồ",
     "providerHelper": "Bảng size của nhà cung cấp sẽ được thêm vào tab “Bảng size”.",
     "shareFailed": "Đã mở, nhưng link chưa công khai: hãy chia sẻ sheet trong Google Sheets.",
@@ -42,7 +42,7 @@
     "state": "Trạng thái",
     "verified": "Đã xác minh",
     "viewPerformance": "Xem phong độ",
-    "viewProfile": "Xem hồ sơ cá nhân"
+    "viewProfile": "Xem hồ sơ"
   },
   "title": "Đội hình"
 }

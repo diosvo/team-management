@@ -5,7 +5,7 @@ import { docsRoute } from './shared';
 export const i18n = defineI18n({
   defaultLanguage: 'en',
   languages: ['en', 'vi'],
-  // English is unprefixed; `/docs/vi/...` is Vietnamese (see `src/proxy.ts`)
+  // English is unprefixed (see `docsRewrites`); `/docs/vi/...` is Vietnamese
   hideLocale: 'default-locale',
 });
 
@@ -17,6 +17,22 @@ export function isLanguage(value: unknown): value is Language {
     (i18n.languages as Array<string>).includes(value)
   );
 }
+
+/**
+ * Rewrites unprefixed docs URLs to `/docs/en`.
+ * - Used by `next.config.ts`, not `src/proxy.ts` (HTTPS rewrite issue).
+ * - Example: `/docs/roster` → `/docs/en/roster`
+ */
+export const docsRewrites = [
+  {
+    source: docsRoute,
+    destination: `${docsRoute}/${i18n.defaultLanguage}`,
+  },
+  {
+    source: `${docsRoute}/:path((?!(?:${i18n.languages.join('|')})(?:/|$)).+)`,
+    destination: `${docsRoute}/${i18n.defaultLanguage}/:path`,
+  },
+];
 
 /** Public docs URL; English unprefixed, others right after `/docs`. */
 export function docsUrl(slugs: Array<string>, lang?: string) {

@@ -6,21 +6,21 @@
     "addedSome": "Đã thêm {added}/{total} thành viên. Hãy sửa các dòng còn lại rồi thêm lại.",
     "deleteFailed": "Không thể xóa tài khoản",
     "deleted": "Đã xóa tài khoản",
-    "emailRequired": "Hãy nhập email: thành viên đã có email thì không thể bỏ trống.",
+    "emailRequired": "Hãy nhập email: thành viên đã có email thì không thể để trống.",
     "emailTaken": "Email này đã được tài khoản khác sử dụng",
-    "hasHistory": "{name} đã có dữ liệu lịch sử nên không thể xóa. Hãy chuyển sang Inactive trong hồ sơ cá nhân.",
+    "hasHistory": "{name} đã có dữ liệu nên không thể xóa. Hãy chuyển sang Ngừng hoạt động trong hồ sơ.",
     "invalidRows": "Một số dòng chưa hợp lệ. Hãy kiểm tra rồi thử lại.",
     "invited": "Đã gửi email hướng dẫn",
     "linkFailed": "Không thể gửi email",
     "linkSent": "Đã gửi liên kết đặt mật khẩu tới {email}",
     "noEmail": "{name} chưa có email. Thêm email để gửi liên kết.",
-    "reasonRequired": "Vui lòng nhập lý do xóa tài khoản",
+    "reasonRequired": "Hãy nhập lý do xóa tài khoản",
     "signOutFailed": "Không thể đăng xuất",
     "signedOut": "Đã đăng xuất {name} khỏi mọi thiết bị",
     "unlockFailed": "Không thể mở khóa tài khoản",
     "unlocked": "Đã mở khóa tài khoản của {name}",
     "updated": "Đã cập nhật tài khoản",
-    "updatedLinkFailed": "Đã lưu, nhưng không gửi được email. Hãy thử Gửi liên kết mật khẩu."
+    "updatedLinkFailed": "Đã lưu, nhưng chưa gửi được email. Hãy thử Gửi liên kết mật khẩu."
   },
   "achievement": {
     "deleted": "Đã xóa thành tích",
@@ -38,13 +38,13 @@
   },
   "attendance": {
     "alreadySubmitted": "{id}: Đã gửi trước đó",
-    "deleted": "Đã xóa bản ghi điểm danh",
+    "deleted": "Đã xóa lượt điểm danh",
     "invalidPlayer": "Mã cầu thủ không hợp lệ hoặc bị thiếu",
     "leaveSubmitted": "Đã gửi đơn xin nghỉ",
     "statusUpdated": "Đã cập nhật trạng thái điểm danh"
   },
   "common": {
-    "rateLimited": "Bạn thao tác quá nhiều lần. Vui lòng thử lại sau {minutes} phút."
+    "rateLimited": "Bạn thao tác quá nhiều lần. Hãy thử lại sau {minutes} phút."
   },
   "document": {
     "added": "Đã thêm tài liệu",
@@ -55,7 +55,7 @@
     "updated": "Đã cập nhật tài liệu"
   },
   "feedback": {
-    "failed": "Hiện không thể gửi góp ý. Vui lòng thử lại sau.",
+    "failed": "Hiện chưa gửi được góp ý. Hãy thử lại sau.",
     "submitted": "Cảm ơn bạn! Góp ý của bạn đã được ghi nhận với mã #{number}."
   },
   "jerseyOrder": {
@@ -69,7 +69,7 @@
     "deleteFailed": "Không thể xóa giải đấu",
     "notUpcoming": "Chỉ có thể sửa giải đấu sắp diễn ra",
     "playerNotOnTeam": "Cầu thủ (id: {id}) không thuộc đội này",
-    "removePlayerFailed": "Không thể xóa cầu thủ (id: {id}) - {message}",
+    "removePlayerFailed": "Không thể gỡ cầu thủ (id: {id}) - {message}",
     "updated": "Đã cập nhật giải đấu"
   },
   "location": {
@@ -80,7 +80,7 @@
   },
   "match": {
     "added": "Đã thêm trận đấu",
-    "boxScoreInvalid": "Thống kê trận không hợp lệ. Vui lòng kiểm tra lại.",
+    "boxScoreInvalid": "Thống kê trận chưa hợp lệ. Hãy kiểm tra lại.",
     "boxScoreNotCompleted": "Chỉ trận đã kết thúc mới có thống kê trận.",
     "boxScoreSaved": "Đã lưu thống kê trận cho {count, plural, other {# cầu thủ}}",
     "deleted": "Đã xóa trận đấu",
@@ -119,7 +119,7 @@
   "team": {
     "added": "Đã thêm đội",
     "deleted": "Đã xóa đội",
-    "hasMatches": "Đội này có trong {count} trận đấu. Hãy xóa các trận đấu đó trước, hoặc giữ lại đội để không mất dữ liệu.",
+    "hasMatches": "Đội này có trong {count} trận đấu. Bạn cần xóa các trận đó trước, hoặc giữ lại đội để không mất dữ liệu.",
     "logoUploaded": "Đã tải lên logo",
     "updated": "Đã cập nhật đội"
   },
@@ -135,7 +135,7 @@
     "updated": "Đã cập nhật kết quả kiểm tra"
   },
   "testType": {
-    "inUse": "Bài kiểm tra đang được sử dụng.",
+    "inUse": "Bài kiểm tra này đang được sử dụng.",
     "removed": "Đã xóa bài kiểm tra",
     "updated": "Đã cập nhật bài kiểm tra"
   },
@@ -145,7 +145,7 @@
     "deleted": "Đã xóa buổi tập",
     "detailsUpdated": "Đã cập nhật buổi tập",
     "detailsUpdatedBlocking": "Đã cập nhật buổi tập, còn {count} xung đột chặn",
-    "noCoach": "Đội chưa có huấn luyện viên",
+    "noCoach": "Đội chưa có HLV",
     "noDrafts": "Không có buổi tập nháp để công bố",
     "notFound": "Không tìm thấy buổi tập",
     "published": "Đã công bố {count} buổi tập",
@@ -159,7 +159,7 @@
     "avatarUploaded": "Đã tải lên ảnh đại diện",
     "jerseyTaken": "Số áo ''{number}'' đã có người sử dụng",
     "personalInfoUpdated": "Đã cập nhật thông tin cá nhân",
-    "roleReasonRequired": "Vui lòng nhập lý do đổi vai trò",
+    "roleReasonRequired": "Hãy nhập lý do đổi vai trò",
     "teamInfoUpdated": "Đã cập nhật thông tin đội"
   }
 }
