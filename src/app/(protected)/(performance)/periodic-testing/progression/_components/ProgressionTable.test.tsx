@@ -22,9 +22,13 @@ describe('ProgressionTable', () => {
   const setup = (
     params: Record<string, unknown> = {},
     progression: typeof MOCK_TYPE_PROGRESSION | null = MOCK_TYPE_PROGRESSION,
+    options?: Parameters<typeof renderWithUI>[1],
   ) => {
     mockUseQueryStates({ q: '', page: 1, status: [], band: [], ...params });
-    return renderWithUI(<ProgressionTable progression={progression} />);
+    return renderWithUI(
+      <ProgressionTable progression={progression} />,
+      options,
+    );
   };
 
   setupTestLifecycle();
@@ -51,6 +55,20 @@ describe('ProgressionTable', () => {
     // Only Bob missed the latest test.
     expect(screen.getAllByText('Missed latest')).toHaveLength(1);
   });
+
+  test.each(['times', 'reps'] as const)(
+    'shows a %s result as "lần" in Vietnamese',
+    (unit) => {
+      const { type } = MOCK_TYPE_PROGRESSION;
+      setup(
+        {},
+        { ...MOCK_TYPE_PROGRESSION, type: { ...type, unit } },
+        { locale: 'vi' },
+      );
+
+      expect(screen.getAllByText('42 lần')).toHaveLength(2);
+    },
+  );
 
   test('filters by search query and trend', () => {
     setup({ q: 'ali', status: [ProgressStatus.IMPROVING] });

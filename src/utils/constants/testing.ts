@@ -2,13 +2,13 @@ import type { Selection } from '@/types/common';
 
 import { PerformanceBand, ProgressStatus, TestTypeUnit } from '../enum';
 
+// `times` is left out: it means the same as `reps` and only old rows hold it.
 export const SELECTABLE_TEST_TYPES = [
   TestTypeUnit.METERS,
   TestTypeUnit.PERCENT,
   TestTypeUnit.POINTS,
   TestTypeUnit.REPS,
   TestTypeUnit.SECONDS,
-  TestTypeUnit.TIMES,
 ] as const;
 export const TEST_TYPE_UNIT_SELECTION: Selection<string> = [
   {
@@ -30,10 +30,6 @@ export const TEST_TYPE_UNIT_SELECTION: Selection<string> = [
   {
     label: 'Seconds',
     value: TestTypeUnit.SECONDS,
-  },
-  {
-    label: 'Times',
-    value: TestTypeUnit.TIMES,
   },
 ];
 

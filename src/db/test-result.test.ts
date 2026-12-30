@@ -146,7 +146,7 @@ describe('selectTestResultByDate', () => {
           tests: {
             [MOCK_TEST_RESULT_DB_ROW.type.name]: {
               result_id: MOCK_TEST_RESULT.result_id,
-              result: MOCK_TEST_RESULT_INPUT.result,
+              result: String(Number(MOCK_TEST_RESULT_INPUT.result)),
             },
           },
         },
@@ -156,7 +156,7 @@ describe('selectTestResultByDate', () => {
           tests: {
             [MOCK_TEST_RESULT_DB_ROW.type.name]: {
               result_id: 'result-456',
-              result: '5.100',
+              result: '5.1',
             },
           },
         },

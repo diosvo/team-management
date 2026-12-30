@@ -58,8 +58,10 @@ description: Player fitness scores per test and date, batch-entered and edited i
     - `/test-types` lists the team's types with search and a unit filter.
     - **+ Add** and row click open the same dialog: name, one unit,
       direction (higher or lower is better) and an optional target.
-    - Units: `meters`, `percent`, `points`, `reps`, `seconds`, `times`.
-    - Form and column both default to `times`.
+    - Units: `meters`, `percent`, `points`, `reps`, `seconds`. The form
+      defaults to `reps`.
+    - Older types may still store `times`; it reads, filters and edits as
+      `reps`.
     - Selected rows delete in bulk; a type that still has results is refused.
 
   </Tab>

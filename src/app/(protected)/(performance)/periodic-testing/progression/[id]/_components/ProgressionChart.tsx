@@ -17,6 +17,7 @@ import {
 import { formatDate } from '@/utils/datetime';
 import { formatResult } from '@/utils/progression';
 
+import { useUnitLabel } from '@/i18n/enums';
 import type { PlayerTypeProgression } from '@/types/periodic-testing';
 
 type Point = PlayerTypeProgression['history'][number];
@@ -56,6 +57,7 @@ export default function ProgressionChart({
   progression: PlayerTypeProgression;
 }) {
   const t = useTranslations('periodicTesting.playerProgression');
+  const unitLabel = useUnitLabel();
   const { type, history } = progression;
   const chart = useChart({
     data: history.map((point) => ({
@@ -91,7 +93,7 @@ export default function ProgressionChart({
           reversed={!type.higher_is_better}
           domain={['auto', 'auto']}
         />
-        <Tooltip content={<CustomTooltip unit={type.unit} />} />
+        <Tooltip content={<CustomTooltip unit={unitLabel(type.unit)} />} />
         {target != null && (
           <ReferenceLine
             y={target}

@@ -9,6 +9,7 @@ import {
 } from '@/utils/progression';
 
 import { Card } from '@/components/ui/card';
+import { useUnitLabel } from '@/i18n/enums';
 import type { PlayerTypeProgression } from '@/types/periodic-testing';
 
 /** Every result across test types, newest first, against the team average. */
@@ -18,6 +19,7 @@ export default function TestHistory({
   types: Array<PlayerTypeProgression>;
 }) {
   const t = useTranslations('periodicTesting.playerProgression.history');
+  const unitLabel = useUnitLabel();
   const rows = types
     .flatMap(({ type, history }) =>
       history.map((point) => ({ type, ...point })),
@@ -55,10 +57,10 @@ export default function TestHistory({
                   <Table.Cell>{formatDate(date)}</Table.Cell>
                   <Table.Cell>{type.name}</Table.Cell>
                   <Table.Cell textAlign="right">
-                    {formatResult(result, type.unit)}
+                    {formatResult(result, unitLabel(type.unit))}
                   </Table.Cell>
                   <Table.Cell textAlign="right" color="GrayText">
-                    {formatResult(team_average, type.unit)}
+                    {formatResult(team_average, unitLabel(type.unit))}
                   </Table.Cell>
                   <Table.Cell
                     textAlign="right"

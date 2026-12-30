@@ -5,6 +5,7 @@ import { formatDate } from '@/utils/datetime';
 import { formatResult } from '@/utils/progression';
 
 import { Card } from '@/components/ui/card';
+import { useUnitLabel } from '@/i18n/enums';
 import type { PlayerTypeProgression } from '@/types/periodic-testing';
 
 import LazyProgressionChart from './LazyProgressionChart';
@@ -21,8 +22,10 @@ export default function TypeProgressionCard({
   progression: PlayerTypeProgression;
 }) {
   const t = useTranslations('periodicTesting.playerProgression');
+  const unitLabel = useUnitLabel();
   const { type, baseline, latest, best, change, count, status, band } =
     progression;
+  const unit = unitLabel(type.unit);
 
   return (
     <Card
@@ -44,8 +47,8 @@ export default function TypeProgressionCard({
       }
       description={
         <>
-          {formatResult(baseline.result, type.unit)} →{' '}
-          {formatResult(latest.result, type.unit)} (
+          {formatResult(baseline.result, unit)} →{' '}
+          {formatResult(latest.result, unit)} (
           <ChangeText change={change} count={count} />{' '}
           {t('since', { date: formatDate(baseline.date) })})
         </>
@@ -54,7 +57,7 @@ export default function TypeProgressionCard({
       <LazyProgressionChart progression={progression} />
       <Text fontSize="sm" color="GrayText" marginTop={2}>
         {t('best', {
-          result: formatResult(best.result, type.unit),
+          result: formatResult(best.result, unit),
           date: formatDate(best.date),
         })}
         {' · '}

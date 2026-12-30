@@ -15,6 +15,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { toaster } from '@/components/ui/toaster';
 import type { TestType } from '@/drizzle/schema';
 import usePermissions from '@/hooks/use-permissions';
+import { useUnitLabel } from '@/i18n/enums';
 import type { TestNoteItem } from '@/types/periodic-testing';
 
 import { AddTestNote } from './AddTestNote';
@@ -35,6 +36,7 @@ export default function TestNotes({
   types: Array<TestType>;
 }) {
   const t = useTranslations('periodicTesting.playerProgression.notes');
+  const unitLabel = useUnitLabel();
   const locale = useLocale();
   const { can } = usePermissions();
   const [isPending, startTransition] = useTransition();
@@ -71,7 +73,9 @@ export default function TestNotes({
                       colorPalette="green"
                       borderRadius="full"
                     >
-                      {t('goal', { value: formatResult(note.goal, note.unit) })}
+                      {t('goal', {
+                        value: formatResult(note.goal, unitLabel(note.unit)),
+                      })}
                     </Badge>
                   )}
                   {note.outcome && (

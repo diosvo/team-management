@@ -66,7 +66,11 @@ export async function selectTestResultByDate(
             tests: {},
           };
 
-          acc[player_id].tests[type.name] = { result_id, result };
+          acc[player_id].tests[type.name] = {
+            result_id,
+            // `decimal` pads to three places: '200.000' reads as '200'.
+            result: String(Number(result)),
+          };
           return acc;
         },
         {} as Record<string, PlayerTestResult>,

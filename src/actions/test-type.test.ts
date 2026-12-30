@@ -124,7 +124,7 @@ describe('Test Type Actions', () => {
   describe('upsertTestType', () => {
     const typeData: UpsertTestTypeSchemaValues = {
       name: MOCK_TEST_TYPE_INPUT.name!,
-      unit: MOCK_TEST_TYPE_INPUT.unit!,
+      unit: MOCK_TEST_TYPE_INPUT.unit as UpsertTestTypeSchemaValues['unit'],
       direction: 'higher',
       target: '',
     };

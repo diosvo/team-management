@@ -1,4 +1,6 @@
-import { type Messages, useTranslations } from 'next-intl';
+import { type Messages, useLocale, useTranslations } from 'next-intl';
+
+import { TestTypeUnit } from '@/utils/enum';
 
 import type { Selection } from '@/types/common';
 
@@ -55,4 +57,19 @@ export function translateSelection<T>(
 export function useSelection<T>(selection: Selection<T>, group: EnumGroup) {
   const t = useTranslations('enums');
   return translateSelection(t, selection, group);
+}
+
+/**
+ * Test unit as shown next to a value, in the reader's language.
+ * @example unitLabel('reps'); // 'reps' (en), 'lần' (vi)
+ * @example unitLabel('percent'); // '%'
+ */
+export function useUnitLabel() {
+  const t = useTranslations('enums');
+  const locale = useLocale();
+  return (unit: Nullish<string>): string => {
+    if (!unit) return '';
+    if (unit === TestTypeUnit.PERCENT) return '%';
+    return enumLabel(t, 'testTypeUnit', unit).toLocaleLowerCase(locale);
+  };
 }

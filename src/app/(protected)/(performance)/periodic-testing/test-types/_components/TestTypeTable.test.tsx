@@ -126,6 +126,20 @@ describe('TestTypeTable', () => {
     expect(screen.queryByText(MOCK_TEST_TYPE.name)).not.toBeInTheDocument();
   });
 
+  test('reads an old times type as reps when filtering and editing', async () => {
+    const { user } = setup({
+      data: [{ ...MOCK_TEST_TYPE, unit: TestTypeUnit.TIMES }],
+      params: { unit: [TestTypeUnit.REPS] },
+    });
+
+    await user.click(screen.getByText(MOCK_TEST_TYPE.name));
+
+    expect(mockOpen).toHaveBeenCalledWith('update-test-type', {
+      action: 'Update',
+      item: { ...MOCK_TEST_TYPE, unit: TestTypeUnit.REPS },
+    });
+  });
+
   test('opens the dialog in update mode when a row is clicked', async () => {
     const { user } = setup();
 

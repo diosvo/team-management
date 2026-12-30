@@ -15,8 +15,6 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Save } from 'lucide-react';
 
-import { unitLabel } from '@/utils/progression';
-
 import { getDefaults } from '@/lib/zod';
 
 import { saveTestNote } from '@/actions/progression';
@@ -24,6 +22,7 @@ import { Dialog } from '@/components/Dialog';
 import { Field } from '@/components/ui/field';
 import { toaster } from '@/components/ui/toaster';
 import type { TestType } from '@/drizzle/schema';
+import { useUnitLabel } from '@/i18n/enums';
 import {
   TestNoteSchema,
   type TestNoteSchemaValues,
@@ -48,6 +47,7 @@ export const AddTestNote = createOverlay<AddTestNoteProps>(
       'periodicTesting.playerProgression.addNoteDialog',
     );
     const tCommon = useTranslations('common');
+    const unitLabel = useUnitLabel();
     const [isPending, startTransition] = useTransition();
 
     const {
@@ -93,7 +93,9 @@ export const AddTestNote = createOverlay<AddTestNoteProps>(
     );
 
     const typeId = watch('type_id');
-    const unit = types.find(({ type_id }) => type_id === typeId)?.unit;
+    const unit = unitLabel(
+      types.find(({ type_id }) => type_id === typeId)?.unit,
+    );
 
     const onSubmit = (data: TestNoteSchemaValues) => {
       const id = toaster.create({ type: 'loading', title: t('saving') });
@@ -176,7 +178,7 @@ export const AddTestNote = createOverlay<AddTestNoteProps>(
           </Field>
           {typeId && (
             <Field
-              label={`${t('goal')}${unit ? ` (${unitLabel(unit)})` : ''}`}
+              label={`${t('goal')}${unit ? ` (${unit})` : ''}`}
               invalid={!!errors.goal}
               errorText={errors.goal?.message}
               marginTop={3}

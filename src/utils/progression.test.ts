@@ -1,6 +1,7 @@
 import { PerformanceBand, ProgressStatus } from './enum';
 import {
   average,
+  canonicalUnit,
   formatChange,
   formatResult,
   goalOutcome,
@@ -10,7 +11,6 @@ import {
   relativeChange,
   summarize,
   toNumber,
-  unitLabel,
 } from './progression';
 
 describe('relativeChange', () => {
@@ -123,14 +123,14 @@ describe('formatResult', () => {
   });
 
   test('renders percent as a symbol', () => {
-    expect(formatResult(65, 'percent')).toBe('65%');
+    expect(formatResult(65, '%')).toBe('65%');
   });
 });
 
-describe('unitLabel', () => {
-  test('maps percent to % and keeps other units', () => {
-    expect(unitLabel('percent')).toBe('%');
-    expect(unitLabel('reps')).toBe('reps');
+describe('canonicalUnit', () => {
+  test('reads times as reps and keeps other units', () => {
+    expect(canonicalUnit('times')).toBe('reps');
+    expect(canonicalUnit('seconds')).toBe('seconds');
   });
 });
 

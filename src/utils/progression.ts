@@ -118,19 +118,20 @@ export function goalOutcome(
 export const toNumber = (value: Nullish<string>): Nullable<number> =>
   value == null ? null : Number(value);
 
-/** Unit as shown next to a value: percent reads as a symbol, `65%`. */
-export const unitLabel = (unit: string): string =>
-  unit === TestTypeUnit.PERCENT ? '%' : unit;
+/** `times` is the old name of `reps`; both count repetitions. */
+export const canonicalUnit = (unit: TestTypeUnit): TestTypeUnit =>
+  unit === TestTypeUnit.TIMES ? TestTypeUnit.REPS : unit;
 
 /**
  * Up to two decimals, trailing zeros dropped.
+ * @param unit translated label from `useUnitLabel`
  * @example formatResult(12.5, 'seconds'); // '12.5 seconds'
- * @example formatResult(65, 'percent'); // '65%'
+ * @example formatResult(65, '%'); // '65%'
  */
 export const formatResult = (value: number, unit?: Nullish<string>): string => {
   const result = String(Number(value.toFixed(2)));
   if (!unit) return result;
-  return unit === TestTypeUnit.PERCENT ? `${result}%` : `${result} ${unit}`;
+  return unit === '%' ? `${result}%` : `${result} ${unit}`;
 };
 
 /** @example formatChange(0.123); // '+12.3%' */

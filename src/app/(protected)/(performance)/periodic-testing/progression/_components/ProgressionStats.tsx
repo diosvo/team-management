@@ -1,9 +1,10 @@
 import { useTranslations } from 'next-intl';
 
 import { PerformanceBand, ProgressStatus } from '@/utils/enum';
-import { formatResult, unitLabel } from '@/utils/progression';
+import { formatResult } from '@/utils/progression';
 
 import { Stat, StatGroup } from '@/components/ui/stat';
+import { useUnitLabel } from '@/i18n/enums';
 import type { TypeProgression } from '@/types/periodic-testing';
 
 export default function ProgressionStats({
@@ -13,6 +14,7 @@ export default function ProgressionStats({
 }) {
   const t = useTranslations('periodicTesting.progression');
   const tStats = useTranslations('periodicTesting.stats');
+  const unitLabel = useUnitLabel();
   const players = progression?.players ?? [];
   const count = (predicate: (player: (typeof players)[number]) => boolean) =>
     players.filter(predicate).length;
@@ -27,7 +29,7 @@ export default function ProgressionStats({
       band === PerformanceBand.NEEDS_WORK,
   );
   const missed = count(({ missed_latest }) => missed_latest);
-  const unit = progression?.type.unit && unitLabel(progression.type.unit);
+  const unit = unitLabel(progression?.type.unit);
 
   return (
     <StatGroup>

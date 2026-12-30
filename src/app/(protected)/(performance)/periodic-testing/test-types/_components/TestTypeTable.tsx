@@ -8,6 +8,7 @@ import { vi } from 'date-fns/locale';
 
 import { formatDatetime } from '@/utils/datetime';
 import { buildPredicate } from '@/utils/filters';
+import { canonicalUnit } from '@/utils/progression';
 
 import { useTestTypeFilters } from '@/lib/nuqs';
 
@@ -29,6 +30,11 @@ export default function TestTypeTable({ data }: { data: Array<TestType> }) {
   const { can, isGuest } = usePermissions();
   const [{ q, page, unit }, setSearchParams] = useTestTypeFilters();
 
+  // Old `times` rows filter and edit as `reps`.
+  const types = useMemo(
+    () => data.map((item) => ({ ...item, unit: canonicalUnit(item.unit) })),
+    [data],
+  );
   const predicate = useMemo(
     () =>
       buildPredicate<TestType>({
@@ -45,7 +51,7 @@ export default function TestTypeTable({ data }: { data: Array<TestType> }) {
     totalCount,
     isPending,
     removeSelected,
-  } = useTableState(data, predicate, page);
+  } = useTableState(types, predicate, page);
 
   const columns: Array<Column<TestType>> = [
     {

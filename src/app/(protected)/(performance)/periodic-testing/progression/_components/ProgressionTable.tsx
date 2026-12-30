@@ -15,6 +15,7 @@ import { useProgressionFilters } from '@/lib/nuqs';
 import DataTable, { type Column } from '@/components/DataTable';
 import HighlightText from '@/components/HighlightText';
 import useTableState from '@/hooks/use-table-state';
+import { useUnitLabel } from '@/i18n/enums';
 import type {
   PlayerProgression,
   TypeProgression,
@@ -28,6 +29,7 @@ export default function ProgressionTable({
   progression: Nullable<TypeProgression>;
 }) {
   const t = useTranslations('periodicTesting.progression');
+  const unitLabel = useUnitLabel();
   const router = useRouter();
   const [{ q, page, status, band }, setSearchParams] = useProgressionFilters();
 
@@ -45,7 +47,7 @@ export default function ProgressionTable({
     page,
   );
 
-  const unit = progression?.type.unit;
+  const unit = unitLabel(progression?.type.unit);
   const columns: Array<Column<PlayerProgression>> = [
     {
       header: t('player'),
