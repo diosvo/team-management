@@ -65,6 +65,7 @@ export const UpsertLeague = createOverlay(({ action, item, ...rest }) => {
     handleSubmit,
     formState: { isValid, errors },
   } = useForm({
+    mode: 'onTouched',
     resolver: zodResolver(UpsertLeagueSchema),
     defaultValues: getDefaults(UpsertLeagueSchema, item),
   });

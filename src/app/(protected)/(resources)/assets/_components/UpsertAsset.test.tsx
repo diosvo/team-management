@@ -182,7 +182,9 @@ describe('UpsertAsset', () => {
 
     const { user } = await open('Update', EXISTING_ASSET);
 
-    const quantity = await screen.findByRole('spinbutton');
+    const quantity = await screen.findByRole('spinbutton', {
+      name: 'Quantity',
+    });
     await user.clear(quantity);
     await user.type(quantity, '7');
 

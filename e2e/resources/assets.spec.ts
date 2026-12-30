@@ -31,7 +31,7 @@ async function addAsset(page: Page, name: string) {
   await openList(page, '/assets', name);
   const form = await openDialog(page, 'Add', 'Add Item');
   await form.getByLabel('Name').fill(name);
-  await form.getByRole('spinbutton').fill('12');
+  await form.getByRole('spinbutton', { name: 'Quantity' }).fill('12');
   await chooseRadio(form, 'Category', 'Training');
   await chooseRadio(form, 'Condition', 'Fair');
   await pickOption(combobox(form, 'Select owner'), SEED.captain.name);
@@ -138,7 +138,7 @@ test('updates an asset', async ({ page }) => {
 
   await openRow(page, name, name);
   const form = dialog(page, 'Update Item');
-  await form.getByRole('spinbutton').fill('20');
+  await form.getByRole('spinbutton', { name: 'Quantity' }).fill('20');
   await chooseRadio(form, 'Condition', 'Poor');
   await submit(form, 'Update');
 

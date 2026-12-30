@@ -3,14 +3,13 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { Span, VStack } from '@chakra-ui/react';
 
-import { ESTABLISHED_DATE } from '@/utils/constants';
-
 import { getTestTypes } from '@/actions/test-type';
-import DatePicker from '@/components/date-picker/DatePicker';
+import DateInput from '@/components/date-picker/DateInput';
 import SearchableSelect from '@/components/SearchableSelect';
 import { Field } from '@/components/ui/field';
 import { PlayerSelectionWithActions } from '@/components/user/PlayerSelection';
 import { enumLabel } from '@/i18n/enums';
+import { clubDay } from '@/schemas/utils';
 import type { TestConfigurationSelection } from '@/types/periodic-testing';
 
 type TestResultConfigurationProps = {
@@ -27,6 +26,7 @@ export default function TestResultConfiguration({
   const t = useTranslations('periodicTesting.addResult');
   const tEnums = useTranslations('enums');
   const locale = useLocale();
+  const dateError = clubDay.safeParse(selection.date).error?.issues[0]?.message;
 
   return (
     <VStack gap={4}>
@@ -67,9 +67,13 @@ export default function TestResultConfiguration({
           }))
         }
       />
-      <Field label={t('testDate')} required>
-        <DatePicker
-          min={ESTABLISHED_DATE}
+      <Field
+        required
+        label={t('testDate')}
+        invalid={!!dateError}
+        errorText={dateError}
+      >
+        <DateInput
           value={selection.date}
           onChange={(date) =>
             setSelection((prev) => ({

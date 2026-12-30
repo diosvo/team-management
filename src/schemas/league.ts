@@ -2,11 +2,13 @@ import { z } from 'zod';
 
 import { CURRENT_DATE } from '@/utils/constants';
 
+import { clubDay } from './utils';
+
 export const UpsertLeagueSchema = z
   .object({
     name: z.string().min(3).max(64),
-    start_date: z.iso.date().default(CURRENT_DATE),
-    end_date: z.iso.date().default(CURRENT_DATE),
+    start_date: clubDay.default(CURRENT_DATE),
+    end_date: clubDay.default(CURRENT_DATE),
     description: z.string().max(128).nullable(),
   })
   .refine(

@@ -35,6 +35,7 @@ export default function SubmitLeaveRequest({
     handleSubmit,
     formState: { isValid, errors },
   } = useForm({
+    mode: 'onTouched',
     resolver: zodResolver(UpsertAttendanceSchema),
     defaultValues: { date: CURRENT_DATE },
   });

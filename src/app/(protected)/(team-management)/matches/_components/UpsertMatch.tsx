@@ -69,6 +69,7 @@ export const UpsertMatch = createOverlay(({ action, item, ...rest }) => {
     handleSubmit,
     formState: { isValid, errors },
   } = useForm({
+    mode: 'onTouched',
     resolver: zodResolver(UpsertMatchSchema),
     defaultValues: {
       ...getDefaults(UpsertMatchSchema, item),
@@ -182,7 +183,13 @@ export const UpsertMatch = createOverlay(({ action, item, ...rest }) => {
             direction={{ base: 'column', sm: 'row' }}
             alignItems={{ base: 'stretch', sm: 'start' }}
           >
-            <Field required label={tc('date')} disabled={isPending}>
+            <Field
+              required
+              label={tc('date')}
+              disabled={isPending}
+              invalid={!!errors.date}
+              errorText={errors.date?.message}
+            >
               <DatePickerField
                 control={control}
                 name="date"

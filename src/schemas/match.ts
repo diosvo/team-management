@@ -3,12 +3,14 @@ import { z } from 'zod';
 import { MATCH_STAT_FIELDS } from '@/utils/constants';
 import { MatchStatus } from '@/utils/enum';
 
+import { clubDay } from './utils';
+
 export const UpsertMatchSchema = z
   .object({
     is_5x5: z.boolean().default(true),
     league_id: z.uuid().nullable().default(null),
     location_id: z.uuid().nullable(),
-    date: z.iso.date(),
+    date: clubDay,
     time: z.iso.time(),
     away_team: z.uuid(),
     status: z.enum(MatchStatus).default(MatchStatus.SCHEDULED),

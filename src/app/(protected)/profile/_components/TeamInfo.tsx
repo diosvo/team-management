@@ -18,13 +18,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Edit, Save } from 'lucide-react';
 import { useSWRConfig } from 'swr';
 
-import { CACHE_KEY, ESTABLISHED_DATE } from '@/utils/constants';
+import { CACHE_KEY } from '@/utils/constants';
 import { formatDate, formatDatetime } from '@/utils/datetime';
 import { SHORT_FORMS, UserRole, UserState } from '@/utils/enum';
 import { getColor } from '@/utils/helper';
 
 import { updateTeamInfo } from '@/actions/user';
-import { DatePickerField } from '@/components/date-picker/DatePicker';
+import { DateInputField } from '@/components/date-picker/DateInput';
 import { Card } from '@/components/ui/card';
 import { CloseButton } from '@/components/ui/close-button';
 import { Field } from '@/components/ui/field';
@@ -73,6 +73,7 @@ export default function TeamInfo({
     handleSubmit,
     formState: { isDirty, isValid, errors },
   } = useForm({
+    mode: 'onTouched',
     defaultValues: {
       user: {
         role: user?.role === UserRole.SUPER_ADMIN ? undefined : user.role,
@@ -221,11 +222,14 @@ export default function TeamInfo({
               name="user.state"
               disabled={isPending}
             />
-            <Field label={t('team.joinDate')}>
-              <DatePickerField
+            <Field
+              label={t('team.joinDate')}
+              invalid={!!errors.user?.join_date}
+              errorText={errors.user?.join_date?.message}
+            >
+              <DateInputField
                 control={control}
                 name="user.join_date"
-                min={ESTABLISHED_DATE}
                 disabled={isPending}
               />
             </Field>

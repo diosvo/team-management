@@ -28,6 +28,7 @@ import {
   LOCALE_TIME_FORMAT,
 } from './constants/app';
 import { INTERVAL_LABEL } from './constants/interval';
+import { DEFAULT_TIMEZONE } from './constants/report';
 import { Interval } from './enum';
 
 /* -------------------------------------------------------------------------- */
@@ -84,6 +85,10 @@ export const formatDateRange = ({ from, to }: DateRange): string =>
 /** ISO day string (`yyyy-MM-dd`): what every date field and filter holds. */
 export const toIsoDay = (date: Date): string =>
   format(date, DEFAULT_DATE_FORMAT);
+
+/** Today in the club's timezone, whatever the browser's or the server's is. */
+export const clubToday = (): string =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: DEFAULT_TIMEZONE }).format();
 
 /** Inverse of {@link formatDate}: `30/08/2026` to a `Date`; `undefined` while half-typed. */
 export const parseLocaleDate = (value: string): Date | undefined => {

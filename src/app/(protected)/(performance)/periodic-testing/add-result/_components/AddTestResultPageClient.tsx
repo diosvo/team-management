@@ -14,6 +14,7 @@ import StepIndicator from '@/components/StepIndicator';
 import { Card } from '@/components/ui/card';
 import { toaster } from '@/components/ui/toaster';
 import type { InsertTestResult } from '@/drizzle/schema';
+import { clubDay } from '@/schemas/utils';
 import type { TestConfigurationSelection } from '@/types/periodic-testing';
 
 import TestResultConfiguration from './TestResultConfiguration';
@@ -111,6 +112,7 @@ export default function AddTestResultPageClient() {
               !selection.players.length ||
               !selection.types.length ||
               !tableData.length ||
+              !clubDay.safeParse(selection.date).success ||
               isPending
             }
             onClick={onSave}

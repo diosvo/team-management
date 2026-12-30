@@ -18,23 +18,19 @@ import { formatCalendarDay } from '@/utils/datetime';
 
 import { INTL_LOCALE } from '@/i18n/config';
 
-import {
-  Calendar,
-  CALENDAR_POSITIONING,
-  parseDisplayString,
-  parseIsoDay,
-} from './Calendar';
+import { Calendar, CALENDAR_POSITIONING, parseIsoDay } from './Calendar';
+import DateInput from './DateInput';
 
 export type DatePickerProps = {
   value: string;
   onChange: (value: string) => void;
 } & Partial<{
+  /** Days the calendar offers; a typed date is checked by the schema. */
   min: string;
   max: string;
   name: string;
   label: string;
   width: DatePickerRootProps['width'];
-  placeholder: string;
   disabled: boolean;
   readOnly: boolean;
   invalid: boolean;
@@ -44,7 +40,7 @@ export type DatePickerProps = {
   rootProps: Partial<DatePickerRootProps>;
 }>;
 
-/** Calendar input holding one ISO day; use {@link DatePickerField} with react-hook-form. */
+/** {@link DateInput} with a calendar, holding one ISO day; use {@link DatePickerField} with react-hook-form. */
 export default function DatePicker({
   value,
   onChange,
@@ -53,8 +49,6 @@ export default function DatePicker({
   name,
   label,
   width = 'full',
-  // Left undefined so the machine falls back to the locale's own hint.
-  placeholder,
   disabled,
   readOnly,
   invalid,
@@ -78,9 +72,6 @@ export default function DatePicker({
       flexShrink={0}
       locale={INTL_LOCALE[locale]}
       size={{ base: 'sm', md: 'md' }}
-      name={name}
-      // The picker does not read the field context; point the label at us.
-      ids={field ? { input: () => field.ids.control } : undefined}
       disabled={disabled ?? field?.disabled}
       readOnly={readOnly ?? field?.readOnly}
       invalid={invalid ?? field?.invalid}
@@ -88,29 +79,33 @@ export default function DatePicker({
       max={parseIsoDay(max)}
       value={day ? [day] : []}
       format={formatCalendarDay}
-      parse={parseDisplayString}
-      // `valueAsString` is the display format; the ISO day lives on the value.
       onValueChange={({ value }) => onChange(value[0]?.toString() ?? '')}
+      onOpenChange={({ open }) => {
+        if (!open) onBlur?.();
+      }}
       {...rootProps}
     >
       <ChakraDatePicker.Control>
-        <ChakraDatePicker.Input
-          aria-label={label}
-          aria-describedby={field?.ariaDescribedby}
-          aria-errormessage={field?.getInputProps()['aria-errormessage']}
-          placeholder={placeholder}
-          // Room for the absolutely positioned clear + calendar triggers.
-          paddingEnd="14"
+        <DateInput
+          value={value}
+          onChange={onChange}
+          name={name}
+          label={label}
+          disabled={disabled}
+          readOnly={readOnly}
+          invalid={invalid}
           onBlur={onBlur}
+          endElement={
+            <ChakraDatePicker.IndicatorGroup>
+              <ChakraDatePicker.ClearTrigger>
+                <X size={14} />
+              </ChakraDatePicker.ClearTrigger>
+              <ChakraDatePicker.Trigger>
+                <CalendarDays size={16} />
+              </ChakraDatePicker.Trigger>
+            </ChakraDatePicker.IndicatorGroup>
+          }
         />
-        <ChakraDatePicker.IndicatorGroup>
-          <ChakraDatePicker.ClearTrigger>
-            <X size={14} />
-          </ChakraDatePicker.ClearTrigger>
-          <ChakraDatePicker.Trigger>
-            <CalendarDays size={16} />
-          </ChakraDatePicker.Trigger>
-        </ChakraDatePicker.IndicatorGroup>
       </ChakraDatePicker.Control>
       <Calendar selection="single" presets={presets} min={min} max={max} />
     </ChakraDatePicker.Root>

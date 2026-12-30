@@ -1,6 +1,5 @@
 import type React from 'react';
-import { head, pick } from 'es-toolkit';
-import { nth } from 'es-toolkit/compat';
+import { pick } from 'es-toolkit';
 
 import { MatchStatus } from '@/utils/enum';
 
@@ -167,9 +166,8 @@ describe('UpsertMatch', () => {
 
     await user.click(await screen.findByText('Completed'));
 
-    const spinbuttons = screen.getAllByRole('spinbutton');
-    const ours = head(spinbuttons)!;
-    const theirs = nth(spinbuttons, 1)!;
+    const ours = screen.getByRole('spinbutton', { name: 'Our Score' });
+    const theirs = screen.getByRole('spinbutton', { name: 'Their Score' });
     await user.clear(ours);
     await user.type(ours, '72');
     await user.clear(theirs);

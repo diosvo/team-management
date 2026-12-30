@@ -1,5 +1,9 @@
 import type { PropsWithChildren } from 'react';
-import { render as renderComponent } from '@testing-library/react';
+import {
+  render as renderComponent,
+  screen,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { configureAxe } from 'jest-axe';
 export * from '@testing-library/react';
@@ -137,3 +141,22 @@ export const enumFullText = (group: EnumGroup, value: Nullish<string>) =>
     group,
     value,
   );
+
+/** The date input a label names, e.g. `getDateInput('Join Date')`. */
+export const getDateInput = (label: string) =>
+  screen.getByRole('group', { name: label });
+
+/**
+ * Enters an ISO day in a date input, then leaves the field.
+ * Pastes it: jsdom has no `beforeinput` for the segments to type with.
+ */
+export const enterDate = async (
+  user: ReturnType<typeof userEvent.setup>,
+  input: HTMLElement,
+  isoDay: string,
+) => {
+  await user.click(within(input).getByRole('spinbutton', { name: 'Year' }));
+  await user.paste(isoDay.split('-').reverse().join('/'));
+  // From the last segment, so this leaves the date
+  await user.tab();
+};

@@ -4,6 +4,7 @@ import { SEED, SPARE, STORAGE_STATE } from '../setup/accounts';
 import {
   combobox,
   expectToast,
+  fillDate,
   main,
   openPage,
   submit,
@@ -68,6 +69,16 @@ test('updates the personal information', async ({ page }) => {
   ).toHaveAttribute('href', 'tel:0909123456');
 });
 
+test('accepts a date of birth before 1997', async ({ page }) => {
+  const personal = await editSection(page, 'Personal Information');
+
+  await fillDate(personal, 'Date of Birth', '1995-06-15');
+  await submit(personal, 'Save');
+
+  await expectToast(page, 'Updated personal information successfully');
+  await expect(personal).toContainText('15/06/1995');
+});
+
 test('discards an edit', async ({ page }) => {
   const personal = await editSection(page, 'Personal Information');
 
@@ -80,7 +91,7 @@ test('discards an edit', async ({ page }) => {
 test('updates the jersey number', async ({ page }) => {
   const team = await editSection(page, 'Team Information');
 
-  await team.getByRole('spinbutton').fill('88');
+  await team.getByRole('spinbutton', { name: 'Number' }).fill('88');
   await submit(team, 'Save');
 
   await expectToast(page, 'Updated team information successfully');
@@ -90,7 +101,7 @@ test('updates the jersey number', async ({ page }) => {
 test('refuses a jersey number that a teammate wears', async ({ page }) => {
   const team = await editSection(page, 'Team Information');
 
-  await team.getByRole('spinbutton').fill('7');
+  await team.getByRole('spinbutton', { name: 'Number' }).fill('7');
   await submit(team, 'Save');
 
   await expectToast(page, "Jersey number '7' is already taken");

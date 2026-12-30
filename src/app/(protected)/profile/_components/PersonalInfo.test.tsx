@@ -7,7 +7,9 @@ import { MOCK_USER } from '@/test/mocks/user';
 import {
   createPermissionsMock,
   createToasterMock,
+  enterDate,
   expectNoA11yViolations,
+  getDateInput,
   renderWithUI,
   screen,
   setupTestLifecycle,
@@ -249,5 +251,32 @@ describe('PersonalInfo', () => {
 
     // dob, phone_number and citizen_identification are all unset.
     expect(screen.getAllByText('Not provided')).toHaveLength(3);
+  });
+
+  test('keeps a date of birth before 1997 as typed', async () => {
+    const { user } = await setup();
+    await user.click(screen.getByRole('button'));
+    await screen.findByRole('spinbutton', { name: 'Day' });
+
+    await enterDate(user, getDateInput('Date of Birth'), '1995-06-15');
+
+    expect(getDateInput('Date of Birth')).toHaveTextContent('15/06/1995');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled(),
+    );
+  });
+
+  test.each([
+    ['in the future', '2999-01-01', 'Not be in the future.'],
+    ['with a two-digit year', '0095-06-15', 'Invalid value.'],
+  ])('rejects a date of birth %s', async (_, date, message) => {
+    const { user } = await setup();
+    await user.click(screen.getByRole('button'));
+    await screen.findByRole('spinbutton', { name: 'Day' });
+
+    await enterDate(user, getDateInput('Date of Birth'), date);
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 });

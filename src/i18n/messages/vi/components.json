@@ -8,6 +8,7 @@
   },
   "datePicker": {
     "allTime": "Mọi thời gian",
+    "clearDate": "Xóa ngày",
     "clearDates": "Xóa ngày",
     "clearLabel": "Xóa {label}",
     "presets": {
@@ -20,6 +21,11 @@
       "today": "Hôm nay",
       "tomorrow": "Ngày mai",
       "yesterday": "Hôm qua"
+    },
+    "segments": {
+      "day": "Ngày",
+      "month": "Tháng",
+      "year": "Năm"
     }
   },
   "emptyState": {

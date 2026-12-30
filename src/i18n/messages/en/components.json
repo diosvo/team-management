@@ -8,6 +8,7 @@
   },
   "datePicker": {
     "allTime": "All time",
+    "clearDate": "Clear date",
     "clearDates": "Clear dates",
     "clearLabel": "Clear {label}",
     "presets": {
@@ -20,6 +21,11 @@
       "today": "Today",
       "tomorrow": "Tomorrow",
       "yesterday": "Yesterday"
+    },
+    "segments": {
+      "day": "Day",
+      "month": "Month",
+      "year": "Year"
     }
   },
   "emptyState": {

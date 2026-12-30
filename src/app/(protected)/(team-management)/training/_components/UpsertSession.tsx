@@ -55,6 +55,7 @@ export const UpsertSession = createOverlay(({ action, item, ...rest }) => {
     handleSubmit,
     formState: { isValid, errors },
   } = useForm({
+    mode: 'onTouched',
     resolver: zodResolver(UpsertSessionSchema),
     defaultValues: getDefaults(UpsertSessionSchema, item),
   });

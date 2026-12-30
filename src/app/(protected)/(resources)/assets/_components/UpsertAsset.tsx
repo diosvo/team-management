@@ -17,15 +17,13 @@ import { Save } from 'lucide-react';
 import {
   ASSET_CATEGORY_SELECTION,
   ASSET_CONDITION_SELECTION,
-  CURRENT_DATE,
-  ESTABLISHED_DATE,
 } from '@/utils/constants';
 import { AssetCondition } from '@/utils/enum';
 
 import { getDefaults, onError } from '@/lib/zod';
 
 import { upsertAsset } from '@/actions/asset';
-import { DatePickerField } from '@/components/date-picker/DatePicker';
+import { DateInputField } from '@/components/date-picker/DateInput';
 import { Dialog } from '@/components/Dialog';
 import RadioGroupField from '@/components/RadioGroupField';
 import { Field } from '@/components/ui/field';
@@ -140,13 +138,12 @@ export const UpsertAsset = createOverlay(({ action, item, ...rest }) => {
               )}
             />
           </Field>
-          <Field label={t('acquiredDate')}>
-            <DatePickerField
-              control={control}
-              name="acquired_date"
-              min={ESTABLISHED_DATE}
-              max={CURRENT_DATE}
-            />
+          <Field
+            label={t('acquiredDate')}
+            invalid={!!errors.acquired_date}
+            errorText={errors.acquired_date?.message}
+          >
+            <DateInputField clearable control={control} name="acquired_date" />
           </Field>
           <OnePlayerSelection
             control={control}

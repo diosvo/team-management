@@ -23,7 +23,7 @@ import { maskId } from '@/utils/formatter';
 import { getDefaults } from '@/lib/zod';
 
 import { updatePersonalInfo } from '@/actions/user';
-import { DatePickerField } from '@/components/date-picker/DatePicker';
+import { DateInputField } from '@/components/date-picker/DateInput';
 import { Card } from '@/components/ui/card';
 import { CloseButton } from '@/components/ui/close-button';
 import { Field } from '@/components/ui/field';
@@ -187,11 +187,10 @@ export default function PersonalInfo({
               invalid={!!errors.dob}
               errorText={errors.dob?.message}
             >
-              <DatePickerField
+              <DateInputField
+                clearable
                 control={control}
                 name="dob"
-                min="1997-01-01"
-                presets={false}
                 disabled={isPending}
               />
             </Field>

@@ -15,17 +15,13 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Save } from 'lucide-react';
 
-import {
-  CURRENT_DATE,
-  DOCUMENT_TYPE_SELECTION,
-  ESTABLISHED_DATE,
-} from '@/utils/constants';
+import { DOCUMENT_TYPE_SELECTION } from '@/utils/constants';
 import { detectDocumentType, isDriveUrl } from '@/utils/drive';
 
 import { getDefaults, onError } from '@/lib/zod';
 
 import { upsertDocument } from '@/actions/document';
-import { DatePickerField } from '@/components/date-picker/DatePicker';
+import { DateInputField } from '@/components/date-picker/DateInput';
 import { Dialog } from '@/components/Dialog';
 import { Field } from '@/components/ui/field';
 import { Radio, RadioGroup } from '@/components/ui/radio';
@@ -52,6 +48,7 @@ export const UpsertDocument = createOverlay(({ action, item, ...rest }) => {
     handleSubmit,
     formState: { isValid, isDirty, errors },
   } = useForm({
+    mode: 'onTouched',
     resolver: zodResolver(UpsertDocumentSchema),
     defaultValues: getDefaults(UpsertDocumentSchema, item),
   });
@@ -153,12 +150,15 @@ export const UpsertDocument = createOverlay(({ action, item, ...rest }) => {
           />
         </Fieldset.Root>
         <SimpleGrid columns={{ base: 1, md: 2 }} gap={4}>
-          <Field label={t('eventDate')}>
-            <DatePickerField
+          <Field
+            label={t('eventDate')}
+            invalid={!!errors.event_date}
+            errorText={errors.event_date?.message}
+          >
+            <DateInputField
+              clearable
               control={control}
               name="event_date"
-              min={ESTABLISHED_DATE}
-              max={CURRENT_DATE}
               disabled={isPending}
             />
           </Field>

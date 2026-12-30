@@ -11,7 +11,7 @@ export const MOCK_MATCH_INPUT: InsertMatch = {
   away_team: MOCK_AWAY_TEAM.team_id,
   league_id: MOCK_LEAGUE.league_id,
   location_id: MOCK_LOCATION.location_id,
-  date: '2024-01-15',
+  date: '2024-03-15',
   time: '19:00',
   status: MatchStatus.COMPLETED,
   home_team_score: 40,

@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { CURRENT_DATE } from '@/utils/constants';
 import { RepeatUnit, SessionStatus, SessionType } from '@/utils/enum';
 
+import { clubDay } from './utils';
+
 const timeRange = {
   check: (data: { start_time?: string; end_time?: string }) => {
     // Validate that end_time is after start_time
@@ -31,7 +33,7 @@ const notes = z.string().trim().max(256).nullable().default(null);
 
 export const UpsertSessionSchema = z
   .object({
-    date: z.iso.date().default(CURRENT_DATE),
+    date: clubDay.default(CURRENT_DATE),
     start_time: z.iso.time().default('20:00'),
     end_time: z.iso.time().default('22:00'),
     location_id: z.uuid().nullable().optional(),

@@ -61,8 +61,9 @@ export default function BulkAttendanceManager({
     handleSubmit,
     setValue,
     watch,
-    formState: { isValid },
+    formState: { isValid, errors },
   } = useForm<BulkAttendanceSchemaValues>({
+    mode: 'onTouched',
     resolver: zodResolver(BulkAttendanceSchema),
     defaultValues: {
       date: CURRENT_DATE,
@@ -185,7 +186,12 @@ export default function BulkAttendanceManager({
             direction={{ base: 'column', sm: 'row' }}
             alignItems={{ base: 'stretch', sm: 'start' }}
           >
-            <Field required label={t('date')}>
+            <Field
+              required
+              label={t('date')}
+              invalid={!!errors.date}
+              errorText={errors.date?.message}
+            >
               <DatePickerField
                 control={control}
                 name="date"

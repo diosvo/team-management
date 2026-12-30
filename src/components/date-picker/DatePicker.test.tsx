@@ -4,7 +4,14 @@ import { axe } from 'jest-axe';
 
 import { DEFAULT_DATE_FORMAT } from '@/utils/constants';
 
-import { renderWithUI, screen, waitFor } from '@/test/utilities';
+import {
+  enterDate,
+  getDateInput,
+  renderWithUI,
+  screen,
+  waitFor,
+  within,
+} from '@/test/utilities';
 
 import DatePicker, { DatePickerField } from './DatePicker';
 
@@ -27,7 +34,7 @@ describe('DatePicker', () => {
       />,
     );
 
-  const getInput = () => screen.getByLabelText('Date') as HTMLInputElement;
+  const getInput = () => getDateInput('Date');
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -43,13 +50,13 @@ describe('DatePicker', () => {
   test('displays the value in the locale format', () => {
     setup();
 
-    expect(getInput().value).toBe('30/08/2026');
+    expect(getInput()).toHaveTextContent('30/08/2026');
   });
 
   test('renders an empty input when there is no value', () => {
     setup({ value: '' });
 
-    expect(getInput().value).toBe('');
+    expect(getInput()).toHaveTextContent('dd/mm/yyyy');
   });
 
   test('takes its accessible name from a surrounding Field', () => {
@@ -59,9 +66,7 @@ describe('DatePicker', () => {
       </Field>,
     );
 
-    expect(
-      screen.getByRole('textbox', { name: 'Join Date' }),
-    ).toBeInTheDocument();
+    expect(getDateInput('Join Date')).toBeInTheDocument();
   });
 
   test('links the field helper and error text', () => {
@@ -76,16 +81,17 @@ describe('DatePicker', () => {
       </Field>,
     );
 
-    const input = screen.getByRole('textbox', { name: 'Join Date' });
+    const input = getDateInput('Join Date');
+    const day = within(input).getByLabelText('Day');
     expect(input).toHaveAttribute(
       'aria-describedby',
       screen.getByText('When they joined.').id,
     );
-    expect(input).toHaveAttribute(
+    expect(day).toHaveAttribute(
       'aria-errormessage',
       screen.getByText('Join date is required.').id,
     );
-    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(day).toHaveAttribute('aria-invalid', 'true');
   });
 
   test('treats an undefined field value as an empty string', () => {
@@ -97,7 +103,7 @@ describe('DatePicker', () => {
     };
     renderWithUI(<Form />);
 
-    expect(getInput().value).toBe('');
+    expect(getInput()).toHaveTextContent('dd/mm/yyyy');
   });
 
   test('carries the disabled state of a react-hook-form field', () => {
@@ -110,15 +116,17 @@ describe('DatePicker', () => {
     };
     renderWithUI(<Form />);
 
-    expect(getInput()).toBeDisabled();
-    expect(getInput().value).toBe('30/08/2026');
+    expect(within(getInput()).getByLabelText('Day')).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(getInput()).toHaveTextContent('30/08/2026');
   });
 
   test('emits an ISO day string when a locale-formatted date is typed', async () => {
     const { user } = setup({ value: '' });
 
-    await user.type(getInput(), '01/06/2026');
-    await user.tab();
+    await enterDate(user, getInput(), '2026-06-01');
 
     await waitFor(() => expect(onChange).toHaveBeenCalledWith('2026-06-01'));
   });

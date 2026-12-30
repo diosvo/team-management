@@ -12,9 +12,11 @@ import {
 import {
   createPermissionsMock,
   createToasterMock,
+  enterDate,
   enumFullText,
   enumText,
   expectNoA11yViolations,
+  getDateInput,
   renderWithUI,
   screen,
   setupTestLifecycle,
@@ -66,10 +68,8 @@ describe('TeamInfo', () => {
 
   const enterEditMode = async (user: ReturnType<typeof setup>['user']) => {
     await user.click(screen.getByRole('button'));
-    // The picker shows the locale format, not the stored ISO day.
-    return screen.findByDisplayValue(
-      formatDate(MOCK_USER_WITH_PLAYER.join_date),
-    );
+    await screen.findByRole('spinbutton', { name: 'Day' });
+    return getDateInput('Join Date');
   };
 
   test('should be accessible', async () => {
@@ -182,7 +182,9 @@ describe('TeamInfo', () => {
     expect(screen.queryByText('Role')).not.toBeInTheDocument();
     // The jersey fields keep the same labelled rule as read mode.
     expect(screen.getByRole('heading', { name: 'Jersey' })).toBeInTheDocument();
-    expect(screen.getByRole('spinbutton')).toBeInTheDocument();
+    expect(
+      screen.getByRole('spinbutton', { name: 'Number' }),
+    ).toBeInTheDocument();
   });
 
   test('shows a player profile’s kit to an admin viewer', async () => {
@@ -200,10 +202,7 @@ describe('TeamInfo', () => {
     const { container, user } = setup();
 
     const joinDate = await enterEditMode(user);
-    await user.clear(joinDate);
-    await user.type(joinDate, '01/03/2024');
-    // The picker commits the typed value on blur.
-    await user.tab();
+    await enterDate(user, joinDate, '2024-03-01');
 
     const submit = container.querySelector(
       'button[type="submit"]',
@@ -228,10 +227,7 @@ describe('TeamInfo', () => {
     const { container, user } = setup();
 
     const joinDate = await enterEditMode(user);
-    await user.clear(joinDate);
-    await user.type(joinDate, '01/03/2024');
-    // The picker commits the typed value on blur.
-    await user.tab();
+    await enterDate(user, joinDate, '2024-03-01');
 
     const submit = container.querySelector(
       'button[type="submit"]',
@@ -263,9 +259,7 @@ describe('TeamInfo', () => {
     const { container, user } = setup();
 
     const joinDate = await enterEditMode(user);
-    await user.clear(joinDate);
-    await user.type(joinDate, '01/03/2024');
-    await user.tab();
+    await enterDate(user, joinDate, '2024-03-01');
 
     const submit = container.querySelector(
       'button[type="submit"]',
@@ -293,12 +287,9 @@ describe('TeamInfo', () => {
     );
 
     await user.click(screen.getByRole('button'));
-    const joinDate = await screen.findByDisplayValue(
-      formatDate(inactiveUser.join_date),
-    );
-    await user.clear(joinDate);
-    await user.type(joinDate, '01/03/2024');
-    await user.tab();
+    await screen.findByRole('spinbutton', { name: 'Day' });
+    const joinDate = getDateInput('Join Date');
+    await enterDate(user, joinDate, '2024-03-01');
 
     const submit = container.querySelector(
       'button[type="submit"]',
@@ -343,16 +334,12 @@ describe('TeamInfo', () => {
     await enterEditMode(user);
 
     // The jersey number input is a spinbutton.
-    const jerseyInput = screen.getByRole('spinbutton');
+    const jerseyInput = screen.getByRole('spinbutton', { name: 'Number' });
     await user.clear(jerseyInput);
     await user.type(jerseyInput, '7');
     // Also update join date to mark form dirty so submit enables.
-    const joinDate = screen.getByDisplayValue(
-      formatDate(MOCK_USER_WITH_PLAYER.join_date),
-    );
-    await user.clear(joinDate);
-    await user.type(joinDate, '01/03/2024');
-    await user.tab();
+    const joinDate = getDateInput('Join Date');
+    await enterDate(user, joinDate, '2024-03-01');
 
     const submit = container.querySelector(
       'button[type="submit"]',
@@ -446,7 +433,9 @@ describe('TeamInfo', () => {
       expect(screen.getByText('Role')).toBeInTheDocument();
     });
     // Jersey fields follow the picked role, not the admin viewer's.
-    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('spinbutton', { name: 'Number' }),
+    ).not.toBeInTheDocument();
   });
 
   test('follows the language toggle', async () => {
@@ -464,5 +453,17 @@ describe('TeamInfo', () => {
     expect(
       screen.getByText(formatDate(MOCK_USER_WITH_PLAYER.join_date)),
     ).toBeInTheDocument();
+  });
+
+  test('rejects a join date before the club was founded', async () => {
+    const { container, user } = setup();
+
+    const joinDate = await enterEditMode(user);
+    await enterDate(user, joinDate, '2020-01-01');
+
+    expect(
+      await screen.findByText('Be after the club was founded.'),
+    ).toBeInTheDocument();
+    expect(container.querySelector('button[type="submit"]')).toBeDisabled();
   });
 });

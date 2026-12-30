@@ -1,13 +1,12 @@
-import { formatDate } from '@/utils/datetime';
-
 import {
   MOCK_EMPTY_TEST_CONFIGURATION,
-  MOCK_TEST_RESULT_DATE,
   MOCK_TEST_TYPE,
 } from '@/test/mocks/periodic-testing';
 import { MOCK_USER } from '@/test/mocks/user';
 import {
+  enterDate,
   expectNoA11yViolations,
+  getDateInput,
   renderWithUI,
   screen,
   setupTestLifecycle,
@@ -107,15 +106,18 @@ describe('TestResultConfiguration', () => {
   test('updates the date when the date input changes', async () => {
     const { user, setSelection } = setup();
 
-    // The picker shows the locale format, but still reports an ISO day.
-    const input = screen.getByDisplayValue(formatDate(MOCK_TEST_RESULT_DATE));
-    await user.clear(input);
-    await user.type(input, '02/02/2026');
-    // The picker commits the typed value on blur.
-    await user.tab();
+    await enterDate(user, getDateInput('Test Date'), '2026-02-02');
 
     await waitFor(() =>
       expect(applyUpdater(setSelection)).toMatchObject({ date: '2026-02-02' }),
     );
+  });
+
+  test('explains a date before the club was founded', () => {
+    setup({ ...MOCK_EMPTY_TEST_CONFIGURATION, date: '2020-01-01' });
+
+    expect(
+      screen.getByText('Be after the club was founded.'),
+    ).toBeInTheDocument();
   });
 });

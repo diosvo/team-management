@@ -9,7 +9,9 @@ import {
 import {
   act,
   createToasterMock,
+  enterDate,
   expectNoA11yViolations,
+  getDateInput,
   mockToaster,
   renderWithUI,
   screen,
@@ -144,14 +146,37 @@ describe('UpsertDocument', () => {
     expect(screen.getByLabelText('Album')).not.toBeChecked();
   });
 
-  test('picks the event date with the shared date picker', async () => {
-    await open('Update', EXISTING_DOCUMENT);
+  test('types the event date without a calendar', async () => {
+    const { user } = await open('Update', EXISTING_DOCUMENT);
+    await screen.findByRole('spinbutton', { name: 'Day' });
+    const eventDate = getDateInput('Event date');
 
-    // The calendar trigger replaces the native date input.
+    expect(eventDate).toHaveTextContent('01/03/2026');
     expect(
-      await screen.findByRole('button', { name: /calendar/i }),
+      screen.queryByRole('button', { name: /calendar/i }),
+    ).not.toBeInTheDocument();
+
+    await enterDate(user, eventDate, '2999-01-01');
+    expect(
+      await screen.findByText('Not be in the future.'),
     ).toBeInTheDocument();
-    expect(document.querySelector('input[type="date"]')).toBeNull();
+  });
+
+  test('saves no event date once it is cleared', async () => {
+    mockUpsertDocument.mockResolvedValue({ success: true, message: 'Saved' });
+    const { user } = await open('Update', EXISTING_DOCUMENT);
+
+    await user.click(await screen.findByRole('button', { name: 'Clear date' }));
+    const submit = screen.getByRole('button', { name: /update/i });
+    await waitFor(() => expect(submit).toBeEnabled());
+    await user.click(submit);
+
+    await waitFor(() =>
+      expect(mockUpsertDocument).toHaveBeenCalledWith(
+        MOCK_DOCUMENT.document_id,
+        expect.objectContaining({ event_date: null }),
+      ),
+    );
   });
 
   test('submits the entered values through upsertDocument', async () => {

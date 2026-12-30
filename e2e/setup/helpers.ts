@@ -181,11 +181,14 @@ export async function closeDialog(opened: Locator) {
   await expect(opened).toBeHidden();
 }
 
-/** Date inputs show dd/MM/yyyy and commit on blur. */
+/** Date inputs are three segments (dd/MM/yyyy) that advance while typing. */
 export async function fillDate(scope: Locator, label: string, iso: string) {
-  const input = scope.getByRole('textbox', { name: label });
-  await input.fill(iso.split('-').reverse().join('/'));
-  await input.blur();
+  const input = scope
+    .locator('[data-scope="date-input"]')
+    .and(scope.getByRole('group', { name: label }));
+  await input.getByRole('spinbutton', { name: 'Day' }).click();
+  await input.page().keyboard.type(iso.split('-').reverse().join(''));
+  await input.page().keyboard.press('Tab');
 }
 
 export async function chooseRadio(

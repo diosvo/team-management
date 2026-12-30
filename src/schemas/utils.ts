@@ -8,6 +8,7 @@ import {
   SELECTABLE_USER_ROLES,
   SELECTABLE_USER_STATES,
 } from '@/utils/constants';
+import { clubToday } from '@/utils/datetime';
 import {
   CoachPosition,
   JERSEY_SIZES,
@@ -19,10 +20,31 @@ import {
 
 // date() - YYYY-MM-DD
 
+/** Catches a half-typed year (`95`) without turning away real ones. */
+const EARLIEST_DOB = '1900-01-01';
+
+// A date input holds a full day or nothing.
+const day = z.iso.date({ error: 'required' });
+const notInFuture = (value: string) => value <= clubToday();
+
+/** A day in the club's lifetime; a future one is allowed. */
+export const clubDay = day.refine((value) => value >= ESTABLISHED_DATE, {
+  error: 'afterClubFounded',
+});
+
+/** A {@link clubDay} that has already happened. */
+export const pastClubDay = clubDay.refine(notInFuture, {
+  error: 'notInFuture',
+});
+
+const birthDay = day
+  .refine((value) => value >= EARLIEST_DOB, { error: 'invalid' })
+  .refine(notInFuture, { error: 'notInFuture' });
+
 export const USER_SCHEMA_VALIDATION = {
   team_id: z.uuid(),
   name: z.string().min(6).max(128).trim().default(''),
-  dob: z.iso.date().nullable().default(DEFAULT_DOB),
+  dob: birthDay.nullable().default(DEFAULT_DOB),
   email: z.email(),
   /** Blank adds the member now; a real email can be added to invite later. */
   optional_email: z.union([z.email(), z.literal('')]).optional(),
@@ -33,7 +55,7 @@ export const USER_SCHEMA_VALIDATION = {
   ]),
   state: z.enum(SELECTABLE_USER_STATES).default(UserState.UNKNOWN),
   role: z.enum(SELECTABLE_USER_ROLES).default(UserRole.PLAYER),
-  join_date: z.iso.date().nullable().default(ESTABLISHED_DATE),
+  join_date: clubDay.nullable().default(ESTABLISHED_DATE),
 };
 
 export const PLAYER_VALIDATION = {

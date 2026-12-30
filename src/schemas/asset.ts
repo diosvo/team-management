@@ -8,6 +8,8 @@ import {
 import { AssetCategory, AssetCondition } from '@/utils/enum';
 import { plainTextLength } from '@/utils/helper';
 
+import { pastClubDay } from './utils';
+
 /** Note length is counted in visible characters, not HTML. */
 export const NOTE_LIMIT = 128;
 
@@ -19,7 +21,7 @@ export const UpsertAssetSchema = z.object({
     .enum(SELECTABLE_ASSET_CATEGORIES)
     .default(AssetCategory.EQUIPMENT),
   assigned_to: z.string().max(64).nullish(),
-  acquired_date: z.iso.date().nullish().default(CURRENT_DATE),
+  acquired_date: pastClubDay.nullish().default(CURRENT_DATE),
   note: z
     .string()
     .max(NOTE_LIMIT * 32, { error: 'noteTooLarge' })
