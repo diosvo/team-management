@@ -12,7 +12,13 @@ export type FilterControl =
       selection?: DateSelection;
       icon?: ReactNode; // replaces the trigger's calendar icon
     } & DateBounds)
-  | { type: 'checkbox-group'; options: Array<Option<string>> }; // panel / drawer, multi-select
+  // panel / drawer, multi-select
+  | ({
+      type: 'checkbox-group';
+      options: Array<Option<string>>;
+    } & Partial<{
+      chips: boolean; // short options, as chips
+    }>);
 
 export type FilterDef = {
   key: string;

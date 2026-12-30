@@ -146,8 +146,36 @@ describe('CheckboxGroupFilter', () => {
     });
   });
 
+  describe('chips', () => {
+    test('should be accessible', async () => {
+      const { container } = await setup({ chips: true });
+
+      await expectNoA11yViolations(container);
+    });
+
+    test('picks and unpicks like checkboxes', async () => {
+      const { user } = await setup({
+        chips: true,
+        value: [MOCK_ACTIVE_OPTION.value],
+      });
+      const chip = ({ label: name }: { label: string }) =>
+        screen.getByRole('checkbox', { name });
+      expect(chip(MOCK_ACTIVE_OPTION)).toBeChecked();
+
+      await user.click(chip(MOCK_ACTIVE_OPTION));
+      expect(onChange).toHaveBeenLastCalledWith([]);
+
+      await user.click(chip(MOCK_INACTIVE_OPTION));
+      expect(onChange).toHaveBeenLastCalledWith([
+        MOCK_ACTIVE_OPTION.value,
+        MOCK_INACTIVE_OPTION.value,
+      ]);
+    });
+  });
+
   describe('grouped options', () => {
     const heading = () => screen.getByRole('checkbox', { name: 'Accounts' });
+    const expander = () => screen.getByRole('button', { name: /^Accounts/ });
 
     test('should be accessible', async () => {
       const { container } = await setup({ options: MOCK_GROUPED_OPTIONS });
@@ -155,13 +183,43 @@ describe('CheckboxGroupFilter', () => {
       await expectNoA11yViolations(container);
     });
 
-    test('shows each group heading over its options, and ungrouped ones flat', async () => {
-      await setup({ options: MOCK_GROUPED_OPTIONS });
+    test('shows one row per group, with its options collapsed', async () => {
+      const { user } = await setup({ options: MOCK_GROUPED_OPTIONS });
 
       expect(heading()).toBeInTheDocument();
-      ['Create', 'Remove', 'Matches: Remove'].forEach((name) =>
-        expect(screen.getByRole('checkbox', { name })).toBeInTheDocument(),
+      expect(
+        screen.getByRole('checkbox', { name: 'Matches: Remove' }),
+      ).toBeInTheDocument();
+      expect(expander()).toHaveAttribute('aria-expanded', 'false');
+
+      await user.click(expander());
+
+      expect(expander()).toHaveAttribute('aria-expanded', 'true');
+      expect(
+        screen.getByRole('checkbox', { name: 'Create' }),
+      ).toBeInTheDocument();
+    });
+
+    test('puts a group and its only option on one row', async () => {
+      const { user } = await setup({
+        options: [{ label: 'Edit', value: 'rule.edit', group: 'Team Rule' }],
+      });
+
+      await user.click(
+        screen.getByRole('checkbox', { name: 'Team Rule · Edit' }),
       );
+
+      expect(onChange).toHaveBeenCalledWith(['rule.edit']);
+      expect(
+        screen.queryByRole('button', { name: /team rule/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    test('opens a group with a selection, and says how many are picked', async () => {
+      await setup({ options: MOCK_GROUPED_OPTIONS, value: ['account.create'] });
+
+      expect(expander()).toHaveAttribute('aria-expanded', 'true');
+      expect(expander()).toHaveTextContent('1 of 2');
     });
 
     test('ticks the heading when all its options are picked', async () => {
@@ -214,6 +272,7 @@ describe('CheckboxGroupFilter', () => {
         value: ['match.remove'],
       });
 
+      await user.click(expander());
       await user.click(screen.getByRole('checkbox', { name: 'Create' }));
       expect(onChange).toHaveBeenLastCalledWith([
         'match.remove',

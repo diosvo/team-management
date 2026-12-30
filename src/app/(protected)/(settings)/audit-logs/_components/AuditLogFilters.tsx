@@ -63,14 +63,14 @@ export default function AuditLogFilters({ logs }: AuditLogFiltersProps) {
       control: { type: 'checkbox-group', options: actorOptions },
     },
     {
+      key: 'status',
+      label: t('filters.status'),
+      control: { type: 'checkbox-group', options: statusOptions, chips: true },
+    },
+    {
       key: 'action',
       label: t('filters.action'),
       control: { type: 'checkbox-group', options: actionOptions },
-    },
-    {
-      key: 'status',
-      label: t('filters.status'),
-      control: { type: 'checkbox-group', options: statusOptions },
     },
   ];
 

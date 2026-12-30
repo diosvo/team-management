@@ -28,6 +28,7 @@
   "filters": {
     "advancedFilters": "Bộ lọc nâng cao",
     "clear": "xóa",
+    "picked": "{count}/{total}",
     "resetAll": "Đặt lại tất cả"
   },
   "imageUploader": {

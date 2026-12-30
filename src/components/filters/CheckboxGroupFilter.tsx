@@ -2,79 +2,131 @@ import { useTranslations } from 'next-intl';
 import {
   Button,
   CheckboxGroup,
+  Collapsible,
   Fieldset,
-  SimpleGrid,
+  HStack,
   Span,
   Stack,
+  StackSeparator,
+  VisuallyHidden,
+  Wrap,
 } from '@chakra-ui/react';
+import { ChevronDown } from 'lucide-react';
 
+import { groupOptions, optionLabel } from '@/utils/filters';
 import { getColor } from '@/utils/helper';
 
 import { Checkbox } from '@/components/ui/checkbox';
-import type { Option, Selection } from '@/types/common';
+import type { Selection } from '@/types/common';
+
+import FilterChip from './FilterChip';
 
 type CheckboxGroupFilterProps = {
   label: string;
   value: Array<string>;
   options: Selection<string>;
   onChange: (value: Array<string>) => void;
-};
+} & Partial<{
+  chips: boolean; // Options as wrapping chips instead of a checkbox list
+}>;
 
-type GroupedOptionsProps = Omit<CheckboxGroupFilterProps, 'label'>;
+/** Row height that is easy to tap. */
+const ROW_PROPS = { minHeight: 10, alignItems: 'center' } as const;
 
-/** Options grouped by heading, with partial-selection support. */
+type GroupedOptionsProps = Omit<CheckboxGroupFilterProps, 'label' | 'chips'>;
+
+/** Options grouped by heading: one collapsible row each, partial selection included. */
 function GroupedOptions({ value, options, onChange }: GroupedOptionsProps) {
+  const t = useTranslations('components.filters');
   const picked = new Set(value);
-  const set = (values: Array<string>, on: boolean) =>
+  const toggle = (values: Array<string>, on: boolean) =>
     onChange(
       on
         ? [...new Set([...value, ...values])]
         : value.filter((item) => !values.includes(item)),
     );
 
-  const sections: Array<{ group?: string; items: Array<Option<string>> }> = [];
-  options.forEach((option) => {
-    const last = sections.at(-1);
-    if (option.group && last?.group === option.group) last.items.push(option);
-    else sections.push({ group: option.group, items: [option] });
-  });
+  return (
+    <Stack gap={0} separator={<StackSeparator />}>
+      {groupOptions(options).map(({ group, items }) => {
+        const values = items.map((item) => item.value);
+        const count = values.filter((option) => picked.has(option)).length;
+        const all = count === values.length;
 
-  const item = ({ label, value: option }: Option<string>) => (
-    <Checkbox
-      key={option}
-      checked={picked.has(option)}
-      onCheckedChange={({ checked }) => set([option], checked === true)}
-      // Wrap long labels within the column
-      alignItems="flex-start"
-      _checked={{ fontWeight: 'medium' }}
-    >
-      {label}
-    </Checkbox>
+        // Nothing to expand: the page and its only action share the row
+        if (!group || items.length === 1) {
+          return (
+            <Checkbox
+              key={values[0]}
+              checked={all}
+              onCheckedChange={() => toggle(values, !all)}
+              {...ROW_PROPS}
+            >
+              {optionLabel(items[0]!)}
+            </Checkbox>
+          );
+        }
+
+        return (
+          // Pages with a selection start open
+          <Collapsible.Root key={group} defaultOpen={count > 0}>
+            <HStack gap={0}>
+              <Checkbox
+                checked={all || (count > 0 && 'indeterminate')}
+                onCheckedChange={() => toggle(values, !all)}
+                gap={0}
+                {...ROW_PROPS}
+              >
+                <VisuallyHidden>{group}</VisuallyHidden>
+              </Checkbox>
+              <Collapsible.Trigger asChild>
+                <HStack
+                  as="button"
+                  flexGrow={1}
+                  paddingStart={2}
+                  textAlign="start"
+                  textStyle="secondary"
+                  cursor="pointer"
+                  {...ROW_PROPS}
+                >
+                  <Span flexGrow={1} fontWeight="medium">
+                    {group}
+                  </Span>
+                  {count > 0 && (
+                    <Span textStyle="caption" color="cyan.fg">
+                      {t('picked', { count, total: values.length })}
+                    </Span>
+                  )}
+                  <Collapsible.Indicator
+                    color="fg.muted"
+                    transition="transform 0.2s"
+                    _open={{ transform: 'rotate(180deg)' }}
+                  >
+                    <ChevronDown size={16} />
+                  </Collapsible.Indicator>
+                </HStack>
+              </Collapsible.Trigger>
+            </HStack>
+            <Collapsible.Content>
+              <Wrap gap={2} paddingStart={6} paddingBottom={3}>
+                {items.map((item) => (
+                  <FilterChip
+                    key={item.value}
+                    checked={picked.has(item.value)}
+                    onCheckedChange={({ checked }) =>
+                      toggle([item.value], checked === true)
+                    }
+                  >
+                    {item.label}
+                  </FilterChip>
+                ))}
+              </Wrap>
+            </Collapsible.Content>
+          </Collapsible.Root>
+        );
+      })}
+    </Stack>
   );
-
-  return sections.map(({ group, items }) => {
-    if (!group) return items.map(item);
-
-    const values = items.map(({ value: option }) => option);
-    const count = values.filter((option) => picked.has(option)).length;
-
-    return (
-      <Stack key={group}>
-        <Checkbox
-          checked={
-            count === values.length ? true : count > 0 ? 'indeterminate' : false
-          }
-          onCheckedChange={() => set(values, count < values.length)}
-        >
-          <Span fontWeight="medium">{group}</Span>
-        </Checkbox>
-        {/* Three per line, so columns line up across groups */}
-        <SimpleGrid columns={3} columnGap={4} rowGap={2} paddingStart={6}>
-          {items.map(item)}
-        </SimpleGrid>
-      </Stack>
-    );
-  });
 }
 
 export default function CheckboxGroupFilter({
@@ -82,6 +134,7 @@ export default function CheckboxGroupFilter({
   value,
   options,
   onChange,
+  chips = false,
 }: CheckboxGroupFilterProps) {
   const t = useTranslations('components.filters');
   const grouped = options.some(({ group }) => group);
@@ -118,6 +171,14 @@ export default function CheckboxGroupFilter({
               options={options}
               onChange={onChange}
             />
+          ) : chips ? (
+            <Wrap gap={2}>
+              {options.map((option) => (
+                <FilterChip key={option.value} value={option.value}>
+                  {option.label}
+                </FilterChip>
+              ))}
+            </Wrap>
           ) : (
             options.map(({ label, value }) => (
               <Checkbox

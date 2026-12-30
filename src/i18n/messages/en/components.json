@@ -28,6 +28,7 @@
   "filters": {
     "advancedFilters": "Advanced Filters",
     "clear": "clear",
+    "picked": "{count} of {total}",
     "resetAll": "Reset all"
   },
   "imageUploader": {

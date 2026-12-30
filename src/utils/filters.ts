@@ -1,4 +1,4 @@
-import type { DateRange } from '@/types/common';
+import type { DateRange, Option, Selection } from '@/types/common';
 
 const sameValue = (a: unknown, b: unknown): boolean => {
   if (Array.isArray(a) && Array.isArray(b)) {
@@ -18,6 +18,21 @@ export const countActiveFilters = <T extends Record<string, unknown>>(
     (key) =>
       !['page', 'q'].includes(key) && !sameValue(values[key], defaults[key]),
   ).length;
+
+/** Splits options into runs that share a heading. */
+export function groupOptions(options: Selection<string>) {
+  const sections: Array<{ group?: string; items: Selection<string> }> = [];
+  options.forEach((option) => {
+    const last = sections.at(-1);
+    if (option.group && last?.group === option.group) last.items.push(option);
+    else sections.push({ group: option.group, items: [option] });
+  });
+  return sections;
+}
+
+/** Label that stands on its own, _e.g.,_ `Matches · Create` */
+export const optionLabel = ({ group, label }: Option<string>) =>
+  group ? `${group} · ${label}` : label;
 
 type FieldAccessor<T> = keyof T | ((item: T) => unknown);
 

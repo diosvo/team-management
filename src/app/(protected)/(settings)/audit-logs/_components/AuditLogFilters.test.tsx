@@ -85,7 +85,9 @@ describe('AuditLogFilters', () => {
 
     expect(screen.getByText('u-gone')).toBeInTheDocument();
     await user.click(screen.getByText('System'));
-    await user.click(screen.getByRole('checkbox', { name: 'Delete' }));
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Matches · Delete' }),
+    );
     await user.click(screen.getByRole('button', { name: /apply/i }));
 
     expect(setSearchParams).toHaveBeenCalledWith(
@@ -117,12 +119,25 @@ describe('AuditLogFilters', () => {
     });
     await openDrawer(user);
 
-    ['Reports', 'Run', 'Schedule: Turn On/Off', 'Accounts'].forEach((name) =>
+    await user.click(screen.getByRole('button', { name: /^Reports/ }));
+
+    ['Reports', 'Run', 'Schedule: Turn On/Off'].forEach((name) =>
       expect(screen.getByRole('checkbox', { name })).toBeInTheDocument(),
     );
-    // A page with one action keeps its heading; unknown verbs read as words
+    // A page with one action takes one row; unknown verbs read as words
     expect(
-      screen.getByRole('checkbox', { name: 'Mystery Verb' }),
+      screen.getByRole('checkbox', { name: 'Accounts · Mystery Verb' }),
     ).toBeInTheDocument();
+  });
+
+  test('puts the outcome above the actions', async () => {
+    const { user } = setup();
+    await openDrawer(user);
+
+    expect(
+      screen
+        .getByText('Outcome')
+        .compareDocumentPosition(screen.getByText('Action')),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 });

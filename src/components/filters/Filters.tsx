@@ -143,7 +143,7 @@ export default function Filters<T extends Record<string, unknown>>({
                       gap={6}
                     >
                       {categoricalDefs.map((def) => {
-                        const { options } = def.control as Extract<
+                        const { options, chips } = def.control as Extract<
                           FilterControl,
                           { type: 'checkbox-group' }
                         >;
@@ -152,6 +152,7 @@ export default function Filters<T extends Record<string, unknown>>({
                             key={def.key}
                             label={def.label}
                             options={options}
+                            chips={chips}
                             // `pickArrays` fills every key
                             value={draft[def.key] as Array<string>}
                             onChange={(value) => setField(def.key, value)}
