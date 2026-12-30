@@ -6,6 +6,8 @@
     "action": "Action",
     "actor": "Who",
     "date": "Date",
+    "searchActions": "Search pages or actions",
+    "show": "Show {count, plural, one {# entry} other {# entries}}",
     "status": "Outcome"
   },
   "limited": "Showing the newest {count} entries. Narrow the dates to see older ones.",

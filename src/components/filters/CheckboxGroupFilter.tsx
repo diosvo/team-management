@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
   Button,
@@ -5,21 +6,27 @@ import {
   Collapsible,
   Fieldset,
   HStack,
+  Input,
+  InputGroup,
   Span,
   Stack,
   StackSeparator,
+  Text,
   VisuallyHidden,
   Wrap,
 } from '@chakra-ui/react';
-import { ChevronDown } from 'lucide-react';
+import { sumBy } from 'es-toolkit';
+import { ChevronDown, Search } from 'lucide-react';
 
 import { groupOptions, optionLabel } from '@/utils/filters';
+import { normalize } from '@/utils/formatter';
 import { getColor } from '@/utils/helper';
 
 import { Checkbox } from '@/components/ui/checkbox';
 import type { Selection } from '@/types/common';
 
 import FilterChip from './FilterChip';
+import OptionCount from './OptionCount';
 
 type CheckboxGroupFilterProps = {
   label: string;
@@ -28,6 +35,7 @@ type CheckboxGroupFilterProps = {
   onChange: (value: Array<string>) => void;
 } & Partial<{
   chips: boolean; // Options as wrapping chips instead of a checkbox list
+  searchPlaceholder: string; // Adds a search box over grouped options
 }>;
 
 /** Row height that is easy to tap. */
@@ -35,10 +43,32 @@ const ROW_PROPS = { minHeight: 10, alignItems: 'center' } as const;
 
 type GroupedOptionsProps = Omit<CheckboxGroupFilterProps, 'label' | 'chips'>;
 
+/** Total of a group; nothing when its options carry no counts. */
+const sumCounts = (items: Selection<string>) =>
+  items.some(({ count }) => count !== undefined)
+    ? sumBy(items, ({ count }) => count ?? 0)
+    : undefined;
+
 /** Options grouped by heading: one collapsible row each, partial selection included. */
-function GroupedOptions({ value, options, onChange }: GroupedOptionsProps) {
+function GroupedOptions({
+  value,
+  options,
+  onChange,
+  searchPlaceholder,
+}: GroupedOptionsProps) {
   const t = useTranslations('components.filters');
   const picked = new Set(value);
+  const [query, setQuery] = useState('');
+  // Pages with a selection start open
+  const [opened, setOpened] = useState(() =>
+    options.flatMap(({ value: option, group }) =>
+      group && picked.has(option) ? [group] : [],
+    ),
+  );
+  const search = normalize(query);
+  const shown = options.filter((option) =>
+    normalize(optionLabel(option)).includes(search),
+  );
   const toggle = (values: Array<string>, on: boolean) =>
     onChange(
       on
@@ -46,9 +76,9 @@ function GroupedOptions({ value, options, onChange }: GroupedOptionsProps) {
         : value.filter((item) => !values.includes(item)),
     );
 
-  return (
+  const rows = (
     <Stack gap={0} separator={<StackSeparator />}>
-      {groupOptions(options).map(({ group, items }) => {
+      {groupOptions(shown).map(({ group, items }) => {
         const values = items.map((item) => item.value);
         const count = values.filter((option) => picked.has(option)).length;
         const all = count === values.length;
@@ -61,15 +91,29 @@ function GroupedOptions({ value, options, onChange }: GroupedOptionsProps) {
               checked={all}
               onCheckedChange={() => toggle(values, !all)}
               {...ROW_PROPS}
+              width="full"
+              css={{
+                '& > [data-part=label]': { display: 'flex', flexGrow: 1 },
+              }}
             >
-              {optionLabel(items[0]!)}
+              <Span flexGrow={1}>{optionLabel(items[0]!)}</Span>
+              <OptionCount count={items[0]!.count} />
             </Checkbox>
           );
         }
 
         return (
-          // Pages with a selection start open
-          <Collapsible.Root key={group} defaultOpen={count > 0}>
+          <Collapsible.Root
+            key={group}
+            // Matches always show while searching
+            open={search !== '' || opened.includes(group)}
+            disabled={search !== ''}
+            onOpenChange={({ open }) =>
+              setOpened((prev) =>
+                open ? [...prev, group] : prev.filter((item) => item !== group),
+              )
+            }
+          >
             <HStack gap={0}>
               <Checkbox
                 checked={all || (count > 0 && 'indeterminate')}
@@ -97,6 +141,7 @@ function GroupedOptions({ value, options, onChange }: GroupedOptionsProps) {
                       {t('picked', { count, total: values.length })}
                     </Span>
                   )}
+                  <OptionCount count={sumCounts(items)} />
                   <Collapsible.Indicator
                     color="fg.muted"
                     transition="transform 0.2s"
@@ -118,6 +163,7 @@ function GroupedOptions({ value, options, onChange }: GroupedOptionsProps) {
                     }
                   >
                     {item.label}
+                    <OptionCount count={item.count} />
                   </FilterChip>
                 ))}
               </Wrap>
@@ -125,6 +171,30 @@ function GroupedOptions({ value, options, onChange }: GroupedOptionsProps) {
           </Collapsible.Root>
         );
       })}
+    </Stack>
+  );
+
+  if (!searchPlaceholder) return rows;
+
+  return (
+    <Stack>
+      <InputGroup startElement={<Search size={14} />}>
+        <Input
+          type="search"
+          size="sm"
+          value={query}
+          placeholder={searchPlaceholder}
+          aria-label={searchPlaceholder}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </InputGroup>
+      {shown.length > 0 ? (
+        rows
+      ) : (
+        <Text textStyle="secondary" color="fg.muted" role="status">
+          {t('noMatches')}
+        </Text>
+      )}
     </Stack>
   );
 }
@@ -135,6 +205,7 @@ export default function CheckboxGroupFilter({
   options,
   onChange,
   chips = false,
+  searchPlaceholder,
 }: CheckboxGroupFilterProps) {
   const t = useTranslations('components.filters');
   const grouped = options.some(({ group }) => group);
@@ -170,12 +241,14 @@ export default function CheckboxGroupFilter({
               value={value}
               options={options}
               onChange={onChange}
+              searchPlaceholder={searchPlaceholder}
             />
           ) : chips ? (
             <Wrap gap={2}>
               {options.map((option) => (
                 <FilterChip key={option.value} value={option.value}>
                   {option.label}
+                  <OptionCount count={option.count} />
                 </FilterChip>
               ))}
             </Wrap>

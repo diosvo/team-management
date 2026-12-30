@@ -9,6 +9,7 @@ import {
   renderWithUI,
   screen,
   setupTestLifecycle,
+  waitFor,
   waitForStable,
 } from '@/test/utilities';
 
@@ -146,6 +147,80 @@ describe('CheckboxGroupFilter', () => {
     });
   });
 
+  describe('counts', () => {
+    const counted = MOCK_GROUPED_OPTIONS.map((option, index) => ({
+      ...option,
+      count: index + 1,
+    }));
+
+    test('totals each group, and counts single rows', async () => {
+      await setup({ options: counted });
+
+      expect(
+        screen.getByRole('button', { name: 'Accounts 3' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('checkbox', { name: 'Matches: Remove 3' }),
+      ).toBeInTheDocument();
+    });
+
+    test('adds up a group when only some options have a count', async () => {
+      await setup({ options: [counted[0]!, MOCK_GROUPED_OPTIONS[1]!] });
+
+      expect(
+        screen.getByRole('button', { name: 'Accounts 1' }),
+      ).toBeInTheDocument();
+    });
+  });
+
+  describe('option search', () => {
+    const searchable = {
+      options: MOCK_GROUPED_OPTIONS,
+      searchPlaceholder: 'Search actions',
+    };
+    const box = () => screen.getByRole('searchbox', { name: 'Search actions' });
+
+    test('should be accessible', async () => {
+      const { container } = await setup(searchable);
+
+      await expectNoA11yViolations(container);
+    });
+
+    test('lists matches as rows, without opening their group', async () => {
+      const { user } = await setup(searchable);
+
+      await user.type(box(), 'create');
+
+      expect(
+        screen.getByRole('checkbox', { name: 'Accounts · Create' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('checkbox', { name: 'Matches: Remove' }),
+      ).not.toBeInTheDocument();
+    });
+
+    test('opens a matching group while searching, ignoring accents and case', async () => {
+      const { user } = await setup(searchable);
+      const expander = () => screen.getByRole('button', { name: /^Accounts/ });
+
+      await user.type(box(), 'ÁCCOUNTS');
+      expect(expander()).toHaveAttribute('aria-expanded', 'true');
+
+      await user.clear(box());
+      expect(expander()).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    test('says when nothing matches', async () => {
+      const { user } = await setup(searchable);
+
+      await user.type(box(), 'zzz');
+
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'No matching options',
+      );
+    });
+  });
+
   describe('chips', () => {
     test('should be accessible', async () => {
       const { container } = await setup({ chips: true });
@@ -198,6 +273,12 @@ describe('CheckboxGroupFilter', () => {
       expect(
         screen.getByRole('checkbox', { name: 'Create' }),
       ).toBeInTheDocument();
+
+      await user.click(expander());
+
+      await waitFor(() =>
+        expect(expander()).toHaveAttribute('aria-expanded', 'false'),
+      );
     });
 
     test('puts a group and its only option on one row', async () => {

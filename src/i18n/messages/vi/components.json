@@ -28,7 +28,9 @@
   "filters": {
     "advancedFilters": "Bộ lọc nâng cao",
     "clear": "xóa",
+    "noMatches": "Không có lựa chọn phù hợp",
     "picked": "{count}/{total}",
+    "remove": "Bỏ lọc: {label}",
     "resetAll": "Đặt lại tất cả"
   },
   "imageUploader": {

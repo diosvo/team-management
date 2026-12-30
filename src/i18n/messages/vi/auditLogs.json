@@ -6,6 +6,8 @@
     "action": "Thao tác",
     "actor": "Người thực hiện",
     "date": "Ngày",
+    "searchActions": "Tìm trang hoặc thao tác",
+    "show": "Xem {count} mục",
     "status": "Kết quả"
   },
   "limited": "Đang hiện {count} mục mới nhất. Thu hẹp khoảng ngày để xem các mục cũ hơn.",

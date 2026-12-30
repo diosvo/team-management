@@ -17,6 +17,7 @@ export interface Option<T> {
   value: T;
   max?: number;
   description?: string;
+  count?: number; // Matching rows, shown beside a filter option
   group?: string; // Heading this option sits under (checkbox filters)
 }
 export type Selection<T> = Array<Option<T>>;

@@ -9,8 +9,9 @@ import { DateRangePicker } from '@/components/date-picker/DateRangePicker';
 import SearchInput from '@/components/SearchInput';
 import { CloseButton } from '@/components/ui/close-button';
 import useSyncedState from '@/hooks/use-synced-state';
-import type { FilterControl, FilterDef } from '@/types/filters';
+import type { FilterDef } from '@/types/filters';
 
+import AppliedFilters from './AppliedFilters';
 import CheckboxGroupFilter from './CheckboxGroupFilter';
 import { CONTROLS_ROW_PROPS, SEARCH_SLOT_PROPS, TOOLBAR_PROPS } from './layout';
 
@@ -22,6 +23,8 @@ type FiltersProps<T extends Record<string, unknown>> = {
 } & Partial<{
   disabled: boolean; // Disable search + all inline controls
   searchPlaceholder: string; // Says what the search matches
+  applyLabel: (draft: Partial<T>) => string; // Replaces "Apply", e.g. with the result count
+  showApplied: boolean; // Removable chips of the applied filters under the toolbar
   actions: ReactNode; // Right-aligned (button), not counted
 }>;
 
@@ -43,13 +46,15 @@ export default function Filters<T extends Record<string, unknown>>({
   onApply,
   disabled = false,
   searchPlaceholder,
+  applyLabel,
+  showApplied = false,
   actions,
 }: FiltersProps<T>) {
   const t = useTranslations('components.filters');
   const tCommon = useTranslations('common');
   const dateDefs = filters.filter((f) => f.control.type === 'date-range');
-  const categoricalDefs = filters.filter(
-    (f) => f.control.type === 'checkbox-group',
+  const categoricalDefs = filters.flatMap(({ control, ...def }) =>
+    control.type === 'checkbox-group' ? [{ ...def, control }] : [],
   );
   // An empty row would still take a flex slot and double the gap after search.
   const hasControls =
@@ -72,7 +77,7 @@ export default function Filters<T extends Record<string, unknown>>({
 
   const activeCount = countActiveFilters(committed, defaultsSubset);
 
-  return (
+  const toolbar = (
     <HStack {...TOOLBAR_PROPS}>
       <Box {...SEARCH_SLOT_PROPS}>
         <SearchInput
@@ -143,16 +148,15 @@ export default function Filters<T extends Record<string, unknown>>({
                       gap={6}
                     >
                       {categoricalDefs.map((def) => {
-                        const { options, chips } = def.control as Extract<
-                          FilterControl,
-                          { type: 'checkbox-group' }
-                        >;
+                        const { options, chips, searchPlaceholder } =
+                          def.control;
                         return (
                           <CheckboxGroupFilter
                             key={def.key}
                             label={def.label}
                             options={options}
                             chips={chips}
+                            searchPlaceholder={searchPlaceholder}
                             // `pickArrays` fills every key
                             value={draft[def.key] as Array<string>}
                             onChange={(value) => setField(def.key, value)}
@@ -173,7 +177,8 @@ export default function Filters<T extends Record<string, unknown>>({
                       </Button>
                       <Drawer.ActionTrigger asChild>
                         <Button onClick={handleApply}>
-                          {tCommon('apply')}
+                          {applyLabel?.(draft as Partial<T>) ??
+                            tCommon('apply')}
                         </Button>
                       </Drawer.ActionTrigger>
                     </Drawer.Footer>
@@ -190,5 +195,24 @@ export default function Filters<T extends Record<string, unknown>>({
         </HStack>
       )}
     </HStack>
+  );
+
+  if (!showApplied) return toolbar;
+
+  return (
+    <>
+      {toolbar}
+      <AppliedFilters
+        filters={categoricalDefs.map(({ key, control }) => ({
+          key,
+          options: control.options,
+          value: committed[key] as Array<string>,
+        }))}
+        onChange={(key, value) =>
+          onApply({ [key]: value } as unknown as Partial<T>)
+        }
+        onReset={() => onApply(defaultsSubset as Partial<T>)}
+      />
+    </>
   );
 }

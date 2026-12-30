@@ -11,7 +11,6 @@ import {
   LOCALE_TIME_FORMAT,
 } from '@/utils/constants';
 import { formatDate, formatDatetime } from '@/utils/datetime';
-import { buildPredicate } from '@/utils/filters';
 import { getColor } from '@/utils/helper';
 
 import { useAuditLogFilters } from '@/lib/nuqs';
@@ -26,7 +25,8 @@ import type { AuditLogRow } from '@/types/audit';
 import AuditChanges from './AuditChanges';
 
 import { describeAction } from '../_helpers/actions';
-import { actorKey, actorLabel } from '../_helpers/actor';
+import { actorLabel } from '../_helpers/actor';
+import { auditLogPredicate } from '../_helpers/predicate';
 import useActionLabels from '../_helpers/use-action-labels';
 
 /** Time before date. */
@@ -44,15 +44,10 @@ export default function AuditLogTable({ logs }: AuditLogTableProps) {
   const [{ q, page, status, actor, action }, setSearchParams] =
     useAuditLogFilters();
 
-  const predicate = useMemo(() => {
-    const matches = buildPredicate<AuditLogRow>({
-      // Who, page and action have their own filters
-      search: { query: q, fields: [(item) => item.target_id ?? ''] },
-      match: { status, action },
-    });
-    return (item: AuditLogRow) =>
-      matches(item) && (actor.length === 0 || actor.includes(actorKey(item)));
-  }, [q, status, action, actor]);
+  const predicate = useMemo(
+    () => auditLogPredicate({ q, status, action, actor }),
+    [q, status, action, actor],
+  );
   const { currentData, totalCount } = useTableState(logs, predicate, page);
 
   const columns: Array<Column<AuditLogRow>> = [

@@ -3,10 +3,11 @@
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { subYears } from 'date-fns';
-import { sortBy, uniqBy } from 'es-toolkit';
+import { countBy, sortBy, uniqBy } from 'es-toolkit';
 
 import { AUDIT_STATUS_SELECTION } from '@/utils/constants';
 import { toIsoDay } from '@/utils/datetime';
+import type { AuditStatus } from '@/utils/enum';
 
 import { useAuditLogFilters } from '@/lib/nuqs';
 
@@ -17,7 +18,8 @@ import type { AuditLogRow } from '@/types/audit';
 import type { FilterDef } from '@/types/filters';
 
 import { actionOptions as toActionOptions } from '../_helpers/actions';
-import { actorKey, actorLabel } from '../_helpers/actor';
+import { actorKey, actorLabel, SYSTEM_ACTOR } from '../_helpers/actor';
+import { auditLogPredicate } from '../_helpers/predicate';
 import useActionLabels from '../_helpers/use-action-labels';
 
 type AuditLogFiltersProps = {
@@ -29,26 +31,42 @@ export default function AuditLogFilters({ logs }: AuditLogFiltersProps) {
   const t = useTranslations('auditLogs');
   const actionLabels = useActionLabels();
   const { user } = useSessionContext();
-  const statusOptions = useSelection(AUDIT_STATUS_SELECTION, 'auditStatus');
+  const statuses = useSelection(AUDIT_STATUS_SELECTION, 'auditStatus');
 
+  // Applied values stay listed when no row in these dates has them
   const actorOptions = useMemo(() => {
     const labels = { me: t('me'), system: t('system') };
+    const counts = countBy(logs, actorKey);
+    const actors = [
+      ...logs,
+      ...values.actor.map((value) => ({
+        actor_id: value === SYSTEM_ACTOR ? null : value,
+        actor_name: null,
+      })),
+    ];
     return sortBy(
-      uniqBy(logs, actorKey).map((log) => ({
-        value: actorKey(log),
-        label: actorLabel(log, user?.id, labels),
+      uniqBy(actors, actorKey).map((actor) => ({
+        value: actorKey(actor),
+        label: actorLabel(actor, user?.id, labels),
+        count: counts[actorKey(actor)] ?? 0,
       })),
       ['label'],
     );
-  }, [logs, t, user?.id]);
-  const actionOptions = useMemo(
-    () =>
-      toActionOptions(
-        logs.map(({ action }) => action),
-        actionLabels,
-      ),
-    [logs, actionLabels],
-  );
+  }, [logs, values.actor, t, user?.id]);
+  const actionOptions = useMemo(() => {
+    const counts = countBy(logs, ({ action }) => action);
+    return toActionOptions(
+      [...Object.keys(counts), ...values.action],
+      actionLabels,
+    ).map((option) => ({ ...option, count: counts[option.value] ?? 0 }));
+  }, [logs, values.action, actionLabels]);
+  const statusOptions = useMemo(() => {
+    const counts = countBy(logs, ({ status }) => status);
+    return statuses.map((option) => ({
+      ...option,
+      count: counts[option.value as AuditStatus] ?? 0,
+    }));
+  }, [logs, statuses]);
 
   const FILTERS: Array<FilterDef> = [
     {
@@ -60,7 +78,7 @@ export default function AuditLogFilters({ logs }: AuditLogFiltersProps) {
     {
       key: 'actor',
       label: t('filters.actor'),
-      control: { type: 'checkbox-group', options: actorOptions },
+      control: { type: 'checkbox-group', options: actorOptions, chips: true },
     },
     {
       key: 'status',
@@ -70,7 +88,11 @@ export default function AuditLogFilters({ logs }: AuditLogFiltersProps) {
     {
       key: 'action',
       label: t('filters.action'),
-      control: { type: 'checkbox-group', options: actionOptions },
+      control: {
+        type: 'checkbox-group',
+        options: actionOptions,
+        searchPlaceholder: t('filters.searchActions'),
+      },
     },
   ];
 
@@ -81,6 +103,12 @@ export default function AuditLogFilters({ logs }: AuditLogFiltersProps) {
       defaults={useAuditLogFilters.defaults}
       onApply={(next) => setSearchParams({ ...next, page: 1 })}
       searchPlaceholder={t('searchPlaceholder')}
+      applyLabel={(draft) =>
+        t('filters.show', {
+          count: logs.filter(auditLogPredicate({ ...values, ...draft })).length,
+        })
+      }
+      showApplied
     />
   );
 }

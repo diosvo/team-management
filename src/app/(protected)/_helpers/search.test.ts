@@ -2,7 +2,6 @@ import {
   type IndexedEntry,
   indexEntry,
   matchEntry,
-  normalize,
   rankPages,
   SEARCH_ENTRIES,
   searchTargets,
@@ -90,12 +89,6 @@ describe('matchEntry', () => {
 
   test.each(['/', '/docs', '/rosters'])('matches nothing for %s', (path) => {
     expect(matchEntry(path)).toBeUndefined();
-  });
-});
-
-describe('normalize', () => {
-  test('strips accents, đ, case and extra spaces', () => {
-    expect(normalize('  Đội   Hình  Điểm danh ')).toBe('doi hinh diem danh');
   });
 });
 

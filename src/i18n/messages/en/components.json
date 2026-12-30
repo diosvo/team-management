@@ -28,7 +28,9 @@
   "filters": {
     "advancedFilters": "Advanced Filters",
     "clear": "clear",
+    "noMatches": "No matching options",
     "picked": "{count} of {total}",
+    "remove": "Remove filter: {label}",
     "resetAll": "Reset all"
   },
   "imageUploader": {

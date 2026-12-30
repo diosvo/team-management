@@ -1,6 +1,7 @@
 import { ClipboardPlus, type LucideIcon, UserRound } from 'lucide-react';
 
 import type { Action, Resource } from '@/utils/enum';
+import { normalize } from '@/utils/formatter';
 
 import {
   closestPath,
@@ -83,17 +84,6 @@ export function matchEntry(pathname: string): SearchEntry | undefined {
     SEARCH_ENTRIES.map(({ path }) => path),
   );
   return SEARCH_ENTRIES.find(({ path }) => path === closest);
-}
-
-/** Lowercases, collapses spaces, strips accents (and `đ`): "doi hinh" matches "Đội hình". */
-export function normalize(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .replace(/đ/gi, 'd')
-    .toLowerCase()
-    .trim()
-    .replace(/\s+/g, ' ');
 }
 
 export type IndexedEntry = SearchEntry & {

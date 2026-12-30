@@ -61,3 +61,27 @@ test('finds nothing for an unknown record', async ({ page }) => {
     page.getByText('Nothing recorded in these dates.'),
   ).toBeVisible();
 });
+
+test('filters by an action, and removes the filter above the table', async ({
+  page,
+}) => {
+  const name = uniqueName('Gym');
+  await renameLocation(page, name, uniqueName('Hall'));
+  await openPage(page, '/audit-logs');
+
+  await page.getByRole('button', { name: 'Filters' }).click();
+  const filters = dialog(page, 'Advanced Filters');
+  await filters.getByRole('searchbox').fill('locations');
+  await filters.getByText('Edit', { exact: false }).click();
+  await filters.getByRole('button', { name: /^Show \d+ entr/ }).click();
+
+  await expect(page).toHaveURL(/action=locations\.edit/);
+  await expect(row(page, /Locations Create/)).toHaveCount(0);
+
+  await page
+    .getByRole('button', { name: 'Remove filter: Locations · Edit' })
+    .click();
+
+  await expect(page).not.toHaveURL(/action=/);
+  await expect(row(page, /Locations Create/).first()).toBeVisible();
+});

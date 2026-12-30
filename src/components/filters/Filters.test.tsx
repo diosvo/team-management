@@ -427,6 +427,47 @@ describe('Filters', () => {
     });
   });
 
+  describe('apply label', () => {
+    test('describes the draft, not the applied filters', async () => {
+      const { user } = setup({
+        applyLabel: ({ status }) =>
+          `Show ${(status as Array<string>).length} picked`,
+      });
+
+      await user.click(button(/filters/i));
+      await user.click(await screen.findByText(MOCK_ACTIVE_OPTION.label));
+
+      expect(button(/show 1 picked/i)).toBeInTheDocument();
+    });
+  });
+
+  describe('applied filters', () => {
+    test('removes one filter, or all of them, without the drawer', async () => {
+      const { user } = setup({
+        showApplied: true,
+        values: {
+          status: [MOCK_ACTIVE_OPTION.value, MOCK_INACTIVE_OPTION.value],
+        },
+      });
+
+      await user.click(button(/remove filter: active/i));
+      expect(onApply).toHaveBeenLastCalledWith({
+        status: [MOCK_INACTIVE_OPTION.value],
+      });
+
+      await user.click(button(/reset all/i));
+      expect(onApply).toHaveBeenLastCalledWith(defaults);
+    });
+
+    test('are hidden unless asked for', () => {
+      setup({ values: { status: [MOCK_ACTIVE_OPTION.value] } });
+
+      expect(
+        screen.queryByRole('button', { name: /remove filter/i }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
   describe('actions slot', () => {
     test('renders right-aligned action content', () => {
       setup({ actions: <button>Export</button> });

@@ -23,9 +23,11 @@ describe('AuditLogFilters', () => {
   const setup = ({
     logs = MOCK_AUDIT_FILTER_LOGS,
     signedIn = null,
+    params = {},
   }: Partial<{
     logs: Array<AuditLogRow>;
     signedIn: typeof MOCK_SESSION_USER | null;
+    params: Record<string, unknown>;
   }> = {}) => {
     vi.mocked(useSessionContext).mockReturnValue(
       createSessionMock({ user: signedIn }),
@@ -39,6 +41,7 @@ describe('AuditLogFilters', () => {
         action: [],
         status: [],
         page: 1,
+        ...params,
       },
       setSearchParams,
     );
@@ -72,7 +75,7 @@ describe('AuditLogFilters', () => {
     await openDrawer(user);
 
     await user.click(screen.getByText('Denied'));
-    await user.click(screen.getByRole('button', { name: /apply/i }));
+    await user.click(screen.getByRole('button', { name: /^show/i }));
 
     expect(setSearchParams).toHaveBeenCalledWith(
       expect.objectContaining({ status: [AuditStatus.FORBIDDEN], page: 1 }),
@@ -86,9 +89,9 @@ describe('AuditLogFilters', () => {
     expect(screen.getByText('u-gone')).toBeInTheDocument();
     await user.click(screen.getByText('System'));
     await user.click(
-      screen.getByRole('checkbox', { name: 'Matches · Delete' }),
+      screen.getByRole('checkbox', { name: 'Matches · Delete 2' }),
     );
-    await user.click(screen.getByRole('button', { name: /apply/i }));
+    await user.click(screen.getByRole('button', { name: /^show/i }));
 
     expect(setSearchParams).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -121,13 +124,45 @@ describe('AuditLogFilters', () => {
 
     await user.click(screen.getByRole('button', { name: /^Reports/ }));
 
-    ['Reports', 'Run', 'Schedule: Turn On/Off'].forEach((name) =>
+    ['Reports', 'Run 1', 'Schedule: Turn On/Off 1'].forEach((name) =>
       expect(screen.getByRole('checkbox', { name })).toBeInTheDocument(),
     );
     // A page with one action takes one row; unknown verbs read as words
     expect(
-      screen.getByRole('checkbox', { name: 'Accounts · Mystery Verb' }),
+      screen.getByRole('checkbox', { name: 'Accounts · Mystery Verb 1' }),
     ).toBeInTheDocument();
+  });
+
+  test('counts the entries behind each option and the draft', async () => {
+    const { user } = setup();
+    await openDrawer(user);
+    expect(
+      screen.getByRole('button', { name: 'Show 3 entries' }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Reports · Run 1' }));
+
+    expect(
+      screen.getByRole('button', { name: 'Show 1 entry' }),
+    ).toBeInTheDocument();
+  });
+
+  test('keeps applied filters removable when these dates have no such row', async () => {
+    const { user } = setup({
+      logs: [],
+      params: { actor: ['system', 'u-gone'], action: ['leagues.edit'] },
+    });
+
+    ['System', 'u-gone', 'Leagues · Edit'].forEach((label) =>
+      expect(
+        screen.getByRole('button', { name: `Remove filter: ${label}` }),
+      ).toBeInTheDocument(),
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Remove filter: Leagues · Edit' }),
+    );
+
+    expect(setSearchParams).toHaveBeenCalledWith({ action: [], page: 1 });
   });
 
   test('puts the outcome above the actions', async () => {

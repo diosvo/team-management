@@ -18,6 +18,7 @@ export type FilterControl =
       options: Array<Option<string>>;
     } & Partial<{
       chips: boolean; // short options, as chips
+      searchPlaceholder: string; // adds a search box over grouped options
     }>);
 
 export type FilterDef = {
