@@ -25,6 +25,7 @@ import type { DateRange } from '@/types/common';
 
 import {
   Calendar,
+  CALENDAR_POSITIONING,
   isSameSelection,
   parseIsoDay,
   toSelection,
@@ -103,6 +104,7 @@ export function DateRangePicker({
     <ChakraDatePicker.Root
       // The calendar renders on first open, not with the page.
       lazyMount
+      positioning={CALENDAR_POSITIONING}
       selectionMode={selection}
       width={width}
       flexShrink={{ base: 1, sm: 0 }}

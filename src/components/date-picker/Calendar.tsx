@@ -59,6 +59,9 @@ export const isSameSelection = (a: Array<DateValue>, b: Array<DateValue>) =>
 
 /* -------------------------------- Calendar -------------------------------- */
 
+/** Slides over the trigger when neither side has room (phones). */
+export const CALENDAR_POSITIONING = { overlap: true } as const;
+
 type PresetButtonProps = {
   id: string;
   label: string;
@@ -135,6 +138,9 @@ export const Calendar = ({
         <ChakraDatePicker.Content
           width="fit-content"
           maxWidth="calc(100dvw - {spacing.4})"
+          // Only scrolls on a screen shorter than the calendar.
+          maxHeight="var(--available-height)"
+          overflowY="auto"
         >
           {/* Presets stack above the calendar on phones. */}
           <Stack

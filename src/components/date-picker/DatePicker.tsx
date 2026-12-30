@@ -18,7 +18,12 @@ import { formatCalendarDay } from '@/utils/datetime';
 
 import { INTL_LOCALE } from '@/i18n/config';
 
-import { Calendar, parseDisplayString, parseIsoDay } from './Calendar';
+import {
+  Calendar,
+  CALENDAR_POSITIONING,
+  parseDisplayString,
+  parseIsoDay,
+} from './Calendar';
 
 export type DatePickerProps = {
   value: string;
@@ -68,6 +73,7 @@ export default function DatePicker({
     <ChakraDatePicker.Root
       // The calendar renders on first open, not with the page.
       lazyMount
+      positioning={CALENDAR_POSITIONING}
       width={width}
       flexShrink={0}
       locale={INTL_LOCALE[locale]}
