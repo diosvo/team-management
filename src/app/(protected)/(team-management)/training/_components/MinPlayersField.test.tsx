@@ -5,9 +5,9 @@ import { renderWithUI, screen, setupTestLifecycle } from '@/test/utilities';
 import MinPlayersField from './MinPlayersField';
 
 describe('MinPlayersField', () => {
-  const Form = ({ min_players }: { min_players: number | null }) => {
+  const Form = ({ min_players }: { min_players: Nullable<number> }) => {
     const { control, watch } = useForm<{
-      min_players: number | string | null;
+      min_players: Nullable<number | string>;
     }>({ defaultValues: { min_players } });
     return (
       <>

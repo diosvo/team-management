@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
 import { Button, createOverlay, Input } from '@chakra-ui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { isNil } from 'es-toolkit';
 import { Save } from 'lucide-react';
 
 import {
@@ -53,7 +54,7 @@ export const UpsertTestType = createOverlay(({ action, item, ...rest }) => {
             name: item.name,
             unit: item.unit,
             direction: item.higher_is_better ? 'higher' : 'lower',
-            target: item.target == null ? '' : String(Number(item.target)),
+            target: isNil(item.target) ? '' : String(Number(item.target)),
           }
         : undefined,
     ),

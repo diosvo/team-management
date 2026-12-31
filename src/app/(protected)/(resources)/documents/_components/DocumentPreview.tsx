@@ -17,6 +17,7 @@ import {
   Text,
   VStack,
 } from '@chakra-ui/react';
+import { isNull } from 'es-toolkit';
 import { ArrowLeft, Film, Image as ImageIcon, Play } from 'lucide-react';
 
 import {
@@ -102,9 +103,10 @@ function VideoPlayer({
 }: {
   id: string;
   title: string;
-  poster?: string;
-  ratio?: Nullable<number>;
-}) {
+} & Partial<{
+  poster: string;
+  ratio: Nullable<number>;
+}>) {
   const t = useTranslations('documents.preview');
   const ref = useRef<HTMLVideoElement>(null);
   const [status, setStatus] = useLoadStatus();
@@ -275,7 +277,7 @@ function AlbumGrid({
   const [active, setActive] = useState<Nullable<DriveMedia>>(null);
 
   // Listing unavailable: Drive's own folder view (opens items in Drive).
-  if (items === null) {
+  if (isNull(items)) {
     return (
       <Box height="50vh" rounded="md" overflow="hidden" bg="white">
         <iframe

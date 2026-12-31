@@ -9,8 +9,8 @@ import type {
 
 /** A session as the database read returns it, before validation. */
 export interface TrainingSessionRecord extends TrainingSession {
-  location: Pick<Location, 'name'> | null;
-  coach: Pick<Coach, 'id'> | null;
+  location: Nullable<Pick<Location, 'name'>>;
+  coach: Nullable<Pick<Coach, 'id'>>;
   attendances: Array<Pick<Attendance, 'attendance_id' | 'status'>>;
   analytics: {
     late: number;
@@ -33,7 +33,7 @@ export interface TrainingSessionStats {
 }
 
 export interface SessionTemplateWithDetails extends SessionTemplate {
-  location: Pick<Location, 'name'> | null;
+  location: Nullable<Pick<Location, 'name'>>;
 }
 
 /** One date a template would generate, as the wizard previews it. */
@@ -42,7 +42,7 @@ export interface TemplateOccurrence {
   start_time: string;
   end_time: string;
   /** Half the roster, rounded up, when generated. */
-  min_players: number | null;
+  min_players: Nullable<number>;
   /** A session from this template already exists on that date or week. */
   exists: boolean;
   conflicts: Array<Conflict>;

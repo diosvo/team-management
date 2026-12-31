@@ -18,7 +18,7 @@ export const SIGN_IN_PATH = '/sign-in/email';
 /** Better Auth's code for a wrong email or password. */
 const INVALID_CREDENTIALS = 'INVALID_EMAIL_OR_PASSWORD';
 
-type HookContext = { path?: string; body?: unknown };
+type HookContext = Partial<{ path: string; body: unknown }>;
 
 /** The email of a password sign-in request, or `null` for other routes. */
 function signInEmail({ path, body }: HookContext) {

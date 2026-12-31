@@ -13,6 +13,7 @@ import {
   Textarea,
 } from '@chakra-ui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { isNil } from 'es-toolkit';
 import { Save } from 'lucide-react';
 
 import { unitLabel } from '@/utils/progression';
@@ -36,11 +37,12 @@ const GENERAL = 'general';
 type AddTestNoteProps = {
   playerId: string;
   types: Array<TestType>;
+} & Partial<{
   // Focus areas that already have a note: one note per test type.
-  usedTypeIds?: Array<string>;
+  usedTypeIds: Array<string>;
   // Set to edit this note instead of adding one.
-  note?: TestNoteItem;
-};
+  note: TestNoteItem;
+}>;
 
 export const AddTestNote = createOverlay<AddTestNoteProps>(
   ({ playerId, types, usedTypeIds = [], note, ...rest }) => {
@@ -66,7 +68,7 @@ export const AddTestNote = createOverlay<AddTestNoteProps>(
           ? {
               type_id: note.type_id ?? '',
               content: note.content,
-              goal: note.goal == null ? '' : String(note.goal),
+              goal: isNil(note.goal) ? '' : String(note.goal),
             }
           : undefined,
       ),

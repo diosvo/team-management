@@ -230,11 +230,12 @@ const fillUploadedFormPdf = async (
   };
 };
 
-export interface BuildPdfOptions {
+export type BuildPdfOptions = {
   players: Array<User>;
-  league?: League;
-  template?: File;
-}
+} & Partial<{
+  league: League;
+  template: File;
+}>;
 
 /**
  * Builds the PDF for Preview and Export, from the current league/selection only.

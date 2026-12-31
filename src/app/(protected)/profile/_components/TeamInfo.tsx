@@ -15,6 +15,7 @@ import {
   Textarea,
 } from '@chakra-ui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { isNotNil } from 'es-toolkit';
 import { Edit, Save } from 'lucide-react';
 import { useSWRConfig } from 'swr';
 
@@ -307,7 +308,8 @@ export default function TeamInfo({
             {isTargetPlayer && (
               <>
                 <DetailItem label={t('team.jerseyNumber')}>
-                  {player?.jersey_number != null && `#${player.jersey_number}`}
+                  {isNotNil(player?.jersey_number) &&
+                    `#${player.jersey_number}`}
                 </DetailItem>
                 <DetailItem label={t('team.jerseyName')}>
                   {player?.jersey_name}

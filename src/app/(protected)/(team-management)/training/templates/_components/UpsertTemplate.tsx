@@ -47,7 +47,7 @@ import {
 
 import WeekdayPicker from './WeekdayPicker';
 
-type Impact = Awaited<ReturnType<typeof getTemplateImpact>>;
+type Impact = AsyncReturn<typeof getTemplateImpact>;
 
 /** Fields that carry over to generated sessions, as "What changed?" names them. */
 const CARRIED_OVER = ['type', 'start_time', 'end_time', 'location_id'] as const;
@@ -67,7 +67,7 @@ export const UpsertTemplate = createOverlay(({ action, item, ...rest }) => {
   const [isPending, startTransition] = useTransition();
   const [impact, setImpact] = useState<Impact>([]);
   const [applyToUpcoming, setApplyToUpcoming] = useState(true);
-  const nameRef = useRef<HTMLInputElement | null>(null);
+  const nameRef = useRef<Nullable<HTMLInputElement>>(null);
 
   const {
     control,

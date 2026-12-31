@@ -12,7 +12,7 @@ import type { selectAuditLogs } from '@/db/audit';
 import type { AuditChanges } from '@/drizzle/schema/audit';
 
 /** An audit row as the viewer shows it */
-export type AuditLogRow = Awaited<ReturnType<typeof selectAuditLogs>>[number];
+export type AuditLogRow = AsyncReturn<typeof selectAuditLogs>[number];
 
 /** Audit action prefix; `auth` is the sign-in rate limit. */
 export type AuditResource = Resource | AuditSubject | 'auth';

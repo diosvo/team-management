@@ -67,7 +67,7 @@ describe('authErrorMessage', () => {
     });
 
   const context = (
-    error: { code?: string; message?: string; statusText?: string },
+    error: Partial<{ code: string; message: string; statusText: string }>,
     status = 401,
     headers: Record<string, string> = {},
   ) => ({ error, response: { status, headers: new Headers(headers) } });

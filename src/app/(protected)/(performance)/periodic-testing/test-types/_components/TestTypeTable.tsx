@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { VisuallyHidden } from '@chakra-ui/react';
 import { formatDistanceToNow } from 'date-fns';
 import { vi } from 'date-fns/locale';
+import { isNil } from 'es-toolkit';
 
 import { formatDatetime } from '@/utils/datetime';
 import { buildPredicate } from '@/utils/filters';
@@ -67,7 +68,7 @@ export default function TestTypeTable({ data }: { data: Array<TestType> }) {
     },
     {
       header: t('target'),
-      cell: (item) => (item.target == null ? '-' : Number(item.target)),
+      cell: (item) => (isNil(item.target) ? '-' : Number(item.target)),
     },
     {
       header: t('lastUpdated'),

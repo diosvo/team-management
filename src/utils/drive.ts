@@ -1,3 +1,5 @@
+import { isNull } from 'es-toolkit';
+
 import { DocumentType, DriveKind } from './enum';
 
 export type DriveLink = {
@@ -57,7 +59,7 @@ export function parseDriveUrl(url: Nullish<string>): Nullable<DriveLink> {
   return null;
 }
 
-export const isDriveUrl = (url: Nullish<string>) => parseDriveUrl(url) !== null;
+export const isDriveUrl = (url: Nullish<string>) => !isNull(parseDriveUrl(url));
 
 /** Videos and tactics are single video files that play in the app. */
 export const isPlayable = (type: DocumentType) =>

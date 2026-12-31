@@ -55,7 +55,7 @@ describe('SessionCalendar', () => {
     {
       q = '',
       sessions = [MOCK_DRAFT_SESSION, MOCK_BLOCKED_SESSION],
-    }: { q?: string; sessions?: Array<TrainingSessionWithDetails> } = {},
+    }: Partial<{ q: string; sessions: Array<TrainingSessionWithDetails> }> = {},
   ) => {
     mockUseQueryStates({ q }, mockSetSearchParams);
     vi.mocked(usePermissions).mockReturnValue(
@@ -195,7 +195,7 @@ describe('SessionCalendar', () => {
     const friday = screen.getByRole('region', { name: 'Friday 6 November' });
     const dataTransfer = { types: ['application/x-session-id'] };
     // jsdom's drag events drop `relatedTarget`
-    const leaveFor = (relatedTarget: Element | null) => {
+    const leaveFor = (relatedTarget: Nullable<Element>) => {
       const event = createEvent.dragLeave(friday);
       Object.defineProperty(event, 'relatedTarget', { value: relatedTarget });
       fireEvent(friday, event);

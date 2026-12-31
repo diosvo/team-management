@@ -112,10 +112,10 @@ type FormValues = {
 function TestRolePositionForm({
   defaultValues = { role: '', position: '' },
   disabled = false,
-}: {
-  defaultValues?: Partial<FormValues>;
-  disabled?: boolean;
-}) {
+}: Partial<{
+  defaultValues: Partial<FormValues>;
+  disabled: boolean;
+}>) {
   const {
     control,
     setValue,

@@ -110,7 +110,7 @@ describe('buildPredicate', () => {
   });
 
   test('within keeps items whose date falls in the inclusive window', () => {
-    type Dated = { name: string; date: string | null };
+    type Dated = { name: string; date: Nullable<string> };
     const dated: Array<Dated> = [
       { name: 'before', date: '2026-01-31' },
       { name: 'first', date: '2026-02-01' },

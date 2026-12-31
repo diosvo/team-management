@@ -34,7 +34,7 @@ describe('ProgressionFilters', () => {
 
   const setup = (
     types = [MOCK_PROGRESSION_TYPE, MOCK_PROGRESSION_TYPE_TIMED],
-    selected: string | null = MOCK_PROGRESSION_TYPE.type_id,
+    selected: Nullable<string> = MOCK_PROGRESSION_TYPE.type_id,
   ) => {
     mockUseQueryStates(
       { q: '', page: 1, type: '', status: [], band: [] },

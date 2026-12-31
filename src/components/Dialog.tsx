@@ -1,6 +1,7 @@
 'use client';
 
 import { Dialog as ChakraDialog, Portal } from '@chakra-ui/react';
+import { isUndefined } from 'es-toolkit';
 
 import { CloseButton } from '@/components/ui/close-button';
 
@@ -24,7 +25,7 @@ function Shell({
 }: DialogShellProps) {
   const content = (
     <ChakraDialog.Content {...contentProps}>
-      {title !== undefined && (
+      {!isUndefined(title) && (
         <ChakraDialog.Header>
           <ChakraDialog.Title>{title}</ChakraDialog.Title>
         </ChakraDialog.Header>

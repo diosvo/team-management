@@ -56,12 +56,12 @@ describe('GlobalSearch', () => {
     user = MOCK_SESSION_USER,
     can = (resource) => resource !== 'emails',
     locale,
-  }: {
-    recent?: Array<string>;
-    user?: Nullable<SessionUser>;
-    can?: (resource: Resource) => boolean;
-    locale?: Locale;
-  } = {}) => {
+  }: Partial<{
+    recent: Array<string>;
+    user: Nullable<SessionUser>;
+    can: (resource: Resource) => boolean;
+    locale: Locale;
+  }> = {}) => {
     store.set(RECENT_KEY, JSON.stringify(recent));
     vi.mocked(useSessionContext).mockReturnValue(createSessionMock({ user }));
     vi.mocked(usePermissions).mockReturnValue(createPermissionsMock({ can }));

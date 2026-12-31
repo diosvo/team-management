@@ -215,13 +215,14 @@ export async function updateUserTeamInfo(
   user_id: string,
   values: {
     user: Partial<InsertUser>;
-    membership?: Partial<Pick<UserTeam, 'join_date' | 'leave_date'>>;
-    /** Opens a new stint for a returning member (no stint is open). */
-    rejoin?: Pick<UserTeam, 'team_id' | 'join_date'>;
-    player?: Omit<InsertPlayer, 'id'>;
-    coach?: Omit<InsertCoach, 'id'>;
     remove: { player: boolean; coach: boolean };
-  },
+  } & Partial<{
+    membership: Partial<Pick<UserTeam, 'join_date' | 'leave_date'>>;
+    /** Opens a new stint for a returning member (no stint is open). */
+    rejoin: Pick<UserTeam, 'team_id' | 'join_date'>;
+    player: Omit<InsertPlayer, 'id'>;
+    coach: Omit<InsertCoach, 'id'>;
+  }>,
 ) {
   const { user, membership, rejoin, player, coach, remove } = values;
 

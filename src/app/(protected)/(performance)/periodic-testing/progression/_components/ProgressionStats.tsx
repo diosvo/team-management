@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl';
+import { isNil } from 'es-toolkit';
 
 import { PerformanceBand, ProgressStatus } from '@/utils/enum';
 import { formatResult, unitLabel } from '@/utils/progression';
@@ -45,7 +46,7 @@ export default function ProgressionStats({
       />
       <Stat
         label={t('belowTarget')}
-        value={progression?.type.target == null ? '-' : belowTarget}
+        value={isNil(progression?.type.target) ? '-' : belowTarget}
         unit={tStats('playerUnit')}
         color={belowTarget > 0 ? 'orange' : 'black'}
       />
@@ -58,20 +59,20 @@ export default function ProgressionStats({
       <Stat
         label={t('teamAverage')}
         value={
-          progression?.team_average == null
+          isNil(progression?.team_average)
             ? '-'
             : formatResult(progression.team_average)
         }
-        unit={progression?.team_average == null ? undefined : unit}
+        unit={isNil(progression?.team_average) ? undefined : unit}
       />
       <Stat
         label={t('teamBest')}
         value={
-          progression?.team_best == null
+          isNil(progression?.team_best)
             ? '-'
             : formatResult(progression.team_best)
         }
-        unit={progression?.team_best == null ? undefined : unit}
+        unit={isNil(progression?.team_best) ? undefined : unit}
       />
     </StatGroup>
   );

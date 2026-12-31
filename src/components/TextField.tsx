@@ -3,9 +3,10 @@ import { HStack, Text, VStack } from '@chakra-ui/react';
 
 type InfoFieldProps = {
   label: string;
-  icon?: React.ElementType;
-  direction?: 'horizontal' | 'vertical';
-};
+} & Partial<{
+  icon: React.ElementType;
+  direction: 'horizontal' | 'vertical';
+}>;
 
 export default function TextField({
   icon: IconComponent,

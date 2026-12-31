@@ -14,10 +14,11 @@ type WeekdayPickerProps = {
   legend: React.ReactNode;
   value: Array<number>;
   onChange: (value: Array<number>) => void;
-  invalid?: boolean;
-  errorText?: string;
-  disabled?: boolean;
-};
+} & Partial<{
+  invalid: boolean;
+  errorText: string;
+  disabled: boolean;
+}>;
 
 /** Google Calendar-style "Repeat on": one round toggle per weekday. */
 export default function WeekdayPicker({

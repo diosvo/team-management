@@ -12,6 +12,7 @@ import {
   Stack,
   useDatePickerContext,
 } from '@chakra-ui/react';
+import { isUndefined } from 'es-toolkit';
 
 import {
   type DateSelection,
@@ -54,7 +55,7 @@ export const isSameSelection = (a: Array<DateValue>, b: Array<DateValue>) =>
   a.length === b.length &&
   a.every((day, index) => {
     const other = b[index];
-    return other !== undefined && day.compare(other) === 0;
+    return !isUndefined(other) && day.compare(other) === 0;
   });
 
 /* -------------------------------- Calendar -------------------------------- */

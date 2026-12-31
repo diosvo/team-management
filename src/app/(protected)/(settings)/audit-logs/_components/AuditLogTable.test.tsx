@@ -24,7 +24,7 @@ vi.mock('@/hooks/use-permissions', () => ({ default: vi.fn() }));
 vi.mock('@/providers/session', () => ({ useSessionContext: vi.fn() }));
 
 describe('AuditLogTable', () => {
-  let signedIn: typeof MOCK_SESSION_USER | null = null;
+  let signedIn: Nullable<typeof MOCK_SESSION_USER> = null;
 
   const setup = (
     logs: Array<AuditLogRow> = [MOCK_AUDIT_LOG, MOCK_AUDIT_LOG_DENIED],

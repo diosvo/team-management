@@ -48,8 +48,8 @@ vi.mock('@/db/player-performance', () => ({
 }));
 
 const OTHER_ID = 'user-456';
-const MOCK_TARGET = MOCK_USER_WITH_PLAYER as unknown as Awaited<
-  ReturnType<typeof selectUserById>
+const MOCK_TARGET = MOCK_USER_WITH_PLAYER as unknown as AsyncReturn<
+  typeof selectUserById
 >;
 
 describe('permissions', () => {

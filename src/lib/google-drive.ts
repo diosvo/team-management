@@ -1,3 +1,4 @@
+import { isUndefined } from 'es-toolkit';
 /**
  * - Browser-only Google Drive upload
  * - Converts files to native Google Sheets
@@ -246,7 +247,7 @@ async function gridRanges(
 
   return ranges.flatMap(({ sheet, column, fromRow, toRow }) => {
     const sheetId = sheetIds.get(sheet);
-    if (sheetId === undefined) return [];
+    if (isUndefined(sheetId)) return [];
     const col = columnIndex(column);
     return [
       {

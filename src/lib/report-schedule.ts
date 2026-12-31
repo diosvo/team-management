@@ -72,12 +72,13 @@ export interface ExecuteScheduleOptions {
   session_team_id: string;
 }
 
-export interface ExecuteScheduleResult {
+export type ExecuteScheduleResult = {
   schedule_id: string;
   outcome: 'sent' | 'failed' | 'skipped_duplicate';
-  report_id?: string;
-  error?: string;
-}
+} & Partial<{
+  report_id: string;
+  error: string;
+}>;
 
 /**
  * Runs one occurrence: records the run, stores the PDF, emails, advances `next_run_at`.
@@ -103,7 +104,7 @@ export async function executeSchedule({
   //    already ran: skip, unless it was abandoned (then take over).
   let report_id: string;
   // Step memoization across retries: a Resend failure must not re-render.
-  let pathname: string | null = null;
+  let pathname: Nullable<string> = null;
   try {
     const inserted = head(
       await insertReportHistory({
@@ -165,7 +166,7 @@ export async function executeSchedule({
       }
 
       // 3. Send
-      let resend_email_id: string | null = null;
+      let resend_email_id: Nullable<string> = null;
       if (recipients.length > 0) {
         const response = await sendEmail({
           to: recipients,

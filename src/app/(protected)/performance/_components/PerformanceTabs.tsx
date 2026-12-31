@@ -13,11 +13,11 @@ import { usePerformanceFilters } from '@/lib/nuqs';
 
 import { SECTION_SKELETONS } from './PerformanceSkeleton';
 
-type PerformanceTabsProps = {
+type PerformanceTabsProps = Partial<{
   /** The tab the server rendered `children` for. */
-  active?: PerformanceTab;
-  children?: ReactNode;
-};
+  active: PerformanceTab;
+  children: ReactNode;
+}>;
 
 /**
  * Tab bar over the server-rendered section.

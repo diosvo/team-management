@@ -114,11 +114,11 @@ function TestControlledStateForm({
   defaultValues = { state: '' },
   disabled = false,
   error,
-}: {
-  defaultValues?: Partial<FormValues>;
-  disabled?: boolean;
-  error?: string;
-}) {
+}: Partial<{
+  defaultValues: Partial<FormValues>;
+  disabled: boolean;
+  error: string;
+}>) {
   const {
     control,
     watch,

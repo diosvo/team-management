@@ -38,14 +38,14 @@ export function IconButtonSkeleton({ label }: { label: string }) {
   );
 }
 
-type TitleSkeletonProps = {
+type TitleSkeletonProps = Partial<{
   /** The page title is static, so it renders for real; omit for an actions-only header. */
-  title?: string;
+  title: string;
   /** Labels of the header buttons, which wait on permissions. */
-  actions?: Array<string>;
+  actions: Array<string>;
   /** Labels of icon-only header buttons, shown before `actions`. */
-  iconActions?: Array<string>;
-};
+  iconActions: Array<string>;
+}>;
 
 /** The page header: title on the left, actions on the right. */
 export function TitleSkeleton({

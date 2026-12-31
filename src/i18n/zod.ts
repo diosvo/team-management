@@ -1,4 +1,5 @@
 import type { useTranslations } from 'next-intl';
+import { isNil } from 'es-toolkit';
 import type { z } from 'zod';
 
 type ValidationTranslator = ReturnType<typeof useTranslations<'validation'>>;
@@ -31,6 +32,6 @@ export function localizeIssue(
       : t('maxValue', { max: bound });
   }
   if (code === 'invalid_format' && issue.format === 'email') return t('email');
-  if (issue.input === undefined || issue.input === null) return t('required');
+  if (isNil(issue.input)) return t('required');
   return undefined;
 }

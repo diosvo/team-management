@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { useTranslations } from 'next-intl';
 import { chakra, Table, Text } from '@chakra-ui/react';
+import { isNotNil } from 'es-toolkit';
 import { ClipboardList } from 'lucide-react';
 
 import { MATCH_STAT_FIELDS, type MatchStatField } from '@/utils/constants';
@@ -134,7 +135,7 @@ export default function MatchStatsTable({
                       }}
                       onClick={() => onRemove(id)}
                     >
-                      {jersey_number != null && (
+                      {isNotNil(jersey_number) && (
                         <Text as="span" color="GrayText" marginRight={1}>
                           {jersey_number} -
                         </Text>

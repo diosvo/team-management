@@ -50,13 +50,14 @@ function JerseyOrderDialog({
   paymentEditors = [],
 }: {
   users: Array<RosterUser>;
+} & Partial<{
   // Empty when Google Sheets isn't configured; hides that option.
-  googleClientId?: string;
+  googleClientId: string;
   // This year's shared sheet, when one was already created.
-  sheet?: Nullable<JerseyOrderSheetLink>;
+  sheet: Nullable<JerseyOrderSheetLink>;
   // Only they (and the owner) may tick "Đã thu tiền" in Google Sheets.
-  paymentEditors?: Array<string>;
-}) {
+  paymentEditors: Array<string>;
+}>) {
   const t = useTranslations('roster.jerseyOrder');
   const [isDownloading, startDownload] = useTransition();
   const [isOpening, startOpening] = useTransition();

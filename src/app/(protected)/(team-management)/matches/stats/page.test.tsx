@@ -20,7 +20,7 @@ vi.mock('./_components/MatchStatsPageClient', () => ({
     initialMatch,
     initialStats,
   }: {
-    initialMatch: { match_id: string } | null;
+    initialMatch: Nullable<{ match_id: string }>;
     initialStats: Array<unknown>;
   }) => (
     <div data-testid="client">

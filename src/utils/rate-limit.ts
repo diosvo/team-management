@@ -7,7 +7,7 @@ import { Status } from './response';
 const GENERIC_MESSAGE = 'Rate limit exceeded. Please try again later.';
 
 type AuthErrorContext = {
-  error: { code?: string; message?: string; statusText?: string };
+  error: Partial<{ code: string; message: string; statusText: string }>;
   response: { status: number; headers: Headers };
 };
 

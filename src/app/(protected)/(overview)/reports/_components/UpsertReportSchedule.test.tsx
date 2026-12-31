@@ -103,9 +103,7 @@ describe('UpsertReportSchedule', () => {
    * Returns the report select's option labels.
    * - Queries via `aria-controls`, hidden included: the portal sits outside the dialog.
    */
-  const openReportOptions = async (
-    user: Awaited<ReturnType<typeof open>>['user'],
-  ) => {
+  const openReportOptions = async (user: AsyncReturn<typeof open>['user']) => {
     const combobox = await screen.findByRole('combobox');
     await user.click(combobox);
 
@@ -119,9 +117,7 @@ describe('UpsertReportSchedule', () => {
   };
 
   /** Wait for the members to load, then pick all of them. */
-  const selectRecipients = async (
-    user: Awaited<ReturnType<typeof open>>['user'],
-  ) => {
+  const selectRecipients = async (user: AsyncReturn<typeof open>['user']) => {
     await user.click(
       await screen.findByRole('button', { name: 'Select recipients' }),
     );

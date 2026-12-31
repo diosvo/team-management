@@ -40,7 +40,7 @@ describe('UpsertTemplate', () => {
     vi.mocked(getTemplateImpact).mockResolvedValue([
       { date: '2026-11-09' },
       { date: '2026-11-16' },
-    ] as Awaited<ReturnType<typeof getTemplateImpact>>);
+    ] as AsyncReturn<typeof getTemplateImpact>);
     vi.mocked(upsertTemplate).mockResolvedValue({
       success: true,
       message: 'Saved',
@@ -100,7 +100,7 @@ describe('UpsertTemplate', () => {
     vi.mocked(getTemplateImpact).mockResolvedValue(
       Array.from({ length: 7 }, (_, i) => ({
         date: `2026-11-${String(i + 10)}`,
-      })) as Awaited<ReturnType<typeof getTemplateImpact>>,
+      })) as AsyncReturn<typeof getTemplateImpact>,
     );
     const { user } = await open('Update', MOCK_TEMPLATE);
 

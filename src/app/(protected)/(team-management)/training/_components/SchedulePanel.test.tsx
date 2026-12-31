@@ -49,11 +49,11 @@ describe('SchedulePanel', () => {
     selected,
     canEdit = true,
     sessions = SESSIONS,
-  }: {
-    selected?: TrainingSessionWithDetails;
-    canEdit?: boolean;
-    sessions?: Array<TrainingSessionWithDetails>;
-  } = {}) => {
+  }: Partial<{
+    selected: TrainingSessionWithDetails;
+    canEdit: boolean;
+    sessions: Array<TrainingSessionWithDetails>;
+  }> = {}) => {
     vi.mocked(usePermissions).mockReturnValue(
       createPermissionsMock({ can: () => canEdit }),
     );

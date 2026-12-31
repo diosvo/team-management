@@ -1,4 +1,5 @@
 import { and, asc, eq } from 'drizzle-orm';
+import { isNil, isNotNil } from 'es-toolkit';
 import { groupBy } from 'es-toolkit/array';
 
 import {
@@ -209,7 +210,7 @@ export async function selectPlayerProgression(
   // A goal is judged by the first result recorded after the note was written.
   const judged = notes.map((note) => {
     const type = types.find(({ type_id }) => type_id === note.type_id);
-    if (note.goal == null || !type) return note;
+    if (isNil(note.goal) || !type) return note;
 
     const written = note.created_at.toISOString().slice(0, 10);
     const next = playerRows.find(
@@ -228,7 +229,7 @@ export async function selectPlayerProgression(
 
     // Notes are newest first, so this is the current goal.
     const goal =
-      notes.find((note) => note.type_id === type.type_id && note.goal != null)
+      notes.find((note) => note.type_id === type.type_id && isNotNil(note.goal))
         ?.goal ?? null;
 
     const byDate = groupBy(typeRows, (row) => row.date);

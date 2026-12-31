@@ -1,9 +1,9 @@
-import { difference } from 'es-toolkit';
+import { difference, isNil } from 'es-toolkit';
 import { unescape } from 'es-toolkit/string';
 
 /** Converts a stored value to plain text. */
 export function toText(value: unknown): string {
-  if (value == null) return '';
+  if (isNil(value)) return '';
   if (typeof value !== 'string') return JSON.stringify(value);
 
   return unescape(

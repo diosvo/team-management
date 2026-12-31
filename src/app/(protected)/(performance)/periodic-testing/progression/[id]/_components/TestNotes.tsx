@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Badge, HStack, IconButton, Stack, Text } from '@chakra-ui/react';
 import { formatDistanceToNow } from 'date-fns';
 import { vi } from 'date-fns/locale';
+import { isNotNil } from 'es-toolkit';
 import { NotebookPen, Pencil, Trash2 } from 'lucide-react';
 
 import { formatResult, type GoalOutcome } from '@/utils/progression';
@@ -65,7 +66,7 @@ export default function TestNotes({
                   <Badge variant="surface" borderRadius="full">
                     {note.type_name ?? t('general')}
                   </Badge>
-                  {note.goal != null && (
+                  {isNotNil(note.goal) && (
                     <Badge
                       variant="outline"
                       colorPalette="green"

@@ -52,11 +52,11 @@ describe('RosterTable', () => {
     users = [ALICE, BOB],
     perms = {},
     params = {},
-  }: {
-    users?: Array<RosterUser>;
-    perms?: Record<string, boolean>;
-    params?: Record<string, unknown>;
-  } = {}) => {
+  }: Partial<{
+    users: Array<RosterUser>;
+    perms: Record<string, boolean>;
+    params: Record<string, unknown>;
+  }> = {}) => {
     mockUsePermissions.mockReturnValue(
       createPermissionsMock({
         isAdmin: false,

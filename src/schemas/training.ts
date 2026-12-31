@@ -1,10 +1,11 @@
+import { isNil } from 'es-toolkit';
 import { z } from 'zod';
 
 import { CURRENT_DATE } from '@/utils/constants';
 import { RepeatUnit, SessionStatus, SessionType } from '@/utils/enum';
 
 const timeRange = {
-  check: (data: { start_time?: string; end_time?: string }) => {
+  check: (data: Partial<{ start_time: string; end_time: string }>) => {
     // Validate that end_time is after start_time
     if (data.start_time && data.end_time) {
       return data.end_time > data.start_time;
@@ -20,7 +21,7 @@ const timeRange = {
 // An empty number input arrives as '' (or NaN), which means "no threshold".
 const minPlayers = z.preprocess(
   (value) =>
-    value === '' || value == null || Number.isNaN(value) ? null : value,
+    value === '' || isNil(value) || Number.isNaN(value) ? null : value,
   z.coerce.number().int().min(1).max(50).nullable(),
 );
 

@@ -36,13 +36,13 @@ describe('AttendanceTable', () => {
     q = '',
     status = [] as Array<AttendanceStatus>,
     page = 1,
-  }: {
-    attendances?: Array<AttendanceWithPlayer>;
-    isAdmin?: boolean;
-    q?: string;
-    status?: Array<AttendanceStatus>;
-    page?: number;
-  } = {}) => {
+  }: Partial<{
+    attendances: Array<AttendanceWithPlayer>;
+    isAdmin: boolean;
+    q: string;
+    status: Array<AttendanceStatus>;
+    page: number;
+  }> = {}) => {
     mockUsePermissions.mockReturnValue({
       can: (resource: string, action: string) =>
         isAdmin && resource === 'attendance' && action === 'edit',

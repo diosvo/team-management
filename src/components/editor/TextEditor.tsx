@@ -28,10 +28,11 @@ import {
 type TextEditorProps = {
   content: string;
   onSave: (html: string) => Promise<boolean> | boolean;
-  canEdit?: boolean;
-  lastUpdated?: Date;
-  header?: ReactNode;
-};
+} & Partial<{
+  canEdit: boolean;
+  lastUpdated: Date;
+  header: ReactNode;
+}>;
 
 /** Preview / edit / save lifecycle over a single editor instance. */
 function useEditableContent({

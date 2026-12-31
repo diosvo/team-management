@@ -140,7 +140,7 @@ const runAudit = (): Promise<AuditResult> =>
     );
 
     // Non-zero whenever anything is found; the payload says if the audit ran
-    child.on('close', (code: number | null, signal: string | null) => {
+    child.on('close', (code: Nullable<number>, signal: Nullable<string>) => {
       if (signal && !stdout) {
         resolve({
           error: `pnpm audit timed out after ${seconds(TIMEOUT_MS)} — registry slow or unreachable. Override with AUDIT_TIMEOUT_MS.`,

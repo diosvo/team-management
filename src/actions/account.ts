@@ -151,7 +151,7 @@ type BatchResult = {
 
 /** The toast for a batch: failures first, then unsent invites, then success. */
 function summarize(
-  t: Awaited<ReturnType<typeof getTranslations<'actions.account'>>>,
+  t: AsyncReturn<typeof getTranslations<'actions.account'>>,
   { total, failed, unsent, single }: BatchResult,
 ): Response<{ failed: Array<FailedMember> }> {
   const added = total - failed.length;

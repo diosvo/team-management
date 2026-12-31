@@ -198,9 +198,7 @@ export async function selectPlayedMatches(team_id: string) {
   }
 }
 
-export type PlayedMatch = Awaited<
-  ReturnType<typeof selectPlayedMatches>
->[number];
+export type PlayedMatch = AsyncReturn<typeof selectPlayedMatches>[number];
 
 /** Owning team and lifecycle of a match, for the box-score guards. */
 export async function selectMatchOwnership(match_id: string) {
@@ -244,8 +242,8 @@ export async function selectMatchPlayerStats(
   }
 }
 
-export type MatchPlayerStatsWithName = Awaited<
-  ReturnType<typeof selectMatchPlayerStats>
+export type MatchPlayerStatsWithName = AsyncReturn<
+  typeof selectMatchPlayerStats
 >[number];
 
 /**

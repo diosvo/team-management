@@ -12,6 +12,7 @@ import {
 import { dialogAnatomy } from '@chakra-ui/react/anatomy';
 import createCache from '@emotion/cache';
 import { CacheProvider } from '@emotion/react';
+import { isUndefined } from 'es-toolkit';
 
 import { DEFAULT_LOCALE, INTL_LOCALE, type Locale } from '@/i18n/config';
 
@@ -30,7 +31,7 @@ function phoneThenFull(phone: StyleMap, full: StyleMap): StyleMap {
       }
       return [
         key,
-        phoneValue === undefined || phoneValue === value
+        isUndefined(phoneValue) || phoneValue === value
           ? value
           : { base: phoneValue, md: value },
       ];

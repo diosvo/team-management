@@ -1,7 +1,7 @@
 'use server';
 
 import { getTranslations } from 'next-intl/server';
-import { head } from 'es-toolkit';
+import { head, isNil } from 'es-toolkit';
 
 import { LeagueStatus, Resource } from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
@@ -131,7 +131,7 @@ async function syncLeagueRoster(
   isUpdate: boolean,
   player_ids?: Array<string>,
 ): Promise<Array<string>> {
-  if (!league_id || player_ids == null) return [];
+  if (!league_id || isNil(player_ids)) return [];
 
   const t = await getTranslations('actions.league');
 

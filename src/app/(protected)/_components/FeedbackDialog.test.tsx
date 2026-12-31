@@ -63,14 +63,14 @@ describe('FeedbackDialog', () => {
   };
 
   const fill = async (
-    user: Awaited<ReturnType<typeof open>>['user'],
+    user: AsyncReturn<typeof open>['user'],
     { title, description } = REPORT,
   ) => {
     await user.type(screen.getByLabelText(/title/i), title);
     await user.type(screen.getByLabelText(/description/i), description);
   };
 
-  const send = (user: Awaited<ReturnType<typeof open>>['user']) =>
+  const send = (user: AsyncReturn<typeof open>['user']) =>
     user.click(screen.getByRole('button', { name: /^send/i }));
 
   test('should be accessible', async () => {

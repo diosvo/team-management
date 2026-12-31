@@ -124,7 +124,9 @@ const withWindow = <V extends object>(
   values: V,
   window: () => DateRange,
 ): WithWindow<V> => {
-  const { from, to } = values as Partial<Record<'from' | 'to', string | null>>;
+  const { from, to } = values as Partial<
+    Record<'from' | 'to', Nullable<string>>
+  >;
   const fallback = window();
   return {
     ...values,
@@ -296,15 +298,11 @@ export const loadPerformanceFilters = createRangeLoader(performanceFilters);
 
 /* ================== 🧮 Types & Enums 🧮 ================== */
 
-export type MatchSearchParams = Awaited<ReturnType<typeof loadMatchFilters>>;
+export type MatchSearchParams = AsyncReturn<typeof loadMatchFilters>;
 export type MatchSearchParamsKeys = keyof typeof matchSearchParams;
-export type TrainingSearchParams = Awaited<
-  ReturnType<typeof loadTrainingFilters>
->;
+export type TrainingSearchParams = AsyncReturn<typeof loadTrainingFilters>;
 export type TrainingSearchParamsKeys = keyof typeof trainingSearchParams;
-export type AttendanceSearchParams = Awaited<
-  ReturnType<typeof loadAttendanceFilters>
->;
+export type AttendanceSearchParams = AsyncReturn<typeof loadAttendanceFilters>;
 
 export function getDefaults<T extends UseQueryStatesKeysMap>(
   params: T,

@@ -49,10 +49,11 @@ vi.mock('@/components/SearchableSelect', () => ({
     itemToValue,
   }: {
     name: string;
-    renderItem?: (item: Record<string, unknown>) => React.ReactNode;
-    itemToString?: (item: Record<string, unknown>) => string;
-    itemToValue?: (item: Record<string, unknown>) => string;
-  }) => {
+  } & Partial<{
+    renderItem: (item: Record<string, unknown>) => React.ReactNode;
+    itemToString: (item: Record<string, unknown>) => string;
+    itemToValue: (item: Record<string, unknown>) => string;
+  }>) => {
     const sample = {
       name: 'Sample',
       league_id: 'l1',

@@ -47,11 +47,11 @@ describe('TestTypeTable', () => {
     data = [MOCK_TEST_TYPE, MOCK_TEST_TYPE_2],
     perms = {},
     params = {},
-  }: {
-    data?: Array<TestType>;
-    perms?: Record<string, unknown>;
-    params?: Record<string, unknown>;
-  } = {}) => {
+  }: Partial<{
+    data: Array<TestType>;
+    perms: Record<string, unknown>;
+    params: Record<string, unknown>;
+  }> = {}) => {
     mockUsePermissions.mockReturnValue(
       createPermissionsMock({
         isGuest: false,
