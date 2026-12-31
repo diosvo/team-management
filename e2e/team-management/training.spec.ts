@@ -23,6 +23,7 @@ import {
   rangeTrigger,
   resetFilters,
   row,
+  seedRange,
   submit,
   uniqueDay,
 } from '../setup/helpers';
@@ -197,7 +198,7 @@ test('reaches the players once published', async ({ browser, page }) => {
 });
 
 test('leads from a completed session to its attendance', async ({ page }) => {
-  await openPage(page, '/training');
+  await openPage(page, `/training?${seedRange()}`);
   await applyFilters(page, ['Completed']);
 
   await dataRows(page).first().getByRole('link').first().click();

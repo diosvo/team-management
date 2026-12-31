@@ -11,6 +11,7 @@ import {
   openRow,
   pickOption,
   row,
+  seedRange,
   submit,
   uniqueName,
 } from '../setup/helpers';
@@ -70,7 +71,7 @@ test('generates sessions that show up in the training list', async ({
   await addTemplate(page, name);
 
   await generateSessions(page, name);
-  await openPage(page, '/training?type=recovery&status=draft');
+  await openPage(page, `/training?type=recovery&status=draft&${seedRange()}`);
 
   await expect(row(page, '06:00 → 07:00').first()).toContainText(VENUE);
 });
