@@ -7,6 +7,7 @@ import {
   openPage,
   pickRange,
   rangeTrigger,
+  seedRange,
 } from '../setup/helpers';
 
 const performance = (id: string) => `/profile/${id}?section=performance`;
@@ -27,7 +28,7 @@ test('sums up a player', async ({ page }) => {
 });
 
 test('counts the attended sessions', async ({ page }) => {
-  await openPage(page, performance(SEED.captain.id));
+  await openPage(page, `${performance(SEED.captain.id)}&${seedRange()}`);
 
   await expect(page.getByText(/^\d+\/6 sessions$/)).toBeVisible();
 });
@@ -60,7 +61,7 @@ test('narrows the activity log to one kind', async ({ page }) => {
   const tests = main(page)
     .getByRole('listitem')
     .filter({ hasText: /\d+ test types/ });
-  await openPage(page, performance(SEED.captain.id));
+  await openPage(page, `${performance(SEED.captain.id)}&${seedRange()}`);
 
   await openTab(page, 'Activity');
   await page.getByRole('button', { name: 'Fitness tests' }).click();

@@ -11,7 +11,7 @@ export type DriveMedia = {
   ratio: Nullable<number>;
 };
 
-type Dimensions = { width?: number; height?: number; rotation?: number };
+type Dimensions = Partial<{ width: number; height: number; rotation: number }>;
 
 /** Displayed aspect ratio; a quarter turn (rotation 1 or 3) swaps the sides. */
 function aspectRatio(dimensions?: Dimensions): Nullable<number> {
@@ -45,14 +45,17 @@ export async function listDriveFolder(
     if (!response.ok) return null;
 
     const { files } = (await response.json()) as {
-      files: Array<{
-        id: string;
-        name: string;
-        mimeType: string;
-        thumbnailLink?: string;
-        imageMediaMetadata?: Dimensions;
-        videoMediaMetadata?: Dimensions;
-      }>;
+      files: Array<
+        {
+          id: string;
+          name: string;
+          mimeType: string;
+        } & Partial<{
+          thumbnailLink: string;
+          imageMediaMetadata: Dimensions;
+          videoMediaMetadata: Dimensions;
+        }>
+      >;
     };
 
     return files.flatMap((file) => {

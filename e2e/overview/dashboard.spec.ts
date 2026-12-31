@@ -7,6 +7,7 @@ import {
   openPage,
   pickRange,
   rangeTrigger,
+  seedRange,
 } from '../setup/helpers';
 
 const card = (page: Page, title: string) =>
@@ -41,7 +42,7 @@ for (const { title, caption } of [
 }
 
 test('charts the matches, attendance and absence reasons', async ({ page }) => {
-  await openPage(page, '/dashboard');
+  await openPage(page, `/dashboard?${seedRange()}`);
 
   for (const title of [
     'Matches Record',

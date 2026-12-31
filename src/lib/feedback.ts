@@ -1,12 +1,13 @@
 type IssueBodyInput = {
   /** Markdown, as typed into the feedback dialog. */
   description: string;
-  /** Human-readable kind of feedback, e.g. `Bug`. */
-  type?: string;
-  page?: string;
   author: string;
-  submittedAt?: Date;
-};
+} & Partial<{
+  /** Human-readable kind of feedback, e.g. `Bug`. */
+  type: string;
+  page: string;
+  submittedAt: Date;
+}>;
 
 /** Issue body for feedback filed with the app's token on someone's behalf. */
 export function buildIssueBody({

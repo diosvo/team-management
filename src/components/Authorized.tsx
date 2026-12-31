@@ -6,6 +6,8 @@
  * - `actions`: array form, checked with every/some
  */
 
+import { isUndefined } from 'es-toolkit';
+
 import type { Action, Resource } from '@/utils/enum';
 
 import usePermissions from '@/hooks/use-permissions';
@@ -44,7 +46,7 @@ export default function Authorized({
   const allowed =
     actions.length === 0
       ? false
-      : single !== undefined && actions.length === 1
+      : !isUndefined(single) && actions.length === 1
         ? can(resource, single)
         : mode === 'all'
           ? canAll(perms)

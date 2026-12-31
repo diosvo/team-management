@@ -37,7 +37,7 @@ import { UpsertSession } from './UpsertSession';
 type SchedulePanelProps = {
   sessions: Array<TrainingSessionWithDetails>;
   selected?: TrainingSessionWithDetails;
-  onSelect: (session_id: string | null) => void;
+  onSelect: (session_id: Nullable<string>) => void;
 };
 
 /** Severities worth acting on; info alone (a draft) is not. */

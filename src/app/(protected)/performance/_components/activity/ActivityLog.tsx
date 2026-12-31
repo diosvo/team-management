@@ -12,6 +12,7 @@ import {
   Span,
   VStack,
 } from '@chakra-ui/react';
+import { isNotNil } from 'es-toolkit';
 import { CalendarDays } from 'lucide-react';
 
 import { ACTIVITY_KIND_SELECTION, ALL } from '@/utils/constants';
@@ -80,7 +81,7 @@ export default function ActivityLog({
       case ActivityKind.TRAINING:
         return [
           item.location,
-          item.duration_hours != null &&
+          isNotNil(item.duration_hours) &&
             t('hours', { hours: item.duration_hours }),
           item.reason,
         ]

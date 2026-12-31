@@ -1,3 +1,5 @@
+import { isNil, isUndefined } from 'es-toolkit';
+
 import type { ProgressionSummary, TestPoint } from '@/types/periodic-testing';
 
 import { PerformanceBand, ProgressStatus, TestTypeUnit } from './enum';
@@ -51,7 +53,7 @@ export function progressStatus(
   if (last <= -CHANGE_THRESHOLD) return ProgressStatus.REGRESSING;
 
   const before = results.at(-3);
-  if (before !== undefined) {
+  if (!isUndefined(before)) {
     const change = relativeChange(before, previous, higherIsBetter);
     if (Math.abs(change) < CHANGE_THRESHOLD) return ProgressStatus.PLATEAUING;
   }
@@ -65,7 +67,7 @@ export function performanceBand(
   target: Nullable<number>,
   higherIsBetter: boolean,
 ): Nullable<PerformanceBand> {
-  if (target == null) return null;
+  if (isNil(target)) return null;
 
   const gap = relativeChange(target, value, higherIsBetter);
   if (gap >= BAND_MARGIN) return PerformanceBand.ELITE;
@@ -110,13 +112,13 @@ export function goalOutcome(
   next: Nullish<number>,
   higherIsBetter: boolean,
 ): GoalOutcome {
-  if (next == null) return 'pending';
+  if (isNil(next)) return 'pending';
   return isBetter(goal, next, higherIsBetter) ? 'missed' : 'met';
 }
 
 /** Parses a nullable `decimal` column. */
 export const toNumber = (value: Nullish<string>): Nullable<number> =>
-  value == null ? null : Number(value);
+  isNil(value) ? null : Number(value);
 
 /** Unit as shown next to a value: percent reads as a symbol, `65%`. */
 export const unitLabel = (unit: string): string =>

@@ -7,6 +7,7 @@ import {
   type Path,
 } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
+import { isNil } from 'es-toolkit';
 
 import { Field } from '@/components/ui/field';
 import {
@@ -16,9 +17,10 @@ import {
 
 type MinPlayersFieldProps<T extends FieldValues> = {
   control: Control<T>;
-  invalid?: boolean;
-  errorText?: string;
-};
+} & Partial<{
+  invalid: boolean;
+  errorText: string;
+}>;
 
 /** Squad threshold shared by the session and template forms. */
 export default function MinPlayersField<T extends FieldValues>({
@@ -44,7 +46,7 @@ export default function MinPlayersField<T extends FieldValues>({
             max={50}
             name={field.name}
             disabled={field.disabled}
-            value={field.value == null ? '' : String(field.value)}
+            value={isNil(field.value) ? '' : String(field.value)}
             onValueChange={({ value }) => field.onChange(value)}
           >
             <NumberInputField onBlur={field.onBlur} />

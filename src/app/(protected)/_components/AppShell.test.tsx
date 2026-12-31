@@ -44,10 +44,10 @@ describe('AppShell', () => {
   const setup = ({
     isAuthenticated = true,
     isLoading = false,
-  }: {
-    isAuthenticated?: boolean;
-    isLoading?: boolean;
-  } = {}) => {
+  }: Partial<{
+    isAuthenticated: boolean;
+    isLoading: boolean;
+  }> = {}) => {
     mockUseSessionContext.mockReturnValue(
       createSessionMock({ isAuthenticated, isLoading }),
     );

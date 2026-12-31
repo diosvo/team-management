@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Center, Code, Spinner, Stack, Text } from '@chakra-ui/react';
+import { isNull } from 'es-toolkit';
 
 import {
   DRIVE_CHANNEL,
@@ -66,7 +67,7 @@ export default function GoogleCallbackPage() {
 
   return (
     <Center minHeight="100dvh" padding={4}>
-      {failure !== null ? (
+      {!isNull(failure) ? (
         <Stack alignItems="center" gap={3}>
           <Text color="fg.muted">{t('tabFailed')}</Text>
           {failure && <Code>{failure}</Code>}

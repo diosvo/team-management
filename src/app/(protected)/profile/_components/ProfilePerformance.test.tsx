@@ -44,7 +44,9 @@ vi.mock('../../performance/_components/Sections', () => ({
   ),
 }));
 
-type Element = ReactElement<{ children?: ReactNode; fallback?: ReactNode }>;
+type Element = ReactElement<
+  Partial<{ children: ReactNode; fallback: ReactNode }>
+>;
 
 describe('ProfilePerformance', () => {
   setupTestLifecycle();

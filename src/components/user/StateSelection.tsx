@@ -70,10 +70,11 @@ export function StateSelection({
 type StateSelectProps<T extends FieldValues> = {
   control: Control<T>;
   name: FieldPath<T>;
-  contentRef?: React.RefObject<Nullable<HTMLDivElement>>;
-  disabled?: boolean;
-  error?: string;
-};
+} & Partial<{
+  contentRef: React.RefObject<Nullable<HTMLDivElement>>;
+  disabled: boolean;
+  error: string;
+}>;
 
 export function ControlledStateSelection<T extends FieldValues>({
   control,

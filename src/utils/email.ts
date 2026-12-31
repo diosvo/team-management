@@ -12,5 +12,5 @@ export const isDeliverable = (email: string): boolean =>
   !email.trim().toLowerCase().endsWith('.invalid');
 
 /** The email to show, or `null` for a placeholder ("No email"). */
-export const visibleEmail = (email: string): string | null =>
+export const visibleEmail = (email: string): Nullable<string> =>
   isPlaceholderEmail(email) ? null : email;

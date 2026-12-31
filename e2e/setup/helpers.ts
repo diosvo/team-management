@@ -14,6 +14,9 @@ export const uniqueName = (prefix: string) =>
 export const isoDay = (date: Date) => format(date, 'yyyy-MM-dd');
 export const isoIn = (days: number) => isoDay(addDays(new Date(), days));
 
+/** Covers the seeded days: pages default to this year, which cuts them off near New Year. */
+export const seedRange = () => `from=${isoIn(-330)}&to=${isoIn(60)}`;
+
 /** A day in a week that no other test or retry uses. */
 let weeksUsed = Number(process.env.TEST_WORKER_INDEX) * 100;
 export const uniqueDay = () => isoIn(100 + 7 * weeksUsed++);

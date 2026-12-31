@@ -13,6 +13,7 @@ import {
   Text,
   VStack,
 } from '@chakra-ui/react';
+import { isNull } from 'es-toolkit';
 import { WandSparkles } from 'lucide-react';
 
 import { formatDate, formatDay } from '@/utils/datetime';
@@ -51,9 +52,8 @@ export const GenerateSchedule = createOverlay<{
   const tTable = useTranslations('training.table');
   const locale = useLocale();
   const [weeks, setWeeks] = useState(DEFAULT_GENERATE_WEEKS);
-  const [preview, setPreview] = useState<Array<TemplateOccurrence> | null>(
-    null,
-  );
+  const [preview, setPreview] =
+    useState<Nullable<Array<TemplateOccurrence>>>(null);
   const [isLoading, startLoading] = useTransition();
   const [isPending, startTransition] = useTransition();
 
@@ -130,7 +130,7 @@ export const GenerateSchedule = createOverlay<{
             )}
           </HStack>
 
-          {preview === null ? (
+          {isNull(preview) ? (
             <Skeleton height={40} />
           ) : preview.length === 0 ? (
             <Text color="fg.muted">{t('noDates')}</Text>

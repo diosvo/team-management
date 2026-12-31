@@ -1,5 +1,6 @@
 import type { ColorPalette } from '@chakra-ui/react';
 import { isFuture, isPast } from 'date-fns';
+import { isNil } from 'es-toolkit';
 import { unescape } from 'es-toolkit/string';
 
 import { ALL } from './constants';
@@ -92,7 +93,7 @@ const COLOR_LOOKUP = new Map<string, ColorPalette>(
 
 export function getColor(value: Nullish<string>): ColorPalette {
   if (value === ALL.value) return 'blue';
-  if (value == null) return 'gray';
+  if (isNil(value)) return 'gray';
   return COLOR_LOOKUP.get(value) ?? 'black';
 }
 

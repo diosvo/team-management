@@ -10,6 +10,7 @@ import {
   Stack,
   Text,
 } from '@chakra-ui/react';
+import { isNil } from 'es-toolkit';
 
 export function DetailList({
   columns = 2,
@@ -65,11 +66,7 @@ export function DetailItem({
   children?: ReactNode;
 }) {
   const t = useTranslations('profile');
-  const isEmpty =
-    children === null ||
-    children === undefined ||
-    children === false ||
-    children === '';
+  const isEmpty = isNil(children) || children === false || children === '';
 
   return (
     <DataList.Item minWidth={0} gap={0.5}>

@@ -23,10 +23,11 @@ import { COLUMNS, downloadCsv, downloadPdf, toRow } from '../_helpers/roster';
 
 type PreviewPanelProps = {
   players: Array<User>;
-  league?: League;
-  template?: File;
-  onSave?: () => void;
-};
+} & Partial<{
+  league: League;
+  template: File;
+  onSave: () => void;
+}>;
 
 export default function PreviewPanel({
   players,

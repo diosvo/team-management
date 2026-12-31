@@ -2,7 +2,7 @@
 
 import { forbidden, notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { isEmptyObject, isEqual, pick } from 'es-toolkit';
+import { isEmptyObject, isEqual, isNotNil, pick } from 'es-toolkit';
 
 import { toIsoDay } from '@/utils/datetime';
 import { AuditVerb, Resource, UserState } from '@/utils/enum';
@@ -220,7 +220,7 @@ export const updateTeamInfo = profile(
       const { isPlayer, isCoach } = hasPermissions(userData.role);
 
       // Jersey numbers are unique within a team only
-      if (isPlayer && playerData.jersey_number != null) {
+      if (isPlayer && isNotNil(playerData.jersey_number)) {
         const taken = await isJerseyNumberTaken(
           user.team_id,
           playerData.jersey_number,

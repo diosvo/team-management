@@ -54,8 +54,8 @@ describe('PreviewPanel', () => {
   const setup = (
     overrides: Partial<{
       players: Array<User>;
-      league?: League;
-      template?: File;
+      league: League;
+      template: File;
     }> = {},
   ) => {
     const { players: given = players, template } = overrides;

@@ -86,7 +86,7 @@ export const asEditor = (editor: MockEditor) => editor as unknown as Editor;
 
 /** Stands in for `useEditor`; set its return value with `asEditor`. */
 export const useEditorMock =
-  vi.fn<(options?: Partial<EditorOptions>) => Editor | null>();
+  vi.fn<(options?: Partial<EditorOptions>) => Nullable<Editor>>();
 
 /**
  * Module factory for `@tiptap/react`; specs assert the `useEditor` options.

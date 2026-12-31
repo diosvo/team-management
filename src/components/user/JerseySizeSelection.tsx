@@ -24,11 +24,12 @@ type JerseySizeSelectionProps<T extends FieldValues> = {
   control: Control<T>;
   name: FieldPath<T>;
   label: string;
-  disabled?: boolean;
-  contentRef?: React.RefObject<Nullable<HTMLDivElement>>;
+} & Partial<{
+  disabled: boolean;
+  contentRef: React.RefObject<Nullable<HTMLDivElement>>;
   // Defaults to the jersey sizes; pass others (e.g. the short type) to reuse it.
-  options?: Array<Option>;
-};
+  options: Array<Option>;
+}>;
 
 /** Clearable pick for jersey details: shirt or short size, or the given `options`. */
 export default function JerseySizeSelection<T extends FieldValues>({

@@ -55,9 +55,7 @@ describe('PersonalInfo', () => {
     return result;
   };
 
-  const enterEditMode = async (
-    user: Awaited<ReturnType<typeof setup>>['user'],
-  ) => {
+  const enterEditMode = async (user: AsyncReturn<typeof setup>['user']) => {
     await user.click(screen.getByRole('button'));
     return screen.findByPlaceholderText('Anonymous');
   };

@@ -45,16 +45,16 @@ export type ConflictCode =
  * Values for the conflict message (`training.conflicts.code.<code>`, `useConflictMessage`).
  * - `team: null` reads as "another team"; `type` is a `SessionType`.
  */
-export type ConflictValues = {
-  time?: string;
-  team?: string | null;
-  type?: string;
-  kind?: 'session' | 'match';
-  count?: number;
-  names?: string;
-  available?: number;
-  needed?: number;
-};
+export type ConflictValues = Partial<{
+  time: string;
+  team: Nullable<string>;
+  type: string;
+  kind: 'session' | 'match';
+  count: number;
+  names: string;
+  available: number;
+  needed: number;
+}>;
 
 export type Conflict = {
   code: ConflictCode;
@@ -78,7 +78,7 @@ export type ScheduleSlot = Pick<
 
 export type ContextSession = ScheduleSlot &
   Pick<TrainingSession, 'session_id' | 'type'> & {
-    team: { name: string } | null;
+    team: Nullable<{ name: string }>;
   };
 
 export type ContextMatch = Pick<
@@ -267,7 +267,7 @@ export function detectConflicts(
 /** Highest severity in a list, or `null` when there is nothing to report. */
 export function worstSeverity(
   conflicts: Array<Conflict>,
-): ConflictSeverity | null {
+): Nullable<ConflictSeverity> {
   if (conflicts.length === 0) return null;
   return conflicts.reduce<ConflictSeverity>(
     (worst, { severity }) =>

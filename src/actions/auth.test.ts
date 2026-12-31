@@ -12,7 +12,7 @@ import { MOCK_PLAYER, MOCK_USER } from '@/test/mocks/user';
 
 import { verifySession, withAuth, withResource } from './auth';
 
-type MockHeaders = Awaited<ReturnType<typeof headers>>;
+type MockHeaders = AsyncReturn<typeof headers>;
 export type Session = typeof auth.$Infer.Session;
 
 const createMockSession = (): Session => ({

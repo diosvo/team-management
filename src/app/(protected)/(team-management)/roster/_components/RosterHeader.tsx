@@ -13,10 +13,11 @@ export default function RosterHeader({
   paymentEditors = [],
 }: {
   users: Array<RosterUser>;
-  googleClientId?: string;
-  jerseySheet?: Nullable<JerseyOrderSheetLink>;
-  paymentEditors?: Array<string>;
-}) {
+} & Partial<{
+  googleClientId: string;
+  jerseySheet: Nullable<JerseyOrderSheetLink>;
+  paymentEditors: Array<string>;
+}>) {
   const t = useTranslations('roster');
 
   return (

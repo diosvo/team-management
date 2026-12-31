@@ -35,8 +35,8 @@ export async function selectAchievements(team_id: string) {
   }
 }
 
-export type AchievementWithRelations = Awaited<
-  ReturnType<typeof selectAchievements>
+export type AchievementWithRelations = AsyncReturn<
+  typeof selectAchievements
 >[number];
 
 export async function insertAchievement(achievement: InsertAchievement) {

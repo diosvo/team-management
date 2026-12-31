@@ -6,10 +6,11 @@ const GITHUB_API_URL = 'https://api.github.com';
 type CreateIssueInput = {
   title: string;
   body: string;
-  labels?: Array<string>;
+} & Partial<{
+  labels: Array<string>;
   /** GitHub logins; each needs access to the repository. */
-  assignees?: Array<string>;
-};
+  assignees: Array<string>;
+}>;
 
 export type CreatedIssue = {
   number: number;

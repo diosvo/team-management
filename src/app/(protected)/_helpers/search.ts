@@ -27,10 +27,11 @@ export type SearchEntry = {
     | `shell.nav.${SidebarFolder['label']}`
     | `shell.sidebar.groups.${SidebarGroup['title']}`
     | 'shell.search.account';
-  searchable?: boolean;
+} & Partial<{
+  searchable: boolean;
   /** The path continues with the signed-in user's id (`/profile/{id}`) */
-  personal?: boolean;
-};
+  personal: boolean;
+}>;
 
 export const SEARCH_ENTRIES: Array<SearchEntry> = [
   ...SIDEBAR_GROUP.flatMap(({ title, items }) =>

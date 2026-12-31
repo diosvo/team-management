@@ -10,6 +10,7 @@ import {
   Text,
   VStack,
 } from '@chakra-ui/react';
+import { isNotNil } from 'es-toolkit';
 import { FlaskConical } from 'lucide-react';
 
 import { formatDate } from '@/utils/datetime';
@@ -26,7 +27,7 @@ import type {
 
 import { TestProgressChart } from '../LazyCharts';
 
-function improvementColor(value: number | null) {
+function improvementColor(value: Nullable<number>) {
   if (!value) return undefined;
   return value > 0 ? 'green.fg' : 'red.fg';
 }
@@ -62,7 +63,7 @@ function ResultRow({
       <VStack alignItems="start" gap={0.5} minWidth={0} textAlign="left">
         <Text fontWeight="semibold">{type.name}</Text>
         <Text fontSize="xs" color="fg.muted">
-          {latest.team_avg != null
+          {isNotNil(latest.team_avg)
             ? t('teamAvg', { value: latest.team_avg })
             : t('noTeammates')}
           {' · '}
@@ -83,7 +84,7 @@ function ResultRow({
             {enumLabel(te, 'testTypeUnit', type.unit)}
           </Span>
         </HStack>
-        {latest.percentile != null && (
+        {isNotNil(latest.percentile) && (
           <Text
             fontSize="xs"
             color="fg.muted"

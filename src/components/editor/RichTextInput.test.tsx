@@ -1,4 +1,5 @@
 import StarterKit from '@tiptap/starter-kit';
+import { isUndefined } from 'es-toolkit';
 
 import { Field } from '@/components/ui/field';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
@@ -193,7 +194,7 @@ describe('RichTextInput', () => {
     const configuredLimit = () =>
       editorOptions()
         ?.extensions?.map((extension) => extension.options?.limit)
-        .find((limit) => limit !== undefined);
+        .find((limit) => !isUndefined(limit));
 
     test('counts against the given limit', () => {
       setup({ limit: 128 });

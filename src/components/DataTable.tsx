@@ -138,7 +138,10 @@ type DataTableProps<T> = Required<{
   rowId: (item: T) => string;
   page: number;
   totalCount: number;
-  empty: { title: string; description?: string; icon?: React.ReactNode };
+  empty: { title: string } & Partial<{
+    description: string;
+    icon: React.ReactNode;
+  }>;
   onPageChange: (details: { page: number }) => void;
 }> &
   Partial<{

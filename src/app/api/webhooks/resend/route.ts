@@ -68,7 +68,7 @@ export const POST = apiRoute(
   ApiGuard.SIGNED,
   isVerified,
   async (_, { body }) => {
-    let event: { type?: string; data?: { email_id?: string } };
+    let event: Partial<{ type: string; data: { email_id?: string } }>;
     try {
       event = JSON.parse(body);
     } catch {

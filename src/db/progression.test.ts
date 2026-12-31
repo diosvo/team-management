@@ -1,3 +1,5 @@
+import { isNull, isUndefined } from 'es-toolkit';
+
 import { ProgressStatus } from '@/utils/enum';
 
 import db from '@/drizzle';
@@ -159,11 +161,11 @@ describe('selectTeamProgression', () => {
 });
 
 describe('selectPlayerProgression', () => {
-  const mockUser = (team_id: string | null) =>
+  const mockUser = (team_id: Nullable<string>) =>
     vi
       .mocked(db.query.UserTable.findFirst)
       .mockResolvedValue(
-        team_id === undefined
+        isUndefined(team_id)
           ? undefined
           : ({ id: P1, name: `Name ${P1}`, team_id } as never),
       );
@@ -327,7 +329,7 @@ describe('isPlayerInTeamScope', () => {
   const mockUser = (team_id: Nullable<string>) =>
     vi
       .mocked(db.query.UserTable.findFirst)
-      .mockResolvedValue((team_id === null ? undefined : { team_id }) as never);
+      .mockResolvedValue((isNull(team_id) ? undefined : { team_id }) as never);
 
   test('rejects an unknown player', async () => {
     mockUser(null);

@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 import { Button, type ButtonProps, HStack } from '@chakra-ui/react';
+import { isNotNil } from 'es-toolkit';
 import { Plus } from 'lucide-react';
 
 import type { Resource } from '@/utils/enum';
@@ -18,7 +19,7 @@ export default function PageHeader({ title, children }: PageHeaderProps) {
   return (
     <HStack justifyContent="space-between" flexWrap="wrap" gap={3}>
       <PageTitle title={title} />
-      {children != null && (
+      {isNotNil(children) && (
         <HStack gap={{ base: 3, lg: 4 }} flexWrap="wrap">
           {children}
         </HStack>

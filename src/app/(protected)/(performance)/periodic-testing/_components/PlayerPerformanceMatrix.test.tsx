@@ -57,11 +57,11 @@ describe('PlayerPerformanceMatrix', () => {
     result = MOCK_TEST_RESULT_RESPONSE,
     canEdit = true,
     params = {},
-  }: {
-    result?: TestResult;
-    canEdit?: boolean;
-    params?: Record<string, unknown>;
-  } = {}) => {
+  }: Partial<{
+    result: TestResult;
+    canEdit: boolean;
+    params: Record<string, unknown>;
+  }> = {}) => {
     mockUsePermissions.mockReturnValue(
       createPermissionsMock({
         can: () => canEdit,

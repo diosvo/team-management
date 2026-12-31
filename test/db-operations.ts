@@ -8,8 +8,8 @@ function createThenableWithMethods(
   return {
     ...methods,
     then: (
-      onFulfilled?: ((value: unknown) => unknown) | null,
-      onRejected?: ((error: unknown) => unknown) | null,
+      onFulfilled?: Nullable<(value: unknown) => unknown>,
+      onRejected?: Nullable<(error: unknown) => unknown>,
     ) => Promise.resolve(returnValue).then(onFulfilled, onRejected),
     catch: (onRejected: (error: unknown) => unknown) =>
       Promise.resolve(returnValue).catch(onRejected),
@@ -24,8 +24,8 @@ function createThenableWithMethodsRejected(
   return {
     ...methods,
     then: (
-      onFulfilled?: ((value: unknown) => unknown) | null,
-      onRejected?: ((error: unknown) => unknown) | null,
+      onFulfilled?: Nullable<(value: unknown) => unknown>,
+      onRejected?: Nullable<(error: unknown) => unknown>,
     ) => Promise.reject(errorValue).then(onFulfilled, onRejected),
     catch: (onRejected: (error: unknown) => unknown) =>
       Promise.reject(errorValue).catch(onRejected),

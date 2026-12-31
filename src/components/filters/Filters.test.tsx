@@ -48,7 +48,7 @@ const DAY_FILTER: FilterDef = {
   control: { type: 'date-range', selection: 'single' },
 };
 
-type Values = { status: Array<string>; from?: string; to?: string };
+type Values = { status: Array<string> } & Partial<{ from: string; to: string }>;
 
 const defaults: Values = { status: [] };
 

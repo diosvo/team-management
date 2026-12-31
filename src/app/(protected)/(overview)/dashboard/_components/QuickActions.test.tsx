@@ -44,11 +44,11 @@ describe('QuickActions', () => {
     isAdmin = false,
     isPlayer = false,
     user = MOCK_SESSION_USER,
-  }: {
-    isAdmin?: boolean;
-    isPlayer?: boolean;
-    user?: Nullable<SessionUser>;
-  } = {}) => {
+  }: Partial<{
+    isAdmin: boolean;
+    isPlayer: boolean;
+    user: Nullable<SessionUser>;
+  }> = {}) => {
     mockUsePermissions.mockReturnValue(
       createPermissionsMock({ isAdmin, isPlayer }),
     );

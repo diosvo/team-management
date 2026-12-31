@@ -75,22 +75,28 @@ const highlightProps = (isHighlighted: boolean) =>
     ? ({ variant: 'surface', fontWeight: 500, color: 'black' } as const)
     : ({ variant: 'ghost', fontWeight: 400, color: 'gray.600' } as const);
 
-type NavButtonProps = {
-  /** Without one the row is a plain button */
-  href?: string;
+type NavButtonProps = ({
   label: string;
   icon: LucideIcon;
-  /** The page itself is open */
-  isCurrent?: boolean;
   /** The page, or a folded-away sub-page, is open */
   isHighlighted: boolean;
   isExpanded: boolean;
+} & Partial<{
+  /** Without one the row is a plain button */
+  href: string;
+  /** The page itself is open */
+  isCurrent: boolean;
   /** Replaces the loading indicator at the end of the row */
-  trailing?: ReactNode;
-} & Pick<
-  ButtonProps,
-  'disabled' | 'onClick' | 'backgroundColor' | 'aria-expanded' | 'aria-controls'
->;
+  trailing: ReactNode;
+}>) &
+  Pick<
+    ButtonProps,
+    | 'disabled'
+    | 'onClick'
+    | 'backgroundColor'
+    | 'aria-expanded'
+    | 'aria-controls'
+  >;
 
 // Memoized: a route change re-renders only the old and new active buttons.
 const NavButton = memo(function NavButton({

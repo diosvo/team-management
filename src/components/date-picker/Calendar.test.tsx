@@ -65,10 +65,11 @@ describe('Calendar', () => {
     selection = 'single',
     value = [],
     ...props
-  }: Partial<React.ComponentProps<typeof Calendar>> & {
-    selection?: DateSelection;
-    value?: Array<string>;
-  } = {}) =>
+  }: Partial<React.ComponentProps<typeof Calendar>> &
+    Partial<{
+      selection: DateSelection;
+      value: Array<string>;
+    }> = {}) =>
     renderWithUI(
       <ChakraDatePicker.Root
         defaultOpen

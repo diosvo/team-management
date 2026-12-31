@@ -24,17 +24,17 @@ type FieldAccessor<T> = keyof T | ((item: T) => unknown);
 const read = <T>(item: T, field: FieldAccessor<T>): unknown =>
   typeof field === 'function' ? field(item) : item[field];
 
-interface PredicateConfig<T> {
+type PredicateConfig<T> = Partial<{
   /**
    * Case-insensitive search; passes when any field includes the query.
    * - A key, or an accessor like `(item) => item.location?.name`.
    */
-  search?: { query: string; fields: Array<FieldAccessor<T>> };
+  search: { query: string; fields: Array<FieldAccessor<T>> };
   /** Multi-select filters, AND-ed; an empty selection is ignored. */
-  match?: Partial<Record<keyof T, ReadonlyArray<unknown>>>;
+  match: Partial<Record<keyof T, ReadonlyArray<unknown>>>;
   /** Inclusive ISO-day window on a date field, once both ends are set; dateless items excluded. */
-  within?: { field: FieldAccessor<T>; range: DateRange };
-}
+  within: { field: FieldAccessor<T>; range: DateRange };
+}>;
 
 /**
  * Filters items by config:

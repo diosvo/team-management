@@ -76,10 +76,11 @@ type RoleSelectProps<T extends FieldValues> = {
   control: Control<T>;
   roleName: FieldPath<T>;
   positionName: FieldPath<T>;
-  contentRef?: React.RefObject<Nullable<HTMLDivElement>>;
-  disabled?: boolean;
   setValue: UseFormSetValue<T>;
-};
+} & Partial<{
+  contentRef: React.RefObject<Nullable<HTMLDivElement>>;
+  disabled: boolean;
+}>;
 
 export function RolePositionSelection<T extends FieldValues>({
   control,

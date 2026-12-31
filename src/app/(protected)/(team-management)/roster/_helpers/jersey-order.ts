@@ -1,4 +1,5 @@
 import type { StaticImageData } from 'next/image';
+import { isNotNil } from 'es-toolkit';
 import type { DataValidation, Font, Workbook, Worksheet } from 'exceljs';
 
 import { JERSEY_SIZES, type JerseySize, type ShortForm } from '@/utils/enum';
@@ -59,10 +60,11 @@ export type JerseyOrderPlayer = {
   name: string;
   jersey_number: Nullish<number>;
   jersey_name: Nullish<string>;
-  shirt_size?: Nullish<JerseySize>;
-  short_size?: Nullish<JerseySize>;
-  short_form?: Nullish<ShortForm>;
-};
+} & Partial<{
+  shirt_size: Nullish<JerseySize>;
+  short_size: Nullish<JerseySize>;
+  short_form: Nullish<ShortForm>;
+}>;
 
 export type SizeChart = {
   title: string;
@@ -451,7 +453,7 @@ export async function loadSizeCharts(
     }),
   );
 
-  return charts.filter((chart) => chart !== null);
+  return charts.filter(isNotNil);
 }
 
 const XLSX_MIME =

@@ -1,4 +1,5 @@
 import type { Editor } from '@tiptap/react';
+import { isUndefined } from 'es-toolkit';
 
 type EditorNode = Editor['state']['doc'];
 
@@ -60,7 +61,7 @@ function inlineToText(block: EditorNode): string {
   let linkHref: string | undefined;
 
   const flushLink = () => {
-    if (linkHref === undefined) return;
+    if (isUndefined(linkHref)) return;
     text += linkHref === linkText ? linkText : `${linkText} (${linkHref})`;
     linkText = '';
     linkHref = undefined;
@@ -72,7 +73,7 @@ function inlineToText(block: EditorNode): string {
     )?.attrs.href;
     const chunk = child.type.name === 'hardBreak' ? '\n' : child.textContent;
 
-    if (href === undefined) {
+    if (isUndefined(href)) {
       flushLink();
       text += chunk;
     } else {

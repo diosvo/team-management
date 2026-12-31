@@ -2,6 +2,7 @@ vi.unmock('@/db/pg-error');
 vi.unmock('drizzle-orm');
 
 import { DrizzleError, DrizzleQueryError } from 'drizzle-orm';
+import { isUndefined } from 'es-toolkit';
 import { DatabaseError } from 'pg';
 
 import { getDbErrorMessage, isUniqueViolation, PgErrorCode } from './pg-error';
@@ -22,8 +23,8 @@ const createDatabaseError = (
     'error',
   );
   err.code = code;
-  if (options.constraint !== undefined) err.constraint = options.constraint;
-  if (options.column !== undefined) err.column = options.column;
+  if (!isUndefined(options.constraint)) err.constraint = options.constraint;
+  if (!isUndefined(options.column)) err.column = options.column;
   return err;
 };
 

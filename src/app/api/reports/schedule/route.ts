@@ -37,7 +37,7 @@ export const GET = apiRoute(ApiGuard.CRON, async (req) => {
     return NextResponse.json({ processed: 0, message: 'No schedules due' });
   }
 
-  let session: Awaited<ReturnType<typeof getServiceSession>>;
+  let session: AsyncReturn<typeof getServiceSession>;
   try {
     session = await getServiceSession();
   } catch (error) {

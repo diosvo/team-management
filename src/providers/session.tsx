@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, use, useMemo } from 'react';
+import { isNil } from 'es-toolkit';
 
 import type auth from '@/lib/auth';
 import authClient from '@/lib/auth-client';
@@ -38,7 +39,7 @@ export default function SessionProvider({
 
     return {
       user,
-      isLoading: isPending && initialUser == null,
+      isLoading: isPending && isNil(initialUser),
       isAuthenticated: !!user,
     };
   }, [data, isPending, initialUser]);

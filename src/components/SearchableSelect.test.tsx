@@ -387,7 +387,7 @@ describe('SearchableSelect', () => {
     });
 
     describe('single', () => {
-      type FormValues = { field: string | null };
+      type FormValues = { field: Nullable<string> };
 
       const ControlledSingle = () => {
         const { control } = useForm<FormValues>({

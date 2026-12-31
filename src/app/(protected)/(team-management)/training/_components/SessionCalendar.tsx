@@ -167,8 +167,8 @@ export default function SessionCalendar({
     () => allSessions.filter(matches),
     [allSessions, matches],
   );
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<Nullable<string>>(null);
+  const [dropTarget, setDropTarget] = useState<Nullable<string>>(null);
   const [isPending, startTransition] = useTransition();
 
   const monday = parseISO(weekStart);
