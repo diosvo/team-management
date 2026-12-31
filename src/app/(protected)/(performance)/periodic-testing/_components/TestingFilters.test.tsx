@@ -31,9 +31,11 @@ describe('TestingFilters', () => {
 
   const setup = ({
     dates = [MOCK_TEST_RESULT_DATE],
+    date = '',
     params = {},
   }: {
     dates?: Array<string>;
+    date?: string;
     params?: Record<string, unknown>;
   } = {}) => {
     mockUseQueryStates(
@@ -41,7 +43,7 @@ describe('TestingFilters', () => {
       mockSetSearchParams,
     );
 
-    return renderWithUI(<TestingFilters dates={dates} />);
+    return renderWithUI(<TestingFilters dates={dates} date={date} />);
   };
 
   setupTestLifecycle();
@@ -50,6 +52,14 @@ describe('TestingFilters', () => {
     setup();
 
     expect(screen.getByText('Date')).toBeInTheDocument();
+  });
+
+  test('selects the day on screen when the URL has no date', () => {
+    setup({ date: MOCK_TEST_RESULT_DATE });
+
+    expect(screen.getByRole('combobox')).toHaveTextContent(
+      formatDate(MOCK_TEST_RESULT_DATE),
+    );
   });
 
   test('passes the committed values and defaults through to Filters', () => {

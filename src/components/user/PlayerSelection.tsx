@@ -23,11 +23,14 @@ import SearchableSelect, {
 import { EmptyState } from '@/components/ui/empty-state';
 import type { PlayerOption } from '@/db/user';
 
-type UserSelector = Selector<Array<PlayerOption>>;
+type UserSelector = Selector<Array<PlayerOption>> & {
+  selectedLabel?: string;
+};
 
 export function PlayerSelection({
   disabled,
   selection,
+  selectedLabel,
   onSelectionChange,
 }: UserSelector) {
   return (
@@ -40,6 +43,7 @@ export function PlayerSelection({
       renderItem={PlayerItem}
       value={selection}
       fieldProps={{ disabled }}
+      selectedLabel={selectedLabel}
       onChange={onSelectionChange}
     />
   );
@@ -48,6 +52,7 @@ export function PlayerSelection({
 export function PlayerSelectionWithActions({
   disabled,
   selection,
+  selectedLabel,
   onSelectionChange,
 }: UserSelector) {
   const t = useTranslations('components.playerSelection');
@@ -67,6 +72,7 @@ export function PlayerSelectionWithActions({
         <PlayerSelection
           disabled={disabled}
           selection={selection}
+          selectedLabel={selectedLabel}
           onSelectionChange={onSelectionChange}
         />
       </Box>

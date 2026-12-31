@@ -11,7 +11,13 @@ import { usePeriodicTestingFilters } from '@/lib/nuqs';
 
 import Filters from '@/components/filters/Filters';
 
-export default function TestingFilters({ dates }: { dates: Array<string> }) {
+export default function TestingFilters({
+  dates,
+  date,
+}: {
+  dates: Array<string>;
+  date: string; // The day on screen, also when the URL has none
+}) {
   const t = useTranslations('common');
   const [values, setSearchParams] = usePeriodicTestingFilters();
   const disabled = dates.length === 0;
@@ -24,7 +30,7 @@ export default function TestingFilters({ dates }: { dates: Array<string> }) {
     [dates],
   );
 
-  const currentDate = values.date as string;
+  const currentDate = values.date || date;
 
   return (
     <Filters

@@ -131,12 +131,36 @@ describe('PeriodicTestingPage', () => {
 
     expect(propsSpy.filters).toEqual({
       dates: [MOCK_DATE],
+      date: MOCK_DATE,
     });
+  });
+
+  test('opens the most recent test day when no date is picked', async () => {
+    mockLoadFilters.mockResolvedValue({ q: '', page: 1, date: '', type: [] });
+    mockGetDates.mockResolvedValue(['2026-02-20', MOCK_DATE]);
+
+    await setup();
+
+    expect(mockGetResult).toHaveBeenCalledWith('2026-02-20');
+    expect(propsSpy.filters).toMatchObject({ date: '2026-02-20' });
+    expect(propsSpy.matrix).toMatchObject({ date: '2026-02-20' });
+  });
+
+  test('asks for no date when there are no results yet', async () => {
+    mockLoadFilters.mockResolvedValue({ q: '', page: 1, date: '', type: [] });
+    mockGetDates.mockResolvedValue([]);
+
+    await setup();
+
+    expect(mockGetResult).toHaveBeenCalledWith('');
   });
 
   test('passes the fetched result to the matrix', async () => {
     await setup();
 
-    expect(propsSpy.matrix).toEqual({ result: MOCK_TEST_RESULT_RESPONSE });
+    expect(propsSpy.matrix).toEqual({
+      result: MOCK_TEST_RESULT_RESPONSE,
+      date: MOCK_DATE,
+    });
   });
 });

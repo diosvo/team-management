@@ -88,16 +88,21 @@ describe('AddTestNote', () => {
   test('validates the observation and the goal', async () => {
     const { user } = await open();
 
-    await user.type(await screen.findByRole('textbox'), 'ab');
+    await user.type(
+      await screen.findByRole('textbox', { name: /observation/i }),
+      'ab',
+    );
     expect(
       await screen.findByText('Be at least 3 characters long.'),
     ).toBeInTheDocument();
 
     // The goal only appears once a focus area is picked.
-    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('textbox', { name: /goal/i }),
+    ).not.toBeInTheDocument();
     await pick(user, 'Push-ups');
     expect(screen.getByText('Goal for Next Test (reps)')).toBeInTheDocument();
-    await user.type(screen.getByRole('spinbutton'), '-1');
+    await user.type(screen.getByRole('textbox', { name: /goal/i }), '-1');
     expect(
       await screen.findByText('Be a positive number.'),
     ).toBeInTheDocument();
@@ -108,7 +113,9 @@ describe('AddTestNote', () => {
     // Back to a general note hides the goal again.
     await pick(user, 'General');
     await waitFor(() =>
-      expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument(),
+      expect(
+        screen.queryByRole('textbox', { name: /goal/i }),
+      ).not.toBeInTheDocument(),
     );
   });
 
@@ -116,7 +123,10 @@ describe('AddTestNote', () => {
     mockCreate.mockResolvedValue({ success: true, message: 'Saved' } as never);
     const { user } = await open();
 
-    await user.type(await screen.findByRole('textbox'), MOCK_TEST_NOTE.content);
+    await user.type(
+      await screen.findByRole('textbox', { name: /observation/i }),
+      MOCK_TEST_NOTE.content,
+    );
     const submit = screen.getByRole('button', { name: /save/i });
     await waitFor(() => expect(submit).toBeEnabled());
     await user.click(submit);
@@ -142,13 +152,18 @@ describe('AddTestNote', () => {
     mockCreate.mockResolvedValue({ success: false, message: 'Nope' } as never);
     const { user } = await open();
 
-    await user.type(await screen.findByRole('textbox'), MOCK_TEST_NOTE.content);
+    await user.type(
+      await screen.findByRole('textbox', { name: /observation/i }),
+      MOCK_TEST_NOTE.content,
+    );
     const submit = screen.getByRole('button', { name: /save/i });
     await waitFor(() => expect(submit).toBeEnabled());
     await user.click(submit);
 
     await waitFor(() => expect(mockCreate).toHaveBeenCalled());
-    expect(screen.getByRole('textbox')).toHaveValue(MOCK_TEST_NOTE.content);
+    expect(screen.getByRole('textbox', { name: /observation/i })).toHaveValue(
+      MOCK_TEST_NOTE.content,
+    );
   });
 
   test('leaves out focus areas that already have a note', async () => {
@@ -167,8 +182,12 @@ describe('AddTestNote', () => {
     });
 
     expect(screen.getByText('Edit Note')).toBeInTheDocument();
-    expect(screen.getByRole('textbox')).toHaveValue(MOCK_TEST_NOTE.content);
-    expect(screen.getByRole('spinbutton')).toHaveValue(MOCK_TEST_NOTE.goal);
+    expect(screen.getByRole('textbox', { name: /observation/i })).toHaveValue(
+      MOCK_TEST_NOTE.content,
+    );
+    expect(screen.getByRole('textbox', { name: /goal/i })).toHaveValue(
+      String(MOCK_TEST_NOTE.goal),
+    );
     expect(await optionNames(user)).toEqual(['General', 'Push-ups', 'Agility']);
     await user.keyboard('{Escape}');
 
@@ -192,7 +211,11 @@ describe('AddTestNote', () => {
     await open({ note: MOCK_GENERAL_NOTE });
 
     expect(screen.getByText('Edit Note')).toBeInTheDocument();
-    expect(screen.getByRole('textbox')).toHaveValue(MOCK_GENERAL_NOTE.content);
-    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /observation/i })).toHaveValue(
+      MOCK_GENERAL_NOTE.content,
+    );
+    expect(
+      screen.queryByRole('textbox', { name: /goal/i }),
+    ).not.toBeInTheDocument();
   });
 });

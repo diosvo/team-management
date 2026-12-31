@@ -21,35 +21,42 @@ description: Player fitness scores per test and date, batch-entered and edited i
 <PermissionMatrix resource="periodic-testing" />
 
 - PLAYER only views.
-- COACH, SUPER_ADMIN and captains hold every action: **Add Result**, **Manage
-  Types**, inline cell edits, row selection on test types.
+- COACH, SUPER_ADMIN and captains hold every action: **Upsert Result**,
+  **Manage Types**, inline cell edits, row selection on test types.
 - Cell editability uses `can('periodic-testing', 'edit')`, as the server does.
 
 ## Flows
 
-<Tabs items={['Matrix', 'Add result', 'Test types']}>
+<Tabs items={['Matrix', 'Upsert result', 'Test types']}>
   <Tab value="Matrix">
 
     - Rows are players; columns are test types with a result that day, headed
       `Name (unit)`.
-    - The date select lists `getTestDates()`; no date gives an empty matrix.
+    - The date select lists `getTestDates()`; no `date` in the URL opens the
+      most recent one.
     - Only a date change reloads the server (`shallow: false`); it resets
       `type` and `page`.
     - `q`, `type` and `page` are client-only. 10 players per page.
-    - Each cell is a Chakra `Editable` number input:
+    - Each cell is a Chakra `Editable` text input:
       - Empty cell → `createTestResult` with one row.
       - Filled cell → `updateTestResult`; cleared → `removeTestResult`.
       - Unchanged value or clearing an empty cell writes nothing.
+      - Text that is not a number shows “Numbers only” and reverts.
       - A failed write reverts the draft.
 
   </Tab>
-  <Tab value="Add result">
+  <Tab value="Upsert result">
 
     - Guarded by `canCreateTestResult()` on the server; fails → `forbidden()`.
     - Step 1: active players, up to five test types, a date (default today).
-    - Step 2: a players × types grid of number inputs.
+    - The five most recent dates are buttons. A date with results loads its
+      saved scores and selects their players and types.
+    - Test types refresh when the page opens and when its tab regains focus.
+    - Step 2: a players × types grid of score inputs. New scores are green,
+      changed ones orange next to the old score.
     - Clicking a column header or player name drops it from the selection.
-    - Blank cells submit as `0`.
+    - Only new and changed scores are saved. A blank cell is not saved; a
+      saved score left blank stays as it is.
     - On success, redirects to `/periodic-testing?date=<date>`.
 
   </Tab>
@@ -120,6 +127,8 @@ description: Player fitness scores per test and date, batch-entered and edited i
 
 ## Rules
 
+- **One number format.** `toScore` in `src/utils/score.ts` accepts a dot or a
+  comma and returns a dot, at most three decimals and no padded zeros.
 - **One result per player, test type and date.** `createTestResult` upserts
   on that triple:
   - `selectExistingTestResults` resolves the batch in one `IN`-filtered query.
@@ -165,7 +174,7 @@ Matrix payload of `getTestResult` (`src/types/periodic-testing.ts`):
     date: {
       type: 'string',
       description:
-        'ISO date of the testing session. Empty renders an empty matrix.',
+        'ISO date of the testing session. Empty means the most recent one.',
       default: "''",
     },
     q: { type: 'string', description: 'Player name search.' },
@@ -305,12 +314,12 @@ Matrix payload of `getTestResult` (`src/types/periodic-testing.ts`):
 
 <Accordions>
   <Accordion title="A player sees the matrix without controls">
-    A non-captain PLAYER sees the matrix, stats and date select only. No **Add
-    Result** / **Manage Types**; cells do not open an input.
+    A non-captain PLAYER sees the matrix, stats and date select only. No
+    **Upsert Result** / **Manage Types**; cells do not open an input.
   </Accordion>
-  <Accordion title="Re-submitting a session updates rather than duplicates">
-    A second identical submit reports `0 created, N updated`; one value per
-    cell.
+  <Accordion title="Editing a saved date changes only the edited scores">
+    Changing one score of a saved date reports `0 created, 1 updated`; the other
+    scores stay the same. Save is disabled until something changes.
   </Accordion>
   <Accordion title="A type with results cannot be deleted">
     Fails with “Type is being in use.”; the type stays listed.

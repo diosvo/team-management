@@ -70,12 +70,14 @@ describe('PlayerPerformanceMatrix', () => {
     mockUseQueryStates({
       page: 1,
       q: '',
-      date: MOCK_TEST_RESULT_DATE,
+      date: '',
       type: [],
       ...params,
     });
 
-    return renderWithUI(<PlayerPerformanceMatrix result={result} />);
+    return renderWithUI(
+      <PlayerPerformanceMatrix result={result} date={MOCK_TEST_RESULT_DATE} />,
+    );
   };
 
   setupTestLifecycle();
@@ -129,7 +131,7 @@ describe('PlayerPerformanceMatrix', () => {
     const { user } = setup();
 
     await user.click(screen.getByText(FIRST_RESULT));
-    const input = await screen.findByRole('spinbutton');
+    const input = await screen.findByRole('textbox');
     await user.clear(input);
     await user.type(input, '5{Enter}');
 
@@ -142,6 +144,43 @@ describe('PlayerPerformanceMatrix', () => {
     expect(mockCreate).not.toHaveBeenCalled();
   });
 
+  test('reads a comma as the decimal separator', async () => {
+    mockUpdate.mockResolvedValue({ success: true, message: 'Updated' });
+
+    const { user } = setup();
+
+    await user.click(screen.getByText(FIRST_RESULT));
+    const input = await screen.findByRole('textbox');
+    await user.clear(input);
+    await user.type(input, '11,70{Enter}');
+
+    await waitFor(() => {
+      expect(mockUpdate).toHaveBeenCalledWith({
+        result_id: MOCK_TEST_RESULT.result_id,
+        result: '11.7',
+      });
+    });
+  });
+
+  test('keeps the saved score when the draft is not a number', async () => {
+    const { user } = setup();
+
+    await user.click(screen.getByText(FIRST_RESULT));
+    const input = await screen.findByRole('textbox');
+    await user.clear(input);
+    await user.type(input, 'abc{Enter}');
+
+    await waitFor(() => {
+      expect(mockToaster.create).toHaveBeenCalledWith({
+        type: 'error',
+        title: 'Numbers only',
+      });
+    });
+    expect(await screen.findByText(FIRST_RESULT)).toBeInTheDocument();
+    expect(mockUpdate).not.toHaveBeenCalled();
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
   test('creates a result when an empty cell is committed', async () => {
     mockCreate.mockResolvedValue({ success: true, message: 'Created' });
 
@@ -150,7 +189,7 @@ describe('PlayerPerformanceMatrix', () => {
     // The first player has no second-type score yet (placeholder cell).
     const emptyCell = head(screen.getAllByText('-'))!;
     await user.click(emptyCell);
-    const input = await screen.findByRole('spinbutton');
+    const input = await screen.findByRole('textbox');
     await user.type(input, '10{Enter}');
 
     await waitFor(() => {
@@ -171,7 +210,7 @@ describe('PlayerPerformanceMatrix', () => {
     const { user } = setup();
 
     await user.click(screen.getByText(FIRST_RESULT));
-    const input = await screen.findByRole('spinbutton');
+    const input = await screen.findByRole('textbox');
     await user.clear(input);
     await user.type(input, '{Enter}');
 
@@ -187,7 +226,7 @@ describe('PlayerPerformanceMatrix', () => {
     const { user } = setup();
 
     await user.click(screen.getByText(FIRST_RESULT));
-    const input = await screen.findByRole('spinbutton');
+    const input = await screen.findByRole('textbox');
     await user.clear(input);
     await user.type(input, '5{Enter}');
 
@@ -207,7 +246,7 @@ describe('PlayerPerformanceMatrix', () => {
     const { user } = setup();
 
     await user.click(screen.getByText(FIRST_RESULT));
-    const input = await screen.findByRole('spinbutton');
+    const input = await screen.findByRole('textbox');
     await user.clear(input);
     await user.type(input, '{Enter}');
 
@@ -226,7 +265,7 @@ describe('PlayerPerformanceMatrix', () => {
     // The first player has no second-type score yet (placeholder cell).
     const emptyCell = head(screen.getAllByText('-'))!;
     await user.click(emptyCell);
-    const input = await screen.findByRole('spinbutton');
+    const input = await screen.findByRole('textbox');
     await user.type(input, '{Enter}');
 
     await waitFor(() => {
@@ -256,7 +295,12 @@ describe('PlayerPerformanceMatrix', () => {
       ],
     };
 
-    rerender(<PlayerPerformanceMatrix result={updatedResult} />);
+    rerender(
+      <PlayerPerformanceMatrix
+        result={updatedResult}
+        date={MOCK_TEST_RESULT_DATE}
+      />,
+    );
 
     expect(screen.getByText('9.900')).toBeInTheDocument();
     expect(screen.queryByText(FIRST_RESULT)).not.toBeInTheDocument();
@@ -267,7 +311,7 @@ describe('PlayerPerformanceMatrix', () => {
 
     await user.click(screen.getByText(FIRST_RESULT));
 
-    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 
   test('reverts when a cell has a value but no resultId and is cleared', async () => {
@@ -291,12 +335,20 @@ describe('PlayerPerformanceMatrix', () => {
     const { user } = setup({ result: resultWithValueNoId });
 
     await user.click(screen.getByText('4.500'));
-    const input = await screen.findByRole('spinbutton');
+    const input = await screen.findByRole('textbox');
     await user.clear(input);
     await user.keyboard('{Enter}');
 
     // Should not call delete (no resultId) and not call create (value is empty).
     await waitFor(() => expect(mockDelete).not.toHaveBeenCalled());
     expect(mockCreate).not.toHaveBeenCalled();
+  });
+
+  test('locks the cells until the picked date has loaded', async () => {
+    const { user } = setup({ params: { date: '2020-01-01' } });
+
+    expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true');
+    await user.click(screen.getByText(FIRST_RESULT));
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 });

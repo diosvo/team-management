@@ -1,10 +1,19 @@
 'use client';
 
-import { memo, useCallback, useMemo, useState, useTransition } from 'react';
+import {
+  memo,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from 'react';
 import NextLink from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { Editable, Link, Table, Text } from '@chakra-ui/react';
 import { FileUser } from 'lucide-react';
+
+import { toScore } from '@/utils/score';
 
 import { usePeriodicTestingFilters } from '@/lib/nuqs';
 
@@ -59,7 +68,19 @@ const MatrixCell = memo(function MatrixCell({
     setScore(value);
   }
 
-  const onCommit = (next: string) => {
+  // Editable sends one last change after a commit; ignore it.
+  const committing = useRef(false);
+
+  const onCommit = (draft: string) => {
+    committing.current = true;
+    const next = toScore(draft);
+
+    if (next === null) {
+      toaster.create({ type: 'error', title: t('numbersOnly') });
+      setScore(value);
+      return;
+    }
+
     // No change — nothing to do.
     if (next === value) {
       setScore(value);
@@ -113,7 +134,13 @@ const MatrixCell = memo(function MatrixCell({
         disabled={!editable || isPending}
         activationMode="click"
         textAlign="center"
-        onValueChange={({ value }) => setScore(value)}
+        onEditChange={({ edit }) => {
+          if (edit) committing.current = false;
+        }}
+        onValueChange={({ value: draft }) => {
+          if (!committing.current) setScore(draft);
+        }}
+        onValueRevert={() => setScore(value)}
         onValueCommit={({ value }) => onCommit(value)}
       >
         <Editable.Preview
@@ -122,20 +149,28 @@ const MatrixCell = memo(function MatrixCell({
           justifyContent="center"
           _hover={editable ? { backgroundColor: 'gray.100' } : undefined}
         />
-        <Editable.Input type="number" min={0} textAlign="center" />
+        <Editable.Input inputMode="decimal" textAlign="center" />
       </Editable.Root>
     </Table.Cell>
   );
 });
 
-function PlayerPerformanceMatrix({ result }: { result: TestResult }) {
+function PlayerPerformanceMatrix({
+  result,
+  date,
+}: {
+  result: TestResult;
+  date: string; // The day `result` belongs to
+}) {
   const t = useTranslations('periodicTesting.matrix');
   const tEnums = useTranslations('enums');
   const locale = useLocale();
-  const [{ q, page, type, date }, setSearchParams] =
+  const [{ q, page, type, date: pickedDate }, setSearchParams] =
     usePeriodicTestingFilters();
   const { can } = usePermissions();
-  const editable = can('periodic-testing', 'edit');
+  // The table shows the previous day until the picked one arrives.
+  const isLoading = !!pickedDate && pickedDate !== date;
+  const editable = can('periodic-testing', 'edit') && !isLoading;
 
   const predicate = useCallback(
     (player: PlayerTestResult) =>
@@ -160,7 +195,12 @@ function PlayerPerformanceMatrix({ result }: { result: TestResult }) {
   return (
     <>
       <Table.ScrollArea>
-        <Table.Root size={{ base: 'sm', md: 'md' }} showColumnBorder>
+        <Table.Root
+          size={{ base: 'sm', md: 'md' }}
+          showColumnBorder
+          aria-busy={isLoading}
+          opacity={isLoading ? 0.5 : 1}
+        >
           {totalCount > 0 && (
             <Table.Header>
               <Table.Row>

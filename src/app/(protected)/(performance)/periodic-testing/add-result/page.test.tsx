@@ -5,6 +5,7 @@ import AddTestResultPage, { generateMetadata } from './page';
 
 vi.mock('@/actions/test-result', () => ({
   canCreateTestResult: vi.fn(),
+  getTestDates: vi.fn().mockResolvedValue([]),
 }));
 
 // The interactive client is covered by its own test; render a marker here.
@@ -21,10 +22,8 @@ describe('AddTestResultPage', () => {
 
   test('exposes page metadata', async () => {
     const metadata = await generateMetadata();
-    expect(metadata.title).toBe('Add Test Result');
-    expect(metadata.description).toBe(
-      'Add a new test result for periodic testing.',
-    );
+    expect(metadata.title).toBe('Upsert Result');
+    expect(metadata.description).toBe('Add or update periodic test results.');
   });
 
   test('renders the title and the client when creation is allowed', async () => {
@@ -32,7 +31,7 @@ describe('AddTestResultPage', () => {
 
     await setup();
 
-    expect(screen.getByText('Add Test Result')).toBeInTheDocument();
+    expect(screen.getByText('Upsert Result')).toBeInTheDocument();
     expect(screen.getByTestId('client')).toBeInTheDocument();
   });
 

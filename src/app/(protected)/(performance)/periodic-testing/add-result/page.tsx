@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { forbidden } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
-import { canCreateTestResult } from '@/actions/test-result';
+import { canCreateTestResult, getTestDates } from '@/actions/test-result';
 import PageTitle from '@/components/PageTitle';
 
 import AddTestResultPageClient from './_components/AddTestResultPageClient';
@@ -17,12 +17,15 @@ export default async function AddTestResultPage() {
 
   if (!isAllowed) forbidden();
 
-  const t = await getTranslations('periodicTesting.addResult');
+  const [t, dates] = await Promise.all([
+    getTranslations('periodicTesting.addResult'),
+    getTestDates(),
+  ]);
 
   return (
     <>
       <PageTitle title={t('title')} />
-      <AddTestResultPageClient />
+      <AddTestResultPageClient dates={dates} />
     </>
   );
 }

@@ -12,6 +12,7 @@ import {
   pickOptions,
   reloadPage,
   row,
+  search,
   submit,
 } from '../setup/helpers';
 
@@ -26,9 +27,13 @@ async function openResults(page: Page, position: 'newest' | 'oldest') {
   const dates = listOptions(page);
   await (position === 'newest' ? dates.first() : dates.last()).click();
   await expect(page).toHaveURL(/date=/);
+  // The previous day stays on screen until the picked one loads
+  await expect(page.locator('table[aria-busy="false"]')).toBeVisible();
 }
 
 async function scoreCell(page: Page, player: string) {
+  // The player may sit on the second page
+  await search(page, player);
   const header = page.getByRole('columnheader', { name: TEST });
   const column = await header.evaluate(
     (cell) => (cell as HTMLTableCellElement).cellIndex,
@@ -39,14 +44,16 @@ async function scoreCell(page: Page, player: string) {
 async function editScore(page: Page, player: string, score: string) {
   const cell = await scoreCell(page, player);
   await cell.click();
-  await cell.getByRole('spinbutton').fill(score);
-  await cell.getByRole('spinbutton').press('Enter');
+  await cell.getByRole('textbox').fill(score);
+  await cell.getByRole('textbox').press('Enter');
 }
 
-test('is empty until a test date is picked', async ({ page }) => {
+test('opens on the most recent test date', async ({ page }) => {
   await openPage(page, '/periodic-testing');
 
-  await expect(page.getByText('No test result found')).toBeVisible();
+  await expect(dateSelect(page)).toHaveText(/\d{2}\/\d{2}\/\d{4}/);
+  await search(page, SEED.player.name);
+  await expect(row(page, SEED.player.name)).toBeVisible();
 });
 
 test('shows one column per test', async ({ page }) => {
@@ -70,7 +77,7 @@ test('updates a score in place', async ({ page }) => {
   await expectToast(page, 'Test result updated successfully');
   await reloadPage(page);
 
-  await expect(await scoreCell(page, SEED.player.name)).toHaveText('11.500');
+  await expect(await scoreCell(page, SEED.player.name)).toHaveText('11.5');
 });
 
 test('deletes a result by clearing its score', async ({ page }) => {
@@ -96,11 +103,11 @@ test('adds a result and lands on the results of that day', async ({ page }) => {
   await pickOptions(combobox(page, 'Select players'), [SEED.player.name]);
   await pickOptions(combobox(page, 'Select types'), [TEST]);
   await page
-    .getByRole('spinbutton', { name: `${TEST} for ${SEED.player.name}` })
+    .getByRole('textbox', { name: `${TEST} for ${SEED.player.name}` })
     .fill('9.4');
-  await submit(main(page), 'Save');
+  await submit(main(page), 'Save 1 result');
 
   await expectToast(page, 'Results saved');
   await expect(page).toHaveURL(/\/periodic-testing\?date=/);
-  await expect(await scoreCell(page, SEED.player.name)).toHaveText('9.400');
+  await expect(await scoreCell(page, SEED.player.name)).toHaveText('9.4');
 });

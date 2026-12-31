@@ -130,11 +130,11 @@ export const PAGES: Array<SitePage> = [
     title: 'Periodic Testing',
     nav: 'Periodic Testing',
     roles: MEMBERS,
-    links: [{ name: 'Add Result', to: '/periodic-testing/add-result' }],
+    links: [{ name: 'Upsert Result', to: '/periodic-testing/add-result' }],
   },
   {
     path: '/periodic-testing/add-result',
-    title: 'Add Test Result',
+    title: 'Upsert Result',
     roles: LEADERS,
   },
   {

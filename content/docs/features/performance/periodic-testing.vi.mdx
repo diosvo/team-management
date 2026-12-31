@@ -24,37 +24,44 @@ description: Điểm thể lực theo bài kiểm tra và ngày, nhập theo lô
 
 - Cầu thủ (`PLAYER`) chỉ được xem.
 - Huấn luyện viên (`COACH`), admin (`SUPER_ADMIN`) và đội trưởng làm được mọi
-  thao tác: **Add Result**, **Manage Types**, sửa ô ngay trên bảng, chọn dòng ở
+  thao tác: **Thêm/sửa kết quả**, **Manage Types**, sửa ô ngay trên bảng, chọn dòng ở
   trang bài kiểm tra.
 - Ô có sửa được hay không dựa vào `can('periodic-testing', 'edit')`, giống hệt
   cách server kiểm tra.
 
 ## Luồng
 
-<Tabs items={['Bảng kết quả', 'Thêm kết quả', 'Bài kiểm tra']}>
+<Tabs items={['Bảng kết quả', 'Thêm/sửa kết quả', 'Bài kiểm tra']}>
   <Tab value="Bảng kết quả">
 
     - Mỗi dòng là một cầu thủ; mỗi cột là một bài kiểm tra có kết quả trong
       ngày, tiêu đề dạng `Tên (đơn vị)`.
-    - Ô chọn ngày lấy danh sách từ `getTestDates()`; chưa chọn ngày thì bảng trống.
+    - Ô chọn ngày lấy danh sách từ `getTestDates()`; URL không có `date` thì
+      mở ngày gần nhất.
     - Chỉ khi đổi ngày trang mới tải lại từ server (`shallow: false`); lúc đó
       `type` và `page` được đặt lại.
     - `q`, `type` và `page` chỉ xử lý trên trình duyệt. Mỗi trang 10 cầu thủ.
-    - Mỗi ô là một ô nhập số `Editable` của Chakra:
+    - Mỗi ô là một ô nhập `Editable` của Chakra:
       - Ô đang trống → `createTestResult` với một dòng.
       - Ô đã có điểm → `updateTestResult`; xóa trắng → `removeTestResult`.
       - Giữ nguyên giá trị, hoặc xóa trắng một ô vốn đã trống, thì không ghi gì.
+      - Nhập nội dung không phải số thì báo lỗi và quay về giá trị cũ.
       - Lưu không thành công thì ô quay về giá trị cũ.
 
   </Tab>
-  <Tab value="Thêm kết quả">
+  <Tab value="Thêm/sửa kết quả">
 
     - Server chặn bằng `canCreateTestResult()`; không đủ quyền → `forbidden()`.
     - Bước 1: chọn cầu thủ đang hoạt động, tối đa năm bài kiểm tra và ngày (mặc
       định hôm nay).
-    - Bước 2: bạn nhập điểm vào lưới cầu thủ × bài kiểm tra.
+    - Năm ngày gần nhất hiện thành nút bấm. Chọn ngày đã có kết quả thì trang
+      tải điểm đã lưu và chọn sẵn cầu thủ, bài kiểm tra của ngày đó.
+    - Danh sách bài kiểm tra được làm mới khi mở trang và khi quay lại tab.
+    - Bước 2: bạn nhập điểm vào lưới cầu thủ × bài kiểm tra. Điểm mới có màu
+      xanh, điểm đã sửa có màu cam kèm điểm cũ.
     - Bấm vào tiêu đề cột hoặc tên cầu thủ để bỏ mục đó khỏi lựa chọn.
-    - Ô để trống sẽ được gửi là `0`.
+    - Chỉ lưu điểm mới và điểm đã sửa. Ô để trống không được lưu; điểm đã lưu
+      mà để trống thì giữ nguyên.
     - Lưu xong, bạn được chuyển về `/periodic-testing?date=<date>`.
 
   </Tab>
@@ -130,6 +137,8 @@ description: Điểm thể lực theo bài kiểm tra và ngày, nhập theo lô
 
 ## Quy tắc
 
+- **Một định dạng số.** `toScore` trong `src/utils/score.ts` nhận dấu chấm hoặc
+  dấu phẩy, trả về dấu chấm, tối đa ba chữ số thập phân và không thêm số 0.
 - **Mỗi cầu thủ, mỗi bài kiểm tra, mỗi ngày chỉ có một kết quả.**
   `createTestResult` upsert theo bộ ba đó:
   - `selectExistingTestResults` tra cả lô bằng một truy vấn lọc `IN`.
@@ -175,7 +184,7 @@ Dữ liệu bảng kết quả mà `getTestResult` trả về (`src/types/period
   type={{
     date: {
       type: 'string',
-      description: 'Ngày kiểm tra (dạng ISO). Để trống thì bảng trống.',
+      description: 'Ngày kiểm tra (dạng ISO). Để trống là ngày gần nhất.',
       default: "''",
     },
     q: { type: 'string', description: 'Tìm theo tên cầu thủ.' },
@@ -316,12 +325,12 @@ Dữ liệu bảng kết quả mà `getTestResult` trả về (`src/types/period
 <Accordions>
   <Accordion title="Cầu thủ chỉ xem bảng, không chỉnh sửa">
     Cầu thủ không phải đội trưởng chỉ thấy bảng kết quả, thống kê và ô chọn
-    ngày. Không có **Add Result** / **Manage Types**; bấm vào ô cũng không mở ô
-    nhập.
+    ngày. Không có **Thêm/sửa kết quả** / **Manage Types**; bấm vào ô cũng không
+    mở ô nhập.
   </Accordion>
-  <Accordion title="Gửi lại cả buổi chỉ cập nhật, không tạo trùng">
-    Gửi lại y hệt lần thứ hai sẽ báo `0 created, N updated`; mỗi ô vẫn chỉ có
-    một giá trị.
+  <Accordion title="Sửa ngày đã lưu chỉ đổi những điểm được sửa">
+    Sửa một điểm của ngày đã lưu sẽ báo `0 created, 1 updated`; các điểm khác
+    giữ nguyên. Nút lưu bị khóa cho đến khi có thay đổi.
   </Accordion>
   <Accordion title="Bài kiểm tra còn kết quả thì không xóa được">
     Báo lỗi “Type is being in use.”; bài kiểm tra vẫn nằm trong danh sách.

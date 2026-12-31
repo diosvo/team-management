@@ -22,9 +22,14 @@ export interface TestFilters {
   date: string;
 }
 
+/** What the result grid needs of a test type. */
+export type TestTypeOption = Pick<TestType, 'type_id' | 'name'> & {
+  unit: string;
+};
+
 export interface TestConfigurationSelection {
   players: Array<PlayerOption>;
-  types: Array<TestType>;
+  types: Array<TestTypeOption>;
   date: string;
 }
 

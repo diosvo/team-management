@@ -77,9 +77,12 @@ export async function selectTestResultByDate(
       ),
     );
 
+    // Rows come back in a different order after an update.
     return {
-      headers,
-      players,
+      headers: headers.sort((a, b) => a.name.localeCompare(b.name, 'vi')),
+      players: players.sort((a, b) =>
+        a.player_name.localeCompare(b.player_name, 'vi'),
+      ),
     };
   } catch {
     return { headers: [], players: [] };

@@ -388,7 +388,7 @@ export default function Sidebar({ isExpanded, children }: SidebarProps) {
     [can],
   );
 
-  // Sub-pages (a player's progression, Add Result) keep their item lit.
+  // Sub-pages (a player's progression, Upsert Result) keep their item lit.
   const activePath = closestPath(
     pathname,
     visibleGroups.flatMap(({ items }) => flattenItems(items).map(itemPath)),

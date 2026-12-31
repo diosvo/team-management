@@ -18,16 +18,20 @@ import type { TestConfigurationSelection } from '@/types/periodic-testing';
 
 import TestResultTable from './TestResultTable';
 
+const FIRST_KEY = `${MOCK_USER.id}-${MOCK_TEST_TYPE.type_id}`;
+
 describe('TestResultTable', () => {
   const setup = ({
     configuration = MOCK_TEST_CONFIGURATION,
-    results = {},
+    saved = {},
+    drafts = {},
   }: {
     configuration?: TestConfigurationSelection;
-    results?: Record<string, string>;
+    saved?: Record<string, string>;
+    drafts?: Record<string, string>;
   } = {}) => {
     const setSelection = vi.fn();
-    const setResults = vi.fn();
+    const setDrafts = vi.fn();
 
     mockUseQueryStates({ page: 1 });
 
@@ -35,12 +39,13 @@ describe('TestResultTable', () => {
       <TestResultTable
         configuration={configuration}
         setSelection={setSelection}
-        results={results}
-        setResults={setResults}
+        saved={saved}
+        drafts={drafts}
+        setDrafts={setDrafts}
       />,
     );
 
-    return { ...view, setSelection, setResults };
+    return { ...view, setSelection, setDrafts };
   };
 
   setupTestLifecycle();
@@ -99,15 +104,50 @@ describe('TestResultTable', () => {
   });
 
   test('records an entered score for the right player/type cell', async () => {
-    const { user, setResults } = setup();
+    const { user, setDrafts } = setup();
 
-    const firstCell = head(screen.getAllByRole('spinbutton'))!;
+    const firstCell = head(screen.getAllByRole('textbox'))!;
     await user.type(firstCell, '5');
 
-    expect(setResults).toHaveBeenCalled();
-    const updater = setResults.mock.calls.at(-1)?.[0];
-    expect(updater({})).toHaveProperty(
-      `${MOCK_USER.id}-${MOCK_TEST_TYPE.type_id}`,
-    );
+    const updater = setDrafts.mock.calls.at(-1)?.[0];
+    expect(updater({})).toEqual({ [FIRST_KEY]: '5' });
+  });
+
+  test('leaves untested cells blank', () => {
+    setup();
+
+    expect(head(screen.getAllByRole('textbox'))).toHaveValue('');
+  });
+
+  test('tidies a typed score when leaving the cell', async () => {
+    const { user, setDrafts } = setup({ drafts: { [FIRST_KEY]: '3,20' } });
+
+    await user.click(head(screen.getAllByRole('textbox'))!);
+    await user.tab();
+
+    const updater = setDrafts.mock.calls.at(-1)?.[0];
+    expect(updater({})).toEqual({ [FIRST_KEY]: '3.2' });
+  });
+
+  test('marks what each edit does to the saved scores', () => {
+    setup({
+      saved: {
+        [FIRST_KEY]: '4.5',
+        [`${MOCK_TEST_PLAYER_2.id}-${MOCK_TEST_TYPE.type_id}`]: '5.1',
+      },
+      drafts: {
+        [FIRST_KEY]: '4.2',
+        [`${MOCK_USER.id}-${MOCK_TEST_TYPE_2.type_id}`]: '40',
+        [`${MOCK_TEST_PLAYER_2.id}-${MOCK_TEST_TYPE.type_id}`]: '',
+        [`${MOCK_TEST_PLAYER_2.id}-${MOCK_TEST_TYPE_2.type_id}`]: 'x',
+      },
+    });
+
+    const cells = screen.getAllByRole('textbox');
+    expect(cells[0]).toHaveAccessibleDescription('was 4.5');
+    expect(cells[1]).toHaveAccessibleDescription('new');
+    expect(cells[2]).toHaveAccessibleDescription('stays 5.1');
+    expect(cells[3]).toHaveAccessibleDescription('Numbers only');
+    expect(cells[3]).toBeInvalid();
   });
 });

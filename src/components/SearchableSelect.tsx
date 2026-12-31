@@ -36,6 +36,7 @@ type BaseProps<T> = Required<{
     rootProps: Partial<Omit<Combobox.RootProps, 'multiple'>>;
     swrOptions: SWRConfiguration;
     renderItem: (item: T) => React.ReactNode;
+    selectedLabel: string; // Shown in the empty input, e.g. "3 types"
   }>;
 
 export type SearchableSelectProps<T> = BaseProps<T> &
@@ -176,6 +177,7 @@ function _toBaseProps<T>(props: BaseProps<T>) {
     renderItem: props.renderItem,
     rootProps: props.rootProps,
     fieldProps: props.fieldProps,
+    selectedLabel: props.selectedLabel,
   };
 }
 
@@ -216,6 +218,7 @@ function ComboboxBase<T>({
   rootProps,
   fieldProps,
   renderItem,
+  selectedLabel,
 }: ComboboxBaseProps<T>) {
   const t = useTranslations('components.searchableSelect');
   const tCommon = useTranslations('common');
@@ -252,7 +255,9 @@ function ComboboxBase<T>({
   );
 
   const handleValueChange = ({ items }: Combobox.ValueChangeDetails<T>) => {
-    if (maxItems && items.length > maxItems) {
+    // Removing stays possible when the selection starts above the limit.
+    const isAdding = items.length > selected.length;
+    if (maxItems && isAdding && items.length > maxItems) {
       toaster.warning({
         title: t('maxItems', { max: maxItems }),
       });
@@ -278,7 +283,8 @@ function ComboboxBase<T>({
       >
         <Combobox.Control>
           <Combobox.Input
-            placeholder={t('placeholder')}
+            placeholder={selectedLabel || t('placeholder')}
+            {...(selectedLabel && { _placeholder: { color: 'fg' } })}
             // The input is still empty, so the browser would block submitting.
             {...(isResolving && { required: false })}
           />

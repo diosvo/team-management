@@ -31,17 +31,23 @@ vi.mock('@/components/user/PlayerSelection', () => ({
 
 vi.mock('@/components/SearchableSelect', () => ({
   default: ({
+    selectedLabel,
+    swrOptions,
     onChange,
     renderItem,
     itemToString,
     itemToValue,
   }: {
+    selectedLabel: string;
+    swrOptions: object;
     onChange: (types: Array<unknown>) => void;
     renderItem: (item: typeof MOCK_TEST_TYPE) => React.ReactNode;
     itemToString: (item: typeof MOCK_TEST_TYPE) => string;
     itemToValue: (item: typeof MOCK_TEST_TYPE) => string;
   }) => (
     <>
+      <output>{selectedLabel}</output>
+      <code>{JSON.stringify(swrOptions)}</code>
       {renderItem(MOCK_TEST_TYPE)}
       {itemToString(MOCK_TEST_TYPE)}
       {itemToValue(MOCK_TEST_TYPE)}
@@ -59,6 +65,7 @@ describe('TestResultConfiguration', () => {
     const setSelection = vi.fn();
     const view = renderWithUI(
       <TestResultConfiguration
+        dates={[MOCK_TEST_RESULT_DATE, '2025-12-01']}
         selection={selection}
         setSelection={setSelection}
       />,
@@ -117,5 +124,31 @@ describe('TestResultConfiguration', () => {
     await waitFor(() =>
       expect(applyUpdater(setSelection)).toMatchObject({ date: '2026-02-02' }),
     );
+  });
+
+  test('shows how many types are selected', () => {
+    setup({ ...MOCK_EMPTY_TEST_CONFIGURATION, types: [MOCK_TEST_TYPE] });
+
+    expect(screen.getByText('1 type')).toBeInTheDocument();
+  });
+
+  test('refetches the types each time it opens', () => {
+    setup();
+
+    expect(screen.getByText(/"revalidateOnMount":true/)).toBeInTheDocument();
+  });
+
+  test('offers the dates with results and marks the current one', async () => {
+    const { user, setSelection } = setup();
+
+    expect(
+      screen.getByRole('button', { name: formatDate(MOCK_TEST_RESULT_DATE) }),
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(
+      screen.getByRole('button', { name: formatDate('2025-12-01') }),
+    );
+
+    expect(applyUpdater(setSelection)).toMatchObject({ date: '2025-12-01' });
   });
 });

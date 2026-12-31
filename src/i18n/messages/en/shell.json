@@ -38,7 +38,7 @@
   "nav": {
     "accounts": "Accounts",
     "achievements": "Achievements",
-    "add-result": "Add Result",
+    "add-result": "Upsert Result",
     "administration": "Administration",
     "assets": "Assets",
     "attendance": "Attendance",

@@ -110,6 +110,32 @@ describe('selectTestResultByDate', () => {
     vi.clearAllMocks();
   });
 
+  test('sorts headers and players by name, whatever the row order', async () => {
+    const row = (player: string, type: string) => ({
+      ...MOCK_TEST_RESULT_DB_ROW,
+      player_id: player,
+      player: {
+        ...MOCK_TEST_RESULT_DB_ROW.player,
+        user: { ...MOCK_TEST_PLAYER_2, name: player },
+      },
+      type: { ...MOCK_TEST_RESULT_DB_ROW.type, name: type },
+    });
+    vi.mocked(db.query.TestResultTable.findMany).mockResolvedValue([
+      row('Đặng', 'Sprint'),
+      row('Bùi', 'Beep'),
+    ]);
+
+    const { headers, players } = await selectTestResultByDate(
+      MOCK_TEST_RESULT_DATE,
+    );
+
+    expect(headers.map(({ name }) => name)).toEqual(['Beep', 'Sprint']);
+    expect(players.map(({ player_name }) => player_name)).toEqual([
+      'Bùi',
+      'Đặng',
+    ]);
+  });
+
   test('returns headers and players for a given date', async () => {
     // A second player: aggregation and header de-duplication
     const secondRow = {

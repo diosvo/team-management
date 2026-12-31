@@ -108,7 +108,7 @@ describe('UpsertTestType', () => {
     const { user } = view;
 
     // Find the name input by its label.
-    const name = await screen.findByRole('textbox');
+    const name = await screen.findByRole('textbox', { name: /name/i });
     await user.type(name, 'New Type');
 
     const submit = await screen.findByRole('button', { name: /add/i });
@@ -137,9 +137,9 @@ describe('UpsertTestType', () => {
         ...fields,
       });
 
-      expect(await screen.findByRole('spinbutton')).toHaveValue(
-        target === '' ? null : Number(target),
-      );
+      expect(
+        await screen.findByRole('textbox', { name: /target/i }),
+      ).toHaveValue(target);
 
       const submit = await screen.findByRole('button', { name: /update/i });
       await waitFor(() => expect(submit).toBeEnabled());

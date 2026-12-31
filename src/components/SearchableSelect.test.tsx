@@ -130,6 +130,21 @@ describe('SearchableSelect', () => {
         expect(onChange).not.toHaveBeenCalled();
       });
 
+      test('lets the user remove an item while still above the limit', async () => {
+        const { user } = setup({ maxItems: 1, value: mockItems });
+
+        await user.click(screen.getByRole('combobox'));
+        await user.click(await screen.findByRole('option', { name: 'Item 1' }));
+
+        expect(onChange).toHaveBeenCalledWith([ITEM_2, ITEM_3]);
+      });
+
+      test('shows the selected label in the empty input', () => {
+        setup({ value: [ITEM_1], selectedLabel: '1 item' });
+
+        expect(screen.getByPlaceholderText('1 item')).toBeInTheDocument();
+      });
+
       test('renders custom items with renderItem prop', async () => {
         const renderItem = (item: MockItem) => <div>Custom: {item.name}</div>;
         const { user } = setup({ renderItem });

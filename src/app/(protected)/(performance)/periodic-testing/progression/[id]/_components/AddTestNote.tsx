@@ -184,9 +184,7 @@ export const AddTestNote = createOverlay<AddTestNoteProps>(
               marginTop={3}
             >
               <Input
-                type="number"
-                min={0}
-                step="any"
+                inputMode="decimal"
                 {...register('goal')}
                 disabled={isPending}
               />

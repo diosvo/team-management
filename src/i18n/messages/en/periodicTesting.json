@@ -4,29 +4,44 @@
     "activeQuery": "active",
     "cellLabel": "{type} for {name}",
     "configuration": "Test Configuration",
+    "datesWithResults": "Dates with results. Pick one to update it.",
     "emptyDescription": "Please select all required fields to create players' result.",
     "emptyTitle": "No configuration set.",
+    "loadError": "Couldn't load the saved scores for this date.",
     "metadata": {
-      "description": "Add a new test result for periodic testing.",
-      "title": "Add Test Result"
+      "description": "Add or update periodic test results.",
+      "title": "Upsert Result"
     },
+    "numbersOnly": "Numbers only",
+    "playerCount": "{count, plural, one {# player} other {# players}}",
     "playerName": "Player Name",
     "remove": "Remove \"{name}\" ?",
     "result": "Test Result",
+    "retry": "Try again",
+    "saveChanges": "Save {count, plural, one {# change} other {# changes}}",
     "saved": "Results saved",
     "saveError": "Error saving results",
+    "saveResults": "Save {count, plural, one {# result} other {# results}}",
     "saving": "Saving...",
+    "scoreHint": "A blank cell means not tested. You can type 3.2 or 3,2; both save as 3.2.",
+    "scoreKept": "stays {score}",
+    "scoreNew": "new",
+    "scoreWas": "was {score}",
     "selectTypes": "Select types",
     "testDate": "Test Date",
-    "title": "Add Test Result"
+    "title": "Upsert Result",
+    "typeCount": "{count, plural, one {# type} other {# types}}",
+    "updatingDescription": "Saved scores are filled in. Only the cells you change will be saved.",
+    "updatingTitle": "Updating results from {date}"
   },
   "header": {
-    "addResult": "Add Result",
+    "addResult": "Upsert Result",
     "title": "Periodic Testing"
   },
   "matrix": {
     "deletingScore": "Deleting score...",
     "empty": "No test result found",
+    "numbersOnly": "Numbers only",
     "player": "Player",
     "savingScore": "Saving score..."
   },

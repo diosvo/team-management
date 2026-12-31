@@ -7,7 +7,7 @@ describe('Loading', () => {
     renderWithUI(await Loading());
 
     expect(
-      screen.getByRole('heading', { name: new RegExp('^Add Test Result') }),
+      screen.getByRole('heading', { name: new RegExp('^Upsert Result') }),
     ).toBeInTheDocument();
   });
 });

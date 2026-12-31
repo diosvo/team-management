@@ -40,20 +40,19 @@ describe('TestingHeader', () => {
     expect(screen.getByText('Periodic Testing')).toBeInTheDocument();
   });
 
-  test('renders Add Result only when the user can create', () => {
+  test('renders Upsert Result only when the user can create', () => {
     setup(true);
 
-    expect(screen.getByRole('link', { name: /add result/i })).toHaveAttribute(
-      'href',
-      '/periodic-testing/add-result',
-    );
+    expect(
+      screen.getByRole('link', { name: /upsert result/i }),
+    ).toHaveAttribute('href', '/periodic-testing/add-result');
   });
 
-  test('hides Add Result when the user cannot create', () => {
+  test('hides Upsert Result when the user cannot create', () => {
     setup(false);
 
     expect(
-      screen.queryByRole('link', { name: /add result/i }),
+      screen.queryByRole('link', { name: /upsert result/i }),
     ).not.toBeInTheDocument();
   });
 

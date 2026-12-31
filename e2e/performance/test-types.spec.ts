@@ -140,6 +140,6 @@ test('offers a new test type when adding results', async ({ page }) => {
   await pickOptions(combobox(page, 'Select types'), [name]);
 
   await expect(
-    page.getByRole('spinbutton', { name: `${name} for ${SEED.player.name}` }),
+    page.getByRole('textbox', { name: `${name} for ${SEED.player.name}` }),
   ).toBeVisible();
 });
