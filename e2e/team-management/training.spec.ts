@@ -86,7 +86,7 @@ test('narrows the list to a time range', async ({ page }) => {
 });
 
 test('filters by status', async ({ page }) => {
-  await openPage(page, '/training');
+  await openPage(page, `/training?${seedRange()}`);
 
   await applyFilters(page, ['Completed']);
   await expect(dataRows(page).filter({ hasNotText: 'Completed' })).toHaveCount(

@@ -1,19 +1,14 @@
 'use client';
 
 import type { Control, FieldPath, FieldValues } from 'react-hook-form';
-import NextLink from 'next/link';
 import { useTranslations } from 'next-intl';
-import {
-  Link as ChakraLink,
-  type LinkProps,
-  Span,
-  Stack,
-} from '@chakra-ui/react';
+import { Span, Stack } from '@chakra-ui/react';
 
 import { CACHE_KEY } from '@/utils/constants';
 
 import { getLocations } from '@/actions/location';
 
+import AppLink, { type AppLinkProps } from '../AppLink';
 import { SearchableSelectField } from '../SearchableSelect';
 
 type LocationSelectionProps<TFieldValues extends FieldValues = FieldValues> = {
@@ -21,30 +16,26 @@ type LocationSelectionProps<TFieldValues extends FieldValues = FieldValues> = {
   isDisabled?: boolean;
 };
 
+type LocationLinkProps = Omit<AppLinkProps, 'href'> & {
+  name: Nullish<string>;
+  /** What Google Maps searches for; defaults to the name */
+  address?: string;
+};
+
 export function LocationLink({
   name,
+  address,
   children,
   ...props
-}: { name: Nullish<string> } & LinkProps) {
+}: LocationLinkProps) {
   const t = useTranslations('components.locationLink');
   if (!name) return t('unknown');
-  const href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`;
+  const href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address || name)}`;
 
   return (
-    <ChakraLink
-      colorPalette="blue"
-      focusRing="none"
-      _hover={{
-        textDecoration: 'blue dotted underline',
-      }}
-      {...props}
-      onClick={(e) => e.stopPropagation()}
-      asChild
-    >
-      <NextLink href={href} rel="noopener noreferrer" target="_blank">
-        {children ?? name}
-      </NextLink>
-    </ChakraLink>
+    <AppLink href={href} external {...props}>
+      {children ?? name}
+    </AppLink>
   );
 }
 

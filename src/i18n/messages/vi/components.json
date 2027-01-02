@@ -95,7 +95,7 @@
   "searchableSelect": {
     "empty": "Không tìm thấy {entity}.",
     "entities": {
-      "ended_leagues": "giải đấu",
+      "ended_leagues": "giải đấu đã kết thúc",
       "leagues": "giải đấu",
       "locations": "địa điểm",
       "opponents": "đối thủ",

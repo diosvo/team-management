@@ -7,7 +7,7 @@ description: Nhận tài khoản, đăng nhập, đặt lại mật khẩu, và 
 
 - Không có trang tự đăng ký: admin hoặc đội trưởng tạo tài khoản trong Danh
   sách đội (**Roster**).
-- Thành viên kích hoạt qua email đặt lại mật khẩu.
+- Thành viên kích hoạt qua email chào mừng.
 - Better Auth (`src/lib/auth.ts`), Drizzle adapter, chỉ email + mật khẩu.
 
 </Callout>
@@ -25,7 +25,7 @@ sequenceDiagram
 
     Admin->>App: createUser (roster:create)
     App->>App: signUpEmail với mật khẩu tạm, thêm dòng player/coach
-    App->>Resend: requestPasswordReset → "Create a new password"
+    App->>Resend: requestPasswordReset → "Welcome to Saigon Rovers"
     Resend-->>Member: Link kèm token, redirectTo /new-password
     Member->>App: /new-password?token=... đặt mật khẩu mới
     App-->>Member: resetPassword ok → router.push('/login')
@@ -216,6 +216,6 @@ flowchart LR
 
 - Kích hoạt tài khoản và đặt lại mật khẩu dùng chung một handler
   `sendResetPassword`.
-- Cả hai email đều có tiêu đề "Create a new password".
-- Nếu bạn đã đăng nhập mà mở một trang đăng nhập/đặt mật khẩu, bạn sẽ được
+- Chưa có mật khẩu: "Welcome to Saigon Rovers". Đã có: "Reset your password".
+- Nếu bạn đã đăng nhập mà mở trang đăng nhập hay quên mật khẩu, bạn sẽ được
   chuyển về `/dashboard`.

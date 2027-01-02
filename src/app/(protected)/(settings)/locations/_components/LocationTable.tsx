@@ -49,7 +49,7 @@ export default function LocationTable({
     {
       header: t('name'),
       cell: (item) => (
-        <LocationLink name={item.name}>
+        <LocationLink name={item.name} address={item.address}>
           <HighlightText query={q}>{item.name}</HighlightText>
         </LocationLink>
       ),

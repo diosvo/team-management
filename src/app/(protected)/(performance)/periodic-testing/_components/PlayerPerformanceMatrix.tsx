@@ -1,10 +1,11 @@
 'use client';
 
-import { memo, useCallback, useMemo, useState, useTransition } from 'react';
-import NextLink from 'next/link';
+import { memo, useMemo, useState, useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Editable, Link, Table, Text } from '@chakra-ui/react';
+import { Editable, Table, Text } from '@chakra-ui/react';
 import { FileUser } from 'lucide-react';
+
+import { buildPredicate } from '@/utils/filters';
 
 import { usePeriodicTestingFilters } from '@/lib/nuqs';
 
@@ -13,6 +14,7 @@ import {
   removeTestResult,
   updateTestResult,
 } from '@/actions/test-result';
+import AppLink from '@/components/AppLink';
 import HighlightText from '@/components/HighlightText';
 import Pagination from '@/components/Pagination';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -137,9 +139,11 @@ function PlayerPerformanceMatrix({ result }: { result: TestResult }) {
   const { can } = usePermissions();
   const editable = can('periodic-testing', 'edit');
 
-  const predicate = useCallback(
-    (player: PlayerTestResult) =>
-      player.player_name.toLowerCase().includes(q.toLowerCase()),
+  const predicate = useMemo(
+    () =>
+      buildPredicate<PlayerTestResult>({
+        search: { query: q, fields: ['player_name'] },
+      }),
     [q],
   );
   const { currentData, totalCount } = useTableState(
@@ -194,13 +198,11 @@ function PlayerPerformanceMatrix({ result }: { result: TestResult }) {
               currentData.map(({ player_id, player_name, tests }) => (
                 <Table.Row key={player_id}>
                   <Table.Cell {...stickyColumn}>
-                    <Link asChild>
-                      <NextLink
-                        href={`/periodic-testing/progression/${player_id}`}
-                      >
-                        <HighlightText query={q}>{player_name}</HighlightText>
-                      </NextLink>
-                    </Link>
+                    <AppLink
+                      href={`/periodic-testing/progression/${player_id}`}
+                    >
+                      <HighlightText query={q}>{player_name}</HighlightText>
+                    </AppLink>
                   </Table.Cell>
                   {headers.map(({ name, type_id }) => {
                     const cell = tests[name];

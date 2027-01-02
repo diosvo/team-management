@@ -14,6 +14,7 @@ import {
   expectNoA11yViolations,
   fireEvent,
   mockToaster,
+  mockUseQueryStates,
   renderWithUI,
   screen,
   setupTestLifecycle,
@@ -119,6 +120,10 @@ describe('UpsertMatch', () => {
   };
 
   setupTestLifecycle();
+
+  beforeEach(() => {
+    mockUseQueryStates({ from: '2026-01-01', to: '2026-12-31' });
+  });
 
   afterEach(() => {
     act(() => {
@@ -325,6 +330,64 @@ describe('UpsertMatch', () => {
         EXISTING_MATCH.match_id,
         expect.objectContaining({ league_id: null }),
       );
+    });
+  });
+
+  describe('after adding a match', () => {
+    const NEW_MATCH = { ...EXISTING_MATCH, match_id: '' };
+
+    const add = async (item: Record<string, unknown> = NEW_MATCH) => {
+      const { user } = await open('Add', item);
+      const submit = await screen.findByRole('button', { name: /add/i });
+      await waitFor(() => expect(submit).toBeEnabled());
+      await user.click(submit);
+      await waitFor(() => expect(mockToaster.update).toHaveBeenCalled());
+    };
+
+    beforeEach(() => {
+      mockUpsertMatch.mockResolvedValue({ success: true, message: 'Added' });
+    });
+
+    test('closes the dialog, without a score error', async () => {
+      await add({ ...NEW_MATCH, date: '2026-05-01' });
+
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      );
+      expect(
+        screen.queryByText('Only a completed match can carry a score'),
+      ).not.toBeInTheDocument();
+    });
+
+    test('stays open with the values when the save fails', async () => {
+      mockUpsertMatch.mockResolvedValue({ success: false, message: 'Failed' });
+
+      await add({ ...NEW_MATCH, date: '2025-05-01' });
+
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(screen.getByRole('radio', { name: 'Completed' })).toBeChecked();
+      expect(mockToaster.update).toHaveBeenCalledWith('toast-id', {
+        type: 'error',
+        title: 'Failed',
+        description: undefined,
+      });
+    });
+
+    test.each([
+      ['before the range', '2025-12-31', true],
+      ['on the first day', '2026-01-01', false],
+      ['on the last day', '2026-12-31', false],
+      ['after the range', '2027-01-01', true],
+    ])('explains a match the list hides: %s', async (_, date, hidden) => {
+      await add({ ...NEW_MATCH, date });
+
+      expect(mockToaster.update).toHaveBeenCalledWith('toast-id', {
+        type: 'success',
+        title: 'Added',
+        description: hidden
+          ? expect.stringContaining("outside the dates you're viewing")
+          : undefined,
+      });
     });
   });
 

@@ -66,9 +66,15 @@ const PLAYER_ID = MOCK_PERFORMANCE_TARGET_ID;
 const TEAM_ID = MOCK_TEAM.team_id;
 const TEAMMATE_ID = MOCK_PLAYER.id;
 const OTHER_TEAMMATE_ID = MOCK_TEST_PLAYER_2.id;
-// Sprint (seconds) is lower-is-better; Push-ups (reps) higher-is-better.
-const SPRINT = pick(MOCK_TEST_TYPE, ['type_id', 'name', 'unit']);
-const JUMP = pick(MOCK_TEST_TYPE_2, ['type_id', 'name', 'unit']);
+// Sprint is lower-is-better; Push-ups higher-is-better.
+const SPRINT = {
+  ...pick(MOCK_TEST_TYPE, ['type_id', 'name', 'unit']),
+  higher_is_better: false,
+};
+const JUMP = {
+  ...pick(MOCK_TEST_TYPE_2, ['type_id', 'name', 'unit']),
+  higher_is_better: true,
+};
 const FIRST_DATE = '2026-01-10';
 const LATEST_DATE = '2026-03-10';
 
@@ -197,12 +203,18 @@ describe('selectPlayerTestingOverview', () => {
   });
 
   test('builds per-type progress against the team', async () => {
-    // Edge cases: a zero baseline and a plain higher-is-better rise.
-    const ZERO = { type_id: 't3', name: 'Zero', unit: TestTypeUnit.POINTS };
+    // Edge cases: a zero baseline and a timed test set to higher-is-better.
+    const ZERO = {
+      type_id: 't3',
+      name: 'Zero',
+      unit: TestTypeUnit.POINTS,
+      higher_is_better: true,
+    };
     const VERTICAL = {
       type_id: 't4',
       name: 'Vertical',
-      unit: TestTypeUnit.POINTS,
+      unit: TestTypeUnit.SECONDS,
+      higher_is_better: true,
     };
 
     queueSelects(
@@ -274,7 +286,8 @@ describe('selectPlayerTestingOverview', () => {
 
     const [jump, sprint, vertical, zero] = result.types;
 
-    // Higher is better: a rise reads as a positive change.
+    // The configured direction wins over the unit: a rise is positive.
+    expect(vertical?.lower_is_better).toBe(false);
     expect(vertical?.latest.improvement_pct).toBe(20);
 
     expect(jump).toEqual({

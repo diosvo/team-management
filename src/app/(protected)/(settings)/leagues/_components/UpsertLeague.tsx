@@ -4,10 +4,8 @@ import { useEffect, useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
 import {
-  Badge,
   Button,
   createOverlay,
-  Flex,
   Input,
   Stack,
   Textarea,
@@ -19,7 +17,6 @@ import { useSWRConfig } from 'swr';
 import useSWRImmutable from 'swr/immutable';
 
 import { CACHE_KEY, ESTABLISHED_DATE } from '@/utils/constants';
-import { LeagueStatus } from '@/utils/enum';
 
 import { getDefaults } from '@/lib/zod';
 
@@ -32,7 +29,6 @@ import {
   PlayerSelection,
   SelectedPlayers,
 } from '@/components/user/PlayerSelection';
-import Visibility from '@/components/Visibility';
 import type { PlayerOption } from '@/db/user';
 import {
   UpsertLeagueSchema,
@@ -69,11 +65,6 @@ export const UpsertLeague = createOverlay(({ action, item, ...rest }) => {
     defaultValues: getDefaults(UpsertLeagueSchema, item),
   });
 
-  const isReadonly =
-    action === 'Update' && item.status !== LeagueStatus.UPCOMING;
-
-  const disabledField = isPending || isReadonly;
-
   const onSubmit = (data: UpsertLeagueSchemaValues) => {
     const id = toaster.create({
       type: 'loading',
@@ -84,7 +75,10 @@ export const UpsertLeague = createOverlay(({ action, item, ...rest }) => {
       const { success, message } = await upsertLeague(
         item.league_id,
         data,
-        selection.map(({ id }) => id),
+        // Until the saved players load, leave them as they are
+        action === 'Update' && !playersInLeague
+          ? undefined
+          : selection.map(({ id }) => id),
       );
 
       toaster.update(id, {
@@ -116,15 +110,8 @@ export const UpsertLeague = createOverlay(({ action, item, ...rest }) => {
   return (
     <Dialog.Shell {...rest} onSubmit={handleSubmit(onSubmit)}>
       <Dialog.Header>
-        <Dialog.Title asChild>
-          <Flex alignItems="center" gap={2}>
-            {action === 'Add' ? t('addTitle') : t('updateTitle')}
-            {isReadonly && (
-              <Badge variant="surface" borderRadius="full" colorPalette="red">
-                {t('readonly')}
-              </Badge>
-            )}
-          </Flex>
+        <Dialog.Title>
+          {action === 'Add' ? t('addTitle') : t('updateTitle')}
         </Dialog.Title>
       </Dialog.Header>
       <Dialog.Body>
@@ -132,13 +119,12 @@ export const UpsertLeague = createOverlay(({ action, item, ...rest }) => {
           <Field
             required
             label={t('name')}
-            disabled={isReadonly}
             invalid={!!errors.name}
             errorText={errors.name?.message}
           >
             <Input
               placeholder={t('namePlaceholder')}
-              disabled={isPending || isReadonly}
+              disabled={isPending}
               {...register('name')}
             />
           </Field>
@@ -150,7 +136,6 @@ export const UpsertLeague = createOverlay(({ action, item, ...rest }) => {
             <Field
               required
               label={t('startDate')}
-              disabled={isReadonly}
               invalid={!!errors.start_date}
               errorText={errors.start_date?.message}
             >
@@ -158,13 +143,12 @@ export const UpsertLeague = createOverlay(({ action, item, ...rest }) => {
                 control={control}
                 name="start_date"
                 min={ESTABLISHED_DATE}
-                disabled={disabledField}
+                disabled={isPending}
               />
             </Field>
             <Field
               required
               label={t('endDate')}
-              disabled={isReadonly}
               invalid={!!errors.end_date}
               errorText={errors.end_date?.message}
             >
@@ -172,27 +156,24 @@ export const UpsertLeague = createOverlay(({ action, item, ...rest }) => {
                 control={control}
                 name="end_date"
                 min={ESTABLISHED_DATE}
-                disabled={disabledField}
+                disabled={isPending}
               />
             </Field>
           </Stack>
-          <Field label={t('description')} disabled={isReadonly}>
+          <Field label={t('description')}>
             <Textarea
               autoresize
               maxLength={128}
               placeholder={t('descriptionPlaceholder')}
-              disabled={disabledField}
+              disabled={isPending}
               {...register('description')}
             />
           </Field>
-          <Visibility isVisible={!isReadonly}>
-            <PlayerSelection
-              selection={selection}
-              onSelectionChange={setSelection}
-            />
-          </Visibility>
+          <PlayerSelection
+            selection={selection}
+            onSelectionChange={setSelection}
+          />
           <SelectedPlayers
-            disabled={isReadonly}
             selection={selection}
             onSelectionChange={setSelection}
             borderWidth={1}
@@ -201,18 +182,16 @@ export const UpsertLeague = createOverlay(({ action, item, ...rest }) => {
           />
         </VStack>
       </Dialog.Body>
-      {!isReadonly && (
-        <Dialog.Footer>
-          <Button
-            type="submit"
-            loadingText={t('saving')}
-            loading={isPending}
-            disabled={!isValid}
-          >
-            <Save /> {action === 'Add' ? tCommon('add') : tCommon('update')}
-          </Button>
-        </Dialog.Footer>
-      )}
+      <Dialog.Footer>
+        <Button
+          type="submit"
+          loadingText={t('saving')}
+          loading={isPending}
+          disabled={!isValid}
+        >
+          <Save /> {action === 'Add' ? tCommon('add') : tCommon('update')}
+        </Button>
+      </Dialog.Footer>
     </Dialog.Shell>
   );
 });

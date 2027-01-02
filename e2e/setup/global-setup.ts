@@ -6,6 +6,8 @@ import { readFileSync } from 'fs';
 import path from 'path';
 import { Client } from 'pg';
 
+import { DEFAULT_TIMEZONE } from '../../src/utils/constants/report';
+
 const ROOT = path.join(__dirname, '../..');
 
 /**
@@ -40,6 +42,8 @@ export default async function globalSetup() {
     await migrate(drizzle(client), {
       migrationsFolder: path.join(ROOT, 'src/drizzle/migrations'),
     });
+    // `CURRENT_DATE` in the seed follows the browser's day
+    await client.query(`SET TIME ZONE '${DEFAULT_TIMEZONE}'`);
     await client.query(
       readFileSync(path.join(ROOT, 'src/drizzle/sql/seed_data.sql'), 'utf8'),
     );

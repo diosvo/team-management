@@ -1,5 +1,4 @@
 import type { PerformanceTab } from '@/utils/constants';
-import { MATCH_STAT_FIELDS } from '@/utils/constants';
 
 import { MOCK_PERFORMANCE_RANGE } from '@/test/mocks/performance';
 import { mockUseQueryStates, renderWithUI, screen } from '@/test/utilities';
@@ -47,8 +46,6 @@ describe('PerformanceLoading', () => {
 
     expect(screen.getByText('Recent Match Statistics')).toBeInTheDocument();
     expect(screen.getByText('Scouting')).toBeInTheDocument();
-    expect(screen.getAllByRole('columnheader')).toHaveLength(
-      3 + MATCH_STAT_FIELDS.length,
-    );
+    expect(screen.getByRole('table')).toBeInTheDocument();
   });
 });

@@ -1,18 +1,19 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { Badge, HStack, Span } from '@chakra-ui/react';
 import { ClipboardList } from 'lucide-react';
 
 import { formatDate } from '@/utils/datetime';
 import { MatchStatus } from '@/utils/enum';
+import { buildPredicate } from '@/utils/filters';
 import { getColor } from '@/utils/helper';
 
 import { useMatchFilters } from '@/lib/nuqs';
 
 import { removeMatch } from '@/actions/match';
-import { LeagueLink } from '@/components/common/LeagueSelection';
+import AppLink from '@/components/AppLink';
 import { LocationLink } from '@/components/common/LocationSelection';
 import DataTable, { type Column, RowAction } from '@/components/DataTable';
 import HighlightText from '@/components/HighlightText';
@@ -35,9 +36,11 @@ export default function MatchTable({
   const { can, isGuest } = usePermissions();
   const [{ q, page }, setSearchParams] = useMatchFilters();
 
-  const predicate = useCallback(
-    (item: MatchWithTeams) =>
-      item.away_team.name.toLowerCase().includes(q.toLowerCase()),
+  const predicate = useMemo(
+    () =>
+      buildPredicate<MatchWithTeams>({
+        search: { query: q, fields: [({ away_team }) => away_team.name] },
+      }),
     [q],
   );
   const {
@@ -59,7 +62,18 @@ export default function MatchTable({
     },
     {
       header: t('league'),
-      cell: (item) => <LeagueLink name={item.league?.name} />,
+      cell: ({ league }) =>
+        league ? (
+          <AppLink
+            external
+            colorPalette="pink"
+            href={`/leagues?q=${encodeURIComponent(league.name)}`}
+          >
+            {league.name}
+          </AppLink>
+        ) : (
+          '-'
+        ),
     },
     {
       header: tc('status'),

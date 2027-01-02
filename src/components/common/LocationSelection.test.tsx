@@ -145,6 +145,15 @@ describe('LocationLink', () => {
     expect(link).toHaveAttribute('target', '_blank');
   });
 
+  test('searches Google Maps for the address when there is one', () => {
+    renderWithUI(<LocationLink name="Court A" address="12 Main St" />);
+
+    expect(screen.getByRole('link', { name: 'Court A' })).toHaveAttribute(
+      'href',
+      'https://www.google.com/maps/search/?api=1&query=12%20Main%20St',
+    );
+  });
+
   test('renders custom children instead of the name', () => {
     renderWithUI(<LocationLink name="Court A">Custom label</LocationLink>);
 

@@ -1,21 +1,30 @@
 import { useTranslations } from 'next-intl';
 import { Accordion, Span } from '@chakra-ui/react';
-import { FileChartLine, RotateCcwKey } from 'lucide-react';
+import { FileChartLine, Handshake, RotateCcwKey } from 'lucide-react';
 
 import ResetPassword from '@/app/(auth)/_components/ResetPassword';
+import Welcome from '@/app/(auth)/_components/Welcome';
 import AnalyticsReport from '@/app/(protected)/(overview)/reports/_components/AnalyticsReport';
 
 const SAMPLES: Array<{
-  label: 'resetPassword' | 'analyticsReport';
+  label: 'welcome' | 'resetPassword' | 'analyticsReport';
   icon: React.ReactNode;
   html: string;
 }> = [
+  {
+    label: 'welcome',
+    icon: <Handshake size={18} />,
+    html: Welcome({
+      name: 'Admin',
+      url: 'https://sample.com/new-password?token=sample',
+    }),
+  },
   {
     label: 'resetPassword',
     icon: <RotateCcwKey size={18} />,
     html: ResetPassword({
       name: 'Admin',
-      url: 'https://sgr-portal.vercel.app/reset-password?token=sample',
+      url: 'https://sample.com/reset-password?token=sample',
     }),
   },
   {

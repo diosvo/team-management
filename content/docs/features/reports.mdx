@@ -37,8 +37,9 @@ description: Scheduled monthly and yearly analytics reports, emailed as a link, 
 
 <PermissionMatrix resource="reports" />
 
-- SUPER_ADMIN and captains hold every action; COACH and PLAYER only view.
-- GUEST has no `view`, so the proxy redirects `/reports` to `/forbidden`.
+- Only SUPER_ADMIN has access, with every action.
+- Everyone else, captains included, has no `view`: no sidebar link, and the
+  proxy redirects `/reports` to `/forbidden`.
 
 <Callout type="info" title="Not every endpoint checks the resource">
 
@@ -255,12 +256,6 @@ Route handlers:
 
     - Monthly exists: the editor offers only yearly.
     - Both exist: New Schedule is disabled.
-
-  </Accordion>
-  <Accordion title="Readers cannot change schedules">
-
-    - COACH or PLAYER sees both tables.
-    - No New Schedule or Run now; switch disabled; rows don't open the editor.
 
   </Accordion>
   <Accordion title="Expired reports cannot be downloaded">

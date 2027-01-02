@@ -1,80 +1,108 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { HStack, SimpleGrid } from '@chakra-ui/react';
 
 import { loadDashboardFilters } from '@/lib/nuqs';
 
-import PageTitle from '@/components/PageTitle';
+import type { DateRange } from '@/types/common';
 
+import AnalyticsLayout from './_components/analytics/AnalyticsLayout';
 import {
   AbsenceReasonsBreakdownSection,
   AttendanceTrendSection,
   MatchesRateSection,
+  PeriodSummarySection,
   PlayerAttendanceRankingSection,
-} from './_components/AnalyticsSections';
-import DashboardFilters from './_components/DashboardFilters';
+} from './_components/analytics/AnalyticsSections';
+import DashboardFilters from './_components/analytics/DashboardFilters';
 import {
-  CardFallback,
-  ChartFallback,
-  UpcomingFallback,
-} from './_components/Fallbacks';
-import OverviewStats from './_components/OverviewStats';
-import QuickActions from './_components/QuickActions';
-import UpcomingMatches from './_components/UpcomingMatches';
-import UpcomingSessions from './_components/UpcomingSessions';
+  AbsenceReasonsFallback,
+  AttendanceTrendFallback,
+  MatchesRateFallback,
+  PeriodSummaryFallback,
+  RankingFallback,
+} from './_components/analytics/Fallbacks';
+import DashboardTabs from './_components/DashboardTabs';
+import {
+  ComingUpFallback,
+  NextMatchFallback,
+  TeamSummaryFallback,
+} from './_components/overview/Fallbacks';
+import OverviewLayout from './_components/overview/OverviewLayout';
+import {
+  ComingUpSection,
+  NextMatchSection,
+  TeamSummarySection,
+} from './_components/overview/OverviewSections';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('dashboard.metadata');
   return { title: t('title'), description: t('description') };
 }
 
-export default async function DashboardsPage(props: PageProps<'/dashboard'>) {
-  const { from, to } = await loadDashboardFilters(props.searchParams);
-  const range = { from, to };
-  const t = await getTranslations('dashboard');
-
+function Overview() {
   return (
-    <>
-      <SimpleGrid columns={{ base: 1, lg: 2 }} gap={6}>
-        <Suspense fallback={<CardFallback />}>
-          <OverviewStats />
+    <OverviewLayout
+      nextMatch={
+        <Suspense fallback={<NextMatchFallback />}>
+          <NextMatchSection />
         </Suspense>
-        <QuickActions />
-      </SimpleGrid>
-
-      <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={6}>
-        <Suspense fallback={<UpcomingFallback section="upcomingSessions" />}>
-          <UpcomingSessions />
+      }
+      teamSummary={
+        <Suspense fallback={<TeamSummaryFallback />}>
+          <TeamSummarySection />
         </Suspense>
-        <Suspense fallback={<UpcomingFallback section="upcomingMatches" />}>
-          <UpcomingMatches />
+      }
+      comingUp={
+        <Suspense fallback={<ComingUpFallback />}>
+          <ComingUpSection />
         </Suspense>
-      </SimpleGrid>
+      }
+    />
+  );
+}
 
-      <HStack justifyContent="space-between" flexWrap="wrap">
-        <PageTitle title={t('analytics')} />
-        <DashboardFilters />
-      </HStack>
-
-      <SimpleGrid
-        id="reports-dashboard"
-        columns={{ base: 1, md: 2, lg: 3 }}
-        gap={6}
-      >
-        <Suspense fallback={<ChartFallback />}>
+function Analytics({ range }: { range: DateRange }) {
+  return (
+    <AnalyticsLayout
+      gridId="reports-dashboard"
+      filter={<DashboardFilters />}
+      summary={
+        <Suspense fallback={<PeriodSummaryFallback />}>
+          <PeriodSummarySection range={range} />
+        </Suspense>
+      }
+      matches={
+        <Suspense fallback={<MatchesRateFallback />}>
           <MatchesRateSection range={range} />
         </Suspense>
-        <Suspense fallback={<ChartFallback />}>
+      }
+      trend={
+        <Suspense fallback={<AttendanceTrendFallback />}>
           <AttendanceTrendSection range={range} />
         </Suspense>
-        <Suspense fallback={<ChartFallback />}>
+      }
+      ranking={
+        <Suspense fallback={<RankingFallback />}>
           <PlayerAttendanceRankingSection range={range} />
         </Suspense>
-        <Suspense fallback={<ChartFallback />}>
+      }
+      reasons={
+        <Suspense fallback={<AbsenceReasonsFallback />}>
           <AbsenceReasonsBreakdownSection range={range} />
         </Suspense>
-      </SimpleGrid>
-    </>
+      }
+    />
+  );
+}
+
+export default async function DashboardsPage(props: PageProps<'/dashboard'>) {
+  const { from, to } = await loadDashboardFilters(props.searchParams);
+
+  return (
+    <DashboardTabs
+      overview={<Overview />}
+      analytics={<Analytics range={{ from, to }} />}
+    />
   );
 }

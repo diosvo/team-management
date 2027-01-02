@@ -7,6 +7,7 @@
   "previewTitle": "Email Preview",
   "samples": {
     "analyticsReport": "Analytics Report",
-    "resetPassword": "Reset password"
+    "resetPassword": "Reset password",
+    "welcome": "Welcome"
   }
 }

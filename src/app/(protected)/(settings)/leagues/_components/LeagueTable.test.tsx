@@ -16,6 +16,7 @@ import {
   screen,
   setupTestLifecycle,
   waitFor,
+  within,
 } from '@/test/utilities';
 
 import LeagueTable from './LeagueTable';
@@ -205,21 +206,56 @@ describe('LeagueTable', () => {
     const canDelete: PermissionsResult['can'] = (_, action) =>
       action === 'delete';
 
-    test('deletes the selected leagues and reports success', async () => {
+    const emptyLeagues = [endedLeague, upcomingLeague].map((league) => ({
+      ...league,
+      player_count: 0,
+    }));
+
+    test('asks first, naming only the leagues that have players', async () => {
       mockRemoveLeague.mockResolvedValue({ success: true, message: 'Removed' });
 
-      const { user } = setup({ can: canDelete });
+      const { user } = setup({
+        leagues: [emptyLeagues[0]!, upcomingLeague],
+        can: canDelete,
+      });
 
       await user.click(
         screen.getByRole('checkbox', { name: 'Select all rows' }),
       );
       await user.click(screen.getByRole('button', { name: /delete/i }));
 
-      // Only Upcoming leagues are selectable.
-      await waitFor(() => {
-        expect(mockRemoveLeague).toHaveBeenCalledWith(upcomingLeague.league_id);
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Delete 2 leagues?',
       });
-      expect(mockRemoveLeague).toHaveBeenCalledTimes(1);
+      expect(within(dialog).getAllByRole('listitem')).toHaveLength(1);
+      expect(within(dialog).getByRole('listitem')).toHaveTextContent(
+        `${upcomingLeague.name}: 8 players`,
+      );
+      expect(mockRemoveLeague).not.toHaveBeenCalled();
+
+      await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+      await waitFor(() => {
+        expect(mockRemoveLeague).toHaveBeenCalledTimes(2);
+      });
+    });
+
+    test('deletes leagues without players right away', async () => {
+      mockRemoveLeague.mockResolvedValue({ success: true, message: 'Removed' });
+
+      const { user } = setup({ leagues: emptyLeagues, can: canDelete });
+
+      await user.click(
+        screen.getByRole('checkbox', { name: 'Select all rows' }),
+      );
+      await user.click(screen.getByRole('button', { name: /delete/i }));
+
+      // Started leagues can be selected too
+      await waitFor(() => {
+        expect(mockRemoveLeague).toHaveBeenCalledTimes(2);
+      });
+      expect(mockRemoveLeague).toHaveBeenCalledWith(endedLeague.league_id);
+      expect(mockRemoveLeague).toHaveBeenCalledWith(upcomingLeague.league_id);
 
       expect(mockToaster.update).toHaveBeenCalledWith(
         'toast-id',
@@ -230,7 +266,7 @@ describe('LeagueTable', () => {
     test('warns when a deletion fails', async () => {
       mockRemoveLeague.mockResolvedValue({ success: false, message: 'nope' });
 
-      const { user } = setup({ can: canDelete });
+      const { user } = setup({ leagues: emptyLeagues, can: canDelete });
 
       await user.click(
         screen.getByRole('checkbox', { name: 'Select all rows' }),

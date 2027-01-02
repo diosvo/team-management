@@ -124,7 +124,7 @@ const NavButton = memo(function NavButton({
       >
         <Icon
           as={icon}
-          size="sm"
+          boxSize={{ base: 3.5, lg: 4 }}
           transition="color 0.2s"
           color={disabled ? undefined : color}
         />
@@ -204,7 +204,7 @@ const SubNavButton = memo(function SubNavButton({
     <Button
       {...BUTTON_CONFIG}
       {...highlightProps(isCurrent)}
-      size="sm"
+      size={{ base: 'xs', lg: 'sm' }}
       justifyContent="flex-start"
       paddingInline={3}
       asChild
@@ -410,7 +410,7 @@ export default function Sidebar({ isExpanded, children }: SidebarProps) {
     >
       {children}
 
-      {/* Scroll padding keeps the first and last rows' rings visible. */}
+      {/* Desktop scroll padding keeps the first and last rows' rings visible. */}
       <VStack
         as="nav"
         aria-label={t('mainNav')}
@@ -418,9 +418,9 @@ export default function Sidebar({ isExpanded, children }: SidebarProps) {
         minHeight={0}
         overflowY="auto"
         alignItems="stretch"
-        gap={3}
-        paddingTop={1}
-        paddingBottom={4}
+        gap={{ base: 4, lg: 3 }}
+        paddingTop={{ base: 0, lg: 1 }}
+        paddingBottom={{ base: 0, lg: 4 }}
         paddingInline={2}
         css={SCROLL_AREA_CSS}
       >

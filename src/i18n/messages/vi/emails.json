@@ -7,6 +7,7 @@
   "previewTitle": "Xem trước email",
   "samples": {
     "analyticsReport": "Báo cáo phân tích",
-    "resetPassword": "Đặt lại mật khẩu"
+    "resetPassword": "Đặt lại mật khẩu",
+    "welcome": "Chào mừng thành viên"
   }
 }

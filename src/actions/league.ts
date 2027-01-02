@@ -3,7 +3,7 @@
 import { getTranslations } from 'next-intl/server';
 import { head, isNil } from 'es-toolkit';
 
-import { LeagueStatus, Resource } from '@/utils/enum';
+import { Resource } from '@/utils/enum';
 import { ResponseFactory } from '@/utils/response';
 
 import { audited } from '@/lib/audit';
@@ -14,7 +14,7 @@ import {
   insertLeague,
   insertLeagueRosterPlayer,
   insertLeagueTeam,
-  selectLeagueById,
+  isMatchRecorded,
   selectLeagues,
   selectPlayersInLeague,
   updateLeague,
@@ -34,13 +34,6 @@ const AUDIT = {
   table: LeagueTable,
   column: LeagueTable.league_id,
 };
-
-/** Prevent editing a league after it has started.*/
-async function assertUpcoming(league_id: string) {
-  const league = await selectLeagueById(league_id);
-
-  return league?.status === LeagueStatus.UPCOMING;
-}
 
 export const getLeagues = withAuth(selectLeagues);
 
@@ -64,9 +57,6 @@ export const upsertLeague = leagues(
       let leagueId = league_id;
 
       if (isUpdate) {
-        if (!(await assertUpcoming(league_id))) {
-          return ResponseFactory.error(t('notUpcoming'));
-        }
         await audited(user, { ...AUDIT, id: league_id, values: league }, () =>
           updateLeague(league_id, league),
         );
@@ -108,8 +98,8 @@ export const removeLeague = leagues(
   async function remove(user, league_id: string) {
     const t = await getTranslations('actions.league');
     try {
-      if (!(await assertUpcoming(league_id))) {
-        return ResponseFactory.error(t('notUpcoming'));
+      if (await isMatchRecorded(league_id)) {
+        return ResponseFactory.error(t('hasMatches'));
       }
 
       await audited(user, { ...AUDIT, id: league_id }, () =>

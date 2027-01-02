@@ -1,5 +1,3 @@
-import { LeagueStatus } from '@/utils/enum';
-
 import { revalidate } from '@/actions/cache';
 import {
   deleteLeague,
@@ -7,7 +5,7 @@ import {
   insertLeague,
   insertLeagueRosterPlayer,
   insertLeagueTeam,
-  selectLeagueById,
+  isMatchRecorded,
   selectLeagues,
   selectPlayersInLeague,
   updateLeague,
@@ -37,7 +35,6 @@ vi.mock('./auth', () => ({
 }));
 
 vi.mock('@/db/league', () => ({
-  selectLeagueById: vi.fn(),
   selectLeagues: vi.fn(),
   selectPlayersInLeague: vi.fn(),
   insertLeague: vi.fn(),
@@ -46,6 +43,7 @@ vi.mock('@/db/league', () => ({
   insertLeagueTeam: vi.fn(),
   insertLeagueRosterPlayer: vi.fn(),
   deleteLeagueRosterPlayer: vi.fn(),
+  isMatchRecorded: vi.fn(),
 }));
 
 vi.mock('@/db/player', () => ({
@@ -190,29 +188,6 @@ describe('League Actions', () => {
     });
 
     describe('update existing league', () => {
-      beforeEach(() => {
-        vi.mocked(selectLeagueById).mockResolvedValue({
-          ...MOCK_LEAGUE,
-          status: LeagueStatus.UPCOMING,
-        });
-      });
-
-      test('rejects a league that has already started', async () => {
-        vi.mocked(selectLeagueById).mockResolvedValue(MOCK_LEAGUE); // ended
-
-        const result = await upsertLeague(
-          MOCK_LEAGUE.league_id,
-          leagueData,
-          [],
-        );
-
-        expect(updateLeague).not.toHaveBeenCalled();
-        expect(result).toEqual({
-          success: false,
-          message: 'Only upcoming leagues can be changed',
-        });
-      });
-
       test('updates existing league from the submitted fields only', async () => {
         vi.mocked(updateLeague).mockResolvedValue(updateReturn);
 
@@ -355,21 +330,19 @@ describe('League Actions', () => {
 
   describe('removeLeague', () => {
     beforeEach(() => {
-      vi.mocked(selectLeagueById).mockResolvedValue({
-        ...MOCK_LEAGUE,
-        status: LeagueStatus.UPCOMING,
-      });
+      vi.mocked(isMatchRecorded).mockResolvedValue(false);
     });
 
-    test('rejects a league that has already started', async () => {
-      vi.mocked(selectLeagueById).mockResolvedValue(MOCK_LEAGUE); // ended
+    test('refuses a league that has matches', async () => {
+      vi.mocked(isMatchRecorded).mockResolvedValue(true);
 
       const result = await removeLeague(MOCK_LEAGUE.league_id);
 
       expect(deleteLeague).not.toHaveBeenCalled();
       expect(result).toEqual({
         success: false,
-        message: 'Only upcoming leagues can be changed',
+        message:
+          'This league has matches, so deleting it would erase their results',
       });
     });
 

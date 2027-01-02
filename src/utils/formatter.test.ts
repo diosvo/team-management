@@ -1,6 +1,7 @@
 import {
   formatValueUnit,
   maskId,
+  normalize,
   normalizeName,
   pluralize,
   toLabel,
@@ -63,6 +64,12 @@ describe('toLabel', () => {
     { value: '', expected: '' },
   ])('turns "$value" into "$expected"', ({ value, expected }) => {
     expect(toLabel(value)).toBe(expected);
+  });
+});
+
+describe('normalize', () => {
+  test('strips accents, đ, case and extra spaces', () => {
+    expect(normalize('  Đội   Hình  Điểm danh ')).toBe('doi hinh diem danh');
   });
 });
 

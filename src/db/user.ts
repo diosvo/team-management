@@ -25,7 +25,7 @@ const WITHOUT_LOCKOUT = {
 /** The roster table's subset of the user row, without PII. */
 export type RosterUser = Pick<
   User,
-  'id' | 'name' | 'email' | 'state' | 'role' | 'emailVerified'
+  'id' | 'name' | 'email' | 'state' | 'role'
 > &
   Partial<{
     player: Nullish<
@@ -57,7 +57,6 @@ export async function selectRosterUsers(
         email: true,
         state: true,
         role: true,
-        emailVerified: true,
       },
       where: and(
         eq(UserTable.team_id, team_id),

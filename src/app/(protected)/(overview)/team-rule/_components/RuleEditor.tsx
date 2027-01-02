@@ -2,7 +2,6 @@
 
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
-import { Skeleton } from '@chakra-ui/react';
 
 import { upsertRule } from '@/actions/rule';
 import PageTitle from '@/components/PageTitle';
@@ -10,9 +9,11 @@ import { toaster } from '@/components/ui/toaster';
 import type { NullishTeamRule } from '@/drizzle/schema/team';
 import usePermissions from '@/hooks/use-permissions';
 
+import RuleSkeleton from './RuleSkeleton';
+
 const TextEditor = dynamic(() => import('@/components/editor/TextEditor'), {
   ssr: false,
-  loading: () => <Skeleton height={240} borderRadius="md" />,
+  loading: () => <RuleSkeleton />,
 });
 
 export default function RuleEditor({ rule }: { rule: NullishTeamRule }) {

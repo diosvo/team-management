@@ -1,22 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import NextLink from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import {
-  Button,
-  Heading,
-  Link as ChakraLink,
-  List,
-  VStack,
-} from '@chakra-ui/react';
+import { Button, Heading, List, VStack } from '@chakra-ui/react';
 import { CircleCheck, CircleDashed } from 'lucide-react';
 
 import { authErrorMessage } from '@/utils/rate-limit';
 
 import authClient from '@/lib/auth-client';
 
+import AppLink from '@/components/AppLink';
 import { Alert } from '@/components/ui/alert';
 import { Field } from '@/components/ui/field';
 import { PasswordInput } from '@/components/ui/password-input';
@@ -132,14 +126,9 @@ export default function NewPasswordPage() {
         {t('newPassword.submit')}
       </Button>
 
-      <ChakraLink
-        fontSize="sm"
-        fontWeight={500}
-        textDecoration="underline"
-        asChild
-      >
-        <NextLink href={LOGIN_PATH}>{t('backToSignIn')}</NextLink>
-      </ChakraLink>
+      <AppLink href={LOGIN_PATH} fontSize="sm" fontWeight={500}>
+        {t('backToSignIn')}
+      </AppLink>
     </VStack>
   );
 }

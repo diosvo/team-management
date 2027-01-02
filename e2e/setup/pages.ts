@@ -39,6 +39,7 @@ export const PAGES: Array<SitePage> = [
       { name: 'View Schedule', to: '/training' },
       { name: 'Match Results', to: '/matches' },
       { name: 'View Matches', to: '/matches' },
+      { name: 'Full Schedule', to: '/training' },
       {
         name: 'My Stats',
         to: `/profile/${SEED.player.id}`,
@@ -50,10 +51,10 @@ export const PAGES: Array<SitePage> = [
     path: '/reports',
     title: 'Reports',
     nav: 'Reports',
-    roles: MEMBERS,
+    roles: ['admin'],
     actions: [
-      { name: 'New Schedule', roles: ['admin', 'captain'] },
-      { name: 'Run now', roles: ['admin', 'captain'] },
+      { name: 'New Schedule', roles: ['admin'] },
+      { name: 'Run now', roles: ['admin'] },
     ],
   },
   {

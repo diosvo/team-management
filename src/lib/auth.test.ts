@@ -3,7 +3,10 @@ import { PASSWORD_LINK_TTL } from '@/utils/constants';
 import { sendEmail } from '@/lib/resend';
 
 import ResetPassword from '@/app/(auth)/_components/ResetPassword';
+import Welcome from '@/app/(auth)/_components/Welcome';
+import { isPasswordSet } from '@/db/account';
 import { isCaptain } from '@/db/player';
+import { updateUser } from '@/db/user';
 
 vi.mock('better-auth/minimal', () => ({
   // Return the config so we can introspect and exercise its callbacks.
@@ -44,7 +47,14 @@ vi.mock('@better-auth/infra', () => ({
 
 vi.mock('@/drizzle', () => ({ default: { id: 'db' } }));
 
+vi.mock('@/db/account', () => ({
+  isPasswordSet: vi.fn(),
+  updateLastSignIn: vi.fn(),
+}));
+
 vi.mock('@/db/player', () => ({ isCaptain: vi.fn() }));
+
+vi.mock('@/db/user', () => ({ updateUser: vi.fn() }));
 
 vi.mock('@/lib/resend', () => ({ sendEmail: vi.fn() }));
 
@@ -52,10 +62,14 @@ vi.mock('@/app/(auth)/_components/ResetPassword', () => ({
   default: vi.fn(() => '<p>reset</p>'),
 }));
 
+vi.mock('@/app/(auth)/_components/Welcome', () => ({
+  default: vi.fn(() => '<p>welcome</p>'),
+}));
+
 vi.mock('@env', () => ({
   default: {
     DEV_URL: 'http://localhost:3000',
-    PRODUCTION_URL: 'https://sgr-portal.vercel.app',
+    PRODUCTION_URL: 'https://example.com',
   },
 }));
 
@@ -100,9 +114,10 @@ interface AuthConfig {
     requireEmailVerification: boolean;
     resetPasswordTokenExpiresIn: number;
     sendResetPassword: (input: {
-      user: { email: string };
+      user: { id: string; email: string };
       url: string;
     }) => Promise<void>;
+    onPasswordReset: (input: { user: { id: string } }) => Promise<void>;
   };
 }
 
@@ -116,7 +131,7 @@ describe('auth config', () => {
   test('trusts the dev and production origins', () => {
     expect(config.trustedOrigins).toEqual([
       'http://localhost:3000',
-      'https://sgr-portal.vercel.app',
+      'https://example.com',
     ]);
   });
 
@@ -145,23 +160,65 @@ describe('auth config', () => {
   );
 
   describe('sendResetPassword', () => {
-    const URL = 'https://sgr-portal.vercel.app/reset?token=abc';
+    const URL = 'https://saigon-rovers.com/reset?token=abc';
 
-    test('derives the name from the email and sends the reset email', async () => {
-      await config.emailAndPassword.sendResetPassword({
-        user: { email: 'jane.doe@example.com' },
+    const send = () =>
+      config.emailAndPassword.sendResetPassword({
+        user: { id: 'user-1', email: 'jane.doe@example.com' },
         url: URL,
       });
 
+    test('sends the reset email to a member with a password', async () => {
+      vi.mocked(isPasswordSet).mockResolvedValue(true);
+
+      await send();
+
+      expect(isPasswordSet).toHaveBeenCalledWith('user-1');
       expect(ResetPassword).toHaveBeenCalledWith({
         name: 'jane.doe',
         url: URL,
       });
-      expect(sendEmail).toHaveBeenCalledWith({
+      expect(sendEmail).toHaveBeenCalledExactlyOnceWith({
         to: 'jane.doe@example.com',
-        subject: 'Create a new password',
+        subject: 'Reset your password',
         html: '<p>reset</p>',
       });
+    });
+
+    test('welcomes a member without a password', async () => {
+      vi.mocked(isPasswordSet).mockResolvedValue(false);
+
+      await send();
+
+      expect(Welcome).toHaveBeenCalledWith({ name: 'jane.doe', url: URL });
+      expect(sendEmail).toHaveBeenCalledExactlyOnceWith({
+        to: 'jane.doe@example.com',
+        subject: 'Welcome to Saigon Rovers',
+        html: '<p>welcome</p>',
+      });
+    });
+  });
+
+  describe('onPasswordReset', () => {
+    test('marks the email as verified', async () => {
+      await config.emailAndPassword.onPasswordReset({ user: { id: 'user-1' } });
+
+      expect(updateUser).toHaveBeenCalledWith('user-1', {
+        emailVerified: true,
+      });
+    });
+
+    test('keeps the new password when marking fails', async () => {
+      const error = new Error('db down');
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.mocked(updateUser).mockRejectedValueOnce(error);
+
+      await expect(
+        config.emailAndPassword.onPasswordReset({ user: { id: 'user-1' } }),
+      ).resolves.toBeUndefined();
+
+      expect(log).toHaveBeenCalledWith(expect.any(String), error);
+      log.mockRestore();
     });
   });
 

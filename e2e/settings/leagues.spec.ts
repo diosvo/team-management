@@ -83,15 +83,14 @@ test('searches by name', async ({ page }) => {
   });
 });
 
-test('opens a started league as read-only', async ({ page }) => {
+test('opens a started league for editing', async ({ page }) => {
   await openList(page, '/leagues', ONGOING);
 
   await openRow(page, ONGOING, ONGOING);
 
   const form = dialog(page);
-  await expect(form.getByText('Readonly')).toBeVisible();
-  await expect(form.getByLabel('Name')).toBeDisabled();
-  await expect(form.getByRole('button', { name: 'Update' })).toHaveCount(0);
+  await expect(form.getByLabel('Name')).toBeEnabled();
+  await expect(form.getByRole('button', { name: 'Update' })).toBeEnabled();
 });
 
 test('adds an upcoming league with its players', async ({ page }) => {
@@ -133,12 +132,36 @@ test('updates an upcoming league', async ({ page }) => {
   );
 });
 
-test('deletes a league', async ({ page }) => {
+test('deletes a league after naming its players', async ({ page }) => {
   const name = uniqueName('Cup');
   await addUpcomingLeague(page, name);
 
   await deleteRow(page, name);
+  const form = dialog(page, 'Delete this league?');
+  await expect(form.getByRole('listitem')).toHaveText(`${name}: 2 players`);
+  await submit(form, 'Delete');
 
   await expectToast(page, 'Successfully deleted 1 league.');
   await expect(row(page, name)).toHaveCount(0);
+});
+
+test('keeps a league when the delete is cancelled', async ({ page }) => {
+  await openList(page, '/leagues', UPCOMING);
+
+  await deleteRow(page, UPCOMING);
+  const form = dialog(page, 'Delete this league?');
+  await submit(form, 'Cancel');
+
+  await expect(form).toBeHidden();
+  await expect(row(page, UPCOMING)).toBeVisible();
+});
+
+test('refuses to delete a league that has matches', async ({ page }) => {
+  await openList(page, '/leagues', ONGOING);
+
+  await deleteRow(page, ONGOING);
+  await submit(dialog(page, 'Delete this league?'), 'Delete');
+
+  await expectToast(page, /This league has matches/);
+  await expect(row(page, ONGOING)).toBeVisible();
 });

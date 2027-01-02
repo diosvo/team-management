@@ -27,6 +27,11 @@ export function toLabel(value: string): string {
     .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
+/** Lowercases, collapses spaces, strips accents (and `đ`): "doi hinh" matches "Đội hình". */
+export function normalize(text: string): string {
+  return deburr(text).toLowerCase().trim().replace(/\s+/g, ' ');
+}
+
 /** Comparable name: no accents (đ → d), lower case, words sorted. */
 export const normalizeName = (name: Nullish<string>): string =>
   words(deburr(name ?? '').toLowerCase())

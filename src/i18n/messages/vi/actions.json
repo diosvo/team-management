@@ -67,7 +67,7 @@
     "added": "Đã thêm giải đấu",
     "deleted": "Đã xóa giải đấu",
     "deleteFailed": "Không thể xóa giải đấu",
-    "notUpcoming": "Chỉ có thể sửa giải đấu sắp diễn ra",
+    "hasMatches": "Giải đấu này đã có trận đấu, xóa giải sẽ mất kết quả các trận",
     "playerNotOnTeam": "Cầu thủ (id: {id}) không thuộc đội này",
     "removePlayerFailed": "Không thể gỡ cầu thủ (id: {id}) - {message}",
     "updated": "Đã cập nhật giải đấu"

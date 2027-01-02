@@ -95,7 +95,7 @@
   "searchableSelect": {
     "empty": "No {entity} found.",
     "entities": {
-      "ended_leagues": "league",
+      "ended_leagues": "ended league",
       "leagues": "leagues",
       "locations": "locations",
       "opponents": "opponents",

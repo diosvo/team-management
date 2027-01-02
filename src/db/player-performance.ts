@@ -24,7 +24,7 @@ import {
   MatchStatus,
   SessionStatus,
 } from '@/utils/enum';
-import { isLowerBetter, matchResult } from '@/utils/helper';
+import { matchResult } from '@/utils/helper';
 
 import db from '@/drizzle';
 import { AchievementTable } from '@/drizzle/schema/achievement';
@@ -272,6 +272,7 @@ export const selectPlayerTestingOverview = cache(
           type_id: TestResultTable.type_id,
           name: TestTypeTable.name,
           unit: TestTypeTable.unit,
+          higher_is_better: TestTypeTable.higher_is_better,
           date: TestResultTable.date,
           result: TestResultTable.result,
         })
@@ -325,11 +326,11 @@ export const selectPlayerTestingOverview = cache(
       const types: Array<TestTypeProgress> = [...byType.values()].map(
         (rows) => {
           // Every group was created from at least one row.
-          const [{ type_id, name, unit }] = rows as [
+          const [{ type_id, name, unit, higher_is_better }] = rows as [
             (typeof mine)[number],
             ...typeof mine,
           ];
-          const lower_is_better = isLowerBetter(unit);
+          const lower_is_better = !higher_is_better;
 
           const series = rows.map(({ date, result }) => {
             const peers = teamByKey.get(`${type_id}|${date}`) ?? [];

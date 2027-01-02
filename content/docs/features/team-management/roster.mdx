@@ -19,8 +19,7 @@ description: The team's membership list, with the jersey order form for admins a
 <PermissionMatrix resource="roster" />
 
 - Every role can view.
-- COACH and captains (`roster:edit`) also see the **Verified** column and the
-  role filter.
+- COACH and captains (`roster:edit`) also see the role filter.
 - **Jersey form** shows for SUPER_ADMIN and captains only (`isAdmin ||
 isCaptain`).
 
@@ -148,7 +147,7 @@ Server actions in `src/actions/user.ts`, gated by `withResource('roster')`.
 <Accordions>
   <Accordion title="The list is read-only">
     The table is read-only for every role: no **+ Add** and no selection
-    checkboxes. COACH and captains still get the **Verified** column.
+    checkboxes.
   </Accordion>
   <Accordion title="A duplicate jersey number is rejected">
     Saving a member's profile with a jersey number used on the team fails:

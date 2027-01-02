@@ -20,7 +20,7 @@ export default async function Loading() {
         </Skeleton>
       </HStack>
       <FiltersSkeleton filters />
-      <TableSkeleton columns={7} />
+      <TableSkeleton />
     </>
   );
 }

@@ -196,33 +196,36 @@ describe('UpsertLeague', () => {
     expect(screen.getByTestId('selected-players')).toHaveTextContent('0');
   });
 
-  describe('readonly mode', () => {
-    const ENDED_LEAGUE = { ...UPCOMING_LEAGUE, status: LeagueStatus.ENDED };
-
-    test('marks a league that is no longer upcoming as readonly', async () => {
-      await open('Update', ENDED_LEAGUE);
-
-      expect(await screen.findByText('Readonly')).toBeInTheDocument();
-      expect(screen.getByPlaceholderText('Basketball League')).toBeDisabled();
-    });
-
-    test('hides the submit button in readonly mode', async () => {
-      await open('Update', ENDED_LEAGUE);
-
-      await screen.findByText('Readonly');
+  test.each([LeagueStatus.ONGOING, LeagueStatus.ENDED])(
+    'lets admins edit a league that is %s',
+    async (status) => {
+      await open('Update', { ...UPCOMING_LEAGUE, status });
 
       expect(
-        screen.queryByRole('button', { name: /update/i }),
-      ).not.toBeInTheDocument();
-    });
+        await screen.findByPlaceholderText('Basketball League'),
+      ).toBeEnabled();
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: /update/i })).toBeEnabled(),
+      );
+    },
+  );
 
-    test('never marks the add action as readonly', async () => {
-      await open('Add');
+  test('leaves the players alone when saving before they load', async () => {
+    mockUpsertLeague.mockResolvedValue({ success: true, message: 'Saved' });
+    mockGetPlayersInLeague.mockReturnValue(new Promise(() => {}));
+    const { user } = await open('Update', UPCOMING_LEAGUE);
 
-      await screen.findByText('Add League');
+    const submit = await screen.findByRole('button', { name: /update/i });
+    await waitFor(() => expect(submit).toBeEnabled());
+    await user.click(submit);
 
-      expect(screen.queryByText('Readonly')).not.toBeInTheDocument();
-    });
+    await waitFor(() =>
+      expect(mockUpsertLeague).toHaveBeenCalledWith(
+        UPCOMING_LEAGUE.league_id,
+        expect.any(Object),
+        undefined,
+      ),
+    );
   });
 
   test('shows a multi-line error toast when upsertLeague fails with newlines', async () => {

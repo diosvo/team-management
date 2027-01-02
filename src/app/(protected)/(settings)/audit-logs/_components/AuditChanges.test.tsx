@@ -43,10 +43,6 @@ describe('AuditChanges', () => {
     ['note', 'venue', 'quantity'].forEach((name) =>
       expect(screen.getByRole('button', { name })).toBeInTheDocument(),
     );
-    expect(screen.getByRole('button', { name: 'venue' })).toHaveAttribute(
-      'title',
-      'venue',
-    );
     expect(screen.getByRole('button', { name: '+1' })).toBeInTheDocument();
   });
 
@@ -70,6 +66,14 @@ describe('AuditChanges', () => {
     );
     expect(within(dialog).getAllByRole('row')).toHaveLength(5);
     expect(within(dialog).getByText('acquired_date')).toBeInTheDocument();
+  });
+
+  test('shows the full field name, wrapping after each underscore', async () => {
+    const { dialog } = await open('+1');
+
+    const cell = within(dialog).getByTitle('acquired_date');
+    expect(cell).toHaveTextContent(/^acquired_date$/);
+    expect(cell.innerHTML).toBe('acquired_<wbr>date');
   });
 
   test('opens the comparison from "+n" too', async () => {

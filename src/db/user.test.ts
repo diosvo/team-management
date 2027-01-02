@@ -197,7 +197,6 @@ describe('selectRosterUsers', () => {
         email: true,
         state: true,
         role: true,
-        emailVerified: true,
       },
       where: and(
         eq(UserTable.team_id, MOCK_TEAM.team_id),

@@ -313,10 +313,12 @@ JOIN LATERAL (
 ) p ON true;
 
 -- ============================================================
--- 7) TRAINING_SESSION (~100) - Tuesdays and Thursdays, 20:00 - 21:30
+-- 7) TRAINING_SESSION (~210) - Tuesdays and Thursdays, 20:00 - 21:30,
+--    two years back so analytics can compare with the previous period;
+--    every fifth session is a fitness one.
 -- ============================================================
 INSERT INTO training_session (
-  team_id, coach_id, location_id, date, start_time, end_time, status
+  team_id, coach_id, location_id, date, start_time, end_time, status, type
 )
 SELECT
   (SELECT team_id FROM seed_team WHERE idx = 1),
@@ -326,60 +328,60 @@ SELECT
   time '20:00',
   time '21:30',
   (CASE
-    WHEN d::date > CURRENT_DATE THEN 'scheduled'
-    WHEN d::date = CURRENT_DATE THEN 'active'
+    WHEN d::date >= CURRENT_DATE THEN 'scheduled'
     WHEN n % 13 = 0 THEN 'cancelled'
     ELSE 'completed'
-  END)::session_status
+  END)::session_status,
+  (CASE WHEN n % 5 = 0 THEN 'fitness' ELSE 'training' END)::session_type
 FROM (
   SELECT d, row_number() OVER (ORDER BY d) AS n
-  FROM generate_series(CURRENT_DATE - 330, CURRENT_DATE + 21, interval '1 day') d
+  FROM generate_series(CURRENT_DATE - 730, CURRENT_DATE + 21, interval '1 day') d
   WHERE extract(isodow FROM d) IN (2, 4)
 ) s;
 
 -- ============================================================
--- 8) ATTENDANCE (~100)
--- Session-linked rows for the active players over the 6 latest completed
--- sessions (`date` must equal the session's date), plus session-less leave
--- requests for upcoming sessions. Reasons are short English notes; a few
--- absences give no reason.
+-- 8) ATTENDANCE (~2,800)
+-- Session-linked rows for the active players over every completed session
+-- (`date` must equal the session's date), with more absences in exam months,
+-- plus session-less leave requests for upcoming sessions. A few absences
+-- give no reason. 'user-011' misses most sessions and stays below 50%.
+-- Rolls hash the session's place in time, so every run seeds the same rates.
 -- ============================================================
-WITH recent AS (
+WITH sessions AS (
   SELECT session_id, date, row_number() OVER (ORDER BY date DESC) AS rn
   FROM training_session
   WHERE status = 'completed'
-  ORDER BY date DESC
-  LIMIT 6
-),
-roster AS (
-  SELECT p.id, row_number() OVER (ORDER BY p.id) AS prn
-  FROM player p
-  JOIN "user" u ON u.id = p.id
-  WHERE u.state = 'active'
 ),
 pairs AS (
   SELECT
-    r.session_id,
-    r.date,
-    ro.id AS player_id,
+    t.session_id,
+    t.date,
+    p.id AS player_id,
+    abs(hashtext(t.rn || ':' || p.id)) % 100 AS roll,
     CASE
-      WHEN (ro.prn * 7 + r.rn * 3) % 13 = 0 THEN 'absent'
-      WHEN (ro.prn * 5 + r.rn) % 9 = 0 THEN 'late'
-      ELSE 'on_time'
-    END AS status,
-    (ro.prn + r.rn) % 4 AS reason_idx
-  FROM recent r
-  CROSS JOIN roster ro
+      WHEN p.id = 'user-011' THEN 65
+      WHEN extract(month FROM t.date) IN (1, 6, 12) THEN 24
+      ELSE 12
+    END AS absent_cut,
+    abs(hashtext(p.id || ':' || t.rn)) % 7 AS reason_idx
+  FROM sessions t
+  CROSS JOIN player p
+  JOIN "user" u ON u.id = p.id
+  WHERE u.state = 'active'
 )
 INSERT INTO attendance (player_id, session_id, status, date, reason)
 SELECT
   player_id,
   session_id,
-  status::attendance_status,
+  (CASE
+    WHEN roll < absent_cut THEN 'absent'
+    WHEN roll < absent_cut + 10 THEN 'late'
+    ELSE 'on_time'
+  END)::attendance_status,
   date,
-  CASE status
-    WHEN 'absent' THEN (ARRAY['Sick', 'Family matters', 'Work', NULL])[1 + reason_idx]
-    WHEN 'late' THEN (ARRAY['Traffic', 'Work', 'Motorbike broke down', 'Heavy rain'])[1 + reason_idx]
+  CASE
+    WHEN roll < absent_cut THEN (ARRAY['Sick', 'Work', 'Family matters', 'Exams', 'Injury', 'Travel', NULL])[1 + reason_idx]
+    WHEN roll < absent_cut + 10 THEN (ARRAY['Traffic', 'Work', 'Heavy rain', 'Motorbike broke down', 'Traffic', 'Work', NULL])[1 + reason_idx]
   END
 FROM pairs;
 
@@ -397,6 +399,7 @@ JOIN (
     ('user-018', 2, 'Ankle sprain'),
     ('user-018', 3, 'Ankle sprain'),
     ('user-003', 2, 'Work trip'),
+    ('user-003', 4, NULL),
     ('user-009', 1, 'Exams')
 ) v(player_id, rn, reason) ON v.rn = u.rn;
 

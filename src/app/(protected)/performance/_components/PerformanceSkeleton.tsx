@@ -11,11 +11,7 @@ import {
 } from '@chakra-ui/react';
 import { CalendarSearch } from 'lucide-react';
 
-import {
-  MATCH_AVERAGE_FIELDS,
-  MATCH_STAT_FIELDS,
-  type PerformanceTab,
-} from '@/utils/constants';
+import { MATCH_AVERAGE_FIELDS, type PerformanceTab } from '@/utils/constants';
 import { AttendanceStatus, Interval } from '@/utils/enum';
 
 import { TableSkeleton } from '@/components/PageSkeleton';
@@ -209,8 +205,7 @@ export function MatchesSkeleton() {
         title={t('boxScoresTitle')}
         description={t('boxScoresDescription')}
       >
-        {/* Date, opponent and score, then one column per stat. */}
-        <TableSkeleton columns={3 + MATCH_STAT_FIELDS.length} />
+        <TableSkeleton />
       </CardSkeleton>
     </VStack>
   );

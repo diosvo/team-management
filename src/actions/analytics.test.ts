@@ -1,8 +1,13 @@
-import { thisYear } from '@/utils/datetime';
+import { addDays } from 'date-fns';
+
+import { thisYear, toIsoDay } from '@/utils/datetime';
 import { MatchResult } from '@/utils/enum';
 
 import {
+  selectAbsenceRate,
   selectMostCommonAbsenceReasons,
+  selectOnLeaveCount,
+  selectPlayerAbsences,
   selectPlayersAttendanceSummary,
   selectTeamAttendanceHistory,
   selectUpcomingMatches,
@@ -14,20 +19,25 @@ import {
   MOCK_ATTENDANCE_HISTORY,
   MOCK_DATE_RANGE,
   MOCK_PLAYERS_ATTENDANCE_SUMMARY,
+  MOCK_UPCOMING_MATCH,
 } from '@/test/mocks/analytics';
 import { mockWithAuth, mockWithResource } from '@/test/mocks/auth';
+import { MOCK_LEAGUE } from '@/test/mocks/league';
+import { MOCK_LOCATION } from '@/test/mocks/location';
 import { MOCK_MATCH } from '@/test/mocks/match';
-import { MOCK_TEAM } from '@/test/mocks/team';
+import { MOCK_AWAY_TEAM, MOCK_TEAM } from '@/test/mocks/team';
+import { MOCK_USER } from '@/test/mocks/user';
 
 import { getAchievements } from './achievement';
 import {
   getAttendanceHistory,
   getAttendanceSummary,
+  getComingUp,
   getMatchesRate,
   getMostAbsenceReasons,
   getOverviewStats,
+  getPeriodSummary,
   getUpcomingMatches as getUpcomingMatchesAction,
-  getUpcomingSessions as getUpcomingSessionsAction,
 } from './analytics';
 import { getActivePlayers } from './user';
 
@@ -42,13 +52,16 @@ vi.mock('@/db/analytics', () => ({
   selectMostCommonAbsenceReasons: vi.fn(),
   selectUpcomingMatches: vi.fn(),
   selectUpcomingSessions: vi.fn(),
+  selectOnLeaveCount: vi.fn(),
+  selectPlayerAbsences: vi.fn(),
+  selectAbsenceRate: vi.fn(),
 }));
 
 vi.mock('@/db/match', () => ({ selectMatches: vi.fn() }));
 vi.mock('./achievement', () => ({ getAchievements: vi.fn() }));
 vi.mock('./user', () => ({ getActivePlayers: vi.fn() }));
 
-/** The query both the overview stats and the matches-rate chart run. */
+/** The query both the period summary and the matches-rate chart run. */
 const gameMatchesQuery = ({ from, to }: { from: string; to: string }) => ({
   team_id: MOCK_TEAM.team_id,
   game_type: ['true'],
@@ -62,10 +75,14 @@ const gameMatchesQuery = ({ from, to }: { from: string; to: string }) => ({
 
 type GameMatch = Awaited<ReturnType<typeof selectMatches>>['data'][number];
 
-const matchesResponse = (data: Array<Partial<GameMatch>>, avg_win_rate = 0) =>
+const matchesResponse = (
+  data: Array<Partial<GameMatch>>,
+  avg_win_rate = 0,
+  played_matches = data.length,
+) =>
   ({
     data: data.map((match) => ({ ...MOCK_MATCH, ...match })),
-    stats: { avg_win_rate },
+    stats: { avg_win_rate, played_matches },
   }) as unknown as Awaited<ReturnType<typeof selectMatches>>;
 
 describe('Analytics Actions', () => {
@@ -243,30 +260,74 @@ describe('Analytics Actions', () => {
   });
 
   describe('getOverviewStats', () => {
-    test('reads the win rate year-to-date, whatever the filter', async () => {
+    test('counts players, achievements and reads the win rate year-to-date', async () => {
       vi.mocked(getActivePlayers).mockResolvedValue([{}, {}, {}] as never);
-      vi.mocked(selectUpcomingMatches).mockResolvedValue([]);
+      vi.mocked(selectOnLeaveCount).mockResolvedValue(1);
       vi.mocked(getAchievements).mockResolvedValue([{}] as never);
+      vi.mocked(selectUpcomingMatches).mockResolvedValue([]);
       vi.mocked(selectMatches).mockResolvedValue(matchesResponse([], 75));
 
       await expect(getOverviewStats()).resolves.toEqual({
         active_players: 3,
+        on_leave: 1,
+        achievements: 1,
         next_game: null,
         win_rate: 75,
-        achievements: 1,
       });
+      expect(selectOnLeaveCount).toHaveBeenCalledWith(MOCK_TEAM.team_id);
       expect(selectMatches).toHaveBeenCalledWith(gameMatchesQuery(thisYear()));
     });
 
-    test('reports days until the next game when one is upcoming', async () => {
+    test('counts the days until the next game', async () => {
       vi.mocked(getActivePlayers).mockResolvedValue([]);
-      vi.mocked(selectUpcomingMatches).mockResolvedValue([MOCK_MATCH] as never);
+      vi.mocked(selectOnLeaveCount).mockResolvedValue(0);
       vi.mocked(getAchievements).mockResolvedValue([]);
+      vi.mocked(selectUpcomingMatches).mockResolvedValue([
+        { ...MOCK_MATCH, date: toIsoDay(addDays(new Date(), 4)) },
+      ] as never);
       vi.mocked(selectMatches).mockResolvedValue(matchesResponse([], 0));
 
       const { next_game } = await getOverviewStats();
 
-      expect(typeof next_game).toBe('number');
+      expect(next_game).toBe(4);
+    });
+  });
+
+  describe('getPeriodSummary', () => {
+    test('compares the window with the same-length window before it', async () => {
+      vi.mocked(selectAbsenceRate)
+        .mockResolvedValueOnce(19)
+        .mockResolvedValueOnce(22);
+      vi.mocked(selectMatches)
+        .mockResolvedValueOnce(matchesResponse([], 62, 8))
+        .mockResolvedValueOnce(matchesResponse([], 55, 9));
+
+      const range = { from: '2026-12-01', to: '2026-12-31' };
+      const previous = { from: '2026-10-31', to: '2026-11-30' };
+
+      await expect(getPeriodSummary(range)).resolves.toEqual({
+        absence_rate: { current: 19, previous: 22 },
+        win_rate: { current: 62, previous: 55 },
+      });
+      expect(selectAbsenceRate).toHaveBeenCalledWith(MOCK_TEAM.team_id, range);
+      expect(selectAbsenceRate).toHaveBeenCalledWith(
+        MOCK_TEAM.team_id,
+        previous,
+      );
+      expect(selectMatches).toHaveBeenCalledWith(gameMatchesQuery(range));
+      expect(selectMatches).toHaveBeenCalledWith(gameMatchesQuery(previous));
+    });
+
+    test('reports no win rate when no match was played', async () => {
+      vi.mocked(selectAbsenceRate).mockResolvedValue(null);
+      vi.mocked(selectMatches).mockResolvedValue(matchesResponse([], 0, 0));
+
+      await expect(
+        getPeriodSummary({ from: '2025-01-01', to: '2025-12-31' }),
+      ).resolves.toEqual({
+        absence_rate: { current: null, previous: null },
+        win_rate: { current: null, previous: null },
+      });
     });
   });
 
@@ -279,12 +340,92 @@ describe('Analytics Actions', () => {
     });
   });
 
-  describe('getUpcomingSessions', () => {
-    test('fetches upcoming sessions scoped to the team', async () => {
-      vi.mocked(selectUpcomingSessions).mockResolvedValue([]);
+  describe('getComingUp', () => {
+    const session = (session_id: string, date: string) => ({
+      session_id,
+      type: 'training' as const,
+      date,
+      start_time: '20:00',
+      end_time: '21:30',
+      location: { name: MOCK_LOCATION.name },
+    });
 
-      await expect(getUpcomingSessionsAction()).resolves.toEqual([]);
-      expect(selectUpcomingSessions).toHaveBeenCalledWith(MOCK_TEAM.team_id);
+    test('merges sessions and matches in date order with the player absences', async () => {
+      vi.mocked(selectUpcomingSessions).mockResolvedValue([
+        session('s1', '2099-12-03'),
+        session('s2', '2099-12-10'),
+        { ...session('s3', '2099-12-15'), location: null },
+      ]);
+      vi.mocked(selectUpcomingMatches).mockResolvedValue([
+        {
+          ...MOCK_UPCOMING_MATCH,
+          match_id: 'm1',
+          date: '2099-12-03',
+          location: null,
+          league: null,
+        },
+        {
+          ...MOCK_UPCOMING_MATCH,
+          match_id: 'm2',
+          date: '2099-12-20',
+          away_team: null as never,
+        },
+      ]);
+      vi.mocked(selectPlayerAbsences).mockResolvedValue([
+        { date: '2099-12-10', reason: 'Work trip' },
+        { date: '2099-12-15', reason: null },
+      ]);
+
+      const events = await getComingUp();
+
+      expect(selectPlayerAbsences).toHaveBeenCalledWith(MOCK_USER.id, [
+        '2099-12-03',
+        '2099-12-10',
+        '2099-12-15',
+      ]);
+      expect(events.map(({ id }) => id)).toEqual([
+        'm1',
+        's1',
+        's2',
+        's3',
+        'm2',
+      ]);
+      expect(events[0]).toMatchObject({
+        kind: 'match',
+        title: MOCK_AWAY_TEAM.name,
+        league: null,
+        location: null,
+        absence: null,
+      });
+      expect(events[1]).toMatchObject({
+        kind: 'session',
+        type: 'training',
+        end_time: '21:30',
+        location: MOCK_LOCATION.name,
+        absence: null,
+      });
+      expect(events[2]?.absence).toEqual({ reason: 'Work trip' });
+      expect(events[3]).toMatchObject({
+        location: null,
+        absence: { reason: null },
+      });
+      expect(events[4]).toMatchObject({
+        title: null,
+        league: MOCK_LEAGUE.name,
+        location: MOCK_LOCATION.name,
+      });
+    });
+
+    test('keeps at most five events', async () => {
+      vi.mocked(selectUpcomingSessions).mockResolvedValue(
+        ['01', '02', '03', '04', '05', '06'].map((day) =>
+          session(`s${day}`, `2099-12-${day}`),
+        ),
+      );
+      vi.mocked(selectUpcomingMatches).mockResolvedValue([]);
+      vi.mocked(selectPlayerAbsences).mockResolvedValue([]);
+
+      await expect(getComingUp()).resolves.toHaveLength(5);
     });
   });
 });

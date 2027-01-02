@@ -5,7 +5,6 @@
     "title": "Most Common Absence Reasons",
     "unknown": "Unknown"
   },
-  "analytics": "Analytics",
   "attendanceRanking": {
     "description": "Stars of attendance and teammates who need a boost",
     "empty": "No player attendance records",
@@ -15,34 +14,54 @@
     "title": "Player Attendance Rankings"
   },
   "attendanceTrend": {
+    "absences": "Absences",
     "attended": "{attended}/{total} attended",
+    "belowTarget": "Below target",
     "description": "Overall team attendance percentage",
     "empty": "No attendance records",
+    "rate": "Attendance rate",
+    "summary": "Per session: <attendance>{rate}% attendance</attendance>, <absent>{absences, plural, one {# absence} other {# absences}}</absent>",
     "target": "Target ({rate}%)",
-    "title": "Attendance Rate Trend"
+    "title": "Attendance and Absences"
+  },
+  "comingUp": {
+    "emptyDescription": "Upcoming sessions and matches will show here.",
+    "emptyTitle": "Nothing here",
+    "fullSchedule": "Full Schedule",
+    "title": "Coming Up",
+    "today": "Today",
+    "versus": "vs <team>{name}</team>"
   },
   "matchesRate": {
-    "description": "Performance in league vs friendly matches",
+    "description": "League vs friendly matches",
+    "draw": "{count, plural, one {# draw} other {# draws}}",
     "empty": "No matches records",
+    "lose": "{count, plural, one {# loss} other {# losses}}",
     "title": "Matches Record",
-    "viewMatches": "View Matches"
+    "viewMatches": "View Matches",
+    "win": "{count, plural, one {# win} other {# wins}}"
   },
   "metadata": {
     "description": "Overview",
     "title": "Dashboard"
   },
-  "overview": {
-    "achievements": "Achievements",
-    "achievementsUnit": "champions, MVP, ...",
-    "activePlayers": "Active Players",
-    "daysRemaining": "days remaining",
-    "description": "{duration} of playing together",
-    "nextGame": "Next Game",
-    "title": "Overview",
+  "nextMatch": {
+    "emptyDescription": "Focus on training and get ready for the next game!",
+    "emptyTitle": "Nothing here",
+    "inDays": "{count, plural, =0 {Today} =1 {Tomorrow} other {In # days}}",
+    "title": "Next Match",
+    "unknownTeam": "Unknown team",
+    "versus": "vs {team}",
+    "viewMatches": "View Matches"
+  },
+  "periodSummary": {
+    "absenceRate": "Absence Rate",
+    "noData": "—",
+    "title": "Period Summary",
+    "vsPrevious": "vs {rate}% previous period",
     "winRate": "Win Rate"
   },
   "quickActions": {
-    "description": "Shortcuts to common tasks",
     "markAttendance": "Mark Attendance",
     "matchResults": "Match Results",
     "myStats": "My Stats",
@@ -50,18 +69,20 @@
     "title": "Quick Actions",
     "viewSchedule": "View Schedule"
   },
-  "upcomingMatches": {
-    "description": "Next 3 scheduled games",
-    "emptyDescription": "Focus on training and get ready for the next game!",
-    "emptyTitle": "Nothing here",
-    "title": "Upcoming Matches",
-    "today": "Today"
+  "tabs": {
+    "overview": "Overview",
+    "analytics": "Analytics"
   },
-  "upcomingSessions": {
-    "description": "Next 3 training sessions",
-    "emptyDescription": "Upcoming training sessions will be coming soon.",
-    "emptyTitle": "Nothing here",
-    "title": "Upcoming Sessions",
-    "today": "Today"
+  "teamSummary": {
+    "achievements": "Achievements",
+    "achievementsUnit": "champions, MVP, ...",
+    "activePlayers": "Active Players",
+    "daysRemaining": "{count, plural, =0 {today} one {day left} other {days left}}",
+    "nextGame": "Next Game",
+    "noGame": "—",
+    "onLeave": "{count} on leave",
+    "thisYear": "this year",
+    "title": "Team Summary",
+    "winRate": "Win Rate"
   }
 }

@@ -102,6 +102,35 @@ describe('can', () => {
       isCaptain: false,
       expected: false,
     },
+    // Reports are for super admins only
+    {
+      role: UserRole.SUPER_ADMIN,
+      resource: 'reports',
+      action: 'view',
+      isCaptain: false,
+      expected: true,
+    },
+    {
+      role: UserRole.COACH,
+      resource: 'reports',
+      action: 'view',
+      isCaptain: false,
+      expected: false,
+    },
+    {
+      role: UserRole.PLAYER,
+      resource: 'reports',
+      action: 'view',
+      isCaptain: false,
+      expected: false,
+    },
+    {
+      role: UserRole.PLAYER,
+      resource: 'reports',
+      action: 'view',
+      isCaptain: true,
+      expected: false,
+    },
     // GUEST limited to view on specific resources
     {
       role: UserRole.GUEST,

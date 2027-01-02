@@ -119,10 +119,11 @@ describe('Filters', () => {
         await screen.findByRole('button', { name: 'Last year' }),
       );
 
+      const lastYear = new Date().getFullYear() - 1;
       await waitFor(() =>
         expect(onApply).toHaveBeenCalledWith({
-          from: '2025-01-01',
-          to: '2025-12-31',
+          from: `${lastYear}-01-01`,
+          to: `${lastYear}-12-31`,
         }),
       );
     });

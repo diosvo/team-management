@@ -64,7 +64,7 @@ async function requestLeave(page: Page, day: string, reason: string) {
 test('sums up the latest session', async ({ page }) => {
   await openLatestSession(page);
 
-  await expectTexts(page, ['On Time', 'Late Entry', 'Absent', 'Present Rate']);
+  await expectTexts(page, ['Absent', 'Present Rate']);
   await expectHeaders(page, [
     'Date',
     'Name',
@@ -78,10 +78,10 @@ test('sums up the latest session', async ({ page }) => {
 test('filters by status from a stat card', async ({ page }) => {
   await openLatestSession(page);
 
-  await page.getByRole('button', { name: /^On Time/ }).click();
+  await page.getByRole('button', { name: /^Absent/ }).click();
 
-  await expect(page).toHaveURL(/status=on_time/);
-  await expect(dataRows(page).filter({ hasNotText: 'On Time' })).toHaveCount(0);
+  await expect(page).toHaveURL(/status=absent/);
+  await expect(dataRows(page).filter({ hasNotText: 'Absent' })).toHaveCount(0);
 });
 
 test('filters by status in the drawer', async ({ page }) => {

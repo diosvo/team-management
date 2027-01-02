@@ -1,12 +1,13 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Box, HStack, IconButton } from '@chakra-ui/react';
 import { Base64 } from 'js-base64';
 import { Download, Trash2 } from 'lucide-react';
 
 import { formatDatetime } from '@/utils/datetime';
+import { buildPredicate } from '@/utils/filters';
 
 import { useCommonParams } from '@/lib/nuqs';
 
@@ -34,9 +35,11 @@ export default function SavedRegistrations({
   const [{ q, page }, setSearchParams] = useCommonParams();
   const [isDownloading, setIsDownloading] = useState(false);
 
-  const predicate = useCallback(
-    (item: SavedRegistration) =>
-      item.leagueName.toLowerCase().includes(q.toLowerCase()),
+  const predicate = useMemo(
+    () =>
+      buildPredicate<SavedRegistration>({
+        search: { query: q, fields: ['leagueName'] },
+      }),
     [q],
   );
   const { currentData, totalCount } = useTableState(items, predicate, page);

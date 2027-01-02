@@ -12,7 +12,6 @@ export default async function TrainingSessionsLoading() {
       actions={[t('newSession')]}
       stats={3}
       toolbar={{ date: tPresets('this_year'), filters: true }}
-      columns={6}
     />
   );
 }

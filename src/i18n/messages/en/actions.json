@@ -67,7 +67,7 @@
     "added": "Added league successfully",
     "deleted": "Deleted league successfully",
     "deleteFailed": "Failed to delete league",
-    "notUpcoming": "Only upcoming leagues can be changed",
+    "hasMatches": "This league has matches, so deleting it would erase their results",
     "playerNotOnTeam": "Player (id: {id}) is not on this team",
     "removePlayerFailed": "Failed to remove player (id: {id}) - {message}",
     "updated": "Updated league successfully"

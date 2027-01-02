@@ -3,11 +3,15 @@ import { defineConfig, devices } from '@playwright/test';
 import env from '@env';
 
 import { STORAGE_STATE } from './e2e/setup/accounts';
+import { DEFAULT_TIMEZONE } from './src/utils/constants/report';
 
 // Builds and starts the app on its own port, next to a running `pnpm dev`
 const E2E_PORT = 3100;
 const E2E_URL = `http://localhost:${E2E_PORT}`;
 const E2E_RESEND_KEY = 're_e2e_disabled';
+
+// The specs and the web server share the browser's day
+process.env.TZ = DEFAULT_TIMEZONE;
 
 // Reference: https://playwright.dev/docs/test-configuration
 export default defineConfig({
@@ -64,7 +68,7 @@ export default defineConfig({
   use: {
     baseURL: E2E_URL,
     locale: 'en-US',
-    timezoneId: 'Asia/Ho_Chi_Minh',
+    timezoneId: DEFAULT_TIMEZONE,
     // Retry a test if its failing with enabled tracing. This allows you to analyze the DOM, console logs, network traffic etc.
     // More information: https://playwright.dev/docs/trace-viewer
     trace: 'retain-on-failure',

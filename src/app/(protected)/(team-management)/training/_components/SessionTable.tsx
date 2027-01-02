@@ -1,15 +1,7 @@
 'use client';
 
-import NextLink from 'next/link';
 import { useTranslations } from 'next-intl';
-import {
-  Badge,
-  Button,
-  HStack,
-  Link as ChakraLink,
-  List,
-  Span,
-} from '@chakra-ui/react';
+import { Badge, Button, HStack, List, Span } from '@chakra-ui/react';
 import { CirclePile, Send } from 'lucide-react';
 
 import { formatDate } from '@/utils/datetime';
@@ -19,6 +11,7 @@ import { useTrainingFilters } from '@/lib/nuqs';
 import { shortTime } from '@/lib/schedule';
 
 import { removeSession } from '@/actions/training-session';
+import AppLink from '@/components/AppLink';
 import { LocationLink } from '@/components/common/LocationSelection';
 import DataTable, { type Column } from '@/components/DataTable';
 import HighlightText from '@/components/HighlightText';
@@ -62,22 +55,19 @@ export default function SessionTable({
     {
       header: tc('date'),
       cell: (item) => (
-        <ChakraLink colorPalette="blue" asChild>
-          <NextLink
-            href={{
-              pathname: '/attendance',
-              query: { from: item.date, to: item.date },
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <HStack>
-              <Span fontVariantNumeric="tabular-nums">
-                {formatDate(item.date)}
-              </Span>
-              <Weekday date={item.date} />
-            </HStack>
-          </NextLink>
-        </ChakraLink>
+        <AppLink
+          href={{
+            pathname: '/attendance',
+            query: { from: item.date, to: item.date },
+          }}
+        >
+          <HStack>
+            <Span fontVariantNumeric="tabular-nums">
+              {formatDate(item.date)}
+            </Span>
+            <Weekday date={item.date} />
+          </HStack>
+        </AppLink>
       ),
     },
     {

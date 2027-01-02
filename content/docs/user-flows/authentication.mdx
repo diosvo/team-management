@@ -6,7 +6,7 @@ description: How a member gets an account, signs in, resets a password, and how 
 <Callout type="info" title="Invite-only">
 
 - No sign-up page: an admin or captain creates the account from Roster.
-- The member activates it via the reset email.
+- The member activates it via the welcome email.
 - Better Auth (`src/lib/auth.ts`), Drizzle adapter, email + password only.
 
 </Callout>
@@ -24,7 +24,7 @@ sequenceDiagram
 
     Admin->>App: createUser (roster:create)
     App->>App: signUpEmail with temporary password, insert player/coach row
-    App->>Resend: requestPasswordReset → "Create a new password"
+    App->>Resend: requestPasswordReset → "Welcome to Saigon Rovers"
     Resend-->>Member: Link with token, redirectTo /new-password
     Member->>App: /new-password?token=... submit password
     App-->>Member: resetPassword ok → router.push('/login')
@@ -215,5 +215,5 @@ flowchart LR
 />
 
 - One `sendResetPassword` handler serves activation and reset.
-- Both emails share the subject "Create a new password".
+- No password yet: "Welcome to Saigon Rovers". Otherwise: "Reset your password".
 - A logged-in user on any auth route is redirected to `/dashboard`.

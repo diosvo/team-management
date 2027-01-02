@@ -1,8 +1,15 @@
+import type { DashboardTab } from '@/utils/constants';
 import { thisYear } from '@/utils/datetime';
 
 import { loadDashboardFilters } from '@/lib/nuqs';
 
-import { renderWithUI, screen, setupTestLifecycle } from '@/test/utilities';
+import { MOCK_DATE_RANGE } from '@/test/mocks/analytics';
+import {
+  renderWithUI,
+  screen,
+  setupTestLifecycle,
+  within,
+} from '@/test/utilities';
 import type { DateRange } from '@/types/common';
 
 import DashboardsPage, { generateMetadata } from './page';
@@ -13,30 +20,37 @@ vi.mock('@/lib/nuqs', () => ({
 
 // Covered by their own tests; render markers and capture the props
 const propsSpy = {
+  periodSummary: undefined as unknown,
   matchesRate: undefined as unknown,
   attendanceTrend: undefined as unknown,
   ranking: undefined as unknown,
   absence: undefined as unknown,
 };
 
-vi.mock('./_components/OverviewStats', () => ({
-  default: () => <div>OverviewStats</div>,
+vi.mock('./_components/overview/OverviewSections', () => ({
+  NextMatchSection: () => <div>NextMatch</div>,
+  TeamSummarySection: () => <div>TeamSummary</div>,
+  ComingUpSection: () => <div>ComingUp</div>,
 }));
-vi.mock('./_components/QuickActions', () => ({
+vi.mock('./_components/overview/QuickActions', () => ({
   default: () => <div>QuickActions</div>,
 }));
-vi.mock('./_components/UpcomingSessions', () => ({
-  default: () => <div>UpcomingSessions</div>,
-  UPCOMING_SESSIONS: { title: 'UpcomingSessions', description: '' },
+vi.mock('./_components/DashboardTabs', () => ({
+  default: ({ overview, analytics }: Record<string, unknown>) => (
+    <>
+      <section aria-label="overview">{overview as never}</section>
+      <section aria-label="analytics">{analytics as never}</section>
+    </>
+  ),
 }));
-vi.mock('./_components/UpcomingMatches', () => ({
-  default: () => <div>UpcomingMatches</div>,
-  UPCOMING_MATCHES: { title: 'UpcomingMatches', description: '' },
-}));
-vi.mock('./_components/DashboardFilters', () => ({
+vi.mock('./_components/analytics/DashboardFilters', () => ({
   default: () => <div>DashboardFilters</div>,
 }));
-vi.mock('./_components/AnalyticsSections', () => ({
+vi.mock('./_components/analytics/AnalyticsSections', () => ({
+  PeriodSummarySection: (props: unknown) => {
+    propsSpy.periodSummary = props;
+    return <div>PeriodSummary</div>;
+  },
   MatchesRateSection: (props: unknown) => {
     propsSpy.matchesRate = props;
     return <div>MatchesRate</div>;
@@ -58,9 +72,11 @@ vi.mock('./_components/AnalyticsSections', () => ({
 describe('DashboardsPage', () => {
   const mockLoadFilters = vi.mocked(loadDashboardFilters);
 
-  const setup = async (range: DateRange = thisYear()) => {
-    // `page`/`q` come from the shared params; the page forwards the window.
-    mockLoadFilters.mockResolvedValue({ ...range, page: 1, q: '' });
+  const setup = async (
+    tab: DashboardTab = 'overview',
+    range: DateRange = thisYear(),
+  ) => {
+    mockLoadFilters.mockResolvedValue({ ...range, page: 1, q: '', tab });
 
     return renderWithUI(
       await DashboardsPage({ searchParams: Promise.resolve({}) } as never),
@@ -75,34 +91,45 @@ describe('DashboardsPage', () => {
     expect(metadata.title).toBe('Dashboard');
   });
 
-  test('renders the analytics page title', async () => {
+  test('renders the overview cards', async () => {
     await setup();
 
-    expect(screen.getByText('Analytics')).toBeInTheDocument();
+    const overview = screen.getByRole('region', { name: 'overview' });
+    for (const name of [
+      'NextMatch',
+      'TeamSummary',
+      'QuickActions',
+      'ComingUp',
+    ]) {
+      expect(within(overview).getByText(name)).toBeInTheDocument();
+    }
+    expect(
+      within(overview).queryByText('DashboardFilters'),
+    ).not.toBeInTheDocument();
   });
 
-  test('renders all dashboard sections', async () => {
-    await setup();
+  test('renders the analytics heading, filter and every section for the range', async () => {
+    await setup('analytics', MOCK_DATE_RANGE);
 
-    expect(screen.getByText('OverviewStats')).toBeInTheDocument();
-    expect(screen.getByText('QuickActions')).toBeInTheDocument();
-    expect(screen.getByText('UpcomingSessions')).toBeInTheDocument();
-    expect(screen.getByText('UpcomingMatches')).toBeInTheDocument();
-    expect(screen.getByText('DashboardFilters')).toBeInTheDocument();
-    expect(screen.getByText('MatchesRate')).toBeInTheDocument();
-    expect(screen.getByText('AttendanceTrend')).toBeInTheDocument();
-    expect(screen.getByText('PlayerAttendanceRanking')).toBeInTheDocument();
-    expect(screen.getByText('AbsenceReasonsBreakdown')).toBeInTheDocument();
-  });
-
-  test('passes the loaded window to every analytics section', async () => {
-    const range = { from: '2025-01-01', to: '2025-12-31' };
-    await setup(range);
-
+    const analytics = screen.getByRole('region', { name: 'analytics' });
     expect(mockLoadFilters).toHaveBeenCalled();
-    expect(propsSpy.matchesRate).toEqual({ range });
-    expect(propsSpy.attendanceTrend).toEqual({ range });
-    expect(propsSpy.ranking).toEqual({ range });
-    expect(propsSpy.absence).toEqual({ range });
+    expect(
+      within(analytics).getByRole('heading', { name: 'Analytics' }),
+    ).toBeInTheDocument();
+    expect(within(analytics).getByText('DashboardFilters')).toBeInTheDocument();
+    for (const name of [
+      'PeriodSummary',
+      'AttendanceTrend',
+      'MatchesRate',
+      'PlayerAttendanceRanking',
+      'AbsenceReasonsBreakdown',
+    ]) {
+      expect(within(analytics).getByText(name)).toBeInTheDocument();
+    }
+    expect(propsSpy.periodSummary).toEqual({ range: MOCK_DATE_RANGE });
+    expect(propsSpy.matchesRate).toEqual({ range: MOCK_DATE_RANGE });
+    expect(propsSpy.attendanceTrend).toEqual({ range: MOCK_DATE_RANGE });
+    expect(propsSpy.ranking).toEqual({ range: MOCK_DATE_RANGE });
+    expect(propsSpy.absence).toEqual({ range: MOCK_DATE_RANGE });
   });
 });

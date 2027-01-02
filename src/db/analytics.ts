@@ -12,8 +12,14 @@ import {
   sql,
 } from 'drizzle-orm';
 
-import { LOCALE_DATE_FORMAT } from '@/utils/constants';
-import { AttendanceStatus, MatchStatus, SessionStatus } from '@/utils/enum';
+import { COMING_UP_LIMIT, LOCALE_DATE_FORMAT } from '@/utils/constants';
+import {
+  AttendanceStatus,
+  MatchStatus,
+  SessionStatus,
+  UserRole,
+  UserState,
+} from '@/utils/enum';
 
 import db from '@/drizzle';
 import { MatchTable, TrainingSessionTable, UserTable } from '@/drizzle/schema';
@@ -24,7 +30,7 @@ import type { DateRange } from '@/types/common';
 import {
   attendanceDate,
   attendedCountSql,
-  teamAttendanceIn,
+  teamAttendanceToDate,
   totalCountSql,
 } from './attendance-utils';
 import { calculatePercentage, countWhen, fromNow } from './utils';
@@ -55,9 +61,14 @@ export const selectUpcomingMatches = cache(async (team_id: string) => {
             name: true,
           },
         },
+        away_team: {
+          columns: {
+            name: true,
+          },
+        },
       },
       orderBy: [asc(MatchTable.date), asc(MatchTable.time)],
-      limit: 3,
+      limit: COMING_UP_LIMIT,
     });
   } catch {
     return [];
@@ -74,6 +85,7 @@ export async function selectUpcomingSessions(team_id: string) {
       ),
       columns: {
         session_id: true,
+        type: true,
         date: true,
         start_time: true,
         end_time: true,
@@ -89,7 +101,7 @@ export async function selectUpcomingSessions(team_id: string) {
         asc(TrainingSessionTable.date),
         asc(TrainingSessionTable.start_time),
       ],
-      limit: 3,
+      limit: COMING_UP_LIMIT,
     });
   } catch {
     return [];
@@ -118,7 +130,7 @@ export async function selectTeamAttendanceHistory(
       })
       .from(AttendanceTable)
       .innerJoin(UserTable, eq(UserTable.id, AttendanceTable.player_id))
-      .where(teamAttendanceIn(team_id, range))
+      .where(teamAttendanceToDate(team_id, range))
       .groupBy(AttendanceTable.date)
       .orderBy(desc(AttendanceTable.date));
   } catch {
@@ -150,7 +162,7 @@ export async function selectPlayersAttendanceSummary(
         .select(baseSelect)
         .from(AttendanceTable)
         .innerJoin(UserTable, eq(UserTable.id, AttendanceTable.player_id))
-        .where(teamAttendanceIn(team_id, range))
+        .where(teamAttendanceToDate(team_id, range))
         .groupBy(AttendanceTable.player_id, UserTable.name)
         .having(having)
         .orderBy(order)
@@ -197,7 +209,7 @@ export async function selectMostCommonAbsenceReasons(
       .innerJoin(UserTable, eq(UserTable.id, AttendanceTable.player_id))
       .where(
         and(
-          teamAttendanceIn(team_id, range),
+          teamAttendanceToDate(team_id, range),
           inArray(AttendanceTable.status, [
             AttendanceStatus.ABSENT,
             AttendanceStatus.LATE,
@@ -209,6 +221,70 @@ export async function selectMostCommonAbsenceReasons(
       .limit(5);
   } catch {
     return [];
+  }
+}
+
+/** Counts temporarily absent players. */
+export async function selectOnLeaveCount(team_id: string) {
+  try {
+    const [row] = await db
+      .select({ count: count() })
+      .from(UserTable)
+      .where(
+        and(
+          eq(UserTable.team_id, team_id),
+          eq(UserTable.role, UserRole.PLAYER),
+          eq(UserTable.state, UserState.TEMPORARILY_ABSENT),
+        ),
+      );
+    return row?.count ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** The player's absences on the given days. */
+export async function selectPlayerAbsences(
+  player_id: string,
+  dates: Array<string>,
+) {
+  if (dates.length === 0) return [];
+  try {
+    return await db
+      .select({ date: AttendanceTable.date, reason: AttendanceTable.reason })
+      .from(AttendanceTable)
+      .where(
+        and(
+          eq(AttendanceTable.player_id, player_id),
+          eq(AttendanceTable.status, AttendanceStatus.ABSENT),
+          inArray(AttendanceTable.date, dates),
+        ),
+      );
+  } catch {
+    return [];
+  }
+}
+
+/** Absence rate (%) in the window; `null` if nothing was recorded. */
+export async function selectAbsenceRate(team_id: string, range: DateRange) {
+  try {
+    const totalSql = totalCountSql();
+
+    const [row] = await db
+      .select({
+        total: totalSql,
+        rate: calculatePercentage(
+          _countStatus(AttendanceStatus.ABSENT),
+          totalSql,
+        ),
+      })
+      .from(AttendanceTable)
+      .innerJoin(UserTable, eq(UserTable.id, AttendanceTable.player_id))
+      .where(teamAttendanceToDate(team_id, range));
+
+    return row?.total ? row.rate : null;
+  } catch {
+    return null;
   }
 }
 

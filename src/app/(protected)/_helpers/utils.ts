@@ -209,8 +209,10 @@ export const SIDEBAR_GROUP: Array<SidebarGroup> = [
 
 // Hoisted so the memoized NavButton keeps a stable prop identity.
 export const BUTTON_CONFIG = {
-  // `sm` on phones keeps labels above the 12px group titles.
-  size: { base: 'sm', mdTo2xl: 'md' },
+  // Compact in the mobile drawer.
+  size: { base: 'xs', lg: 'md', '2xl': 'sm' },
+  // Keeps labels above the 12px group titles at every size.
+  textStyle: 'sm',
   color: 'gray.700',
   _hover: { _icon: { animation: 'wiggle 1s linear infinite' } },
   _motionReduce: { _hover: { _icon: { animation: 'none' } } },

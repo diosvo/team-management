@@ -11,7 +11,6 @@ import {
   MOCK_CAROL,
   MOCK_COACH,
   MOCK_PLAYER,
-  MOCK_USER_WITH_PLAYER,
 } from '@/test/mocks/user';
 import {
   createPermissionsMock,
@@ -187,25 +186,6 @@ describe('RosterTable', () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
-  test.each([
-    ['coaches', { isCoach: true }],
-    ['captains', { isCaptain: true }],
-  ])('shows the Verified column to %s', (_, perms) => {
-    setup({ perms });
-
-    expect(
-      screen.getByRole('columnheader', { name: 'Verified' }),
-    ).toBeInTheDocument();
-  });
-
-  test('hides the Verified column from other members', () => {
-    setup();
-
-    expect(
-      screen.queryByRole('columnheader', { name: 'Verified' }),
-    ).not.toBeInTheDocument();
-  });
-
   test('is read-only: no row selection, even for admins', () => {
     setup({ perms: { isAdmin: true } });
 
@@ -220,20 +200,5 @@ describe('RosterTable', () => {
 
     expect(screen.getByText('No email')).toBeInTheDocument();
     expect(screen.queryByText(/@no-email/)).not.toBeInTheDocument();
-  });
-
-  test('shows the unverified icon for a user whose email is not verified', () => {
-    const unverifiedUser: RosterUser = {
-      ...MOCK_USER_WITH_PLAYER,
-      id: 'unverified',
-      name: 'Unverified User',
-      email: 'unverified@team.com',
-      emailVerified: false,
-    };
-
-    setup({ users: [unverifiedUser], perms: { isAdmin: true } });
-
-    // The row renders; the verified column shows the alert icon (no text to assert).
-    expect(screen.getByText('Unverified User')).toBeInTheDocument();
   });
 });

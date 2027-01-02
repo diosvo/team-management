@@ -22,8 +22,7 @@ description: Danh sách thành viên của đội, admin và đội trưởng c�
 <PermissionMatrix resource="roster" />
 
 - Ai cũng xem được.
-- Huấn luyện viên và đội trưởng (`roster:edit`) thấy thêm cột **Verified** và bộ
-  lọc vai trò.
+- Huấn luyện viên và đội trưởng (`roster:edit`) thấy thêm bộ lọc vai trò.
 - Nút **Jersey form** chỉ hiện với admin và đội trưởng (`isAdmin ||
 isCaptain`).
 
@@ -154,7 +153,6 @@ Server action trong `src/actions/user.ts`, được bảo vệ bởi
 <Accordions>
   <Accordion title="Danh sách chỉ để xem">
     Bảng chỉ để xem với mọi vai trò: không có nút **+ Add** hay ô chọn dòng.
-    Huấn luyện viên và đội trưởng vẫn thấy cột **Verified**.
   </Accordion>
   <Accordion title="Không cho trùng số áo">
     Lưu hồ sơ với số áo đã có người dùng trong đội sẽ báo lỗi: “Jersey number

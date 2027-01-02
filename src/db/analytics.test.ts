@@ -1,6 +1,7 @@
 import { and, asc, eq } from 'drizzle-orm';
 import { head } from 'es-toolkit';
 
+import { COMING_UP_LIMIT } from '@/utils/constants';
 import { MatchStatus, SessionStatus } from '@/utils/enum';
 
 import db from '@/drizzle';
@@ -20,7 +21,10 @@ import {
 import { MOCK_TEAM } from '@/test/mocks/team';
 
 import {
+  selectAbsenceRate,
   selectMostCommonAbsenceReasons,
+  selectOnLeaveCount,
+  selectPlayerAbsences,
   selectPlayersAttendanceSummary,
   selectTeamAttendanceHistory,
   selectUpcomingMatches,
@@ -78,7 +82,7 @@ describe('selectUpcomingMatches', () => {
     vi.clearAllMocks();
   });
 
-  test('reads the next three scheduled matches from today on', async () => {
+  test('reads the next five scheduled matches from today on', async () => {
     const upcoming = [{ match_id: 'match-1' }];
     vi.mocked(db.query.MatchTable.findMany).mockResolvedValue(
       upcoming as never,
@@ -97,7 +101,7 @@ describe('selectUpcomingMatches', () => {
           fromNow(MatchTable.date),
         ),
         orderBy: [asc(MatchTable.date), asc(MatchTable.time)],
-        limit: 3,
+        limit: COMING_UP_LIMIT,
       }),
     );
   });
@@ -116,7 +120,7 @@ describe('selectUpcomingSessions', () => {
     vi.clearAllMocks();
   });
 
-  test('reads the next three scheduled sessions from today on', async () => {
+  test('reads the next five scheduled sessions from today on', async () => {
     const upcoming = [{ session_id: 'session-1' }];
     vi.mocked(db.query.TrainingSessionTable.findMany).mockResolvedValue(
       upcoming as never,
@@ -137,7 +141,7 @@ describe('selectUpcomingSessions', () => {
           asc(TrainingSessionTable.date),
           asc(TrainingSessionTable.start_time),
         ],
-        limit: 3,
+        limit: COMING_UP_LIMIT,
       }),
     );
   });
@@ -395,4 +399,97 @@ describe('selectMostCommonAbsenceReasons', () => {
       expect(result).toEqual([]);
     },
   );
+});
+
+describe('selectOnLeaveCount', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  test('counts the team players marked temporarily absent', async () => {
+    const { mockFrom, mockWhere } = mockSelectSuccess([{ count: 2 }]);
+
+    await expect(selectOnLeaveCount(MOCK_TEAM.team_id)).resolves.toBe(2);
+    expect(mockFrom).toHaveBeenCalled();
+    expect(mockWhere).toHaveBeenCalled();
+  });
+
+  test('returns 0 when nothing comes back', async () => {
+    mockSelectSuccess([]);
+
+    await expect(selectOnLeaveCount(MOCK_TEAM.team_id)).resolves.toBe(0);
+  });
+
+  test('returns 0 when the query fails', async () => {
+    mockSelectFailure(new Error('Database error'));
+
+    await expect(selectOnLeaveCount(MOCK_TEAM.team_id)).resolves.toBe(0);
+  });
+});
+
+describe('selectPlayerAbsences', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  const DATES = ['2099-12-03', '2099-12-10'];
+
+  test('reads the player absences on the given days', async () => {
+    const absences = [{ date: '2099-12-10', reason: 'Work trip' }];
+    const { mockFrom, mockWhere } = mockSelectSuccess(absences);
+
+    await expect(selectPlayerAbsences('player-1', DATES)).resolves.toEqual(
+      absences,
+    );
+    expect(mockFrom).toHaveBeenCalledWith(AttendanceTable);
+    expect(mockWhere).toHaveBeenCalled();
+  });
+
+  test('skips the query when there are no days', async () => {
+    await expect(selectPlayerAbsences('player-1', [])).resolves.toEqual([]);
+    expect(db.select).not.toHaveBeenCalled();
+  });
+
+  test('returns an empty list when the query fails', async () => {
+    mockSelectFailure(new Error('Database error'));
+
+    await expect(selectPlayerAbsences('player-1', DATES)).resolves.toEqual([]);
+  });
+});
+
+describe('selectAbsenceRate', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  test('returns the absence rate of the window', async () => {
+    const { mockFrom, mockInnerJoin } = mockSelectSuccess([
+      { total: 20, rate: 15 },
+    ]);
+
+    await expect(
+      selectAbsenceRate(MOCK_TEAM.team_id, MOCK_DATE_RANGE),
+    ).resolves.toBe(15);
+    expect(mockFrom).toHaveBeenCalledWith(AttendanceTable);
+    expect(mockInnerJoin).toHaveBeenCalled();
+  });
+
+  test.each([[[]], [[{ total: 0, rate: null }]]])(
+    'returns null when nothing was recorded (%j)',
+    async (rows) => {
+      mockSelectSuccess(rows);
+
+      await expect(
+        selectAbsenceRate(MOCK_TEAM.team_id, MOCK_DATE_RANGE),
+      ).resolves.toBeNull();
+    },
+  );
+
+  test('returns null when the query fails', async () => {
+    mockSelectFailure(new Error('Database error'));
+
+    await expect(
+      selectAbsenceRate(MOCK_TEAM.team_id, MOCK_DATE_RANGE),
+    ).resolves.toBeNull();
+  });
 });

@@ -68,8 +68,8 @@ Redirects:
 
 - **No session cookie** (`getSessionCookie`, prefix `sgr`) on a protected
   route → `/login`.
-- **Cookie on** `/`, `/login`, `/forgot-password`, `/new-password` →
-  `/dashboard`.
+- **Cookie on** `/`, `/login`, `/forgot-password` → `/dashboard`.
+  `/new-password` always opens: the emailed link may be for another account.
 - **Cookie but `getCookieCache` empty** (1-hour cache expired, or written
   before a strategy change) → `/login`, clearing the session cookies so
   `/login` doesn't bounce back.

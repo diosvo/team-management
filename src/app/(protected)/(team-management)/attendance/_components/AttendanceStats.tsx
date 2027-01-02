@@ -20,18 +20,6 @@ export default function AttendanceStats({ stats }: { stats: StatsType }) {
   return (
     <StatGroup>
       <Stat
-        label={t('onTime')}
-        value={stats.on_time_count}
-        color="green"
-        onClick={() => handleClick(AttendanceStatus.ON_TIME)}
-      />
-      <Stat
-        label={t('late')}
-        value={stats.late_count}
-        color="orange"
-        onClick={() => handleClick(AttendanceStatus.LATE)}
-      />
-      <Stat
         label={t('absent')}
         value={stats.absent_count}
         color="red"

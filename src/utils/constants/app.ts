@@ -8,14 +8,22 @@ export const DEFAULT_DOB = '2000-01-01';
 export const CURRENT_DATE = new Date().toISOString().slice(0, 10);
 
 export const DEFAULT_DAY_FORMAT = 'EEEE';
+export const SHORT_DAY_FORMAT = 'EEE';
+export const DAY_OF_MONTH_FORMAT = 'd';
+export const SHORT_MONTH_FORMAT = 'MMM';
+export const MONTH_DAY_FORMAT = 'MMM d';
+export const LONG_DATE_FORMAT = 'EEEE, MMMM d';
 export const DEFAULT_DATE_FORMAT = 'yyyy-MM-dd';
 export const LOCALE_DATE_FORMAT = 'dd/MM/yyyy';
 /** Keep in step with `LOCALE_DATE_FORMAT`: the picker uses the locale's separator. */
 export const LOCALE = 'en-GB';
-export const DEFAULT_TIME_FORMAT = 'h:mm a';
+export const DEFAULT_TIME_FORMAT = 'hh:mm a';
 export const LOCALE_TIME_FORMAT = 'HH:mm:ss';
 export const LOCALE_DATETIME_FORMAT =
   LOCALE_DATE_FORMAT + ' ' + LOCALE_TIME_FORMAT;
+
+/** `Wednesday, Dec 30, 08:00 AM` */
+export const EVENT_DATETIME_FORMAT = `${DEFAULT_DAY_FORMAT}, ${MONTH_DAY_FORMAT}, ${DEFAULT_TIME_FORMAT}`;
 
 export const COOKIE = {
   prefix: 'sgr',

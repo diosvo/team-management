@@ -10,6 +10,7 @@ describe('EmailPreview', () => {
   test('lists a trigger for every sample email', () => {
     setup();
 
+    expect(screen.getByRole('button', { name: 'Welcome' })).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /reset password/i }),
     ).toBeInTheDocument();
@@ -38,13 +39,23 @@ describe('EmailPreview', () => {
     expect(container.textContent).toContain('01/01/2026 - 31/12/2026');
   });
 
+  test('renders the welcome sample with its action link', async () => {
+    const { user, container } = setup();
+
+    await user.click(screen.getByRole('button', { name: 'Welcome' }));
+
+    expect(container.innerHTML).toContain(
+      'https://sample.com/new-password?token=sample',
+    );
+  });
+
   test('renders the reset password sample with its action link', async () => {
     const { user, container } = setup();
 
     await user.click(screen.getByRole('button', { name: /reset password/i }));
 
     expect(container.innerHTML).toContain(
-      'https://sgr-portal.vercel.app/reset-password?token=sample',
+      'https://sample.com/reset-password?token=sample',
     );
   });
 });

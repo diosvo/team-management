@@ -30,12 +30,14 @@ describe('PageSkeleton', () => {
     expect(container.querySelectorAll('.chakra-stat__root')).toHaveLength(5);
   });
 
-  test('renders a header row plus one row per table row', () => {
-    renderWithUI(<TableSkeleton columns={3} rows={4} />);
+  test('renders one bar for the header and for each row', () => {
+    renderWithUI(<TableSkeleton rows={4} />);
 
     const rows = screen.getAllByRole('row');
     expect(rows).toHaveLength(5);
-    expect(rows[0]?.children).toHaveLength(3);
+    for (const row of rows) {
+      expect(row.querySelectorAll('.chakra-skeleton')).toHaveLength(1);
+    }
   });
 
   test('omits the stats when the list page has none', () => {
